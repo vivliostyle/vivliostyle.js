@@ -2486,8 +2486,6 @@ export class OPFView implements Vgen.CustomRendererFactory {
                 }
               }
               const pageCountBeforePending = firstPendingPageIndex;
-              const finishedPageCountBeforePending =
-                this.counterStore.getFinishedPageCount();
               this.renderSinglePage(targetViewItem, pendingLayoutPosition).then(
                 () => {
                   if (isCrossSpine) {
@@ -2506,7 +2504,9 @@ export class OPFView implements Vgen.CustomRendererFactory {
                     this.counterStore.adjustPageCountersOfLaterSpines(
                       targetViewItem.item.spineIndex,
                       pageDelta,
-                      finishedPageCountBeforePending,
+                    );
+                    this.counterStore.updateTargetSpinePageOffsets(
+                      (spineIndex) => this.getSpinePageOffset(spineIndex),
                     );
                     // A patched value of a different size makes the layout
                     // of its page stale: lay out the pages with changed

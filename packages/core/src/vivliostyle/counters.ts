@@ -1032,13 +1032,11 @@ export class CounterStore {
     number,
     Map<number, Set<string>>
   >();
-  // Where each reference target was laid out last, as the index of the page
-  // in the publication (see setCurrentSpinePageOffset), and how the targets
-  // have moved, for the layout constraint (Issues #2306, #2308).
-  private targetPagePositions = new Map<string, number>();
-  // The finishPage count when each target page position was recorded.
-  private targetPagePositionStamps = new Map<string, number>();
-  private finishedPageCount = 0;
+  // The index in the publication of the first page of the spine item when
+  // each reference target was laid out (see setCurrentSpinePageOffset), and
+  // how the targets have moved, for the layout constraint (Issues #2306,
+  // #2308).
+  private targetSpinePageOffsets = new Map<string, number>();
   private targetsMovedLater = new Set<string>();
   private targetsHeldAtPage = new Set<string>();
   private currentSpinePageOffset: number | null = null;
@@ -1448,12 +1446,10 @@ export class CounterStore {
    * @param pageIndex Index of the currently laid out page in its spine item
    */
   finishPage(spineIndex: number, pageIndex: number) {
+    const spinePageOffset = this.currentSpinePageOffset;
     const pagePosition =
-      this.currentSpinePageOffset === null
-        ? null
-        : this.currentSpinePageOffset + pageIndex;
+      spinePageOffset === null ? null : spinePageOffset + pageIndex;
     this.currentSpinePageOffset = null;
-    this.finishedPageCount++;
     this.pageCountersByPage.set(
       this.currentPage,
       cloneCounterValues(this.currentPageCounters),
@@ -1493,12 +1489,11 @@ export class CounterStore {
           }
         }
         this.pageIndicesById[id] = { spineIndex, pageIndex };
-        if (pagePosition === null) {
-          this.targetPagePositions.delete(id);
+        if (spinePageOffset === null) {
+          this.targetSpinePageOffsets.delete(id);
         } else {
-          this.targetPagePositions.set(id, pagePosition);
+          this.targetSpinePageOffsets.set(id, spinePageOffset);
         }
-        this.targetPagePositionStamps.set(id, this.finishedPageCount);
       });
     }
     this.discardReferencesFromPage(spineIndex, pageIndex);
@@ -1681,7 +1676,6 @@ export class CounterStore {
   adjustPageCountersOfLaterSpines(
     expandedSpineIndex: number,
     pageDelta: number,
-    finishedPageCountBefore = Infinity,
   ): void {
     if (pageDelta <= 0) return;
     // Multiple IDs on the same page share the same counter object reference
@@ -1691,18 +1685,6 @@ export class CounterStore {
     for (const id of Object.keys(this.pageIndicesById)) {
       const idx = this.pageIndicesById[id];
       if (idx.spineIndex > expandedSpineIndex) {
-        // A target page finished while the spine expanded already has its
-        // position in the expanded publication.
-        if (
-          (this.targetPagePositionStamps.get(id) ?? 0) <=
-          finishedPageCountBefore
-        ) {
-          const pagePosition = this.targetPagePositions.get(id);
-          if (pagePosition !== undefined) {
-            this.targetPagePositions.set(id, pagePosition + pageDelta);
-          }
-          this.recordTargetMove(id, true);
-        }
         const counters = this.pageCountersById[id];
         if (counters && counters["page"] && !adjusted.has(counters)) {
           adjusted.add(counters);
@@ -2291,11 +2273,29 @@ export class CounterStore {
   }
 
   /**
-   * Returns the number of pages finished so far, to pass to
-   * adjustPageCountersOfLaterSpines.
+   * Apply the growth of preceding spine items to the recorded target pages:
+   * a target whose spine item now starts later has moved later. Only the
+   * growth that a recorded offset does not include yet is applied, since an
+   * offset also counts pending pages (Issue #2308).
    */
-  getFinishedPageCount(): number {
-    return this.finishedPageCount;
+  updateTargetSpinePageOffsets(
+    getSpinePageOffset: (spineIndex: number) => number | null,
+  ): void {
+    const offsetsBySpine = new Map<number, number | null>();
+    for (const [id, offset] of this.targetSpinePageOffsets) {
+      const spineIndex = this.pageIndicesById[id]?.spineIndex;
+      if (spineIndex === undefined) {
+        continue;
+      }
+      if (!offsetsBySpine.has(spineIndex)) {
+        offsetsBySpine.set(spineIndex, getSpinePageOffset(spineIndex));
+      }
+      const newOffset = offsetsBySpine.get(spineIndex);
+      if (newOffset !== null && newOffset > offset) {
+        this.targetSpinePageOffsets.set(id, newOffset);
+        this.recordTargetMove(id, true);
+      }
+    }
   }
 
   /**
@@ -2319,11 +2319,12 @@ export class CounterStore {
     pageIndex: number,
     pagePosition: number | null,
   ): number {
-    const targetPagePosition = this.targetPagePositions.get(id);
-    if (pagePosition !== null && targetPagePosition !== undefined) {
-      return pagePosition - targetPagePosition;
+    const targetPageIndex = this.pageIndicesById[id].pageIndex;
+    const targetSpinePageOffset = this.targetSpinePageOffsets.get(id);
+    if (pagePosition !== null && targetSpinePageOffset !== undefined) {
+      return pagePosition - (targetSpinePageOffset + targetPageIndex);
     }
-    return pageIndex - this.pageIndicesById[id].pageIndex;
+    return pageIndex - targetPageIndex;
   }
 
   /**

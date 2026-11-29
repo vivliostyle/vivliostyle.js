@@ -255,25 +255,20 @@ describe("cross-reference layout constraint", function () {
     expect(store.createLayoutConstraint(2).allowLayout(nodeContext)).toBe(true);
   });
 
-  it("does not shift a target position recorded while a spine expands", function () {
+  it("applies only the spine growth that a recorded offset does not include", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const reference = new Counters.TargetCounterReference("target", true);
     store.resolvedReferences.target = [reference];
     const nodeContext = createNodeContext("target");
-    store.setCurrentSpinePageOffset(1);
-    finishPageWithTarget(store, 1, 0);
-
-    // The target page is finished again with the expanded offset before the
-    // expansion is applied to the recorded positions.
-    const finishedPageCountBefore = store.getFinishedPageCount();
+    // The offset already counts a pending page of the preceding spine item.
     store.setCurrentSpinePageOffset(2);
     finishPageWithTarget(store, 1, 0);
-    store.adjustPageCountersOfLaterSpines(0, 1, finishedPageCountBefore);
 
+    store.updateTargetSpinePageOffsets(() => 2);
     store.setCurrentSpinePageOffset(2);
     finishPageWithTarget(store, 1, 0);
-    expect(reference.isResolved()).toBe(false);
-    // Not moved earlier, so not held: one earlier move is still allowed.
+    // Not moved: the target may still move to an earlier page.
+    expect(reference.isResolved()).toBe(true);
     store.setCurrentSpinePageOffset(1);
     expect(store.createLayoutConstraint(0).allowLayout(nodeContext)).toBe(true);
   });
@@ -288,14 +283,14 @@ describe("cross-reference layout constraint", function () {
 
     // Issue #2308: the target moves when the preceding spine item grows or
     // shrinks, without changing its page index in its own spine item.
-    store.adjustPageCountersOfLaterSpines(0, 1);
+    store.updateTargetSpinePageOffsets(() => 2);
     store.setCurrentSpinePageOffset(1);
     expect(store.createLayoutConstraint(0).allowLayout(nodeContext)).toBe(true);
     store.setCurrentSpinePageOffset(1);
     finishPageWithTarget(store, 1, 0);
     expect(reference.isResolved()).toBe(false);
 
-    store.adjustPageCountersOfLaterSpines(0, 1);
+    store.updateTargetSpinePageOffsets(() => 2);
     store.setCurrentSpinePageOffset(1);
     expect(store.createLayoutConstraint(0).allowLayout(nodeContext)).toBe(
       false,
