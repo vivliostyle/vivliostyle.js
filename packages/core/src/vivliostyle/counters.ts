@@ -1032,7 +1032,13 @@ export class CounterStore {
     number,
     Map<number, Set<string>>
   >();
-  private targetsMovedEarlierAfterPageBreak = new Set<string>();
+  // Where each reference target was laid out last, as the index of the page
+  // in the publication (see setCurrentSpinePageOffset), and how the targets
+  // have moved, for the layout constraint (Issues #2306, #2308).
+  private targetPagePositions = new Map<string, number>();
+  private targetsMovedLater = new Set<string>();
+  private targetsHeldAtPage = new Set<string>();
+  private currentSpinePageOffset: number | null = null;
   pageControlledCounterNames: { [key: string]: boolean } = Object.assign(
     Object.create(null),
     { page: true },
@@ -1439,6 +1445,11 @@ export class CounterStore {
    * @param pageIndex Index of the currently laid out page in its spine item
    */
   finishPage(spineIndex: number, pageIndex: number) {
+    const pagePosition =
+      this.currentSpinePageOffset === null
+        ? null
+        : this.currentSpinePageOffset + pageIndex;
+    this.currentSpinePageOffset = null;
     this.pageCountersByPage.set(
       this.currentPage,
       cloneCounterValues(this.currentPageCounters),
@@ -1446,6 +1457,7 @@ export class CounterStore {
     const ids = Object.keys(this.currentPage.elementsById).filter(
       (id) => this.currentPage.getReferenceTargets(id).length > 0,
     );
+    const movedTargetIds: string[] = [];
     if (ids.length > 0) {
       const currentPageCounters = cloneCounterValues(this.currentPageCounters);
       const currentPageDocCounters = this.currentPageDocCounters
@@ -1469,11 +1481,19 @@ export class CounterStore {
           };
         }
 
-        const oldPageIndex = this.pageIndicesById[id];
-        if (oldPageIndex && oldPageIndex.pageIndex < pageIndex) {
-          this.unresolveReferences(id);
+        if (this.pageIndicesById[id]) {
+          const move = this.compareWithTargetPage(id, pageIndex, pagePosition);
+          if (move !== 0) {
+            this.recordTargetMove(id, move > 0);
+            movedTargetIds.push(id);
+          }
         }
         this.pageIndicesById[id] = { spineIndex, pageIndex };
+        if (pagePosition === null) {
+          this.targetPagePositions.delete(id);
+        } else {
+          this.targetPagePositions.set(id, pagePosition);
+        }
       });
     }
     this.discardReferencesFromPage(spineIndex, pageIndex);
@@ -1509,6 +1529,12 @@ export class CounterStore {
         targetIdsByPage.set(pageIndex, targetIds);
       }
       targetIds.add(ref.targetId);
+    }
+    // Unresolve the references to the moved targets after recording the
+    // references of this page, which may have been resolved with the old page
+    // of a target that moved to this page.
+    for (const id of movedTargetIds) {
+      this.unresolveReferences(id);
     }
     if (this.hasDeferredNamedStrings && this.currentPage) {
       this.recordNamedStringPageSnapshot(spineIndex);
@@ -1659,6 +1685,11 @@ export class CounterStore {
     for (const id of Object.keys(this.pageIndicesById)) {
       const idx = this.pageIndicesById[id];
       if (idx.spineIndex > expandedSpineIndex) {
+        const pagePosition = this.targetPagePositions.get(id);
+        if (pagePosition !== undefined) {
+          this.targetPagePositions.set(id, pagePosition + pageDelta);
+        }
+        this.recordTargetMove(id, true);
         const counters = this.pageCountersById[id];
         if (counters && counters["page"] && !adjusted.has(counters)) {
           adjusted.add(counters);
@@ -1848,6 +1879,15 @@ export class CounterStore {
       return explicitCounters;
     }
     return null;
+  }
+
+  /**
+   * Returns the page-based counter values of a finished page, including the
+   * page's own @page counter resets, sets, and increments.
+   */
+  getFinishedPageCounters(page: Vtree.Page): CssCascade.CounterValues | null {
+    const pageCounters = this.pageCountersByPage.get(page);
+    return pageCounters ? cloneCounterValues(pageCounters) : null;
   }
 
   /**
@@ -2228,26 +2268,71 @@ export class CounterStore {
   }
 
   createLayoutConstraint(pageIndex: number): Layout.LayoutConstraint {
-    return new LayoutConstraint(this, pageIndex);
+    return new LayoutConstraint(
+      this,
+      pageIndex,
+      this.currentSpinePageOffset === null
+        ? null
+        : this.currentSpinePageOffset + pageIndex,
+    );
   }
 
-  moveTargetEarlierAfterPageBreak(id: string, pageIndex: number): boolean {
-    const oldPageIndex = this.pageIndicesById[id];
-    if (!oldPageIndex || pageIndex >= oldPageIndex.pageIndex) {
-      return true;
+  /**
+   * Set the index in the publication of the first page of the spine item
+   * whose page is laid out next, or null if it is not known (e.g. a preceding
+   * spine item is not laid out yet). Applies to the layout constraint of the
+   * page and to finishPage.
+   */
+  setCurrentSpinePageOffset(offset: number | null): void {
+    this.currentSpinePageOffset = offset;
+  }
+
+  /**
+   * Compare a page with the page on which the target was laid out last. A
+   * negative value means the page is earlier. The page indices in the
+   * publication are compared when both are known, since the target also moves
+   * when the page count of a preceding spine item changes (Issue #2308).
+   */
+  private compareWithTargetPage(
+    id: string,
+    pageIndex: number,
+    pagePosition: number | null,
+  ): number {
+    const targetPagePosition = this.targetPagePositions.get(id);
+    if (pagePosition !== null && targetPagePosition !== undefined) {
+      return pagePosition - targetPagePosition;
     }
-    // Keep the anti-oscillation guarantee introduced by b0288a35: a target
-    // gets one earlier-page correction for a break that has already been
-    // satisfied, but cannot repeatedly alternate between earlier and later
-    // pages. Commit the correction at the point it is accepted so subsequent
-    // constraint checks use the new position instead of retrying indefinitely.
-    if (this.targetsMovedEarlierAfterPageBreak.has(id)) {
-      return false;
+    return pageIndex - this.pageIndicesById[id].pageIndex;
+  }
+
+  /**
+   * Record that a target moved to a later or an earlier page. Moving a target
+   * changes its references, which can move it back: once it has moved later,
+   * it may move earlier only once more, then it is held so that it does not
+   * go back and forth between pages forever (b0288a35, Issues #2306, #2308).
+   */
+  private recordTargetMove(id: string, later: boolean): void {
+    if (later) {
+      this.targetsMovedLater.add(id);
+    } else if (this.targetsMovedLater.has(id)) {
+      this.targetsHeldAtPage.add(id);
     }
-    this.targetsMovedEarlierAfterPageBreak.add(id);
-    this.pageIndicesById[id] = { ...oldPageIndex, pageIndex };
-    this.unresolveReferences(id);
-    return true;
+  }
+
+  /**
+   * Returns if the target may be laid out on the page: not on a page earlier
+   * than its last page once it is held (see recordTargetMove).
+   */
+  allowTargetLayout(
+    id: string,
+    pageIndex: number,
+    pagePosition: number | null,
+  ): boolean {
+    return (
+      !this.pageIndicesById[id] ||
+      !this.targetsHeldAtPage.has(id) ||
+      this.compareWithTargetPage(id, pageIndex, pagePosition) >= 0
+    );
   }
 
   unresolveReferencesForTargets(targetIds: Iterable<string>): void {
@@ -2292,30 +2377,15 @@ class LayoutConstraint implements Layout.LayoutConstraint {
   constructor(
     public readonly counterStore: CounterStore,
     public readonly pageIndex: number,
+    public readonly pagePosition: number | null,
   ) {}
-
-  /** @override */
-  allowLayoutAfterPageBreak(nodeContext: Vtree.NodeContext): boolean {
-    if (this.allowLayout(nodeContext)) {
-      return true;
-    }
-    const id = this.getReferencedTargetId(nodeContext);
-    return (
-      !!id &&
-      this.counterStore.moveTargetEarlierAfterPageBreak(id, this.pageIndex)
-    );
-  }
 
   allowLayout(nodeContext: Vtree.NodeContext): boolean {
     const id = this.getReferencedTargetId(nodeContext);
-    if (!id) {
-      return true;
-    }
-    const pageIndex = this.counterStore.pageIndicesById[id];
-    if (!pageIndex) {
-      return true;
-    }
-    return this.pageIndex >= pageIndex.pageIndex;
+    return (
+      !id ||
+      this.counterStore.allowTargetLayout(id, this.pageIndex, this.pagePosition)
+    );
   }
 
   private getReferencedTargetId(nodeContext: Vtree.NodeContext): string | null {

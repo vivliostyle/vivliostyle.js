@@ -655,6 +655,25 @@ module.exports = [
           "target-counter() reflow after a retained source value changes (PR #2132)",
       },
       {
+        file: "target-text-pagination.html",
+        title:
+          "target-text() references resolved to shorter text (Issue #2306)",
+      },
+      {
+        file: "target-text-shrink-multiple/publication.json",
+        title:
+          "@page counter after target-text() shrinks an earlier spine (Issue #2307)",
+      },
+      {
+        file: "target-counter-oscillation.html",
+        title: "target-counter() layout oscillation",
+      },
+      {
+        file: "target-counter-oscillation-multiple/publication.json",
+        title:
+          "target-counter() layout oscillation across spines (Issue #2308)",
+      },
+      {
         file: "target-text-vs-named-strings.html",
         title: "target-text() vs Named Strings (PR #1575)",
       },

@@ -1394,6 +1394,7 @@ describe("epub", function () {
         ];
         view.counterStore = {
           finishPage: function () {},
+          setCurrentSpinePageOffset: function () {},
           discardReferencesFromPage: jasmine.createSpy(),
         };
         view.isInCounterResolveScope = function () {
@@ -1529,7 +1530,11 @@ describe("epub", function () {
             },
           },
         };
-        view.counterStore = { finishPage: function () {} };
+        view.counterStore = {
+          finishPage: function () {},
+          setCurrentSpinePageOffset: function () {},
+          setCurrentSpinePageOffset: function () {},
+        };
         view.deferredReferencePages = [];
         view.isInCounterResolveScope = function () {
           return false;
@@ -1598,6 +1603,7 @@ describe("epub", function () {
         };
         view.counterStore = {
           finishPage: function () {},
+          setCurrentSpinePageOffset: function () {},
         };
         view.deferredReferencePages = [];
         view.isInCounterResolveScope = function () {
@@ -2713,7 +2719,10 @@ describe("epub", function () {
     it("reports the initial render fraction against the whole publication, not just the first document", function (done) {
       var view = createFakeView([100, 100, 100]);
       // renderSinglePage() dependencies, stubbed to isolate the collect + report
-      view.counterStore = { finishPage: function () {} };
+      view.counterStore = {
+        finishPage: function () {},
+        setCurrentSpinePageOffset: function () {},
+      };
       view.isInCounterResolveScope = function () {
         return false;
       };

@@ -10,7 +10,6 @@
 import * as Base from "../../../src/vivliostyle/base";
 import * as Counters from "../../../src/vivliostyle/counters";
 import * as Exprs from "../../../src/vivliostyle/exprs";
-import * as Layout from "../../../src/vivliostyle/layout";
 import * as LayoutProcessor from "../../../src/vivliostyle/layout-processor";
 import * as Vtree from "../../../src/vivliostyle/vtree";
 
@@ -207,47 +206,83 @@ describe("cross-reference layout constraint", function () {
     expect(store.updateTargetTextNodesInPages([page])).toEqual(new Set());
   });
 
-  it("allows a target to move earlier after a satisfied page break", function () {
+  function finishPageWithTarget(store, spineIndex, pageIndex) {
+    const container = document.createElement("div");
+    const page = new Vtree.Page(container, container);
+    const target = document.createElement("h2");
+    target.id = "target";
+    page.elementsById.target = [target];
+    store.setCurrentPage(page);
+    store.finishPage(spineIndex, pageIndex);
+  }
+
+  it("lets a target move to an earlier page until it has moved later", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const reference = new Counters.TargetCounterReference("target", true);
     store.pageIndicesById.target = { spineIndex: 0, pageIndex: 2 };
     store.resolvedReferences.target = [reference];
-
-    const constraint = store.createLayoutConstraint(1);
     const nodeContext = createNodeContext("target");
 
-    expect(constraint.allowLayout(nodeContext)).toBe(false);
-    expect(constraint.allowLayoutAfterPageBreak(nodeContext)).toBe(true);
+    // Issue #2306: references resolved to shorter text let the target move
+    // to an earlier page.
+    expect(store.createLayoutConstraint(1).allowLayout(nodeContext)).toBe(true);
+    expect(store.createLayoutConstraint(0).allowLayout(nodeContext)).toBe(true);
+    finishPageWithTarget(store, 0, 1);
     expect(store.pageIndicesById.target.pageIndex).toBe(1);
     expect(reference.isResolved()).toBe(false);
     expect(store.unresolvedReferences.target).toEqual([reference]);
-    expect(constraint.allowLayout(nodeContext)).toBe(true);
+    expect(store.createLayoutConstraint(0).allowLayout(nodeContext)).toBe(true);
   });
 
-  it("keeps non-counter constraints after a satisfied page break", function () {
+  it("holds a target that has moved later and earlier again", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const reference = new Counters.TargetCounterReference("target", true);
-    store.pageIndicesById.target = { spineIndex: 0, pageIndex: 2 };
     store.resolvedReferences.target = [reference];
     const nodeContext = createNodeContext("target");
-    const counterConstraint = store.createLayoutConstraint(1);
-    const rejectingConstraint = {
-      allowLayout() {
-        return false;
-      },
-    };
-    const constraint = new Layout.AllLayoutConstraint([
-      counterConstraint,
-      rejectingConstraint,
-    ]);
+    finishPageWithTarget(store, 0, 0);
 
-    expect(constraint.allowLayoutAfterPageBreak(nodeContext)).toBe(false);
-    expect(store.pageIndicesById.target).toEqual({
-      spineIndex: 0,
-      pageIndex: 2,
-    });
-    expect(reference.isResolved()).toBe(true);
-    expect(store.unresolvedReferences.target).toBeUndefined();
+    finishPageWithTarget(store, 0, 1);
+    expect(reference.isResolved()).toBe(false);
+    // One more move to an earlier page is allowed.
+    expect(store.createLayoutConstraint(0).allowLayout(nodeContext)).toBe(true);
+    finishPageWithTarget(store, 0, 0);
+    finishPageWithTarget(store, 0, 1);
+    // Then the target is held so that it does not oscillate.
+    expect(store.createLayoutConstraint(0).allowLayout(nodeContext)).toBe(
+      false,
+    );
+    expect(store.createLayoutConstraint(1).allowLayout(nodeContext)).toBe(true);
+    expect(store.createLayoutConstraint(2).allowLayout(nodeContext)).toBe(true);
+  });
+
+  it("compares the page positions of a target across spine items", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const reference = new Counters.TargetCounterReference("target", true);
+    store.resolvedReferences.target = [reference];
+    const nodeContext = createNodeContext("target");
+    store.setCurrentSpinePageOffset(1);
+    finishPageWithTarget(store, 1, 0);
+
+    // Issue #2308: the target moves when the preceding spine item grows or
+    // shrinks, without changing its page index in its own spine item.
+    store.adjustPageCountersOfLaterSpines(0, 1);
+    store.setCurrentSpinePageOffset(1);
+    expect(store.createLayoutConstraint(0).allowLayout(nodeContext)).toBe(true);
+    store.setCurrentSpinePageOffset(1);
+    finishPageWithTarget(store, 1, 0);
+    expect(reference.isResolved()).toBe(false);
+
+    store.adjustPageCountersOfLaterSpines(0, 1);
+    store.setCurrentSpinePageOffset(1);
+    expect(store.createLayoutConstraint(0).allowLayout(nodeContext)).toBe(
+      false,
+    );
+    expect(store.createLayoutConstraint(1).allowLayout(nodeContext)).toBe(true);
+    store.setCurrentSpinePageOffset(2);
+    expect(store.createLayoutConstraint(0).allowLayout(nodeContext)).toBe(true);
+    // Without a known spine offset, compare the page indices in the spine.
+    store.setCurrentSpinePageOffset(null);
+    expect(store.createLayoutConstraint(0).allowLayout(nodeContext)).toBe(true);
   });
 
   it("does not scan unrelated reference buckets when finishing a page", function () {
@@ -300,38 +335,6 @@ describe("cross-reference layout constraint", function () {
     expect(store.referencesToSolveStack).toEqual([[retained]]);
     expect(store.isReferenceTracked(retained)).toBe(true);
     expect(store.isReferenceTracked(discarded)).toBe(false);
-  });
-
-  it("re-resolves references when a target moves to an earlier page", function () {
-    const store = new Counters.CounterStore(documentURLTransformer);
-    const reference = new Counters.TargetCounterReference("target", true);
-    store.pageIndicesById.target = { spineIndex: 0, pageIndex: 2 };
-    store.resolvedReferences.target = [reference];
-
-    const container = document.createElement("div");
-    const page = new Vtree.Page(container, container);
-    const target = document.createElement("h2");
-    target.id = "target";
-    page.elementsById.target = [target];
-    store.currentPage = page;
-
-    const constraint = store.createLayoutConstraint(1);
-    const nodeContext = createNodeContext("target");
-    expect(constraint.allowLayoutAfterPageBreak(nodeContext)).toBe(true);
-    expect(reference.isResolved()).toBe(false);
-    expect(store.resolvedReferences.target).toEqual([]);
-    expect(store.unresolvedReferences.target).toEqual([reference]);
-    expect(store.pageIndicesById.target).toEqual({
-      spineIndex: 0,
-      pageIndex: 1,
-    });
-
-    store.finishPage(0, 1);
-
-    const earlierConstraint = store.createLayoutConstraint(0);
-    expect(earlierConstraint.allowLayoutAfterPageBreak(nodeContext)).toBe(
-      false,
-    );
   });
 
   it("replaces stale source-page references after content moves earlier", function () {
