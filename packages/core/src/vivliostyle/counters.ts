@@ -1036,6 +1036,9 @@ export class CounterStore {
   // in the publication (see setCurrentSpinePageOffset), and how the targets
   // have moved, for the layout constraint (Issues #2306, #2308).
   private targetPagePositions = new Map<string, number>();
+  // The finishPage count when each target page position was recorded.
+  private targetPagePositionStamps = new Map<string, number>();
+  private finishedPageCount = 0;
   private targetsMovedLater = new Set<string>();
   private targetsHeldAtPage = new Set<string>();
   private currentSpinePageOffset: number | null = null;
@@ -1450,6 +1453,7 @@ export class CounterStore {
         ? null
         : this.currentSpinePageOffset + pageIndex;
     this.currentSpinePageOffset = null;
+    this.finishedPageCount++;
     this.pageCountersByPage.set(
       this.currentPage,
       cloneCounterValues(this.currentPageCounters),
@@ -1494,6 +1498,7 @@ export class CounterStore {
         } else {
           this.targetPagePositions.set(id, pagePosition);
         }
+        this.targetPagePositionStamps.set(id, this.finishedPageCount);
       });
     }
     this.discardReferencesFromPage(spineIndex, pageIndex);
@@ -1676,6 +1681,7 @@ export class CounterStore {
   adjustPageCountersOfLaterSpines(
     expandedSpineIndex: number,
     pageDelta: number,
+    finishedPageCountBefore = Infinity,
   ): void {
     if (pageDelta <= 0) return;
     // Multiple IDs on the same page share the same counter object reference
@@ -1685,11 +1691,18 @@ export class CounterStore {
     for (const id of Object.keys(this.pageIndicesById)) {
       const idx = this.pageIndicesById[id];
       if (idx.spineIndex > expandedSpineIndex) {
-        const pagePosition = this.targetPagePositions.get(id);
-        if (pagePosition !== undefined) {
-          this.targetPagePositions.set(id, pagePosition + pageDelta);
+        // A target page finished while the spine expanded already has its
+        // position in the expanded publication.
+        if (
+          (this.targetPagePositionStamps.get(id) ?? 0) <=
+          finishedPageCountBefore
+        ) {
+          const pagePosition = this.targetPagePositions.get(id);
+          if (pagePosition !== undefined) {
+            this.targetPagePositions.set(id, pagePosition + pageDelta);
+          }
+          this.recordTargetMove(id, true);
         }
-        this.recordTargetMove(id, true);
         const counters = this.pageCountersById[id];
         if (counters && counters["page"] && !adjusted.has(counters)) {
           adjusted.add(counters);
@@ -2275,6 +2288,14 @@ export class CounterStore {
         ? null
         : this.currentSpinePageOffset + pageIndex,
     );
+  }
+
+  /**
+   * Returns the number of pages finished so far, to pass to
+   * adjustPageCountersOfLaterSpines.
+   */
+  getFinishedPageCount(): number {
+    return this.finishedPageCount;
   }
 
   /**

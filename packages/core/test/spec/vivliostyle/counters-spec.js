@@ -255,6 +255,29 @@ describe("cross-reference layout constraint", function () {
     expect(store.createLayoutConstraint(2).allowLayout(nodeContext)).toBe(true);
   });
 
+  it("does not shift a target position recorded while a spine expands", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const reference = new Counters.TargetCounterReference("target", true);
+    store.resolvedReferences.target = [reference];
+    const nodeContext = createNodeContext("target");
+    store.setCurrentSpinePageOffset(1);
+    finishPageWithTarget(store, 1, 0);
+
+    // The target page is finished again with the expanded offset before the
+    // expansion is applied to the recorded positions.
+    const finishedPageCountBefore = store.getFinishedPageCount();
+    store.setCurrentSpinePageOffset(2);
+    finishPageWithTarget(store, 1, 0);
+    store.adjustPageCountersOfLaterSpines(0, 1, finishedPageCountBefore);
+
+    store.setCurrentSpinePageOffset(2);
+    finishPageWithTarget(store, 1, 0);
+    expect(reference.isResolved()).toBe(false);
+    // Not moved earlier, so not held: one earlier move is still allowed.
+    store.setCurrentSpinePageOffset(1);
+    expect(store.createLayoutConstraint(0).allowLayout(nodeContext)).toBe(true);
+  });
+
   it("compares the page positions of a target across spine items", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const reference = new Counters.TargetCounterReference("target", true);
