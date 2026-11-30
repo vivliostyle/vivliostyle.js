@@ -674,6 +674,11 @@ module.exports = [
           "Split table row on a page re-rendered for target-counter() (Issue #2313)",
       },
       {
+        file: "target-counter-split-nested-table-row.html",
+        title:
+          "Split nested table row on a page re-rendered for target-counter() (Issue #2313)",
+      },
+      {
         file: "target-text-pagination.html",
         title:
           "target-text() references resolved to shorter text (Issue #2306)",

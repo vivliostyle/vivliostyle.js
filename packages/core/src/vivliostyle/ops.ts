@@ -252,27 +252,35 @@ function collectFormattingContextStates(
 ): Map<Vtree.FormattingContext, any> {
   const states = new Map<Vtree.FormattingContext, any>();
   const collectFromStep = (step: Vtree.NodePositionStep): void => {
-    if (step.formattingContext && !states.has(step.formattingContext)) {
-      states.set(step.formattingContext, step.formattingContext.saveState());
+    const fc = step.formattingContext;
+    if (fc && !states.has(fc)) {
+      states.set(fc, fc.saveState());
+      // The state can hold positions with the formatting contexts of nested
+      // boxes, e.g. a nested table broken in a broken table cell (#2313).
+      for (const chunkPosition of fc.getStateChunkPositions?.() ?? []) {
+        collectFromChunkPosition(chunkPosition);
+      }
     }
     if (step.shadowSibling) {
       collectFromStep(step.shadowSibling);
     }
   };
+  const collectFromChunkPosition = (
+    chunkPosition: Vtree.ChunkPosition,
+  ): void => {
+    for (const step of chunkPosition.primary.steps) {
+      collectFromStep(step);
+    }
+    for (const floatPos of chunkPosition.floats ?? []) {
+      for (const step of floatPos.steps) {
+        collectFromStep(step);
+      }
+    }
+  };
   for (const name in layoutPosition.flowPositions) {
     const flowPos = layoutPosition.flowPositions[name];
     for (const fcp of flowPos.positions) {
-      const primary = fcp.chunkPosition.primary;
-      for (const step of primary.steps) {
-        collectFromStep(step);
-      }
-      if (fcp.chunkPosition.floats) {
-        for (const floatPos of fcp.chunkPosition.floats) {
-          for (const step of floatPos.steps) {
-            collectFromStep(step);
-          }
-        }
-      }
+      collectFromChunkPosition(fcp.chunkPosition);
     }
   }
   return states;

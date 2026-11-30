@@ -665,6 +665,14 @@ export class TableFormattingContext
     return [...this.cellBreakPositions];
   }
 
+  /**
+   * The break positions of the broken cells, which hold the formatting
+   * contexts of nested tables broken in them (Issue #2313).
+   */
+  getStateChunkPositions(): Vtree.ChunkPosition[] {
+    return this.cellBreakPositions.map((p) => p.breakChunkPosition);
+  }
+
   override restoreState(state: any) {
     // Create a fresh copy to prevent the saved state from being mutated
     // during subsequent layout attempts (issue #1667).
