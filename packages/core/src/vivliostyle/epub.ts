@@ -1681,6 +1681,9 @@ export class OPFView implements Vgen.CustomRendererFactory {
   private deferredFollowingSpineRelayoutStart: number | null = null;
   private deferredPageReplacements = new Map<number, Vtree.Page[]>();
   private relayoutingFollowingSpines: boolean = false;
+  // Spine items whose growth has made the later spine items laid out again
+  // for the changed sides of their pages (Issue #2314).
+  private spinesGrownToOtherSide = new Set<number>();
   private relayoutingFollowingSpineStart: number | null = null;
   private renderingAllPages: boolean = false;
   private paginationProgress = {
@@ -2526,6 +2529,26 @@ export class OPFView implements Vgen.CustomRendererFactory {
                       targetViewItem,
                       targetViewItem.pages.length,
                     );
+                    if (
+                      pageDelta % 2 !== 0 &&
+                      !this.spinesGrownToOtherSide.has(
+                        targetViewItem.item.spineIndex,
+                      )
+                    ) {
+                      // The pages of the later spine items have changed
+                      // sides: lay them out again, e.g. for a forced break
+                      // to a left or right page or :left/:right page rules,
+                      // instead of only shifting their page numbers
+                      // (Issue #2314). Only once per spine item: the later
+                      // spine items laid out on the other sides can make
+                      // this one shrink again, and so on.
+                      this.spinesGrownToOtherSide.add(
+                        targetViewItem.item.spineIndex,
+                      );
+                      this.deferFollowingSpinesForRelayout(
+                        targetViewItem.item.spineIndex,
+                      );
+                    }
                     // Adjust pageCounterStarts and page-counter DOM nodes
                     // for all already-rendered later-spine viewItems so
                     // their counter(page) margins show the corrected value

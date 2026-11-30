@@ -129,7 +129,10 @@ function extractTargetText(element: Element): {
  * each page, are taken once: a header from the first fragment that has it,
  * and a footer from the last one (Issue #2311).
  */
-function extractFragmentsContentText(fragments: Element[]): string {
+function extractFragmentsContentText(
+  fragments: Element[],
+  withoutFooters = false,
+): string {
   const pieces: { text: string; repeated?: string; footer?: boolean }[] = [];
   const walk = (node: Node, piece: { text: string } | null) => {
     for (let child = node.firstChild; child; child = child.nextSibling) {
@@ -175,7 +178,10 @@ function extractFragmentsContentText(fragments: Element[]): string {
   });
   return pieces
     .filter(
-      (piece, index) => !piece.repeated || kept.get(piece.repeated) === index,
+      (piece, index) =>
+        !piece.repeated ||
+        (kept.get(piece.repeated) === index &&
+          !(withoutFooters && piece.footer)),
     )
     .map((piece) => piece.text)
     .join("");
@@ -472,17 +478,20 @@ class CounterResolver implements CssCascade.CounterResolver {
   ): string | null {
     const elements =
       this.counterStore.currentPage?.getReferenceTargets(transformedId) ?? [];
-    const completedText =
-      this.counterStore.getCompletedSplitTargetText(transformedId);
+    const completeText = this.counterStore.getCompleteTargetText(transformedId);
     if (
       elements.length &&
-      completedText &&
-      (pseudoElement === "content" || pseudoElement === "after")
+      completeText &&
+      (pseudoElement === "content" ||
+        (pseudoElement === "after" &&
+          (getOwnPseudoElementText(elements[0], "after") === null ||
+            isBoxBrokenAt(elements[0], "end"))))
     ) {
-      // The element is the first fragment of a target split across pages,
-      // whose content and ::after text were completed in an earlier layout
-      // (Issue #2311).
-      return completedText[pseudoElement] ?? "";
+      // The element can be the first fragment of a target split across
+      // pages: use the content and ::after text completed in an earlier
+      // layout (Issue #2311). The ::after text of a fragment that holds the
+      // end of the element is read from the fragment.
+      return completeText[pseudoElement] ?? "";
     }
     if (elements.length) {
       // Element is on current page - extract text for specific pseudo-element
@@ -1094,8 +1103,9 @@ export class CounterStore {
   pageContainerLookup:
     ((spineIndex: number, pageIndex: number) => Element | null) | null = null;
 
-  // Split targets whose text has been completed from all their fragments.
-  private completedSplitTargetIds = new Set<string>();
+  // Targets whose text in pageTextById is complete: recorded from a fragment
+  // that holds the whole element, or completed from all its fragments.
+  private completeTargetTextIds = new Set<string>();
   // Targets whose text changed when it was completed.
   private changedTargetTextIds = new Set<string>();
   pageTextById: { [key: string]: { [pseudoElement: string]: string } } =
@@ -1569,9 +1579,19 @@ export class CounterStore {
    * @param resolved If the reference is already resolved or not.
    */
   saveReferenceOfCurrentPage(id: string, resolved: boolean) {
-    if (!this.newReferencesOfCurrentPage.some((ref) => ref.targetId === id)) {
-      const ref = new TargetCounterReference(id, resolved);
-      this.newReferencesOfCurrentPage.push(ref);
+    const ref = this.newReferencesOfCurrentPage.find(
+      (ref) => ref.targetId === id,
+    );
+    if (!ref) {
+      this.newReferencesOfCurrentPage.push(
+        new TargetCounterReference(id, resolved),
+      );
+    } else if (!resolved && ref.isResolved()) {
+      // Another reference to the target on this page is not resolved yet,
+      // e.g. target-counters() of a target whose text for target-text() is
+      // kept while its spine item is laid out again (Issue #2314): the page
+      // must be laid out again when the target is laid out.
+      ref.unresolve();
     }
   }
 
@@ -1608,33 +1628,45 @@ export class CounterStore {
       this.targetFirstFragmentKeys.delete(id);
     }
     const text = extractTargetText(element);
-    const completedText = this.completedSplitTargetIds.has(id)
+    const completeText = this.completeTargetTextIds.has(id)
       ? this.pageTextById[id]
       : undefined;
+    const endsHere =
+      getOwnPseudoElementText(element, "after") !== null &&
+      !isBoxBrokenAt(element, "end");
     if (
-      completedText &&
-      (getOwnPseudoElementText(element, "after") === null ||
-        isBoxBrokenAt(element, "end"))
+      completeText &&
+      !endsHere &&
+      // A repeated footer at the end of a first fragment is part of the
+      // complete text only at its end.
+      completeText.content.startsWith(
+        extractFragmentsContentText([element], true),
+      )
     ) {
-      // The target may still be split: keep the content and the ::after text
-      // completed from its following fragments in an earlier layout, since
-      // they are completed again only when its last fragment is laid out
-      // again, and take the text of the pseudo-elements of this fragment.
+      // The target may be split (again or newly): keep its complete content
+      // and ::after text from an earlier layout, since they are completed
+      // again only when its last fragment is laid out, and take the text of
+      // the pseudo-elements of this fragment.
       if (
-        completedText.before !== text.before ||
-        completedText.marker !== text.marker
+        completeText.before !== text.before ||
+        completeText.marker !== text.marker
       ) {
         this.changedTargetTextIds.add(id);
       }
       this.pageTextById[id] = {
-        ...completedText,
+        ...completeText,
         before: text.before,
         marker: text.marker,
       };
     } else {
-      // The element ends in this fragment (or has not been split).
-      this.completedSplitTargetIds.delete(id);
       this.pageTextById[id] = text;
+      if (isBoxBrokenAt(element, "end")) {
+        this.completeTargetTextIds.delete(id);
+      } else {
+        // The element ends in this fragment, unless it is broken by a forced
+        // break, whose text is then completed from its following fragments.
+        this.completeTargetTextIds.add(id);
+      }
     }
   }
 
@@ -1707,7 +1739,7 @@ export class CounterStore {
         .map((fragment) => getOwnPseudoElementText(fragment, "after") ?? "")
         .join("");
       for (const id of ids) {
-        this.completedSplitTargetIds.add(id);
+        this.completeTargetTextIds.add(id);
         const old = this.pageTextById[id];
         if (!old || Object.keys(text).some((k) => old[k] !== text[k])) {
           this.pageTextById[id] = { ...text };
@@ -1737,13 +1769,13 @@ export class CounterStore {
   }
 
   /**
-   * The text of a target split across pages, completed from all its
-   * fragments, or null.
+   * The complete text of a target, recorded from a fragment that holds the
+   * whole element or completed from all its fragments, or null.
    */
-  getCompletedSplitTargetText(
+  getCompleteTargetText(
     id: string,
   ): { [pseudoElement: string]: string } | null {
-    return this.completedSplitTargetIds.has(id)
+    return this.completeTargetTextIds.has(id)
       ? (this.pageTextById[id] ?? null)
       : null;
   }
@@ -2057,13 +2089,16 @@ export class CounterStore {
       if (this.pageIndicesById[id].spineIndex >= firstSpineIndex) {
         delete this.pageCountersById[id];
         delete this.pageDocCountersById[id];
-        delete this.pageTextById[id];
+        // Keep the text of the target for target-text(), which does not
+        // depend on where it is laid out: otherwise the references to it in
+        // earlier spine items show "??" again while it is laid out again, and
+        // their pages shrink and make the following spine items laid out
+        // again with each pass (Issue #2314).
         const key = this.targetFirstFragmentKeys.get(id);
         if (key) {
           this.removeTargetFirstFragment(key, id);
           this.targetFirstFragmentKeys.delete(id);
         }
-        this.completedSplitTargetIds.delete(id);
       }
     }
 

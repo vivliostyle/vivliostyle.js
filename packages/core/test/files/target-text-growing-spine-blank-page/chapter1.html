@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Chapter 1</title>
+<!-- Test case for Issue #2314: no empty page must remain before a spine item
+     with break-before: left when a preceding spine item grows for target-text() -->
+<!-- Expected: 4 pages; chapter 1 takes pages 1-3 once its reference shows the
+     heading of chapter 2, and chapter 2 starts on page 4 (a left page) without a
+     blank page before it. --><link rel="stylesheet" href="style.css"></head>
+<body><section><h1>esse adipiscing</h1><p>proident ipsum elit sunt anim dolore enim ex mollit enim ad irure pariatur adipiscing cupidatat magna irure amet irure cillum pariatur veniam reprehenderit elit consectetur id ipsum nulla</p><p>quis est consequat ea ipsum ad dolore aliqua voluptate anim enim enim nisi exercitation labore adipiscing sed amet duis irure est lorem id sint reprehenderit lorem labore culpa quis enim id duis pariatur deserunt ea reprehenderit fugiat sint nostrud sint officia</p><p>id ipsum est culpa reprehenderit nostrud et dolor aliquip eiusmod deserunt proident irure nulla culpa cillum id sint est ad mollit incididunt qui dolore consequat <a href="chapter2.html#s4">ut</a> ipsum voluptate amet reprehenderit voluptate aute esse magna ad sint enim anim ad enim adipiscing minim</p></section></body></html>

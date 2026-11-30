@@ -679,6 +679,11 @@ module.exports = [
           "Split nested table row on a page re-rendered for target-counter() (Issue #2313)",
       },
       {
+        file: "target-text-growing-spine-blank-page/publication.json",
+        title:
+          "No blank page for break-before: left after a preceding spine item grows (Issue #2314)",
+      },
+      {
         file: "target-text-pagination.html",
         title:
           "target-text() references resolved to shorter text (Issue #2306)",

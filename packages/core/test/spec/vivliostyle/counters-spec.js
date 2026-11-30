@@ -399,6 +399,26 @@ describe("cross-reference layout constraint", function () {
     expect(store.resolvedReferences.target[0].pageIndex).toBe(0);
   });
 
+  it("keeps a reference unresolved if another reference to its target on the page is not resolved", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const container = document.createElement("div");
+    store.setCurrentPage(new Vtree.Page(container, container));
+    // target-text() resolved from the kept text, target-counters() not yet
+    // (Issue #2314).
+    store.saveReferenceOfCurrentPage("target", true);
+    store.saveReferenceOfCurrentPage("target", false);
+    store.finishPage(0, 0);
+    expect(store.unresolvedReferences.target.length).toBe(1);
+    expect(store.resolvedReferences.target ?? []).toEqual([]);
+
+    // The other order.
+    store.setCurrentPage(new Vtree.Page(container, container));
+    store.saveReferenceOfCurrentPage("other", false);
+    store.saveReferenceOfCurrentPage("other", true);
+    store.finishPage(0, 1);
+    expect(store.unresolvedReferences.other.length).toBe(1);
+  });
+
   it("invalidates references and target snapshots in a rebuilt suffix", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const earlierResolved = new Counters.TargetCounterReference("target", true);
@@ -453,7 +473,10 @@ describe("cross-reference layout constraint", function () {
     });
     expect(store.pageCountersById.target).toBeUndefined();
     expect(store.pageDocCountersById.target).toBeUndefined();
-    expect(store.pageTextById.target).toBeUndefined();
+    // The text of a target does not depend on where it is laid out, and is
+    // kept so that the references to it do not change while it is laid out
+    // again (Issue #2314).
+    expect(store.pageTextById.target).toBe(targetText);
     expect(store.pageCountersById.retained).toBe(retainedCounters);
     expect(store.pageTextById.retained).toBe(retainedText);
     expect(store.namedStringPageSnapshots[1]).toBeDefined();
@@ -710,7 +733,7 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     store.registerTargetTextExpr("content", { key: "text-key" }, "h");
     finishPage(store, 0, fragment("block-end", "A heading that is "), true);
     expect(store.pageTextById.h.content).toBe("A heading that is ");
-    expect(store.getCompletedSplitTargetText("h")).toBeNull();
+    expect(store.getCompleteTargetText("h")).toBeNull();
     expect(store.takeChangedTargetTextIds().size).toBe(0);
 
     finishPage(store, 1, fragment("block-start block-end", "split across "));
@@ -719,7 +742,7 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
       "A heading that is split across three pages",
     );
     expect(store.pageTextById.h.after).toBe(" AFTER");
-    expect(store.getCompletedSplitTargetText("h")).toBe(store.pageTextById.h);
+    expect(store.getCompleteTargetText("h")).toBe(store.pageTextById.h);
     expect([...store.takeChangedTargetTextIds()]).toEqual(["h"]);
   });
 
@@ -763,7 +786,7 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
       document.createElement("div"),
     );
     finishPage(store, 2, fragment("block-start", "three"));
-    expect(store.getCompletedSplitTargetText("h")).toBeNull();
+    expect(store.getCompleteTargetText("h")).toBeNull();
     finishPage(store, 1, fragment("block-start block-end", "two "));
     finishPage(store, 2, fragment("block-start", "three"));
     expect(store.pageTextById.h.content).toBe("One two three");
@@ -808,6 +831,24 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     expect(store.pageTextById.h.content).toBe("row1 row2 Foot");
   });
 
+  it("keeps the complete text when a first fragment with a repeated footer is laid out again", function () {
+    const store = createStore();
+    const withFooter = (element) => {
+      const footer = document.createElement("tfoot");
+      footer.setAttribute("data-adapt-spec", "1");
+      footer.setAttribute(Base.ELEMENT_OFFSET_ATTR, "44");
+      footer.textContent = " Foot";
+      element.appendChild(footer);
+      return element;
+    };
+    finishPage(store, 0, withFooter(fragment("block-end", "row1")), true);
+    finishPage(store, 1, withFooter(fragment("block-start", " row2")));
+    expect(store.pageTextById.h.content).toBe("row1 row2 Foot");
+    // Only the first page is laid out again.
+    finishPage(store, 0, withFooter(fragment("block-end", "row1")), true);
+    expect(store.pageTextById.h.content).toBe("row1 row2 Foot");
+  });
+
   it("completes an ::after text split across pages", function () {
     const store = createStore();
     store.registerTargetTextExpr("after", { key: "after-key" }, "h");
@@ -819,7 +860,20 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     // Laid out again, the first fragment still has the start of ::after.
     finishPage(store, 0, fragment("block-end", "Text", " A long af"), true);
     expect(store.pageTextById.h.after).toBe(" A long after text");
-    expect(store.getCompletedSplitTargetText("h")).not.toBeNull();
+    expect(store.getCompleteTargetText("h")).not.toBeNull();
+
+    // A reference on the page of the first fragment gets the whole ::after.
+    const scope = new Exprs.LexicalScope(null);
+    const resolver = store.createCounterResolver("", scope, scope);
+    const element = fragment("block-end", "Text", " A long af");
+    const container = document.createElement("div");
+    container.appendChild(element);
+    const page = new Vtree.Page(container, container);
+    page.elementsById.h = [element];
+    store.setCurrentPage(page);
+    expect(resolver.getTargetTextVal("#h", "after").fn()).toBe(
+      " A long after text",
+    );
   });
 
   it("reports a changed ::before text of a split target laid out again", function () {
@@ -868,7 +922,22 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     finishPage(store, 0, fragment(null, "One two", " (page 1)"), true);
     expect(store.pageTextById.h.content).toBe("One two");
     expect(store.pageTextById.h.after).toBe(" (page 1)");
-    expect(store.getCompletedSplitTargetText("h")).toBeNull();
+    expect(store.getCompleteTargetText("h")).toBe(store.pageTextById.h);
+  });
+
+  it("keeps the whole text of a target that becomes split when laid out again", function () {
+    const store = createStore();
+    store.registerTargetTextExpr("content", { key: "text-key" }, "h");
+    finishPage(store, 0, fragment(null, "One two", " AFTER"), true);
+    expect(store.getCompleteTargetText("h")).toBe(store.pageTextById.h);
+
+    // Laid out again, e.g. in a rebuilt spine item, the target is split.
+    finishPage(store, 0, fragment("block-end", "One "), true);
+    expect(store.pageTextById.h.content).toBe("One two");
+    expect(store.pageTextById.h.after).toBe(" AFTER");
+    finishPage(store, 1, fragment("block-start", "two", " AFTER"));
+    expect(store.pageTextById.h.content).toBe("One two");
+    expect(store.takeChangedTargetTextIds().size).toBe(0);
   });
 
   it("updates the ::before text of a target still split when laid out again", function () {
@@ -880,7 +949,7 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     expect(store.pageTextById.h.content).toBe("One two");
   });
 
-  it("does not track a target that is not split", function () {
+  it("records the whole text of a target that is not split", function () {
     const store = createStore();
     finishPage(store, 0, fragment(null, "A heading", " AFTER"), true);
     expect(store.pageTextById.h).toEqual({
@@ -889,6 +958,6 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
       after: " AFTER",
       marker: "",
     });
-    expect(store.getCompletedSplitTargetText("h")).toBeNull();
+    expect(store.getCompleteTargetText("h")).toBe(store.pageTextById.h);
   });
 });
