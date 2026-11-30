@@ -1152,6 +1152,15 @@ export class LayoutPosition {
    */
   highestSeenOffset: number = 0;
 
+  /**
+   * The states of the formatting contexts (e.g. the broken cells of a table)
+   * at this position, saved when it was reached at the end of a page, to be
+   * restored when the next page is laid out again from this position. The
+   * formatting contexts are shared with the positions laid out later, which
+   * change their states (Issue #2313).
+   */
+  formattingContextStates: Map<FormattingContext, any> | null = null;
+
   // FIXME: This properties seem to be not used
   highestSeenNode: Node | null = null;
   lookupPositionOffset: number | null = null;

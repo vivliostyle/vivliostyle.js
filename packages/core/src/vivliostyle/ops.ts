@@ -3329,6 +3329,11 @@ export class StyleInstance
 
     this.pageBreaks = {};
     if (cp) {
+      // The page may be laid out again after the following pages have changed
+      // the states of the formatting contexts at its start (Issue #2313).
+      if (cp.formattingContextStates) {
+        restoreFormattingContextStates(cp.formattingContextStates);
+      }
       this.currentLayoutPosition = cp.clone();
       this.styler.replayFlowElementsFromOffset(cp.highestSeenOffset);
     } else {
@@ -3594,6 +3599,8 @@ export class StyleInstance
         }
         if (noMorePrimaryFlows && !this.hasActiveRootPageFloatLayoutContext()) {
           cp = null;
+        } else {
+          cp.formattingContextStates = collectFormattingContextStates(cp);
         }
         frame.finish(cp);
       });
