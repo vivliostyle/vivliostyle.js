@@ -1,3 +1,19 @@
+- category: Page floats
+  title: "Page floats filling a page in a multi-column element (Issue #2328)"
+  file: page_floats/page-floats-fill-page-in-multicol.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2335 (3 pages). Stable never finishes the layout: two top page floats in a two-column section
+    leave no room for the paragraph after them, and the same page is laid out again and again, so the viewer times out
+    on stable. Now page 2 shows "Float A" and the last paragraph, and page 3 shows "Float B".
+  approvedViewer: https://vivliostyle-git-fix-multicol-endless-last-page-2328-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/page-floats-fill-page-in-multicol.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/page-floats-fill-page-in-multicol.html&zoom=1&spread=false
 - id: "0287"
   category: Named strings
   title: "Named string of a heading moved to the next page by a footnote (Issue #2315)"
