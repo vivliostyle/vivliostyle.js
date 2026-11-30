@@ -684,6 +684,11 @@ module.exports = [
           "No blank page for break-before: left after a preceding spine item grows (Issue #2314)",
       },
       {
+        file: "target-counter-publication-stabilize/publication.json",
+        title:
+          "Cross-reference relayout of a publication stabilizes (Issue #2327)",
+      },
+      {
         file: "target-text-pagination.html",
         title:
           "target-text() references resolved to shorter text (Issue #2306)",

@@ -1,0 +1,6 @@
+{
+  "@context": ["https://schema.org", "https://www.w3.org/ns/pub-context"],
+  "type": "Book",
+  "name": "Cross-reference pagination stabilizes in a publication (Issue #2327)",
+  "readingOrder": ["c1.html", "c2.html", "c3.html"]
+}

@@ -2075,9 +2075,10 @@ export class CounterStore {
 
   /**
    * Drop references whose source page belongs to spine items that are about to
-   * be rebuilt, and invalidate target snapshots owned by that suffix. Retain
-   * pageIndicesById so unresolved forward references can still locate and
-   * render their targets while the suffix is reconstructed.
+   * be rebuilt. Retain pageIndicesById so unresolved forward references can
+   * still locate and render their targets while the suffix is reconstructed,
+   * and the page counters and texts of the targets in the suffix, which are
+   * updated when the targets are laid out again.
    */
   discardReferencesFromSpine(firstSpineIndex: number): void {
     const targetIds = new Set([
@@ -2093,13 +2094,12 @@ export class CounterStore {
 
     for (const id of Object.keys(this.pageIndicesById)) {
       if (this.pageIndicesById[id].spineIndex >= firstSpineIndex) {
-        delete this.pageCountersById[id];
-        delete this.pageDocCountersById[id];
-        // Keep the text of the target for target-text(), which does not
-        // depend on where it is laid out: otherwise the references to it in
-        // earlier spine items show "??" again while it is laid out again, and
-        // their pages shrink and make the following spine items laid out
-        // again with each pass (Issue #2314).
+        // Keep the page counters of the target for target-counter() and its
+        // text for target-text(): otherwise the references to it in earlier
+        // spine items show "??" again while it is laid out again, and their
+        // pages change size and make the following spine items laid out again
+        // with each pass (Issues #2314, #2327). The references whose values
+        // change are laid out again after the pass.
         const key = this.targetFirstFragmentKeys.get(id);
         if (key) {
           this.removeTargetFirstFragment(key, id);

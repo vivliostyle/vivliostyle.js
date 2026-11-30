@@ -419,7 +419,7 @@ describe("cross-reference layout constraint", function () {
     expect(store.unresolvedReferences.other.length).toBe(1);
   });
 
-  it("invalidates references and target snapshots in a rebuilt suffix", function () {
+  it("drops the references and named string snapshots of a rebuilt suffix", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const earlierResolved = new Counters.TargetCounterReference("target", true);
     earlierResolved.spineIndex = 0;
@@ -471,11 +471,11 @@ describe("cross-reference layout constraint", function () {
       spineIndex: 2,
       pageIndex: 0,
     });
-    expect(store.pageCountersById.target).toBeUndefined();
-    expect(store.pageDocCountersById.target).toBeUndefined();
-    // The text of a target does not depend on where it is laid out, and is
-    // kept so that the references to it do not change while it is laid out
-    // again (Issue #2314).
+    // The page counters and the text of a target are kept so that the
+    // references to it do not show "??" while it is laid out again (Issues
+    // #2314, #2327).
+    expect(store.pageCountersById.target).toBe(targetCounters);
+    expect(store.pageDocCountersById.target).toBe(targetDocCounters);
     expect(store.pageTextById.target).toBe(targetText);
     expect(store.pageCountersById.retained).toBe(retainedCounters);
     expect(store.pageTextById.retained).toBe(retainedText);
