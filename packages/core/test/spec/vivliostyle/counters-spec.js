@@ -663,11 +663,17 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     return store;
   }
 
-  function fragment(boxBreak, text, after) {
+  function fragment(boxBreak, text, after, before) {
     const element = document.createElement("h1");
     element.setAttribute(Base.ELEMENT_OFFSET_ATTR, "42");
     if (boxBreak) {
       element.setAttribute("data-viv-box-break", boxBreak);
+    }
+    if (before) {
+      const pseudo = document.createElement("span");
+      pseudo.setAttribute("data-adapt-pseudo", "before");
+      pseudo.textContent = before;
+      element.appendChild(pseudo);
     }
     element.appendChild(document.createTextNode(text));
     if (after) {
@@ -692,8 +698,8 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
       root.appendChild(container);
     }
     pages[pageIndex] = page;
-    if (isTarget) {
-      page.elementsById.h = [element];
+    for (const id of isTarget === true ? ["h"] : isTarget || []) {
+      page.elementsById[id] = [element];
     }
     store.setCurrentPage(page);
     store.finishPage(0, pageIndex);
@@ -801,6 +807,38 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     finishPage(store, 1, fragment("block-start", "on two pages"));
     expect(store.pageTextById.h.content).toBe("A section on two pages");
     expect(store.takeChangedTargetTextIds().size).toBe(0);
+  });
+
+  it("completes the text of all the ids of a target", function () {
+    const store = createStore();
+    // e.g. <h1 id="h" name="alias">
+    finishPage(store, 0, fragment("block-end", "One "), ["h", "alias"]);
+    finishPage(store, 1, fragment("block-start", "two", " AFTER"));
+    for (const id of ["h", "alias"]) {
+      expect(store.pageTextById[id].content).toBe("One two");
+      expect(store.pageTextById[id].after).toBe(" AFTER");
+    }
+  });
+
+  it("takes the text of a target that is no longer split from its fragment", function () {
+    const store = createStore();
+    finishPage(store, 0, fragment("block-end", "One "), true);
+    finishPage(store, 1, fragment("block-start", "two", " (page 2)"));
+    expect(store.pageTextById.h.after).toBe(" (page 2)");
+
+    finishPage(store, 0, fragment(null, "One two", " (page 1)"), true);
+    expect(store.pageTextById.h.content).toBe("One two");
+    expect(store.pageTextById.h.after).toBe(" (page 1)");
+    expect(store.getCompletedSplitTargetText("h")).toBeNull();
+  });
+
+  it("updates the ::before text of a target still split when laid out again", function () {
+    const store = createStore();
+    finishPage(store, 0, fragment("block-end", "One ", null, "1. "), true);
+    finishPage(store, 1, fragment("block-start", "two"));
+    finishPage(store, 0, fragment("block-end", "One ", null, "2. "), true);
+    expect(store.pageTextById.h.before).toBe("2. ");
+    expect(store.pageTextById.h.content).toBe("One two");
   });
 
   it("does not track a target that is not split", function () {

@@ -161,6 +161,22 @@ function extractFollowingContentText(
 }
 
 /**
+ * The text of the ::before or ::after pseudo-element of an element itself (not
+ * of a descendant), or null if it has none in this fragment.
+ */
+function getOwnPseudoElementText(
+  element: Element,
+  pseudoElement: "before" | "after",
+): string | null {
+  for (const child of element.children) {
+    if (child.getAttribute("data-adapt-pseudo") === pseudoElement) {
+      return child.textContent || "";
+    }
+  }
+  return null;
+}
+
+/**
  * Whether a fragment of a box (block or inline) continues from a fragment on
  * an earlier page or column, or into one on a later page or column.
  */
@@ -1036,14 +1052,13 @@ export class CounterStore {
     Object.create(null);
   pageDocCountersById: { [key: string]: CssCascade.CounterValues } =
     Object.create(null);
-  // Targets split across pages whose text for target-text() is collected
-  // from the following fragments as their pages are finished (Issue #2311).
   // The first fragments of the targets, by spine index and element offset,
   // to complete the text of a target split across pages from its following
-  // fragments (Issue #2311).
+  // fragments (Issue #2311). An element can be a target under several ids
+  // (id and name).
   private targetFirstFragments = new Map<
     string,
-    { id: string; pageIndex: number; firstFragment: Element }
+    { ids: Set<string>; pageIndex: number; firstFragment: Element }
   >();
   private targetFirstFragmentKeys = new Map<string, string>();
   /**
@@ -1545,24 +1560,53 @@ export class CounterStore {
     pageIndex: number,
     element: Element,
   ) {
-    const oldKey = this.targetFirstFragmentKeys.get(id);
-    if (oldKey && this.targetFirstFragments.get(oldKey)?.id === id) {
-      this.targetFirstFragments.delete(oldKey);
-    }
     const offset = element.getAttribute(Base.ELEMENT_OFFSET_ATTR);
-    if (offset) {
-      const key = `${spineIndex}:${offset}`;
-      this.targetFirstFragments.set(key, {
-        id,
-        pageIndex,
-        firstFragment: element,
-      });
-      this.targetFirstFragmentKeys.set(id, key);
+    const key = offset ? `${spineIndex}:${offset}` : null;
+    const oldKey = this.targetFirstFragmentKeys.get(id);
+    if (oldKey && oldKey !== key) {
+      this.removeTargetFirstFragment(oldKey, id);
     }
-    // Keep the text completed in an earlier layout: the text of a target
-    // does not depend on where it is split.
-    if (!this.completedSplitTargetIds.has(id)) {
-      this.pageTextById[id] = extractTargetText(element);
+    if (key) {
+      const entry = this.targetFirstFragments.get(key);
+      if (entry?.firstFragment === element) {
+        entry.ids.add(id);
+      } else {
+        this.targetFirstFragments.set(key, {
+          ids: new Set([id]),
+          pageIndex,
+          firstFragment: element,
+        });
+      }
+      this.targetFirstFragmentKeys.set(id, key);
+    } else {
+      this.targetFirstFragmentKeys.delete(id);
+    }
+    const text = extractTargetText(element);
+    const completedText = this.completedSplitTargetIds.has(id)
+      ? this.pageTextById[id]
+      : undefined;
+    if (completedText && getOwnPseudoElementText(element, "after") === null) {
+      // The target may still be split: keep the content and the ::after text
+      // completed from its following fragments in an earlier layout, since
+      // they are completed again only when its last fragment is laid out
+      // again, and take the text of the pseudo-elements of this fragment.
+      this.pageTextById[id] = {
+        ...completedText,
+        before: text.before,
+        marker: text.marker,
+      };
+    } else {
+      // The element ends in this fragment (or has not been split).
+      this.completedSplitTargetIds.delete(id);
+      this.pageTextById[id] = text;
+    }
+  }
+
+  private removeTargetFirstFragment(key: string, id: string) {
+    const entry = this.targetFirstFragments.get(key);
+    entry?.ids.delete(id);
+    if (entry && entry.ids.size === 0) {
+      this.targetFirstFragments.delete(key);
     }
   }
 
@@ -1593,7 +1637,7 @@ export class CounterStore {
     }
     for (const [key, lastFragment] of lastFragments) {
       const {
-        id,
+        ids,
         pageIndex: firstPageIndex,
         firstFragment,
       } = this.targetFirstFragments.get(key)!;
@@ -1631,12 +1675,14 @@ export class CounterStore {
           extractFollowingContentText(fragment, repeatedOffsets),
         )
         .join("");
-      text.after = extractPseudoElementText(lastFragment, "after");
-      this.completedSplitTargetIds.add(id);
-      const old = this.pageTextById[id];
-      if (!old || Object.keys(text).some((k) => old[k] !== text[k])) {
-        this.pageTextById[id] = text;
-        this.changedTargetTextIds.add(id);
+      text.after = getOwnPseudoElementText(lastFragment, "after") ?? "";
+      for (const id of ids) {
+        this.completedSplitTargetIds.add(id);
+        const old = this.pageTextById[id];
+        if (!old || Object.keys(text).some((k) => old[k] !== text[k])) {
+          this.pageTextById[id] = { ...text };
+          this.changedTargetTextIds.add(id);
+        }
       }
     }
   }
@@ -1984,7 +2030,7 @@ export class CounterStore {
         delete this.pageTextById[id];
         const key = this.targetFirstFragmentKeys.get(id);
         if (key) {
-          this.targetFirstFragments.delete(key);
+          this.removeTargetFirstFragment(key, id);
           this.targetFirstFragmentKeys.delete(id);
         }
         this.completedSplitTargetIds.delete(id);
