@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>target-counter() of a page float and a footnote moved to the next page (Issue #2323)</title>
+<!-- Test case for Issue #2323: a reference after a page float or a footnote
+     that does not fit on the page and is moved to the next page must show the
+     page where it is shown -->
+<!-- Expected: 3 pages; page 1 shows "See the figure [p. 2] and the footnote [p. 3]."; Figure is on page 2 and Footnote on page 3. -->
+<style>
+@page { size: 100mm 80mm; margin: 10mm; @bottom-right { content: "page " counter(page); } }
+html { font: 10pt/1.4 serif; }
+h1 { margin: 0 0 2mm; font-size: 14pt; }
+figure { margin: 0; height: 50mm; float: top; float-reference: page; background: #ddd; }
+.fn { float: footnote; }
+.fn span { display: block; height: 40mm; background: #eee; }
+a::after { content: " [p. " target-counter(attr(href), page) "]"; }
+</style>
+</head>
+<body>
+<h1>Heading</h1>
+<figure id="fig">Figure</figure>
+<p>Text with a footnote<span class="fn" id="fn"><span>Footnote</span></span>.</p>
+<p>See <a href="#fig">the figure</a> and <a href="#fn">the footnote</a>.</p>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page floats on a page laid out again for target-counter() (Issue #2323)</title>
+<!-- Test case for Issue #2323: when page 2 is laid out again for the
+     references, Figure 3, whose position in the text is on page 2, must stay
+     a different page float from Figure 1 and come after Figure 2, which are
+     deferred from page 1 -->
+<!-- Expected: 4 pages; page 2 shows "See Figure 2 [p. 3]." and "See Figure 3 [p. 4]." with Figure 1; Figure 2 is on page 3 and Figure 3 on page 4. -->
+<style>
+@page { size: 100mm 80mm; margin: 10mm; @bottom-right { content: "page " counter(page); } }
+html { font: 9pt/1.4 serif; }
+p { margin: 0 0 2mm; }
+figure { margin: 0; float: top; float-reference: page; background: #ddd; }
+a::after { content: " [p. " target-counter(attr(href), page) "]"; }
+</style>
+</head>
+<body>
+<p style="height: 45mm">Page 1</p>
+<figure id="f1" style="height: 30mm">Figure 1</figure>
+<figure id="f2" style="height: 40mm">Figure 2</figure>
+<p style="height: 15mm">Page 2</p>
+<p>See <a href="#f2">Figure 2</a>.</p>
+<figure id="f3" style="height: 36mm">Figure 3</figure>
+<p>See <a href="#f3">Figure 3</a>.</p>
+</body>
+</html>

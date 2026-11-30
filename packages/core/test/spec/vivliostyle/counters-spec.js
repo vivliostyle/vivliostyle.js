@@ -53,7 +53,8 @@ describe("cross-reference layout constraint", function () {
       container.appendChild(counterNode);
       const page = new Vtree.Page(container, container);
       for (const [id, isTarget] of ids) {
-        page.registerElementWithId(document.createElement("div"), id, isTarget);
+        const element = container.appendChild(document.createElement("div"));
+        page.registerElementWithId(element, id, isTarget);
       }
       store.setCurrentPage(page);
       store.currentPageCounters = { page: [pageNumber] };
@@ -109,8 +110,8 @@ describe("cross-reference layout constraint", function () {
     node.setAttribute(Counters.PAGE_COUNTER_ATTR, "page-key");
     container.appendChild(node);
     const page = new Vtree.Page(container, container);
-    const duplicate = document.createElement("div");
-    const unique = document.createElement("div");
+    const duplicate = container.appendChild(document.createElement("div"));
+    const unique = container.appendChild(document.createElement("div"));
     page.registerElementWithId(duplicate, "duplicate", false);
     page.registerElementWithId(unique, "unique", true);
     store.pageCountersById.duplicate = { page: [2] };
@@ -132,13 +133,36 @@ describe("cross-reference layout constraint", function () {
   it("tracks duplicate status separately for each fragment on an element", function () {
     const container = document.createElement("div");
     const page = new Vtree.Page(container, container);
-    const element = document.createElement("a");
+    const element = container.appendChild(document.createElement("a"));
     page.registerElementWithId(element, "duplicate-name", false);
     page.registerElementWithId(element, "unique-id", true);
 
     expect(page.elementsById["duplicate-name"]).toEqual([element]);
     expect(page.getReferenceTargets("duplicate-name")).toEqual([]);
     expect(page.getReferenceTargets("unique-id")).toEqual([element]);
+  });
+
+  it("does not take the current page for a target removed from it (Issue #2323)", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const container = document.createElement("div");
+    const page = new Vtree.Page(container, container);
+    const figure = container.appendChild(document.createElement("figure"));
+    page.registerElementWithId(figure, "fig", true);
+    store.setCurrentPage(page);
+    store.currentPageCounters = { page: [1] };
+    store.countersById.fig = {};
+    const scope = new Exprs.LexicalScope(null);
+    const resolver = store.createCounterResolver("", scope, scope);
+    const reference = resolver.getTargetCounterVal("#fig", "page", String);
+    expect(page.getReferenceTargets("fig")).toEqual([figure]);
+    expect(reference.fn()).toBe("1");
+
+    // A page float moved to the next page is removed from the page.
+    figure.remove();
+    expect(page.getReferenceTargets("fig")).toEqual([]);
+    expect(reference.fn()).toBe("??");
+    store.pageCountersById.fig = { page: [2] };
+    expect(reference.fn()).toBe("2");
   });
 
   it("uses only the canonical target for snapshots and layout constraints", function () {
@@ -149,6 +173,7 @@ describe("cross-reference layout constraint", function () {
     first.textContent = "first";
     const duplicate = document.createElement("div");
     duplicate.textContent = "later";
+    container.append(duplicate, first);
     page.registerElementWithId(duplicate, "target", false);
     page.registerElementWithId(first, "target", true);
     store.setCurrentPage(page);
@@ -160,6 +185,7 @@ describe("cross-reference layout constraint", function () {
     const nextContainer = document.createElement("div");
     const nextPage = new Vtree.Page(nextContainer, nextContainer);
     const nodeContext = createNodeContext("target");
+    nextContainer.appendChild(nodeContext.viewNode);
     nextPage.registerElementWithId(nodeContext.viewNode, "target", false);
     store.setCurrentPage(nextPage);
     store.resolvedReferences.target = [
@@ -209,7 +235,7 @@ describe("cross-reference layout constraint", function () {
   function finishPageWithTarget(store, spineIndex, pageIndex) {
     const container = document.createElement("div");
     const page = new Vtree.Page(container, container);
-    const target = document.createElement("h2");
+    const target = container.appendChild(document.createElement("h2"));
     target.id = "target";
     page.elementsById.target = [target];
     store.setCurrentPage(page);

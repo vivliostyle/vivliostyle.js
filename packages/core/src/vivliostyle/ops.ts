@@ -1776,7 +1776,7 @@ export class StyleInstance
   ): PageFloats.RootPageFloatLayoutContext {
     const originalRootPageFloatLayoutContext = this.rootPageFloatLayoutContext;
     this.rootPageFloatLayoutContext =
-      PageFloats.RootPageFloatLayoutContext.createRoot();
+      originalRootPageFloatLayoutContext.createIsolatedRoot();
     if (previousPageFloatLayoutContext) {
       this.rootPageFloatLayoutContext.addPageFloatLayoutContextAsPreviousSibling(
         previousPageFloatLayoutContext,
