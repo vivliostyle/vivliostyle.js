@@ -1,4 +1,19 @@
 - category: Cross-references
+  title: "target-text() of a target split across pages (Issue #2311)"
+  file: target-text-split-target.html
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2319 (3 pages, unchanged). The heading is split across pages 2 and 3. Stable shows only the
+    part on page 2 for target-text(..., content) and an empty string for after, in the references on pages 1 and 3; now
+    they show the whole heading and " AFTER".
+  approvedViewer: https://vivliostyle-git-fix-target-text-split-2311-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-split-target.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-split-target.html&zoom=1&spread=false
+- category: Cross-references
   title: "Deferred page float and footnote on a page re-rendered for target-counter() (Issue #2312)"
   file: target-counter-deferred-page-float.html
   decision: expected  # regression / expected / skip
