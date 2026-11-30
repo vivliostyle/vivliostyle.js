@@ -831,6 +831,24 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     expect(store.pageTextById.h.content).toBe("row1 row2 Foot");
   });
 
+  it("keeps the complete text when a first fragment with a repeated footer is laid out again", function () {
+    const store = createStore();
+    const withFooter = (element) => {
+      const footer = document.createElement("tfoot");
+      footer.setAttribute("data-adapt-spec", "1");
+      footer.setAttribute(Base.ELEMENT_OFFSET_ATTR, "44");
+      footer.textContent = " Foot";
+      element.appendChild(footer);
+      return element;
+    };
+    finishPage(store, 0, withFooter(fragment("block-end", "row1")), true);
+    finishPage(store, 1, withFooter(fragment("block-start", " row2")));
+    expect(store.pageTextById.h.content).toBe("row1 row2 Foot");
+    // Only the first page is laid out again.
+    finishPage(store, 0, withFooter(fragment("block-end", "row1")), true);
+    expect(store.pageTextById.h.content).toBe("row1 row2 Foot");
+  });
+
   it("completes an ::after text split across pages", function () {
     const store = createStore();
     store.registerTargetTextExpr("after", { key: "after-key" }, "h");

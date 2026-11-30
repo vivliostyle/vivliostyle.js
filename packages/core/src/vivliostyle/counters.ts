@@ -129,7 +129,10 @@ function extractTargetText(element: Element): {
  * each page, are taken once: a header from the first fragment that has it,
  * and a footer from the last one (Issue #2311).
  */
-function extractFragmentsContentText(fragments: Element[]): string {
+function extractFragmentsContentText(
+  fragments: Element[],
+  withoutFooters = false,
+): string {
   const pieces: { text: string; repeated?: string; footer?: boolean }[] = [];
   const walk = (node: Node, piece: { text: string } | null) => {
     for (let child = node.firstChild; child; child = child.nextSibling) {
@@ -175,7 +178,10 @@ function extractFragmentsContentText(fragments: Element[]): string {
   });
   return pieces
     .filter(
-      (piece, index) => !piece.repeated || kept.get(piece.repeated) === index,
+      (piece, index) =>
+        !piece.repeated ||
+        (kept.get(piece.repeated) === index &&
+          !(withoutFooters && piece.footer)),
     )
     .map((piece) => piece.text)
     .join("");
@@ -1631,7 +1637,11 @@ export class CounterStore {
     if (
       completeText &&
       !endsHere &&
-      completeText.content.startsWith(text.content)
+      // A repeated footer at the end of a first fragment is part of the
+      // complete text only at its end.
+      completeText.content.startsWith(
+        extractFragmentsContentText([element], true),
+      )
     ) {
       // The target may be split (again or newly): keep its complete content
       // and ::after text from an earlier layout, since they are completed
