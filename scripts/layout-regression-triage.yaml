@@ -3,9 +3,12 @@
   title: "Named string of a heading moved to the next page by a footnote (Issue #2315)"
   file: named-strings/string-set-footnote-retry.html
   type: difference
-  decision: ""  # regression / expected / skip
-  notes: ""
-  approvedViewer: ""  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2322 (2 pages, same as stable). The heading moves to page 2 when page 1 is laid out again
+    because its footnote does not fit. Stable still shows "Ea ullamco" in the running head of page 1; now it is empty
+    on page 1 and shows "Ea ullamco" on page 2.
+  approvedViewer: https://vivliostyle-git-fix-string-set-footnote-2315-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-strings/string-set-footnote-retry.html&zoom=1&spread=false
