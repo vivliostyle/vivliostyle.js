@@ -2057,13 +2057,16 @@ export class CounterStore {
       if (this.pageIndicesById[id].spineIndex >= firstSpineIndex) {
         delete this.pageCountersById[id];
         delete this.pageDocCountersById[id];
-        delete this.pageTextById[id];
+        // Keep the text of the target for target-text(), which does not
+        // depend on where it is laid out: otherwise the references to it in
+        // earlier spine items show "??" again while it is laid out again, and
+        // their pages shrink and make the following spine items laid out
+        // again with each pass (Issue #2314).
         const key = this.targetFirstFragmentKeys.get(id);
         if (key) {
           this.removeTargetFirstFragment(key, id);
           this.targetFirstFragmentKeys.delete(id);
         }
-        this.completedSplitTargetIds.delete(id);
       }
     }
 

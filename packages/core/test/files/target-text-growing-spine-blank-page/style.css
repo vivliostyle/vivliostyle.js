@@ -1,0 +1,32 @@
+@page {
+  size: 100mm 80mm;
+}
+:root {
+  line-height: normal;
+}
+@page :blank {
+  @top-center {
+    content: "BLANK";
+  }
+}
+@page {
+  @bottom-center {
+    content: counter(page);
+  }
+}
+h1 {
+  font-size: 12pt;
+}
+section {
+  page: chap;
+  columns: 2;
+}
+@page chap {
+  margin: 14mm 8mm 8mm 12mm;
+}
+#chapter2 {
+  break-before: left;
+}
+a::after {
+  content: "«" target-text(attr(href), content) "»";
+}

@@ -453,7 +453,10 @@ describe("cross-reference layout constraint", function () {
     });
     expect(store.pageCountersById.target).toBeUndefined();
     expect(store.pageDocCountersById.target).toBeUndefined();
-    expect(store.pageTextById.target).toBeUndefined();
+    // The text of a target does not depend on where it is laid out, and is
+    // kept so that the references to it do not change while it is laid out
+    // again (Issue #2314).
+    expect(store.pageTextById.target).toBe(targetText);
     expect(store.pageCountersById.retained).toBe(retainedCounters);
     expect(store.pageTextById.retained).toBe(retainedText);
     expect(store.namedStringPageSnapshots[1]).toBeDefined();
