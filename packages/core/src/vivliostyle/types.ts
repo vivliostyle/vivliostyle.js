@@ -1188,6 +1188,12 @@ export namespace Vtree {
     getParent(): FormattingContext | null;
     saveState(): any;
     restoreState(state: any);
+    /**
+     * The positions held by the state of this formatting context, e.g. the
+     * break positions of its broken table cells, which can hold the
+     * formatting contexts of nested boxes (Issue #2313).
+     */
+    getStateChunkPositions?(): ChunkPosition[];
   }
 
   export type NodePositionStep = {

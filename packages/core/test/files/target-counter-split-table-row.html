@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Split table row on a page re-rendered for target-counter() (Issue #2313)</title>
+<!-- Test case for Issue #2313: a table row split across pages in a multi-column
+     element must be continued, not restarted, when the page that continues it
+     is laid out again for target-counter() -->
+<!-- Expected: 2 pages; the last table row is split across pages 1 and 2, and page 2 continues it with "pariatur adipiscing" after the repeated header, without repeating "adipiscing excepteur consectetur" and "fugiat"; the reference shows [2]. -->
+<style>
+@page { size: 100mm 80mm; }
+html { font: 9pt/1.4 serif; }
+td, th { padding: 0.5mm 1mm; }
+section { columns: 2; }
+section h1 { column-span: all; }
+a::after { content: " [" target-counter(attr(href), page) "]"; }
+</style>
+</head>
+<body>
+<section>
+<h1>Velit et sit</h1>
+<table>
+<thead><tr><th>Head</th><th>Ref</th></tr></thead>
+<tbody>
+<tr><td>esse sit et</td><td>see</td></tr>
+<tr><td>consequat amet</td><td>see</td></tr>
+<tr><td>amet id tempor</td><td>see</td></tr>
+<tr><td>irure occaecat enim</td><td>see</td></tr>
+<tr><td>lorem quis cillum eiusmod officia</td><td>laboris</td></tr>
+<tr><td>lorem</td><td>see</td></tr>
+<tr><td>sit laboris</td><td>see</td></tr>
+<tr><td>irure amet tempor proident</td><td>commodo</td></tr>
+<tr><td>adipiscing excepteur consectetur pariatur adipiscing</td><td>fugiat</td></tr>
+</tbody>
+</table>
+<p>voluptate nostrud occaecat laborum ipsum laborum ipsum quis incididunt esse cupidatat mollit voluptate cupidatat aute ullamco non eiusmod anim fugiat do occaecat tempor consectetur officia commodo aliquip veniam veniam deserunt ea aute nisi non duis elit culpa labore laboris fugiat velit proident incididunt <a href="#s3">proident proident</a> excepteur</p>
+</section>
+<section>
+<h1 id="s3">Nostrud consequat</h1>
+</section>
+</body>
+</html>
