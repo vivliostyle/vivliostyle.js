@@ -328,6 +328,44 @@ export function canIgnoreText(text: string, whitespace?: Whitespace): boolean {
   }
 }
 
+/**
+ * The text written at the end of a view text node where a line is broken
+ * across pages or columns (the hyphenate character of a hyphenated word), and
+ * the source text it replaces (a soft hyphen).
+ */
+const breakInsertedTexts = new WeakMap<
+  Text,
+  { inserted: string; replaced: string }
+>();
+
+/**
+ * Record the text written at the end of a view text node at a break.
+ */
+export function setBreakInsertedText(
+  textNode: Text,
+  inserted: string,
+  replaced: string,
+): void {
+  if (inserted || replaced) {
+    breakInsertedTexts.set(textNode, { inserted, replaced });
+  } else {
+    breakInsertedTexts.delete(textNode);
+  }
+}
+
+/**
+ * The source text of a view text node, without the text written at a break
+ * (Issue #2329).
+ */
+export function getSourceText(textNode: Text): string {
+  const data = textNode.data;
+  const record = breakInsertedTexts.get(textNode);
+  if (!record || !data.endsWith(record.inserted)) {
+    return data;
+  }
+  return data.slice(0, data.length - record.inserted.length) + record.replaced;
+}
+
 export class Flow {
   forcedBreakOffsets = [] as number[];
 

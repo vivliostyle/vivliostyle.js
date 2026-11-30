@@ -55,6 +55,22 @@ function decodeCssString(s: string): string {
 }
 
 /**
+ * The text content of a node, without the hyphens written where its lines
+ * are broken across pages or columns (Issue #2329).
+ */
+function getSourceTextContent(node: Node): string {
+  let text = "";
+  const walker = node.ownerDocument.createTreeWalker(
+    node,
+    NodeFilter.SHOW_TEXT,
+  );
+  while (walker.nextNode()) {
+    text += Vtree.getSourceText(walker.currentNode as Text);
+  }
+  return text;
+}
+
+/**
  * Extract text content from an element for a specific pseudo-element.
  * @param element The DOM element to extract text from
  * @param pseudoElement The pseudo-element type: "content", "before", "after" or "marker"
@@ -66,17 +82,14 @@ function extractPseudoElementText(
 ): string {
   if (pseudoElement === "content") {
     // Get main content (excluding ::before and ::after)
-    const clone = element.cloneNode(true) as Element;
-    const pseudos = clone.querySelectorAll("[data-adapt-pseudo]");
-    pseudos.forEach((pseudo) => pseudo.remove());
-    return clone.textContent || "";
+    return extractFragmentsContentText([element]);
   } else if (pseudoElement === "marker") {
     // First check for traditional marker span (e.g., footnote-marker inside)
     const pseudoElem = element.querySelector(
       `[data-adapt-pseudo="marker"], [data-adapt-pseudo="footnote-marker"]`,
     );
     if (pseudoElem) {
-      return pseudoElem.textContent || "";
+      return getSourceTextContent(pseudoElem);
     }
     // Native ::marker: read from --viv-marker-content CSS custom property.
     // The property is always set as an inline style on the element itself
@@ -104,7 +117,7 @@ function extractPseudoElementText(
     const pseudoElem = element.querySelector(
       `[data-adapt-pseudo="${pseudoElement}"]`,
     );
-    return pseudoElem ? pseudoElem.textContent || "" : "";
+    return pseudoElem ? getSourceTextContent(pseudoElem) : "";
   }
 }
 
@@ -124,10 +137,11 @@ function extractTargetText(element: Element): {
 
 /**
  * The content text of an element split into fragments, excluding the text of
- * pseudo-elements as extractPseudoElementText() does for "content". The
- * copies of repeated elements, e.g. table headers and footers repeated on
- * each page, are taken once: a header from the first fragment that has it,
- * and a footer from the last one (Issue #2311).
+ * pseudo-elements. The copies of repeated elements, e.g. table headers and
+ * footers repeated on each page, are taken once: a header from the first
+ * fragment that has it, and a footer from the last one (Issue #2311). The
+ * hyphen written at the end of a fragment broken in a word is not taken
+ * (Issue #2329).
  */
 function extractFragmentsContentText(
   fragments: Element[],
@@ -137,10 +151,11 @@ function extractFragmentsContentText(
   const walk = (node: Node, piece: { text: string } | null) => {
     for (let child = node.firstChild; child; child = child.nextSibling) {
       if (child.nodeType === Node.TEXT_NODE) {
+        const text = Vtree.getSourceText(child as Text);
         if (piece) {
-          piece.text += (child as Text).data;
+          piece.text += text;
         } else {
-          pieces.push({ text: (child as Text).data });
+          pieces.push({ text });
         }
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         const elem = child as Element;
@@ -197,7 +212,7 @@ function getOwnPseudoElementText(
 ): string | null {
   for (const child of element.children) {
     if (child.getAttribute("data-adapt-pseudo") === pseudoElement) {
-      return child.textContent || "";
+      return getSourceTextContent(child);
     }
   }
   return null;

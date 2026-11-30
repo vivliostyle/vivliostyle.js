@@ -746,6 +746,24 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     expect([...store.takeChangedTargetTextIds()]).toEqual(["h"]);
   });
 
+  it("does not take the hyphen written at a break inside a word (Issue #2329)", function () {
+    const store = createStore();
+    const first = fragment("block-end", "A hyph-");
+    Vtree.setBreakInsertedText(first.lastChild, "-", "");
+    finishPage(store, 0, first, true);
+    expect(store.pageTextById.h.content).toBe("A hyph");
+
+    finishPage(store, 1, fragment("block-start", "enated heading"));
+    expect(store.pageTextById.h.content).toBe("A hyphenated heading");
+
+    // The same for an ::after text split at a hyphenated word.
+    const withAfter = fragment("block-end", "Text", " A long af-");
+    Vtree.setBreakInsertedText(withAfter.lastChild.firstChild, "-", "");
+    finishPage(store, 0, withAfter, true);
+    finishPage(store, 1, fragment("block-start", "", "ter text"));
+    expect(store.pageTextById.h.after).toBe(" A long after text");
+  });
+
   it("keeps the completed text when the first page is laid out again", function () {
     const store = createStore();
     finishPage(store, 0, fragment("block-end", "A heading "), true);

@@ -118,6 +118,22 @@ describe("layout", function () {
         );
         expect(textNode.replaceData).toHaveBeenCalledWith(8, 9, "");
       });
+      it("records the inserted hyphenation character, so that the source text of the view text node can be read (Issue #2329).", function () {
+        var node = document.createTextNode("abcdeabcde\u00ADf ghij");
+        breaker.breakTextNode(node, nodeContext, 10);
+        expect(node.data).toEqual("abcdeabc_");
+        expect(adapt_vtree.getSourceText(node)).toEqual("abcdeabc");
+
+        node = document.createTextNode("abcdeabcde\u00ADf ghij");
+        breaker.breakTextNode(node, nodeContext, 13);
+        expect(node.data).toEqual("abcdeabcde_");
+        expect(adapt_vtree.getSourceText(node)).toEqual("abcdeabcde\u00AD");
+
+        node = document.createTextNode("abcdeabcde\u00ADf ghij");
+        breaker.breakTextNode(node, nodeContext, 15);
+        expect(node.data).toEqual("abcdeabcde\u00ADf ");
+        expect(adapt_vtree.getSourceText(node)).toEqual("abcdeabcde\u00ADf ");
+      });
       it("inserts a zero width joiner after the soft hyphen in the source text when the view text node starts in the middle of it.", function () {
         // The view of an Arabic word with a soft hyphen, split from the source
         // text after an ideograph (e.g., by the text-spacing polyfill)

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>target-text() of a paragraph split at a hyphenated word (Issue #2329)</title>
+<!-- Test case for Issue #2329: the text of a target split across pages inside
+     a hyphenated word must not include the hyphen shown at the page break -->
+<!-- Expected: page 2 ends with "misun-", and the reference on page 1 shows «Internationalization characteristically misunderstanding telecommunications» without a hyphen. -->
+<style>
+@page { size: 80mm 50mm; margin: 10mm; }
+html { font: 9pt/1.4 serif; }
+p { hyphens: auto; orphans: 1; widows: 1; margin: 0; }
+a::after { content: " «" target-text(attr(href), content) "»"; }
+</style>
+</head>
+<body>
+<p>See <a href="#t">the paragraph</a>.</p>
+<p>w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48 w49 w50 w51 w52 w53 w54 w55 w56 w57 w58 w59 w60 w61 w62 w63 w64 w65 w66 w67 w68 w69 w70</p>
+<p id="t">Internationalization characteristically misunderstanding telecommunications</p>
+</body>
+</html>

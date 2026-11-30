@@ -624,6 +624,11 @@ module.exports = [
         title: "target-text() of a target split across pages (Issue #2311)",
       },
       {
+        file: "target-text-split-hyphen.html",
+        title:
+          "target-text() of a paragraph split at a hyphenated word (Issue #2329)",
+      },
+      {
         file: "target-text-duplicate-id.html",
         title: "target-text() with duplicate IDs across pages (Issue #2150)",
       },
