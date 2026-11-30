@@ -1,4 +1,33 @@
 - category: Cross-references
+  title: "Split table row on a page re-rendered for target-counter() (Issue #2313)"
+  file: target-counter-split-table-row.html
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2320 (2 pages; stable 3). The last table row in a two-column section is split across pages 1
+    and 2, and page 2 is laid out again for target-counter(). Stable repeats the start of the row on page 2, which pushes
+    the content to a third page; now page 2 continues the row with "pariatur adipiscing" and the reference shows [2].
+  approvedViewer: https://vivliostyle-git-fix-table-row-split-2313-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-split-table-row.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-split-table-row.html&zoom=1&spread=false
+- category: Cross-references
+  title: "Split nested table row on a page re-rendered for target-counter() (Issue #2313)"
+  file: target-counter-split-nested-table-row.html
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2320 (3 pages, unchanged). The row of a nested table is split across pages 1 and 2. Stable
+    repeats the nested cell from "alpha" and "inner" on page 2; now page 2 continues it with "india juliet".
+  approvedViewer: https://vivliostyle-git-fix-table-row-split-2313-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-split-nested-table-row.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-split-nested-table-row.html&zoom=1&spread=false
+- category: Cross-references
   title: "target-text() of a target split across pages (Issue #2311)"
   file: target-text-split-target.html
   decision: expected  # regression / expected / skip
