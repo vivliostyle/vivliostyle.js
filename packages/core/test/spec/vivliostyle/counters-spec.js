@@ -793,6 +793,45 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     expect(store.pageTextById.h.content).toBe("Head row1 row2");
   });
 
+  it("keeps a repeated footer after the content", function () {
+    const store = createStore();
+    const withFooter = (element) => {
+      const footer = document.createElement("tfoot");
+      footer.setAttribute("data-adapt-spec", "1");
+      footer.setAttribute(Base.ELEMENT_OFFSET_ATTR, "44");
+      footer.textContent = " Foot";
+      element.appendChild(footer);
+      return element;
+    };
+    finishPage(store, 0, withFooter(fragment("block-end", "row1")), true);
+    finishPage(store, 1, withFooter(fragment("block-start", " row2")));
+    expect(store.pageTextById.h.content).toBe("row1 row2 Foot");
+  });
+
+  it("completes an ::after text split across pages", function () {
+    const store = createStore();
+    store.registerTargetTextExpr("after", { key: "after-key" }, "h");
+    finishPage(store, 0, fragment("block-end", "Text", " A long af"), true);
+    finishPage(store, 1, fragment("block-start", "", "ter text"));
+    expect(store.pageTextById.h.after).toBe(" A long after text");
+    store.takeChangedTargetTextIds();
+
+    // Laid out again, the first fragment still has the start of ::after.
+    finishPage(store, 0, fragment("block-end", "Text", " A long af"), true);
+    expect(store.pageTextById.h.after).toBe(" A long after text");
+    expect(store.getCompletedSplitTargetText("h")).not.toBeNull();
+  });
+
+  it("reports a changed ::before text of a split target laid out again", function () {
+    const store = createStore();
+    store.registerTargetTextExpr("before", { key: "before-key" }, "h");
+    finishPage(store, 0, fragment("block-end", "One ", null, "1. "), true);
+    finishPage(store, 1, fragment("block-start", "two"));
+    store.takeChangedTargetTextIds();
+    finishPage(store, 0, fragment("block-end", "One ", null, "2. "), true);
+    expect([...store.takeChangedTargetTextIds()]).toEqual(["h"]);
+  });
+
   it("completes the text of a target split by a forced break", function () {
     const store = createStore();
     // The first fragment of a box broken by a forced break is not marked.

@@ -123,41 +123,62 @@ function extractTargetText(element: Element): {
 }
 
 /**
- * The content text of a following fragment of a split element, excluding the
- * text of pseudo-elements as extractPseudoElementText() does for "content",
- * and the text of repeated elements, e.g. table headers repeated on each
- * page, whose source element is in `repeatedOffsets` (the offsets of the
- * repeated elements seen in the preceding fragments, updated here).
+ * The content text of an element split into fragments, excluding the text of
+ * pseudo-elements as extractPseudoElementText() does for "content". The
+ * copies of repeated elements, e.g. table headers and footers repeated on
+ * each page, are taken once: a header from the first fragment that has it,
+ * and a footer from the last one (Issue #2311).
  */
-function extractFollowingContentText(
-  element: Element,
-  repeatedOffsets: Set<string>,
-): string {
-  let text = "";
-  const walk = (node: Node) => {
+function extractFragmentsContentText(fragments: Element[]): string {
+  const pieces: { text: string; repeated?: string; footer?: boolean }[] = [];
+  const walk = (node: Node, piece: { text: string } | null) => {
     for (let child = node.firstChild; child; child = child.nextSibling) {
       if (child.nodeType === Node.TEXT_NODE) {
-        text += (child as Text).data;
+        if (piece) {
+          piece.text += (child as Text).data;
+        } else {
+          pieces.push({ text: (child as Text).data });
+        }
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         const elem = child as Element;
         if (elem.hasAttribute("data-adapt-pseudo")) {
           continue;
         }
-        const offset = elem.hasAttribute("data-adapt-spec")
-          ? elem.getAttribute(Base.ELEMENT_OFFSET_ATTR)
-          : null;
-        if (offset) {
-          if (repeatedOffsets.has(offset)) {
-            continue;
-          }
-          repeatedOffsets.add(offset);
+        const repeated =
+          !piece && elem.hasAttribute("data-adapt-spec")
+            ? elem.getAttribute(Base.ELEMENT_OFFSET_ATTR)
+            : null;
+        if (repeated) {
+          const repeatedPiece = {
+            text: "",
+            repeated,
+            footer:
+              elem.localName === "tfoot" ||
+              (elem as HTMLElement).style?.display === "table-footer-group",
+          };
+          pieces.push(repeatedPiece);
+          walk(elem, repeatedPiece);
+        } else {
+          walk(elem, piece);
         }
-        walk(elem);
       }
     }
   };
-  walk(element);
-  return text;
+  for (const fragment of fragments) {
+    walk(fragment, null);
+  }
+  const kept = new Map<string, number>();
+  pieces.forEach((piece, index) => {
+    if (piece.repeated && (piece.footer || !kept.has(piece.repeated))) {
+      kept.set(piece.repeated, index);
+    }
+  });
+  return pieces
+    .filter(
+      (piece, index) => !piece.repeated || kept.get(piece.repeated) === index,
+    )
+    .map((piece) => piece.text)
+    .join("");
 }
 
 /**
@@ -453,10 +474,15 @@ class CounterResolver implements CssCascade.CounterResolver {
       this.counterStore.currentPage?.getReferenceTargets(transformedId) ?? [];
     const completedText =
       this.counterStore.getCompletedSplitTargetText(transformedId);
-    if (elements.length && completedText) {
+    if (
+      elements.length &&
+      completedText &&
+      (pseudoElement === "content" || pseudoElement === "after")
+    ) {
       // The element is the first fragment of a target split across pages,
-      // whose text was completed in an earlier layout (Issue #2311).
-      return completedText[pseudoElement] ?? completedText.content ?? "";
+      // whose content and ::after text were completed in an earlier layout
+      // (Issue #2311).
+      return completedText[pseudoElement] ?? "";
     }
     if (elements.length) {
       // Element is on current page - extract text for specific pseudo-element
@@ -1585,11 +1611,21 @@ export class CounterStore {
     const completedText = this.completedSplitTargetIds.has(id)
       ? this.pageTextById[id]
       : undefined;
-    if (completedText && getOwnPseudoElementText(element, "after") === null) {
+    if (
+      completedText &&
+      (getOwnPseudoElementText(element, "after") === null ||
+        isBoxBrokenAt(element, "end"))
+    ) {
       // The target may still be split: keep the content and the ::after text
       // completed from its following fragments in an earlier layout, since
       // they are completed again only when its last fragment is laid out
       // again, and take the text of the pseudo-elements of this fragment.
+      if (
+        completedText.before !== text.before ||
+        completedText.marker !== text.marker
+      ) {
+        this.changedTargetTextIds.add(id);
+      }
       this.pageTextById[id] = {
         ...completedText,
         before: text.before,
@@ -1663,19 +1699,13 @@ export class CounterStore {
       if (!complete) {
         continue;
       }
-      const repeatedOffsets = new Set<string>();
-      for (const repeated of firstFragment.querySelectorAll(
-        `[data-adapt-spec][${Base.ELEMENT_OFFSET_ATTR}]`,
-      )) {
-        repeatedOffsets.add(repeated.getAttribute(Base.ELEMENT_OFFSET_ATTR)!);
-      }
+      const fragments = [firstFragment, ...following];
       const text = extractTargetText(firstFragment);
-      text.content += following
-        .map((fragment) =>
-          extractFollowingContentText(fragment, repeatedOffsets),
-        )
+      text.content = extractFragmentsContentText(fragments);
+      // The element's own ::after can be split across fragments too.
+      text.after = fragments
+        .map((fragment) => getOwnPseudoElementText(fragment, "after") ?? "")
         .join("");
-      text.after = getOwnPseudoElementText(lastFragment, "after") ?? "";
       for (const id of ids) {
         this.completedSplitTargetIds.add(id);
         const old = this.pageTextById[id];
