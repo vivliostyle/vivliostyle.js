@@ -660,6 +660,11 @@ module.exports = [
           "counter(pages) on a page re-rendered for target-counter() (Issue #2310)",
       },
       {
+        file: "target-counter-deferred-page-float.html",
+        title:
+          "Deferred page float and footnote on a page re-rendered for target-counter() (Issue #2312)",
+      },
+      {
         file: "target-text-pagination.html",
         title:
           "target-text() references resolved to shorter text (Issue #2306)",

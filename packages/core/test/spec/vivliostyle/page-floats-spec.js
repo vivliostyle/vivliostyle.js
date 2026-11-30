@@ -1333,6 +1333,52 @@ describe("page-floats", function () {
       });
     });
 
+    describe("#removeLastChild", function () {
+      function createPageContext(root) {
+        return PageFloatLayoutContext.createWithContainer(
+          mockContainer(),
+          root,
+          FloatReference.PAGE,
+          null,
+          null,
+          null,
+          null,
+        );
+      }
+
+      it("lets a page laid out again continue the floats deferred from the previous page (Issue #2312)", function () {
+        var firstPageContext = createPageContext(rootContext);
+        var float = new PageFloat(
+          dummyNodePosition(),
+          FloatReference.PAGE,
+          "block-start",
+          null,
+          "body",
+        );
+        firstPageContext.addPageFloat(float);
+        var continuation = new PageFloatContinuation(float, {});
+        firstPageContext.deferPageFloat(continuation);
+        var secondPageContext = createPageContext(rootContext);
+        expect(secondPageContext.getDeferredPageFloatContinuations()).toEqual([
+          continuation,
+        ]);
+
+        // The second page is laid out again.
+        expect(rootContext.removeLastChild(secondPageContext)).toBe(true);
+        var relaidOutContext = createPageContext(rootContext);
+        expect(relaidOutContext.getDeferredPageFloatContinuations()).toEqual([
+          continuation,
+        ]);
+      });
+
+      it("keeps a context that is not the last child", function () {
+        var firstPageContext = createPageContext(rootContext);
+        createPageContext(rootContext);
+        expect(rootContext.removeLastChild(firstPageContext)).toBe(false);
+        expect(rootContext.children.length).toBe(2);
+      });
+    });
+
     describe("#deferPageFloat", function () {
       var pageContext, regionContext, columnContext, float;
       beforeEach(function () {

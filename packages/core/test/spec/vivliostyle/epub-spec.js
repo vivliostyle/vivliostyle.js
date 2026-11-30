@@ -1370,6 +1370,7 @@ describe("epub", function () {
               return 0;
             },
             pushPageNumberContext: function () {},
+            removePageFloatLayoutContextOfPreviousLayout: function () {},
             restorePageNumberContextDepth: function () {},
             layoutNextPage: function () {
               return adapt_task.newResult(null);
@@ -1524,6 +1525,7 @@ describe("epub", function () {
               return 0;
             },
             pushPageNumberContext: function () {},
+            removePageFloatLayoutContextOfPreviousLayout: function () {},
             restorePageNumberContextDepth: function () {},
             layoutNextPage: function () {
               return adapt_task.newResult(null);
@@ -1595,6 +1597,7 @@ describe("epub", function () {
               return 0;
             },
             pushPageNumberContext: function () {},
+            removePageFloatLayoutContextOfPreviousLayout: function () {},
             restorePageNumberContextDepth: restorePageNumberContext,
             layoutNextPage: function () {
               return adapt_task.newResult(null);
@@ -2757,6 +2760,8 @@ describe("epub", function () {
         return 0;
       };
       viewItem.instance.pushPageNumberContext = function () {};
+      viewItem.instance.removePageFloatLayoutContextOfPreviousLayout =
+        function () {};
       viewItem.instance.restorePageNumberContextDepth = function () {};
       // A page finished at the half of the first document
       viewItem.instance.getPosition = function () {
