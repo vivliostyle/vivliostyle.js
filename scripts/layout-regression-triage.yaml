@@ -1,4 +1,19 @@
 - category: Cross-references
+  title: "Deferred page float and footnote on a page re-rendered for target-counter() (Issue #2312)"
+  file: target-counter-deferred-page-float.html
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2317 (2 pages, unchanged). Figure 2 and the body of footnote 1 are deferred from page 1 to
+    page 2, which is laid out again for a reference to a target on it. Stable loses both, so page 2 shows only footnote
+    2; now page 2 has Figure 2 and footnotes 1 and 2.
+  approvedViewer: https://vivliostyle-git-fix-deferred-float-rerender-2312-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-deferred-page-float.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-deferred-page-float.html&zoom=1&spread=false
+- category: Cross-references
   title: "counter(pages) on a page re-rendered for target-counter() (Issue #2310)"
   file: target-counter-pages-counter.html
   decision: expected  # regression / expected / skip
