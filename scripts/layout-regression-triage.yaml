@@ -1,4 +1,18 @@
 - category: Cross-references
+  title: "counter(pages) on a page re-rendered for target-counter() (Issue #2310)"
+  file: target-counter-pages-counter.html
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2316 (3 pages, unchanged). Page 2 has a reference to a target later on the same page and is
+    laid out again after the last page. Stable shows "page 2 of 0" in its top-right margin box; now "page 2 of 3".
+  approvedViewer: https://vivliostyle-git-fix-pages-counter-rerender-2310-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-pages-counter.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-pages-counter.html&zoom=1&spread=false
+- category: Cross-references
   title: "target-text() references resolved to shorter text (Issue #2306)"
   file: target-text-pagination.html
   decision: expected  # regression / expected / skip
