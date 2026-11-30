@@ -169,6 +169,65 @@ describe("layout", function () {
     });
   });
 
+  describe("BlockLayoutProcessor#clearOverflownViewNodes", function () {
+    function layOutFloat(floatSide) {
+      const parent = document.createElement("section");
+      const floatElement = document.createElement("figure");
+      parent.appendChild(floatElement);
+      const nodeContext = new adapt_vtree.NodeContext(
+        {},
+        null,
+        0,
+        new adapt_layoutprocessor.BlockFormattingContext(null),
+      );
+      nodeContext.viewNode = floatElement;
+      nodeContext.floatSide = floatSide;
+      // Taken before the float is laid out, as the start of a column is.
+      const initialNodeContext = nodeContext.copy();
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.findFootnoteCallElement = () => null;
+      const anchor = column.setFloatAnchorViewNode(nodeContext).viewNode;
+      parent.appendChild(document.createElement("p"));
+      return { parent, anchor, initialNodeContext };
+    }
+
+    it("clears from the anchor of a page float laid out after the node context was taken (Issue #2328)", function () {
+      const { parent, anchor, initialNodeContext } = layOutFloat("top");
+      expect(initialNodeContext.viewNode.parentNode).toBe(null);
+      expect(anchor.parentNode).toBe(parent);
+
+      adapt_layoutprocessor.blockLayoutProcessor.clearOverflownViewNodes(
+        null,
+        null,
+        initialNodeContext,
+        true,
+      );
+      expect(parent.childNodes.length).toBe(0);
+    });
+
+    it("removes only the content after the anchor when the float is kept", function () {
+      const { parent, anchor, initialNodeContext } = layOutFloat("top");
+      adapt_layoutprocessor.blockLayoutProcessor.clearOverflownViewNodes(
+        null,
+        null,
+        initialNodeContext,
+        false,
+      );
+      expect(Array.from(parent.childNodes)).toEqual([anchor]);
+    });
+
+    it("does not map the view node of a footnote to its anchor", function () {
+      const { parent, initialNodeContext } = layOutFloat("footnote");
+      adapt_layoutprocessor.blockLayoutProcessor.clearOverflownViewNodes(
+        null,
+        null,
+        initialNodeContext,
+        true,
+      );
+      expect(parent.childNodes.length).toBe(2);
+    });
+  });
+
   describe("adapt_layout.resolveHyphenateCharacter", function () {
     it("returns a value of `hyphenateCharacter` in the nodeContext.", function () {
       expect(

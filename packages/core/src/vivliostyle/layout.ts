@@ -2716,6 +2716,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     }
 
     nodeContext.viewNode.remove();
+    if (nodeContext.floatSide !== "footnote") {
+      // A node context taken before, e.g. at the start of the column, still
+      // has the removed view node. (Issue #2328) Not for footnotes, whose
+      // anchor can be the footnote call before the footnote.
+      LayoutHelper.setPageFloatAnchor(nodeContext.viewNode, anchor);
+    }
     const nodeContextAfter = nodeContext.modify();
     nodeContextAfter.after = true;
     nodeContextAfter.viewNode = anchor;

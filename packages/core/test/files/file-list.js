@@ -2149,6 +2149,11 @@ module.exports = [
           "Page float padding, border, and margin-bottom cases with fontSize=18 (Issue #1752)",
         options: "&fontSize=18",
       },
+      {
+        file: "page_floats/page-floats-fill-page-in-multicol.html",
+        title:
+          "Page floats filling a page in a multi-column element (Issue #2328)",
+      },
     ],
   },
   {
