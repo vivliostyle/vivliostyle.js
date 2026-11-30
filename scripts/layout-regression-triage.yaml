@@ -1,3 +1,38 @@
+- category: Cross-references
+  title: "target-counter() of a page float and a footnote moved to the next page (Issue #2323)"
+  file: target-counter-moved-page-float.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2336 (3 pages, same as stable). The figure and the footnote do not fit on page 1 and move to
+    pages 2 and 3. Stable shows "[p. 1]" for both references on page 1; now it shows "See the figure [p. 2] and the
+    footnote [p. 3]."
+  approvedViewer: https://vivliostyle-git-fix-target-counter-moved-pag-72ac65-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-moved-page-float.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-moved-page-float.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- category: Cross-references
+  title: "Page floats on a page laid out again for target-counter() (Issue #2323)"
+  file: target-counter-page-floats-laid-out-again.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2336 (4 pages, same as stable). Figures 2 and 3 move to pages 3 and 4. Stable shows "[p. 2]"
+    for both references on page 2; now page 2 shows "See Figure 2 [p. 3]." and "See Figure 3 [p. 4]." with Figure 1.
+  approvedViewer: https://vivliostyle-git-fix-target-counter-moved-pag-72ac65-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-page-floats-laid-out-again.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-page-floats-laid-out-again.html&zoom=1&spread=false
+  diffPages:
+    - 2
 - category: Page floats
   title: "Page floats filling a page in a multi-column element (Issue #2328)"
   file: page_floats/page-floats-fill-page-in-multicol.html
