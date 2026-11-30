@@ -399,6 +399,26 @@ describe("cross-reference layout constraint", function () {
     expect(store.resolvedReferences.target[0].pageIndex).toBe(0);
   });
 
+  it("keeps a reference unresolved if another reference to its target on the page is not resolved", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const container = document.createElement("div");
+    store.setCurrentPage(new Vtree.Page(container, container));
+    // target-text() resolved from the kept text, target-counters() not yet
+    // (Issue #2314).
+    store.saveReferenceOfCurrentPage("target", true);
+    store.saveReferenceOfCurrentPage("target", false);
+    store.finishPage(0, 0);
+    expect(store.unresolvedReferences.target.length).toBe(1);
+    expect(store.resolvedReferences.target ?? []).toEqual([]);
+
+    // The other order.
+    store.setCurrentPage(new Vtree.Page(container, container));
+    store.saveReferenceOfCurrentPage("other", false);
+    store.saveReferenceOfCurrentPage("other", true);
+    store.finishPage(0, 1);
+    expect(store.unresolvedReferences.other.length).toBe(1);
+  });
+
   it("invalidates references and target snapshots in a rebuilt suffix", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const earlierResolved = new Counters.TargetCounterReference("target", true);

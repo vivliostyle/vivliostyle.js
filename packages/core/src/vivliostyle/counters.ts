@@ -1569,9 +1569,19 @@ export class CounterStore {
    * @param resolved If the reference is already resolved or not.
    */
   saveReferenceOfCurrentPage(id: string, resolved: boolean) {
-    if (!this.newReferencesOfCurrentPage.some((ref) => ref.targetId === id)) {
-      const ref = new TargetCounterReference(id, resolved);
-      this.newReferencesOfCurrentPage.push(ref);
+    const ref = this.newReferencesOfCurrentPage.find(
+      (ref) => ref.targetId === id,
+    );
+    if (!ref) {
+      this.newReferencesOfCurrentPage.push(
+        new TargetCounterReference(id, resolved),
+      );
+    } else if (!resolved && ref.isResolved()) {
+      // Another reference to the target on this page is not resolved yet,
+      // e.g. target-counters() of a target whose text for target-text() is
+      // kept while its spine item is laid out again (Issue #2314): the page
+      // must be laid out again when the target is laid out.
+      ref.unresolve();
     }
   }
 
