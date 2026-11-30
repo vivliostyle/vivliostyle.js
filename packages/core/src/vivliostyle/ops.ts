@@ -3564,6 +3564,12 @@ export class StyleInstance
             // Restore formatting context states on page-level retry
             // (Issue #1663)
             restoreFormattingContextStates(savedPageFCStates);
+            // The values of string() and element() evaluated for the
+            // discarded attempt, e.g. from a heading that moves to the next
+            // page, must be evaluated again for the margin boxes (#2315).
+            for (const expr of this.counterStore.runningValueExprs) {
+              this.forgetVal(expr);
+            }
             pageFloatLayoutContext.validate();
             // Clear bleedBox children before retry to avoid duplicate page-box elements
             while (page.bleedBox.lastChild) {

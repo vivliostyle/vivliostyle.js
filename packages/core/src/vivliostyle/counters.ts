@@ -716,6 +716,7 @@ class CounterResolver implements CssCascade.CounterResolver {
     // nodes instead of a frozen string (Issue #1997).
     (native as NamedStringNative).getContentList = () =>
       this.getRunningContentList(name, retrievePosition);
+    this.counterStore.runningValueExprs.push(native);
     return native;
   }
 
@@ -724,11 +725,13 @@ class CounterResolver implements CssCascade.CounterResolver {
    * https://drafts.csswg.org/css-gcpm-3/#running-elements
    */
   getRunningElementVal(name: string, retrievePosition: string): Exprs.Val {
-    return new Exprs.Native(
+    const native = new Exprs.Native(
       this.pageScope,
       () => this.getRunningValue(this.runningElements, name, retrievePosition),
       `running-element-${retrievePosition}-${name}`,
     );
+    this.counterStore.runningValueExprs.push(native);
+    return native;
   }
 
   private getRunningValue(
@@ -1135,6 +1138,9 @@ export class CounterStore {
   // uses the named string. Element offsets are numbered per source document,
   // so the snapshots are kept per spine index (Issue #2232).
   hasDeferredNamedStrings = false;
+  // The expressions of string() and element(), whose values depend on the
+  // content laid out on the page (Issue #2315).
+  runningValueExprs: Exprs.Val[] = [];
   namedStringPageSnapshots: {
     [spineIndex: number]: {
       [startOffset: number]: {

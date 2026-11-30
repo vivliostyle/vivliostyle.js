@@ -1302,6 +1302,11 @@ module.exports = [
     category: "Named strings",
     files: [
       {
+        file: "named-strings/string-set-footnote-retry.html",
+        title:
+          "Named string of a heading moved to the next page by a footnote (Issue #2315)",
+      },
+      {
         file: "named-strings/named-strings.html",
         title: "Named strings - string() function (PR #680)",
       },
