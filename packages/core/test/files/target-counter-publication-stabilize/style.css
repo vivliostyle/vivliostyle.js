@@ -1,0 +1,10 @@
+@page { size: 100mm 80mm; }
+@page chap { margin: 14mm 8mm 8mm 12mm; }
+@page chap:nth(1) { margin-top: 22mm; }
+html { font: 9pt/1.4 serif; }
+h1 { font-size: 12pt; margin: 2mm 0; }
+p { orphans: 3; }
+section { page: chap; columns: 2; column-gap: 4mm; }
+section h1 { column-span: all; }
+.fn { float: footnote; font-size: 7pt; }
+a::after { content: " [" target-counter(attr(href), page) "]"; }

@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Chapter 1</title>
+<!-- Test case for Issue #2327: cross-reference relayout of a publication
+     must stabilize when a preceding spine item changes size while the
+     following ones are laid out again -->
+<!-- Expected: 4 pages; no error, chapter 1 takes pages 1-2, "Chapter 2" is on
+     page 3 and "Chapter 3" on page 4, and the references show
+     "cillum irure [4]" and "laboris [3]". --><link rel="stylesheet" href="style.css"></head>
+<body><section><h1>Est tempor</h1><p>ipsum nostrud in <span class="fn">velit ad commodo est lorem ad sed occaecat pariatur minim qui enim duis ea irure laboris velit consectetur </span> excepteur aliqua tempor nostrud reprehenderit</p><p>est <a href="c3.html#s3">cillum irure</a> commodo incididunt id esse nisi adipiscing ipsum labore id</p><p>commodo dolore non consectetur qui nulla nisi dolore qui adipiscing culpa aliqua nisi commodo esse cillum irure occaecat consectetur nisi quis anim officia pariatur voluptate excepteur anim ut adipiscing tempor aliqua non veniam nulla qui cupidatat duis est non esse <a href="c2.html#s2">laboris</a> consectetur velit aliquip aliqua id exercitation excepteur incididunt ut est exercitation sed ea id cupidatat culpa quis sed culpa id adipiscing velit et anim</p><p>aute occaecat pariatur fugiat dolor nisi id commodo cupidatat ut <span class="fn">aliqua consequat sit ad laborum pariatur consequat excepteur velit ut lorem non sint dolor do qui reprehenderit ad cupidatat amet cf.</span></p></section></body></html>
