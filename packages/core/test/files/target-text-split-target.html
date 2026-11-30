@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>target-text() of a target split across pages (Issue #2311)</title>
+<!-- Test case for Issue #2311: target-text() of a heading split across pages
+     must give the whole text, and the ::after text of its last fragment -->
+<!-- Expected: each reference shows the whole heading text for "content", "BEFORE " for "before", and " AFTER" for "after". -->
+<style>
+@page { size: 100mm 60mm; margin: 10mm; }
+h1 { font-size: 14pt; orphans: 1; widows: 1; }
+h1::before { content: "BEFORE "; }
+h1::after { content: " AFTER"; }
+.spacer { height: 28mm; }
+a.content::after { content: " “" target-text(attr(href), content) "”"; }
+a.before::after { content: " “" target-text(attr(href), before) "”"; }
+a.after::after { content: " “" target-text(attr(href), after) "”"; }
+</style>
+</head>
+<body>
+<p><a class="content" href="#h">content</a><br><a class="before" href="#h">before</a><br><a class="after" href="#h">after</a></p>
+<div class="spacer"></div>
+<h1 id="h">A long heading that is split across two pages because it starts at the bottom of a page</h1>
+<p><a class="content" href="#h">content</a><br><a class="before" href="#h">before</a><br><a class="after" href="#h">after</a></p>
+</body>
+</html>

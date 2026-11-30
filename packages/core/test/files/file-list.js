@@ -620,6 +620,10 @@ module.exports = [
         title: "target-text() - Basic Tests (PR #1575)",
       },
       {
+        file: "target-text-split-target.html",
+        title: "target-text() of a target split across pages (Issue #2311)",
+      },
+      {
         file: "target-text-duplicate-id.html",
         title: "target-text() with duplicate IDs across pages (Issue #2150)",
       },

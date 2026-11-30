@@ -1713,6 +1713,8 @@ export class OPFView implements Vgen.CustomRendererFactory {
     this.pref = Exprs.clonePreferences(pref);
     this.clientLayout = new Vgen.DefaultClientLayout(viewport);
     this.counterStore = new Counters.CounterStore(opf.documentURLTransformer);
+    this.counterStore.pageContainerLookup = (spineIndex, pageIndex) =>
+      this.spineItems[spineIndex]?.pages[pageIndex]?.container ?? null;
     this.cmykStore = new CmykStore.CmykStore();
     if (cmykReserveMap?.length) {
       this.cmykStore.registerCmykReserveMap(cmykReserveMap);
@@ -2931,6 +2933,22 @@ export class OPFView implements Vgen.CustomRendererFactory {
     return pages[0] ?? null;
   }
 
+  /**
+   * The text of a target split across pages is completed when its last
+   * fragment is laid out. Update the references laid out with the text of
+   * its first fragment, and lay out their pages again (Issue #2311).
+   */
+  private resolveChangedTargetTexts(targetIds: Set<string>): Task.Result<any> {
+    const changedTargetIds = new Set<string>();
+    this.counterStore.updateTargetTextNodesInPages(
+      this.getAllRenderedPages(),
+      changedTargetIds,
+      targetIds,
+    );
+    this.counterStore.unresolveReferencesForTargets(changedTargetIds);
+    return this.resolveChangedRetainedTargetReferences(changedTargetIds);
+  }
+
   private resolveChangedRetainedTargetReferences(
     targetIds: Set<string>,
   ): Task.Result<any> {
@@ -3135,6 +3153,7 @@ export class OPFView implements Vgen.CustomRendererFactory {
       const pageIndex = pos ? pos.page - 1 : pageIndexToRender;
       this.finishPageContainer(viewItem, page, pageIndex);
       this.counterStore.finishPage(page.spineIndex, pageIndex);
+      const changedTargetTextIds = this.counterStore.takeChangedTargetTextIds();
       const collectResult = Plugin.getHooksForName(
         Plugin.HOOKS.PAGINATION_PROGRESS,
       ).length
@@ -3145,38 +3164,59 @@ export class OPFView implements Vgen.CustomRendererFactory {
 
         // If the position of the page break changed, re-layout the following
         // page when needed.
-        this.maybeRelayoutFollowingPage(viewItem, pos, oldPage, page)
-          .thenAsync(() =>
-            this.resolveUnresolvedReferencesForPage(
-              viewItem,
-              page,
-              pageIndex,
-              pos,
-            ),
-          )
-          .then((resolvedPage) => {
-            // Reference resolution may have replaced this page or moved its
-            // contents to an earlier slot. Return the surviving page's actual
-            // position and continuation instead of the stale render slot.
+        let resolvedPageResult = this.maybeRelayoutFollowingPage(
+          viewItem,
+          pos,
+          oldPage,
+          page,
+        ).thenAsync(() =>
+          this.resolveUnresolvedReferencesForPage(
+            viewItem,
+            page,
+            pageIndex,
+            pos,
+          ),
+        );
+        if (changedTargetTextIds.size > 0) {
+          resolvedPageResult = resolvedPageResult.thenAsync((resolvedPage) => {
             const resolvedPageIndex = viewItem.pages.indexOf(resolvedPage);
-            const resolvedNextPosition =
-              viewItem.layoutPositions[resolvedPageIndex + 1] || null;
-            if (!resolvedNextPosition && !inCounterResolveScopeAtStart) {
-              // A final page can be produced by a nested relayout while
-              // resolving a target reference. Mark the spine complete only
-              // after that asynchronous work settles, otherwise navigation
-              // can start the next spine against counter state still in use.
-              this.markSpineItemCompleteIfReady(viewItem);
-            }
-            restorePageNumberContext();
-            frame.finish({
-              pageAndPosition: makePageAndPosition(
-                resolvedPage,
-                resolvedPageIndex,
+            return this.resolveChangedTargetTexts(
+              changedTargetTextIds,
+            ).thenAsync(() =>
+              // Laying out the pages with the references again can replace
+              // this page too.
+              Task.newResult(
+                viewItem.pages[resolvedPageIndex] ??
+                  viewItem.pages[
+                    Math.min(pageIndex, viewItem.pages.length - 1)
+                  ],
               ),
-              nextLayoutPosition: resolvedNextPosition,
-            });
+            );
           });
+        }
+        resolvedPageResult.then((resolvedPage) => {
+          // Reference resolution may have replaced this page or moved its
+          // contents to an earlier slot. Return the surviving page's actual
+          // position and continuation instead of the stale render slot.
+          const resolvedPageIndex = viewItem.pages.indexOf(resolvedPage);
+          const resolvedNextPosition =
+            viewItem.layoutPositions[resolvedPageIndex + 1] || null;
+          if (!resolvedNextPosition && !inCounterResolveScopeAtStart) {
+            // A final page can be produced by a nested relayout while
+            // resolving a target reference. Mark the spine complete only
+            // after that asynchronous work settles, otherwise navigation
+            // can start the next spine against counter state still in use.
+            this.markSpineItemCompleteIfReady(viewItem);
+          }
+          restorePageNumberContext();
+          frame.finish({
+            pageAndPosition: makePageAndPosition(
+              resolvedPage,
+              resolvedPageIndex,
+            ),
+            nextLayoutPosition: resolvedNextPosition,
+          });
+        });
       });
     });
     return frame.result();
