@@ -1,4 +1,50 @@
 - category: Cross-references
+  title: "target-text() references resolved to shorter text (Issue #2306)"
+  file: target-text-pagination.html
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2309 (2 pages; stable 4). The target-text() references resolve to "a", shorter than the
+    placeholder. Stable never lets #target move to an earlier page, so page 3 stays empty and #target is on page 4; now
+    the content follows the shorter references back and #target is on page 2.
+  approvedViewer: https://vivliostyle-git-fix-xref-relayout-2306-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-pagination.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-pagination.html&zoom=1&spread=false
+- category: Cross-references
+  title: "@page counter after target-text() shrinks an earlier spine (Issue #2307)"
+  file: target-text-shrink-multiple/publication.json
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2309 (4 pages, unchanged). The TOC shrinks when its target-text() references resolve, and
+    middle.html is laid out again. Stable continues the @page counter chapter-page on page 3 (middle.html) from the
+    state left by chapter.html and shows "custom=2"; now it continues from the last page of toc.html and shows
+    "custom=6".
+  approvedViewer: https://vivliostyle-git-fix-xref-relayout-2306-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-shrink-multiple/publication.json&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-shrink-multiple/publication.json&zoom=1&spread=false
+- category: Cross-references
+  title: "target-counter() layout oscillation across spines (Issue #2308)"
+  file: target-counter-oscillation-multiple/publication.json
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2309 (3 pages, unchanged). Stable patches the shifted target-counter() value without laying
+    out the TOC again, so page 2 keeps a stale fragment showing "S"; now the TOC is laid out again, the reference
+    settles as "S" on page 1, page 2 is empty, and #target is on page 3.
+  approvedViewer: https://vivliostyle-git-fix-xref-relayout-2306-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-oscillation-multiple/publication.json&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-oscillation-multiple/publication.json&zoom=1&spread=false
+- category: Cross-references
   title: "target-counter() before break-before: recto with named pages (Issue #2303)"
   file: target-counter-recto-named-page.html
   decision: expected  # regression / expected / skip
