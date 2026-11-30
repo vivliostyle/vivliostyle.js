@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page floats filling a page in a multi-column element</title>
+    <!--
+      Test case for Issue #2328: the layout never finished and repeated the
+      last page when a page started with two page floats in a multi-column
+      element and the content after them did not fit.
+      Expected: 3 pages. Page 2 shows "Float A" and the last paragraph, and
+      page 3 shows "Float B".
+    -->
+    <style>
+      @page {
+        size: 100mm 80mm;
+        margin: 10mm;
+        @bottom-center {
+          content: counter(page);
+        }
+      }
+      html {
+        font: 9pt/1.4 serif;
+      }
+      h1 {
+        font-size: 12pt;
+        margin: 2mm 0;
+      }
+      p {
+        margin: 0;
+      }
+      section {
+        columns: 2;
+      }
+      figure {
+        margin: 0;
+        float-reference: page;
+        float: top;
+        box-sizing: border-box;
+        border: 1px solid gray;
+        background: #eee;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <h1>Page floats filling a page in a multi-column element</h1>
+      <p style="break-after: page">
+        Page 2 starts with two top page floats, which leave no room for the
+        last paragraph.
+      </p>
+      <figure style="height: 26mm">Float A</figure>
+      <figure style="height: 32mm">Float B</figure>
+      <p>Last paragraph</p>
+    </section>
+  </body>
+</html>

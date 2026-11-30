@@ -1051,6 +1051,30 @@ export function removeFollowingSiblings(
 }
 
 /**
+ * The anchors that replaced the view nodes of page floats in the flow, keyed
+ * by the removed view nodes.
+ */
+const pageFloatAnchors = new WeakMap<Node, Element>();
+
+/**
+ * Records that the anchor replaced the view node of a page float, which is
+ * removed from the flow.
+ */
+export function setPageFloatAnchor(viewNode: Node, anchor: Element): void {
+  pageFloatAnchors.set(viewNode, anchor);
+}
+
+/**
+ * The node in the flow for the view node: the anchor of a page float whose
+ * view node was removed from the flow, or the view node itself. A node
+ * context taken before the float was laid out, e.g. the start of a column,
+ * still has the removed view node. (Issue #2328)
+ */
+export function viewNodeInFlow(viewNode: Element | Text): Element | Text {
+  return (!viewNode.parentNode && pageFloatAnchors.get(viewNode)) || viewNode;
+}
+
+/**
  * Marks an element as "special". It should not be used in bbox calculations.
  */
 export const SPECIAL_ATTR = "data-adapt-spec";

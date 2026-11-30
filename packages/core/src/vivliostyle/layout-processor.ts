@@ -158,10 +158,13 @@ export class BlockLayoutProcessor implements LayoutProcessor {
     if (!nodeContext.viewNode) {
       return;
     }
-    if (!nodeContext.viewNode.parentNode) {
+    // When a page float was laid out after the node context was taken, its
+    // anchor stands for it in the flow: clear from the anchor, or the
+    // content after the float stays on the page. (Issue #2328)
+    let node = LayoutHelper.viewNodeInFlow(nodeContext.viewNode);
+    if (!node.parentNode) {
       return;
     }
-    let node = nodeContext.viewNode;
     node = LayoutHelper.textSpacingWrapperOf(node) ?? node;
     const parentNode = node.parentNode;
     LayoutHelper.removeFollowingSiblings(parentNode, node);
