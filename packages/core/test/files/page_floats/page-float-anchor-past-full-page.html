@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page float whose anchor is pushed past a full page (Issue #2324)</title>
+<!-- Test case for Issue #2324: a page float at the end of a full page, whose
+     anchor is pushed past the page by the bottom margin of the paragraph
+     before it, must be moved to the next page, not lost: in the normal flow,
+     and at the end of a multi-column element with a column-spanning heading,
+     with balanced columns and with `column-fill: auto`. -->
+<!-- Expected: 6 pages; pages 1, 3 and 5 show a heading and Lines 1–4 (page 1) or Lines 1–8 in two columns (pages 3 and 5), and pages 2, 4 and 6 show Figures 1, 2 and 3. -->
+<style>
+@page { size: 80mm 50mm; margin: 10mm; @bottom-right { content: counter(page); font-size: 6pt; } }
+html { font: 9pt/6mm serif; }
+section + section { break-before: page; }
+section.multicol { columns: 2; column-gap: 4mm; }
+section.fill-auto { column-fill: auto; }
+h1 { margin: 0; height: 6mm; font-size: 12pt; line-height: 6mm; column-span: all; }
+p { margin: 0 0 3mm; }
+figure { margin: 0; height: 15mm; background: #ccc; float: top; float-reference: page; }
+</style>
+</head>
+<body>
+<section>
+<h1>Normal flow</h1>
+<p>Line 1<br>Line 2<br>Line 3<br>Line 4</p>
+<figure>Figure 1</figure>
+</section>
+<section class="multicol">
+<h1>Balanced columns</h1>
+<p>Line 1<br>Line 2<br>Line 3<br>Line 4<br>Line 5<br>Line 6<br>Line 7<br>Line 8</p>
+<figure>Figure 2</figure>
+</section>
+<section class="multicol fill-auto">
+<h1>column-fill: auto</h1>
+<p>Line 1<br>Line 2<br>Line 3<br>Line 4<br>Line 5<br>Line 6<br>Line 7<br>Line 8</p>
+<figure>Figure 3</figure>
+</section>
+</body>
+</html>

@@ -2875,6 +2875,14 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           nodeContext.floatSide === "footnote" &&
           (float as Footnote).footnotePolicy === Css.ident.line;
         if (!skipOverflowPrecheck && this.isOverflown(edge)) {
+          // The anchor is past the end of the column. The column usually
+          // breaks before the anchor, which drops this deferral with it (see
+          // finish()), but not always: e.g. when the bottom margin of the
+          // block before the anchor pushes it past the end while the box
+          // ends and the content after it fit, or a forced break comes next.
+          // Defer the float, or it is lost. (Issue #2324)
+          context.deferPageFloat(continuation);
+          context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
           return Task.newResult(nodeContextAfter);
         } else {
           if (nodeContext.floatSide === "footnote") {
