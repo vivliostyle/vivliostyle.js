@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Named string of a heading moved to the next page by a footnote (Issue #2315)</title>
+<!-- Test case for Issue #2315: a named string must not be taken for a page from
+     a heading that moves to the next page when the page is laid out again for
+     a footnote -->
+<!-- Expected: the running head (top left) is empty on page 1 and shows "Ea ullamco" on page 2, where the heading is. -->
+<style>
+@page { size: 100mm 80mm; margin: 10mm; @top-left { content: string(chap); } }
+html { font: 9pt/1.4 serif; }
+h1 { font-size: 12pt; margin: 2mm 0; }
+p { margin: 0 0 1.5mm; orphans: 3; }
+ol { margin: 0; }
+.fn { float: footnote; font-size: 7pt; }
+section h1 { string-set: chap content(); }
+</style>
+</head>
+<body>
+<nav><h1 style="margin-top: 0">Contents</h1><ol><li>laboris sint</li><li>consectetur ex [2]</li><li>ad anim mollit</li><li>exercitation</li><li>labore excepteur</li><li>sunt incididunt</li></ol></nav>
+<section><h1>Ea ullamco</h1><p>dolor officia aute <span class="fn">qui esse sit velit deserunt exercitation tempor ex cupidatat et qui id aliqua laboris magna lorem deserunt voluptate adipiscing anim cf.</span> deserunt ullamco veniam aute nulla officia«Sit deserunt dolor magna nostrud» commodo aute minim et ipsum laborum ut ipsum consectetur minim incididunt qui minim ea</p></section>
+</body>
+</html>

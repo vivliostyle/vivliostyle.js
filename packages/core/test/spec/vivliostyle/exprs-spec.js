@@ -321,4 +321,19 @@ describe("exprs", function () {
       expectResult(context.evalName(scope, "NaN").evaluate(context), NaN);
     });
   });
+
+  describe("Context#forgetVal", function () {
+    it("evaluates a forgotten expression again (Issue #2315)", function () {
+      let calls = 0;
+      const native = new Exprs.Native(scope, () => ++calls, "count");
+      const other = new Exprs.Native(scope, () => "kept", "other");
+      expect(native.evaluate(context)).toBe(1);
+      expect(native.evaluate(context)).toBe(1);
+      other.evaluate(context);
+
+      context.forgetVal(native);
+      expect(native.evaluate(context)).toBe(2);
+      expect(context.queryVal(scope, other.key)).toBe("kept");
+    });
+  });
 });

@@ -835,6 +835,14 @@ export class Context {
   storeVal(scope: LexicalScope, key: string, val: Result): void {
     this.getScopeContext(scope).set(key, val);
   }
+
+  /**
+   * Forget the value evaluated for an expression, so that it is evaluated
+   * again.
+   */
+  forgetVal(val: Val): void {
+    this.scopes.get(val.scope.scopeKey)?.delete(val.key);
+  }
 }
 
 //---------- name resolution --------------
