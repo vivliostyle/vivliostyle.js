@@ -1395,6 +1395,9 @@ describe("epub", function () {
         ];
         view.counterStore = {
           finishPage: function () {},
+          takeChangedTargetTextIds: function () {
+            return new Set();
+          },
           setCurrentSpinePageOffset: function () {},
           discardReferencesFromPage: jasmine.createSpy(),
         };
@@ -1534,6 +1537,9 @@ describe("epub", function () {
         };
         view.counterStore = {
           finishPage: function () {},
+          takeChangedTargetTextIds: function () {
+            return new Set();
+          },
           setCurrentSpinePageOffset: function () {},
           setCurrentSpinePageOffset: function () {},
         };
@@ -1606,6 +1612,9 @@ describe("epub", function () {
         };
         view.counterStore = {
           finishPage: function () {},
+          takeChangedTargetTextIds: function () {
+            return new Set();
+          },
           setCurrentSpinePageOffset: function () {},
         };
         view.deferredReferencePages = [];
@@ -2730,6 +2739,9 @@ describe("epub", function () {
       // renderSinglePage() dependencies, stubbed to isolate the collect + report
       view.counterStore = {
         finishPage: function () {},
+        takeChangedTargetTextIds: function () {
+          return new Set();
+        },
         setCurrentSpinePageOffset: function () {},
       };
       view.isInCounterResolveScope = function () {

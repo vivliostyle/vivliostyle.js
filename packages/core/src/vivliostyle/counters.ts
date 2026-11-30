@@ -109,6 +109,53 @@ function extractPseudoElementText(
 }
 
 /**
+ * The text of an element for target-text(), by pseudo-element.
+ */
+function extractTargetText(element: Element): {
+  [pseudoElement: string]: string;
+} {
+  return {
+    content: extractPseudoElementText(element, "content"),
+    before: extractPseudoElementText(element, "before"),
+    after: extractPseudoElementText(element, "after"),
+    marker: extractPseudoElementText(element, "marker"),
+  };
+}
+
+/**
+ * The content text of an element, excluding the text of its pseudo-elements
+ * and of those of its descendants, as extractPseudoElementText() returns it
+ * for "content", without cloning the element.
+ */
+function extractContentText(element: Element): string {
+  let text = "";
+  const walk = (node: Node) => {
+    for (let child = node.firstChild; child; child = child.nextSibling) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        text += (child as Text).data;
+      } else if (
+        child.nodeType === Node.ELEMENT_NODE &&
+        !(child as Element).hasAttribute("data-adapt-pseudo")
+      ) {
+        walk(child);
+      }
+    }
+  };
+  walk(element);
+  return text;
+}
+
+/**
+ * Whether a fragment of a box is broken at its block-start or block-end edge,
+ * i.e. continues from the previous fragment or into the next one.
+ */
+function isBoxBrokenAt(element: Element, edge: "block-start" | "block-end") {
+  return (element.getAttribute("data-viv-box-break") ?? "")
+    .split(/\s+/)
+    .includes(edge);
+}
+
+/**
  * Class representing a reference by target-counter(s).
  * @param targetId ID of the referenced element (transformed by
  *     DocumentURLTransformer to handle a reference across multiple source
@@ -374,6 +421,13 @@ class CounterResolver implements CssCascade.CounterResolver {
   ): string | null {
     const elements =
       this.counterStore.currentPage?.getReferenceTargets(transformedId) ?? [];
+    const completedText =
+      this.counterStore.getCompletedSplitTargetText(transformedId);
+    if (elements.length && completedText) {
+      // The element is the first fragment of a target split across pages,
+      // whose text was completed in an earlier layout (Issue #2311).
+      return completedText[pseudoElement] ?? completedText.content ?? "";
+    }
     if (elements.length) {
       // Element is on current page - extract text for specific pseudo-element
       if (elements && elements.length > 0) {
@@ -968,6 +1022,24 @@ export class CounterStore {
     Object.create(null);
   pageDocCountersById: { [key: string]: CssCascade.CounterValues } =
     Object.create(null);
+  // Targets split across pages whose text for target-text() is collected
+  // from the following fragments as their pages are finished (Issue #2311).
+  private splitTargetTexts = new Map<
+    string,
+    {
+      spineIndex: number;
+      pageIndex: number;
+      offset: string;
+      firstFragment: Element;
+      // The following fragments on each page from the page of the first
+      // fragment, collected from consecutive pages only.
+      fragmentsByPage: Element[][];
+    }
+  >();
+  // Split targets whose text has been completed from all their fragments.
+  private completedSplitTargetIds = new Set<string>();
+  // Targets whose text changed when it was completed.
+  private changedTargetTextIds = new Set<string>();
   pageTextById: { [key: string]: { [pseudoElement: string]: string } } =
     Object.create(null);
   currentPageDocCounters: CssCascade.CounterValues | null = null;
@@ -1446,6 +1518,125 @@ export class CounterStore {
   }
 
   /**
+   * Record the text of a target for target-text() from its first fragment.
+   * If the target is split across pages, the content and the ::after text
+   * are completed from its following fragments (Issue #2311).
+   */
+  private recordTargetText(
+    id: string,
+    spineIndex: number,
+    pageIndex: number,
+    element: Element,
+  ) {
+    const offset = element.getAttribute(Base.ELEMENT_OFFSET_ATTR);
+    if (!offset || !isBoxBrokenAt(element, "block-end")) {
+      this.splitTargetTexts.delete(id);
+      this.completedSplitTargetIds.delete(id);
+      this.pageTextById[id] = extractTargetText(element);
+      return;
+    }
+    this.splitTargetTexts.set(id, {
+      spineIndex,
+      pageIndex,
+      offset,
+      firstFragment: element,
+      fragmentsByPage: [],
+    });
+    // Keep the completed text of an earlier layout: the text of a target
+    // does not depend on where it is split.
+    if (!this.completedSplitTargetIds.has(id)) {
+      this.pageTextById[id] = extractTargetText(element);
+    }
+  }
+
+  /**
+   * Collect the following fragments of the split targets on the current
+   * page, and complete the text of a target with its last fragment. The
+   * fragments are collected from consecutive pages: a page laid out again
+   * replaces its fragments and drops those of the pages after it, which are
+   * collected again when they are laid out again.
+   */
+  private collectSplitTargetTexts(spineIndex: number, pageIndex: number) {
+    const container = this.currentPage?.container;
+    if (!container) {
+      return;
+    }
+    for (const [id, split] of this.splitTargetTexts) {
+      const pageOffset = pageIndex - split.pageIndex;
+      if (
+        split.spineIndex !== spineIndex ||
+        pageOffset < 0 ||
+        pageOffset > split.fragmentsByPage.length
+      ) {
+        continue;
+      }
+      const fragments = Array.from(
+        container.querySelectorAll(
+          `[${Base.ELEMENT_OFFSET_ATTR}="${split.offset}"]`,
+        ),
+      ).filter((fragment) => isBoxBrokenAt(fragment, "block-start"));
+      split.fragmentsByPage.length = pageOffset;
+      if (pageOffset > 0 && fragments.length === 0) {
+        continue;
+      }
+      split.fragmentsByPage.push(fragments);
+      const lastFragment = fragments.at(-1);
+      if (!lastFragment || isBoxBrokenAt(lastFragment, "block-end")) {
+        continue;
+      }
+      const following = split.fragmentsByPage.flat();
+      if (
+        !split.firstFragment.isConnected ||
+        following.some((fragment) => !fragment.isConnected)
+      ) {
+        continue;
+      }
+      const text = extractTargetText(split.firstFragment);
+      text.content += following.map(extractContentText).join("");
+      text.after = extractPseudoElementText(lastFragment, "after");
+      this.splitTargetTexts.delete(id);
+      this.completedSplitTargetIds.add(id);
+      const old = this.pageTextById[id];
+      if (!old || Object.keys(text).some((key) => old[key] !== text[key])) {
+        this.pageTextById[id] = text;
+        this.changedTargetTextIds.add(id);
+      }
+    }
+  }
+
+  /**
+   * The text of a target split across pages, completed from all its
+   * fragments, or null.
+   */
+  getCompletedSplitTargetText(
+    id: string,
+  ): { [pseudoElement: string]: string } | null {
+    return this.completedSplitTargetIds.has(id)
+      ? (this.pageTextById[id] ?? null)
+      : null;
+  }
+
+  /**
+   * Return and clear the targets whose text for target-text() changed when it
+   * was completed from the following fragments of a split target. The
+   * references laid out with the text of the first fragment need to be
+   * updated.
+   */
+  takeChangedTargetTextIds(): Set<string> {
+    const ids = new Set<string>();
+    if (this.changedTargetTextIds.size > 0) {
+      // Only the targets of target-text() references can have stale values.
+      for (const { transformedId } of this.targetTextExprs) {
+        if (this.changedTargetTextIds.has(transformedId)) {
+          ids.add(transformedId);
+        }
+      }
+      this.changedTargetTextIds.clear();
+    }
+    return ids;
+  }
+
+  /**
    * Finish the current page; elements with ID are collected and saved with
    * current page-based counter values internally.
    * @param spineIndex Index of the currently laid out spine item
@@ -1478,13 +1669,7 @@ export class CounterStore {
         // Capture text content for target-text()
         const elements = this.currentPage.getReferenceTargets(id);
         if (elements && elements.length > 0) {
-          const element = elements[0];
-          this.pageTextById[id] = {
-            content: extractPseudoElementText(element, "content"),
-            before: extractPseudoElementText(element, "before"),
-            after: extractPseudoElementText(element, "after"),
-            marker: extractPseudoElementText(element, "marker"),
-          };
+          this.recordTargetText(id, spineIndex, pageIndex, elements[0]);
         }
 
         if (this.pageIndicesById[id]) {
@@ -1502,6 +1687,7 @@ export class CounterStore {
         }
       });
     }
+    this.collectSplitTargetTexts(spineIndex, pageIndex);
     this.discardReferencesFromPage(spineIndex, pageIndex);
     const prevPageCounters = this.previousPageCounters;
     let ref: TargetCounterReference | undefined;
@@ -1740,6 +1926,8 @@ export class CounterStore {
         delete this.pageCountersById[id];
         delete this.pageDocCountersById[id];
         delete this.pageTextById[id];
+        this.splitTargetTexts.delete(id);
+        this.completedSplitTargetIds.delete(id);
       }
     }
 
@@ -1800,13 +1988,18 @@ export class CounterStore {
   updateTargetTextNodesInPages(
     pages: Vtree.Page[],
     changedTargetIds?: Set<string>,
+    onlyTargetIds?: Set<string>,
   ): Set<Vtree.Page> {
     return this.updateGeneratedContentNodesInPages(
       pages,
       TARGET_TEXT_ATTR,
       (key) => {
         const expr = this.targetTextExprs.find((o) => o.expr.key === key);
-        if (!expr || !expr.transformedId) {
+        if (
+          !expr ||
+          !expr.transformedId ||
+          (onlyTargetIds && !onlyTargetIds.has(expr.transformedId))
+        ) {
           return null;
         }
         const text = this.pageTextById[expr.transformedId];

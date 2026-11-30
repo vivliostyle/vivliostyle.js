@@ -643,3 +643,104 @@ describe("counter(pages) after the last page (Issue #2310)", function () {
     expect(first.node.textContent).toBe("0");
   });
 });
+
+describe("target-text() of a target split across pages (Issue #2311)", function () {
+  function fragment(boxBreak, text, after) {
+    const element = document.createElement("h1");
+    element.setAttribute(Base.ELEMENT_OFFSET_ATTR, "42");
+    if (boxBreak) {
+      element.setAttribute("data-viv-box-break", boxBreak);
+    }
+    element.appendChild(document.createTextNode(text));
+    if (after) {
+      const pseudo = document.createElement("span");
+      pseudo.setAttribute("data-adapt-pseudo", "after");
+      pseudo.textContent = after;
+      element.appendChild(pseudo);
+    }
+    return element;
+  }
+
+  let root;
+  beforeEach(function () {
+    root = document.createElement("div");
+    document.body.appendChild(root);
+  });
+  afterEach(function () {
+    root.remove();
+  });
+
+  function finishPage(store, pageIndex, element, isTarget) {
+    const container = document.createElement("div");
+    root.appendChild(container);
+    container.appendChild(element);
+    const page = new Vtree.Page(container, container);
+    if (isTarget) {
+      page.elementsById.h = [element];
+    }
+    store.setCurrentPage(page);
+    store.finishPage(0, pageIndex);
+  }
+
+  it("completes the text from the following fragments", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.registerTargetTextExpr("content", { key: "text-key" }, "h");
+    finishPage(store, 0, fragment("block-end", "A heading that is "), true);
+    expect(store.pageTextById.h.content).toBe("A heading that is ");
+    expect(store.getCompletedSplitTargetText("h")).toBeNull();
+    expect(store.takeChangedTargetTextIds().size).toBe(0);
+
+    finishPage(store, 1, fragment("block-start block-end", "split across "));
+    finishPage(store, 2, fragment("block-start", "three pages", " AFTER"));
+    expect(store.pageTextById.h.content).toBe(
+      "A heading that is split across three pages",
+    );
+    expect(store.pageTextById.h.after).toBe(" AFTER");
+    expect(store.getCompletedSplitTargetText("h")).toBe(store.pageTextById.h);
+    expect([...store.takeChangedTargetTextIds()]).toEqual(["h"]);
+  });
+
+  it("keeps the completed text when the first page is laid out again", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    finishPage(store, 0, fragment("block-end", "A heading "), true);
+    finishPage(store, 1, fragment("block-start", "split here"));
+    store.takeChangedTargetTextIds();
+
+    finishPage(store, 0, fragment("block-end", "A heading split "), true);
+    expect(store.pageTextById.h.content).toBe("A heading split here");
+    finishPage(store, 1, fragment("block-start", "here"));
+    expect(store.pageTextById.h.content).toBe("A heading split here");
+    expect(store.takeChangedTargetTextIds().size).toBe(0);
+  });
+
+  it("reports a changed text only for targets of target-text()", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    finishPage(store, 0, fragment("block-end", "A section "), true);
+    finishPage(store, 1, fragment("block-start", "on two pages"));
+    expect(store.pageTextById.h.content).toBe("A section on two pages");
+    expect(store.takeChangedTargetTextIds().size).toBe(0);
+  });
+
+  it("does not complete the text from fragments on pages out of order", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    finishPage(store, 0, fragment("block-end", "One "), true);
+    // The second page has not been collected: the third page is skipped.
+    finishPage(store, 2, fragment("block-start", "three"));
+    expect(store.getCompletedSplitTargetText("h")).toBeNull();
+    finishPage(store, 1, fragment("block-start block-end", "two "));
+    finishPage(store, 2, fragment("block-start", "three"));
+    expect(store.pageTextById.h.content).toBe("One two three");
+  });
+
+  it("does not track a target that is not split", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    finishPage(store, 0, fragment(null, "A heading", " AFTER"), true);
+    expect(store.pageTextById.h).toEqual({
+      content: "A heading",
+      before: "",
+      after: " AFTER",
+      marker: "",
+    });
+    expect(store.getCompletedSplitTargetText("h")).toBeNull();
+  });
+});
