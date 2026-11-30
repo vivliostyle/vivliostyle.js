@@ -1040,6 +1040,9 @@ export class CounterStore {
   private targetsMovedLater = new Set<string>();
   private targetsHeldAtPage = new Set<string>();
   private currentSpinePageOffset: number | null = null;
+  // The number of pages written into counter(pages) by finishLastPage(), or
+  // null before the last page has been finished.
+  private finishedPageCount: number | null = null;
   pageControlledCounterNames: { [key: string]: boolean } = Object.assign(
     Object.create(null),
     { page: true },
@@ -2219,8 +2222,36 @@ export class CounterStore {
   }
 
   finishLastPage(viewport: Vgen.Viewport) {
-    const nodes = viewport.root.querySelectorAll(`[${PAGES_COUNTER_ATTR}]`);
-    const pages = viewport.contentContainer.childElementCount;
+    this.finishedPageCount = viewport.contentContainer.childElementCount;
+    this.writeFinalPageValues(viewport.root, this.finishedPageCount);
+  }
+
+  /**
+   * Write the values that finishLastPage() writes into a page laid out after
+   * the last page has been finished, e.g. a page laid out again for a
+   * target-counter() reference on it, which would otherwise keep the
+   * placeholder values (Issue #2310). If the number of pages has changed
+   * since then, write them into all pages.
+   */
+  finishPageAfterLastPage(viewport: Vgen.Viewport, pageContainer: Element) {
+    if (this.finishedPageCount === null) {
+      return;
+    }
+    if (
+      viewport.contentContainer.childElementCount !== this.finishedPageCount
+    ) {
+      this.finishLastPage(viewport);
+    } else {
+      this.writeFinalPageValues(pageContainer, this.finishedPageCount);
+    }
+  }
+
+  /**
+   * Write the number of pages into counter(pages), and the final values of
+   * target-counter() and target-text() into running elements, in `root`.
+   */
+  private writeFinalPageValues(root: Element, pages: number) {
+    const nodes = root.querySelectorAll(`[${PAGES_COUNTER_ATTR}]`);
     for (const node of nodes) {
       const key = node.getAttribute(PAGES_COUNTER_ATTR);
       const i = this.pagesCounterExprs.findIndex((o) => o.expr.key === key);
@@ -2228,7 +2259,7 @@ export class CounterStore {
       node.textContent = this.pagesCounterExprs[i].format([pages]);
     }
 
-    const runningNodes = viewport.root.querySelectorAll(
+    const runningNodes = root.querySelectorAll(
       `[${TARGET_COUNTER_IN_RUNNING_ATTR}]`,
     );
 
@@ -2246,7 +2277,7 @@ export class CounterStore {
       }
     }
 
-    const runningTextNodes = viewport.root.querySelectorAll(
+    const runningTextNodes = root.querySelectorAll(
       `[${TARGET_TEXT_IN_RUNNING_ATTR}]`,
     );
 

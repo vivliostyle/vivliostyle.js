@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>counter(pages) on a page re-rendered for target-counter() (Issue #2310)</title>
+<!-- Test case for Issue #2310: counter(pages) must be written into a page that
+     is laid out again for target-counter() after the last page -->
+<!-- Expected: 3 pages; the top right of each page shows "page N of 3". -->
+<style>
+@page {
+  size: 100mm 80mm;
+  margin: 10mm;
+  @top-right { content: "page " counter(page) " of " counter(pages); }
+}
+a::after { content: " [" target-counter(attr(href), page) "]"; }
+</style>
+</head>
+<body>
+<h1>Contents</h1>
+<ol><li>Commodo</li></ol>
+<h1>Aliqua sed</h1>
+<p>aliqua anim sit deserunt id et culpa velit sit ut amet dolore pariatur veniam <a href="#s5">quis labore</a> mollit ipsum</p>
+<h1 id="s5">Commodo</h1>
+<p>eiusmod voluptate</p>
+<p>officia commodo</p>
+</body>
+</html>

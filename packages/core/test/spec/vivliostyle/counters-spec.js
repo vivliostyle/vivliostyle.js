@@ -528,3 +528,60 @@ describe("element offsets in multiple source documents (Issue #2232)", function 
     expect(store.getPageCountersForOffset(2, 15)).toBeNull();
   });
 });
+
+describe("counter(pages) after the last page (Issue #2310)", function () {
+  function createPage(viewportContainer) {
+    const page = document.createElement("div");
+    const node = document.createElement("span");
+    node.setAttribute(Counters.PAGES_COUNTER_ATTR, "pages-key");
+    node.textContent = "0";
+    page.appendChild(node);
+    viewportContainer.appendChild(page);
+    return { page, node };
+  }
+
+  function createStore() {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.registerPageCounterExpr("pages", (values) => String(values[0]), {
+      key: "pages-key",
+    });
+    return store;
+  }
+
+  it("writes the number of pages into a page laid out after the last page", function () {
+    const contentContainer = document.createElement("div");
+    const viewport = { root: contentContainer, contentContainer };
+    const store = createStore();
+    const first = createPage(contentContainer);
+    const second = createPage(contentContainer);
+
+    // Before the last page is finished, the value is left to finishLastPage().
+    store.finishPageAfterLastPage(viewport, first.page);
+    expect(first.node.textContent).toBe("0");
+
+    store.finishLastPage(viewport);
+    expect(first.node.textContent).toBe("2");
+    expect(second.node.textContent).toBe("2");
+
+    // The first page is laid out again and replaced.
+    const relaidOut = createPage(contentContainer);
+    first.page.replaceWith(relaidOut.page);
+    store.finishPageAfterLastPage(viewport, relaidOut.page);
+    expect(relaidOut.node.textContent).toBe("2");
+  });
+
+  it("writes the new number of pages into all pages when it has changed", function () {
+    const contentContainer = document.createElement("div");
+    const viewport = { root: contentContainer, contentContainer };
+    const store = createStore();
+    const first = createPage(contentContainer);
+    const second = createPage(contentContainer);
+    store.finishLastPage(viewport);
+
+    const third = createPage(contentContainer);
+    store.finishPageAfterLastPage(viewport, third.page);
+    expect(first.node.textContent).toBe("3");
+    expect(second.node.textContent).toBe("3");
+    expect(third.node.textContent).toBe("3");
+  });
+});

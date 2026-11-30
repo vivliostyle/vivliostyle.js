@@ -2593,6 +2593,14 @@ export class OPFView implements Vgen.CustomRendererFactory {
           viewItem.item.spineIndex === this.opf.spine.length - 1;
         if (currentPage.isLastPage) {
           this.counterStore.finishLastPage(this.viewport);
+        } else {
+          // Resolving the references of a page can lay out the following
+          // pages, up to the last page, before the page itself is laid out
+          // again (Issue #2310).
+          this.counterStore.finishPageAfterLastPage(
+            this.viewport,
+            currentPage.container,
+          );
         }
         currentPage.container.setAttribute(
           "data-vivliostyle-page-index",

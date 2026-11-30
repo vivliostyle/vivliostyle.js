@@ -655,6 +655,11 @@ module.exports = [
           "target-counter() reflow after a retained source value changes (PR #2132)",
       },
       {
+        file: "target-counter-pages-counter.html",
+        title:
+          "counter(pages) on a page re-rendered for target-counter() (Issue #2310)",
+      },
+      {
         file: "target-text-pagination.html",
         title:
           "target-text() references resolved to shorter text (Issue #2306)",

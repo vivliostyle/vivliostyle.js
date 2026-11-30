@@ -2306,6 +2306,7 @@ describe("epub", function () {
           getUnresolvedRefsToPage: function () {
             return [{ refs: [ref] }];
           },
+          finishPageAfterLastPage: function () {},
         };
         view.isInCounterResolveScope = function () {
           return true;
@@ -2594,6 +2595,7 @@ describe("epub", function () {
           isReferenceTracked: function () {
             return false;
           },
+          finishPageAfterLastPage: function () {},
         };
         view.isInCounterResolveScope = function () {
           return false;
