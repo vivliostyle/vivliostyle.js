@@ -215,9 +215,16 @@ export class Page extends Base.SimpleEventTarget {
     return !this.nonReferenceTargets.get(element)?.has(id);
   }
 
+  /**
+   * The elements with the ID on this page that references can target. While
+   * the page is laid out, elements removed from it, e.g. a page float moved
+   * to the next page, are left out: references after them must not take
+   * this page for theirs. (Issue #2323)
+   */
   getReferenceTargets(id: string): Element[] {
-    return (this.elementsById[id] || []).filter((element) =>
-      this.isReferenceTarget(element, id),
+    return (this.elementsById[id] || []).filter(
+      (element) =>
+        this.isReferenceTarget(element, id) && this.container.contains(element),
     );
   }
 

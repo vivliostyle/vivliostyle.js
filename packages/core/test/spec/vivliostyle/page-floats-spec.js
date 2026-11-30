@@ -1333,6 +1333,60 @@ describe("page-floats", function () {
       });
     });
 
+    describe("#createIsolatedRoot", function () {
+      function createPageContext(root) {
+        return PageFloatLayoutContext.createWithContainer(
+          mockContainer(),
+          root,
+          FloatReference.PAGE,
+          null,
+          null,
+          null,
+          null,
+        );
+      }
+
+      function createFloat() {
+        return new PageFloat(
+          dummyNodePosition(),
+          FloatReference.PAGE,
+          "block-start",
+          null,
+          "body",
+        );
+      }
+
+      it("keeps the order and ID of page floats laid out again (Issue #2323)", function () {
+        var previousPageContext = createPageContext(rootContext);
+        var deferred = createFloat();
+        var laidOutAgain = createFloat();
+        previousPageContext.addPageFloat(deferred);
+        previousPageContext.addPageFloat(laidOutAgain);
+        previousPageContext.deferPageFloat(
+          new PageFloatContinuation(deferred, {}),
+        );
+
+        var isolatedRootContext = rootContext.createIsolatedRoot();
+        isolatedRootContext.addPageFloatLayoutContextAsPreviousSibling(
+          previousPageContext,
+        );
+        var isolatedPageContext = createPageContext(isolatedRootContext);
+
+        // A page float laid out again on the page is the same float, which
+        // comes after the page float deferred from the previous page.
+        expect(
+          isolatedPageContext.findPageFloatByNodePosition(
+            laidOutAgain.nodePosition,
+          ),
+        ).toBe(laidOutAgain);
+        var newFloat = createFloat();
+        isolatedPageContext.addPageFloat(newFloat);
+        expect(newFloat.getOrder()).toBeGreaterThan(deferred.getOrder());
+        expect(newFloat.getId()).not.toBe(deferred.getId());
+        expect(newFloat.getId()).not.toBe(laidOutAgain.getId());
+      });
+    });
+
     describe("#removeLastChild", function () {
       function createPageContext(root) {
         return PageFloatLayoutContext.createWithContainer(

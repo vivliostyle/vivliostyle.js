@@ -1290,19 +1290,31 @@ export class RootPageFloatLayoutContext extends ParentPageFloatLayoutContext {
     return true;
   }
 
-  static createRoot(): RootPageFloatLayoutContext {
-    return new RootPageFloatLayoutContext(
-      PageFloatLayoutContext.buildIdentity(
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-      ),
+  static createRoot(floatStore?: PageFloatStore): RootPageFloatLayoutContext {
+    const identity = PageFloatLayoutContext.buildIdentity(
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
     );
+    return new RootPageFloatLayoutContext(
+      floatStore ? { ...identity, floatStore } : identity,
+    );
+  }
+
+  /**
+   * Create a root context to lay out a page again apart from this one. It
+   * shares the page floats of this context: a page float laid out again on
+   * the page keeps its order and ID, so it does not precede the page floats
+   * deferred from the previous page, and it is the same float as in their
+   * contexts. (Issue #2323)
+   */
+  createIsolatedRoot(): RootPageFloatLayoutContext {
+    return RootPageFloatLayoutContext.createRoot(this.floatStore);
   }
 }
 
