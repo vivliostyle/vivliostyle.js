@@ -1813,18 +1813,28 @@ export class CounterStore {
         if (!text) {
           return null;
         }
-        let value: string;
-        if (expr.pseudoElement === "first-letter") {
-          const fullText =
-            (text.before ?? "") + (text.content ?? "") + (text.after ?? "");
-          value = fullText.match(Base.firstLetterPattern)?.[0] ?? "";
-        } else {
-          value = text[expr.pseudoElement] ?? "";
-        }
-        return { id: expr.transformedId, value };
+        return {
+          id: expr.transformedId,
+          value: this.getTargetTextValue(text, expr.pseudoElement),
+        };
       },
       changedTargetIds,
     );
+  }
+
+  /**
+   * The value of target-text() for the stored text of a target.
+   */
+  private getTargetTextValue(
+    text: { [pseudoElement: string]: string },
+    pseudoElement: string,
+  ): string {
+    if (pseudoElement === "first-letter") {
+      const fullText =
+        (text.before ?? "") + (text.content ?? "") + (text.after ?? "");
+      return fullText.match(Base.firstLetterPattern)?.[0] ?? "";
+    }
+    return text[pseudoElement] ?? "";
   }
 
   /**
@@ -2315,7 +2325,7 @@ export class CounterStore {
       if (expr && expr.transformedId) {
         const text = this.pageTextById[expr.transformedId];
         if (text) {
-          node.textContent = text[expr.pseudoElement] ?? "";
+          node.textContent = this.getTargetTextValue(text, expr.pseudoElement);
         }
       }
     }
