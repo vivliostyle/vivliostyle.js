@@ -1783,6 +1783,22 @@ export class StyleInstance
     this.rootPageFloatLayoutContext = originalRootPageFloatLayoutContext;
   }
 
+  /**
+   * Before a page is laid out again, remove the page float layout context of
+   * its previous layout if it is the last one in the root context. Otherwise
+   * the new context would continue the floats deferred from the previous
+   * layout of the same page instead of those deferred from the preceding
+   * page, and lose the page floats and footnotes deferred to this page
+   * (Issue #2312).
+   */
+  removePageFloatLayoutContextOfPreviousLayout(
+    context: PageFloatsType.AttachedPageFloatLayoutContext | null,
+  ): void {
+    if (context) {
+      this.rootPageFloatLayoutContext.removeLastChild(context);
+    }
+  }
+
   hasActiveRootPageFloatLayoutContext(): boolean {
     return (
       this.rootPageFloatLayoutContext.getDeferredPageFloatContinuations()

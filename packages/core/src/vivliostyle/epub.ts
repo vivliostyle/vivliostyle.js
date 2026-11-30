@@ -3073,6 +3073,9 @@ export class OPFView implements Vgen.CustomRendererFactory {
     const prevPage =
       pageIndexToRender > 0 ? viewItem.pages[pageIndexToRender - 1] : null;
     const nextExistingPage = viewItem.pages[pageIndexToRender + 1];
+    viewItem.instance.removePageFloatLayoutContextOfPreviousLayout(
+      oldPage?.pageFloatLayoutContext ?? null,
+    );
     let page = this.makePage(viewItem, pos);
     this.resolvePageTypeForRenderSlot(
       viewItem,

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deferred page float and footnote on a page re-rendered for target-counter() (Issue #2312)</title>
+<!-- Test case for Issue #2312: a page float and a footnote deferred to the next
+     page must not be lost when that page is laid out again -->
+<!-- Expected: 2 pages; Figure 2, which does not fit on page 1, and the body of footnote 1, whose call is on page 1, are on page 2 with footnote 2. -->
+<style>
+@page { size: 100mm 80mm; margin: 10mm; }
+html { font: 10pt/1.4 serif; }
+figure { margin: 0; float: top; float-reference: page; background: #ddd; }
+.fn { float: footnote; }
+a::after { content: " [p. " target-counter(attr(href), page) "]"; }
+</style>
+</head>
+<body>
+<figure style="height: 45mm">Figure 1</figure>
+<figure style="height: 20mm">Figure 2</figure>
+<p>Lorem ipsum dolor sit amet<span class="fn">Footnote one.</span>, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.<span class="fn">Footnote two.</span></p>
+<p>See <a href="#here">here</a>: <span id="here">the target</span>.</p>
+</body>
+</html>

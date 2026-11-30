@@ -1278,6 +1278,18 @@ export class RootPageFloatLayoutContext extends ParentPageFloatLayoutContext {
     this.state.children.push(context as AttachedPageFloatLayoutContext);
   }
 
+  /**
+   * Remove `context` if it is the last child, and return whether it was.
+   */
+  removeLastChild(context: PageFloats.AttachedPageFloatLayoutContext): boolean {
+    const children = this.state.children;
+    if (children.length === 0 || children[children.length - 1] !== context) {
+      return false;
+    }
+    children.pop();
+    return true;
+  }
+
   static createRoot(): RootPageFloatLayoutContext {
     return new RootPageFloatLayoutContext(
       PageFloatLayoutContext.buildIdentity(
