@@ -1,4 +1,19 @@
 - category: Cross-references
+  title: "No blank page for break-before: left after a preceding spine item grows (Issue #2314)"
+  file: target-text-growing-spine-blank-page/publication.json
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2321 (4 pages; stable 5). Chapter 1 grows to 3 pages once its target-text() reference
+    resolves. Stable keeps the blank page inserted for break-before: left of chapter 2 when chapter 1 had 2 pages, as an
+    empty page 4, and chapter 2 on page 5; now chapter 2 starts on page 4 (a left page).
+  approvedViewer: https://vivliostyle-git-fix-spine-blank-page-2314-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-growing-spine-blank-page/publication.json&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-growing-spine-blank-page/publication.json&zoom=1&spread=false
+- category: Cross-references
   title: "Split table row on a page re-rendered for target-counter() (Issue #2313)"
   file: target-counter-split-table-row.html
   decision: expected  # regression / expected / skip
