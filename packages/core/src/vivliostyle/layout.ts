@@ -340,29 +340,6 @@ export class AllLayoutConstraint implements LayoutConstraint {
   allowLayout(nodeContext: Vtree.NodeContext): boolean {
     return this.constraints.every((c) => c.allowLayout(nodeContext));
   }
-
-  allowLayoutAfterPageBreak(nodeContext: Vtree.NodeContext): boolean {
-    // Hooks may update retained layout state (the counter constraint does).
-    // Reject on ordinary constraints first so a later failure cannot leave a
-    // one-shot page-break allowance consumed by an otherwise rejected node.
-    for (const constraint of this.constraints) {
-      if (
-        !constraint.allowLayoutAfterPageBreak &&
-        !constraint.allowLayout(nodeContext)
-      ) {
-        return false;
-      }
-    }
-    for (const constraint of this.constraints) {
-      if (
-        constraint.allowLayoutAfterPageBreak &&
-        !constraint.allowLayoutAfterPageBreak(nodeContext)
-      ) {
-        return false;
-      }
-    }
-    return true;
-  }
 }
 
 /**
@@ -5004,31 +4981,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       );
     }
 
-    function allowLayout(nodeContext: Vtree.NodeContext): boolean {
-      if (column.layoutConstraint.allowLayout(nodeContext)) {
-        return true;
-      }
-      if (
-        !leadingEdge ||
-        column.isNonFirstColumn ||
-        forcedBreakValue ||
-        !Break.isPageLevelForcedBreak(breakAtTheEdge)
-      ) {
-        return false;
-      }
-      const allowedAfterPageBreak =
-        column.layoutConstraint.allowLayoutAfterPageBreak?.(nodeContext) ??
-        false;
-      if (allowedAfterPageBreak) {
-        // The page-level break has already been satisfied by entering this
-        // page. Consume it only when it is what allows this exact node to move
-        // earlier; keeping a broader flag here changes later, unrelated break
-        // combinations on the same leading edge.
-        breakAtTheEdge = null;
-      }
-      return allowedAfterPageBreak;
-    }
-
     function needForcedBreak(): boolean {
       if (forcedBreakValue) {
         return true;
@@ -5401,7 +5353,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                   // overflow (Issue #2303)
                 } else if (
                   checkOverflowAndSaveBreakBeforeContent() ||
-                  !allowLayout(nodeContext)
+                  !this.layoutConstraint.allowLayout(nodeContext)
                 ) {
                   // overflow
                   nodeContext = (
@@ -5556,7 +5508,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 !rejectedEdge &&
                 (nodeContext.pageType != nodeContext.parent?.pageType || // Fix for issue #771
                   !Break.isForcedBreakValue(breakAtTheEdge)) && // Fix for issue #722
-                !allowLayout(nodeContext)
+                !this.layoutConstraint.allowLayout(nodeContext)
               ) {
                 if (this.stopAtOverflow) {
                   // The layout constraint (e.g. a target-counter() target

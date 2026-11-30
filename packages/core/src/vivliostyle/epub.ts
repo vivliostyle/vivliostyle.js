@@ -1869,6 +1869,26 @@ export class OPFView implements Vgen.CustomRendererFactory {
     return count;
   }
 
+  /**
+   * Returns the index in the publication of the first page of the spine item,
+   * or null if a preceding spine item is not laid out.
+   */
+  private getSpinePageOffset(spineIndex: number): number | null {
+    let offset = 0;
+    for (let index = 0; index < spineIndex; index++) {
+      const viewItem = this.spineItems[index];
+      if (!viewItem) {
+        return null;
+      }
+      // Count a pending page that is not rendered yet too.
+      offset += Math.max(
+        viewItem.pages.length,
+        viewItem.layoutPositions.length,
+      );
+    }
+    return offset;
+  }
+
   private getRenderedPageSizeCount(): number {
     let count = 0;
     for (const item of this.spineItems) {
@@ -2289,7 +2309,16 @@ export class OPFView implements Vgen.CustomRendererFactory {
           loopFrame.continueLoop();
           return;
         }
+        // Loading the spine item sets the page-based counters to continue
+        // from the preceding spine item. Keep the counters of the page being
+        // resolved.
+        const countersBeforeLoad = this.spineItems[refs.spineIndex]
+          ? null
+          : cloneCounterValues(this.counterStore.currentPageCounters);
         this.getPageViewItem(refs.spineIndex).then((targetViewItem) => {
+          if (countersBeforeLoad) {
+            this.counterStore.currentPageCounters = countersBeforeLoad;
+          }
           if (!targetViewItem) {
             loopFrame.continueLoop();
             return;
@@ -2442,6 +2471,19 @@ export class OPFView implements Vgen.CustomRendererFactory {
               if (isCrossSpine) {
                 this.counterStore.currentPageCounters =
                   counterStateAfterTargetRender;
+              } else {
+                // The global state after pop reflects the page that started
+                // the resolution, which may have been removed as a stale page
+                // when the rerender moved its content to an earlier page.
+                // Continue from the page before the pending page instead.
+                const lastPage =
+                  targetViewItem.pages[firstPendingPageIndex - 1];
+                const lastPageCounters =
+                  lastPage &&
+                  this.counterStore.getFinishedPageCounters(lastPage);
+                if (lastPageCounters) {
+                  this.counterStore.currentPageCounters = lastPageCounters;
+                }
               }
               const pageCountBeforePending = firstPendingPageIndex;
               this.renderSinglePage(targetViewItem, pendingLayoutPosition).then(
@@ -2455,7 +2497,7 @@ export class OPFView implements Vgen.CustomRendererFactory {
                   // Adjust those snapshots, shift the saved source-spine
                   // counter state so subsequent pages start from the
                   // corrected offset, and patch already-rendered
-                  // target-counter DOM nodes in the expanded spine's pages.
+                  // target-counter DOM nodes.
                   const pageDelta =
                     targetViewItem.pages.length - pageCountBeforePending;
                   if (isCrossSpine && pageDelta > 0) {
@@ -2463,9 +2505,21 @@ export class OPFView implements Vgen.CustomRendererFactory {
                       targetViewItem.item.spineIndex,
                       pageDelta,
                     );
-                    this.counterStore.updateTargetCounterNodesInPages(
-                      targetViewItem.pages,
+                    this.counterStore.updateTargetSpinePageOffsets(
+                      (spineIndex) => this.getSpinePageOffset(spineIndex),
                     );
+                    // A patched value of a different size makes the layout
+                    // of its page stale: lay out the pages with changed
+                    // values again (Issue #2308).
+                    const changedTargetIds = new Set<string>();
+                    this.counterStore.updateTargetCounterNodesInPages(
+                      this.getAllRenderedPages(),
+                      changedTargetIds,
+                    );
+                    this.counterStore.unresolveReferencesForTargets(
+                      changedTargetIds,
+                    );
+                    this.deferReferencesToTargets(changedTargetIds);
                     this.updateEPageRangesAfterPageCountChange(
                       targetViewItem,
                       targetViewItem.pages.length,
@@ -2806,13 +2860,18 @@ export class OPFView implements Vgen.CustomRendererFactory {
     this.deferredPageReplacements.delete(spineIndex);
   }
 
-  private updateRetainedTargetCounters(): Set<string> {
+  private getAllRenderedPages(): Vtree.Page[] {
     const pages: Vtree.Page[] = [];
     for (const viewItem of this.spineItems) {
       if (viewItem) {
         pages.push(...viewItem.pages);
       }
     }
+    return pages;
+  }
+
+  private updateRetainedTargetCounters(): Set<string> {
+    const pages = this.getAllRenderedPages();
     const changedTargetIds = new Set<string>();
     this.counterStore.updateTargetCounterNodesInPages(pages, changedTargetIds);
     this.counterStore.updateTargetTextNodesInPages(pages, changedTargetIds);
@@ -2820,24 +2879,26 @@ export class OPFView implements Vgen.CustomRendererFactory {
     return changedTargetIds;
   }
 
-  private resolveChangedRetainedTargetReferences(
+  /**
+   * Queue the pages of the targets for resolving their unresolved references,
+   * which lays out the source pages of the references again. Returns the
+   * first queued page, if any.
+   */
+  private deferReferencesToTargets(
     targetIds: Set<string>,
-  ): Task.Result<any> {
-    const targetPages = new Map<
-      string,
-      {
-        viewItem: OPFViewItem;
-        page: Vtree.Page;
-        pageIndex: number;
-        nextLayoutPosition: Vtree.LayoutPosition | null;
-      }
-    >();
+  ): DeferredReferencePage | null {
+    const targetPages = new Map<string, DeferredReferencePage>();
     for (const id of targetIds) {
       const position = this.counterStore.pageIndicesById[id];
       if (!position) continue;
       const viewItem = this.spineItems[position.spineIndex];
       const page = viewItem?.pages[position.pageIndex];
       if (!viewItem || !page) continue;
+      // The value changed, so let the page be resolved again even if the
+      // active deferred drain has already processed it.
+      this.processedDeferredReferencePages
+        ?.get(viewItem)
+        ?.delete(position.pageIndex);
       const key = `${position.spineIndex}:${position.pageIndex}`;
       targetPages.set(key, {
         viewItem,
@@ -2856,7 +2917,13 @@ export class OPFView implements Vgen.CustomRendererFactory {
         target.nextLayoutPosition,
       );
     }
-    const first = pages[0];
+    return pages[0] ?? null;
+  }
+
+  private resolveChangedRetainedTargetReferences(
+    targetIds: Set<string>,
+  ): Task.Result<any> {
+    const first = this.deferReferencesToTargets(targetIds);
     return first
       ? this.resolveDeferredReferencesAfterCounterScope(
           first.viewItem,
@@ -3003,6 +3070,11 @@ export class OPFView implements Vgen.CustomRendererFactory {
       inCounterResolveScopeAtStart,
     );
 
+    // Let the layout constraint of target-counter() targets compare the page
+    // positions across spine items (Issue #2308).
+    this.counterStore.setCurrentSpinePageOffset(
+      this.getSpinePageOffset(viewItem.item.spineIndex),
+    );
     viewItem.instance.layoutNextPage(page, pos).then((posParam) => {
       pos = posParam;
       if (!pos) {
@@ -4158,6 +4230,18 @@ export class OPFView implements Vgen.CustomRendererFactory {
       }
       const isVersoFirstPage = this.spineItems[0]?.instance.isVersoFirstPage;
       const previousViewItem = this.spineItems[spineIndex - 1];
+      // Continue the page-based counters (e.g. a counter incremented in @page)
+      // from the previous spine's last page. The global currentPageCounters
+      // may reflect a later spine that has been destroyed and is being
+      // recreated (Issue #2307).
+      const prevLastPage = previousViewItem?.complete
+        ? previousViewItem.pages.at(-1)
+        : null;
+      const prevLastPageEndCounters =
+        prevLastPage && this.counterStore.getFinishedPageCounters(prevLastPage);
+      if (prevLastPageEndCounters) {
+        this.counterStore.currentPageCounters = prevLastPageEndCounters;
+      }
       let pageNumberOffset: number;
       let pageCounterOffset: number;
       if (item.startPage !== null) {
