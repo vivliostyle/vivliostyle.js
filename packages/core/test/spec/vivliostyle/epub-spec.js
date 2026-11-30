@@ -1937,6 +1937,7 @@ describe("epub", function () {
         view.deferredFollowingSpineRelayoutStart = 1;
         view.relayoutingFollowingSpines = false;
         view.relayoutingFollowingSpineStart = null;
+        view.counterStore = { updateFinishedPages: jasmine.createSpy() };
         spyOn(view, "relayoutDeferredFollowingSpines").and.callFake(
           function () {
             passStarts.push(view.deferredFollowingSpineRelayoutStart);
@@ -2000,6 +2001,7 @@ describe("epub", function () {
           updateTargetCounterNodesInPages: jasmine.createSpy(),
           updateTargetTextNodesInPages: jasmine.createSpy(),
           unresolveReferencesForTargets: function () {},
+          updateFinishedPages: jasmine.createSpy(),
         };
         view.pageSheetSizeTruncator = jasmine.createSpy(
           "pageSheetSizeTruncator",
@@ -2124,6 +2126,7 @@ describe("epub", function () {
           updateTargetCounterNodesInPages: jasmine.createSpy(),
           updateTargetTextNodesInPages: jasmine.createSpy(),
           unresolveReferencesForTargets: function () {},
+          updateFinishedPages: jasmine.createSpy(),
         };
         view.pageSheetSizeTruncator = jasmine.createSpy(
           "pageSheetSizeTruncator",
@@ -2192,6 +2195,7 @@ describe("epub", function () {
           updateTargetCounterNodesInPages: jasmine.createSpy(),
           updateTargetTextNodesInPages: jasmine.createSpy(),
           unresolveReferencesForTargets: function () {},
+          updateFinishedPages: jasmine.createSpy(),
         };
         view.pageSheetSizeTruncator = jasmine.createSpy(
           "pageSheetSizeTruncator",

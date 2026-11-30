@@ -1043,6 +1043,9 @@ export class CounterStore {
   // The number of pages written into counter(pages) by finishLastPage(), or
   // null before the last page has been finished.
   private finishedPageCount: number | null = null;
+  // True when a page has been written with another number of pages since
+  // finishLastPage() and the other pages are left to updateFinishedPages().
+  private finishedPagesStale = false;
   pageControlledCounterNames: { [key: string]: boolean } = Object.assign(
     Object.create(null),
     { page: true },
@@ -2223,6 +2226,7 @@ export class CounterStore {
 
   finishLastPage(viewport: Vgen.Viewport) {
     this.finishedPageCount = viewport.contentContainer.childElementCount;
+    this.finishedPagesStale = false;
     this.writeFinalPageValues(viewport.root, this.finishedPageCount);
   }
 
@@ -2231,18 +2235,42 @@ export class CounterStore {
    * the last page has been finished, e.g. a page laid out again for a
    * target-counter() reference on it, which would otherwise keep the
    * placeholder values (Issue #2310). If the number of pages has changed
-   * since then, write them into all pages.
+   * since then, write them into all pages, or, with `deferOtherPages`, only
+   * into this page and leave the other pages to updateFinishedPages(), e.g.
+   * while a sequence of pages is laid out again and the number of pages
+   * changes with each of them.
    */
-  finishPageAfterLastPage(viewport: Vgen.Viewport, pageContainer: Element) {
+  finishPageAfterLastPage(
+    viewport: Vgen.Viewport,
+    pageContainer: Element,
+    deferOtherPages = false,
+  ) {
     if (this.finishedPageCount === null) {
       return;
     }
+    const pages = viewport.contentContainer.childElementCount;
+    if (pages !== this.finishedPageCount) {
+      if (!deferOtherPages) {
+        this.finishLastPage(viewport);
+        return;
+      }
+      this.finishedPagesStale = true;
+    }
+    this.writeFinalPageValues(pageContainer, pages);
+  }
+
+  /**
+   * Write the final values into all pages if the number of pages has changed
+   * since finishLastPage(), e.g. after the pages deferred by
+   * finishPageAfterLastPage() have been laid out.
+   */
+  updateFinishedPages(viewport: Vgen.Viewport) {
     if (
-      viewport.contentContainer.childElementCount !== this.finishedPageCount
+      this.finishedPageCount !== null &&
+      (this.finishedPagesStale ||
+        viewport.contentContainer.childElementCount !== this.finishedPageCount)
     ) {
       this.finishLastPage(viewport);
-    } else {
-      this.writeFinalPageValues(pageContainer, this.finishedPageCount);
     }
   }
 

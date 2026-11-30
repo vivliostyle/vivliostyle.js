@@ -2596,10 +2596,13 @@ export class OPFView implements Vgen.CustomRendererFactory {
         } else {
           // Resolving the references of a page can lay out the following
           // pages, up to the last page, before the page itself is laid out
-          // again (Issue #2310).
+          // again (Issue #2310). While following spine items are rebuilt, the
+          // number of pages changes with each page; the other pages are
+          // updated once the rebuild is done.
           this.counterStore.finishPageAfterLastPage(
             this.viewport,
             currentPage.container,
+            this.relayoutingFollowingSpines,
           );
         }
         currentPage.container.setAttribute(
@@ -2990,6 +2993,9 @@ export class OPFView implements Vgen.CustomRendererFactory {
       const firstSpine = this.deferredFollowingSpineRelayoutStart;
       if (firstSpine == null) {
         this.clearFollowingSpineRelayoutState();
+        // Write the final number of pages into the pages left by
+        // finishPageAfterLastPage() during the rebuild (Issue #2310).
+        this.counterStore.updateFinishedPages(this.viewport);
         frame.finish(result);
         return;
       }

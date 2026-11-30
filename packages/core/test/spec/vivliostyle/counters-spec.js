@@ -584,4 +584,35 @@ describe("counter(pages) after the last page (Issue #2310)", function () {
     expect(second.node.textContent).toBe("3");
     expect(third.node.textContent).toBe("3");
   });
+  it("defers the other pages to updateFinishedPages() while pages are laid out again", function () {
+    const contentContainer = document.createElement("div");
+    const viewport = { root: contentContainer, contentContainer };
+    const store = createStore();
+    const first = createPage(contentContainer);
+    const second = createPage(contentContainer);
+    store.finishLastPage(viewport);
+
+    // Two pages are added one by one, e.g. in a rebuilt spine suffix.
+    const third = createPage(contentContainer);
+    store.finishPageAfterLastPage(viewport, third.page, true);
+    const fourth = createPage(contentContainer);
+    store.finishPageAfterLastPage(viewport, fourth.page, true);
+    expect(first.node.textContent).toBe("2");
+    expect(third.node.textContent).toBe("3");
+    expect(fourth.node.textContent).toBe("4");
+
+    store.updateFinishedPages(viewport);
+    for (const { node } of [first, second, third, fourth]) {
+      expect(node.textContent).toBe("4");
+    }
+  });
+
+  it("does not write the number of pages before the last page is finished", function () {
+    const contentContainer = document.createElement("div");
+    const viewport = { root: contentContainer, contentContainer };
+    const store = createStore();
+    const first = createPage(contentContainer);
+    store.updateFinishedPages(viewport);
+    expect(first.node.textContent).toBe("0");
+  });
 });
