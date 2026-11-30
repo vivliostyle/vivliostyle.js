@@ -528,3 +528,118 @@ describe("element offsets in multiple source documents (Issue #2232)", function 
     expect(store.getPageCountersForOffset(2, 15)).toBeNull();
   });
 });
+
+describe("counter(pages) after the last page (Issue #2310)", function () {
+  function createPage(viewportContainer) {
+    const page = document.createElement("div");
+    const node = document.createElement("span");
+    node.setAttribute(Counters.PAGES_COUNTER_ATTR, "pages-key");
+    node.textContent = "0";
+    page.appendChild(node);
+    viewportContainer.appendChild(page);
+    return { page, node };
+  }
+
+  function createStore() {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.registerPageCounterExpr("pages", (values) => String(values[0]), {
+      key: "pages-key",
+    });
+    return store;
+  }
+
+  it("writes the number of pages into a page laid out after the last page", function () {
+    const contentContainer = document.createElement("div");
+    const viewport = { root: contentContainer, contentContainer };
+    const store = createStore();
+    const first = createPage(contentContainer);
+    const second = createPage(contentContainer);
+
+    // Before the last page is finished, the value is left to finishLastPage().
+    store.finishPageAfterLastPage(viewport, first.page);
+    expect(first.node.textContent).toBe("0");
+
+    store.finishLastPage(viewport);
+    expect(first.node.textContent).toBe("2");
+    expect(second.node.textContent).toBe("2");
+
+    // The first page is laid out again and replaced.
+    const relaidOut = createPage(contentContainer);
+    first.page.replaceWith(relaidOut.page);
+    store.finishPageAfterLastPage(viewport, relaidOut.page);
+    expect(relaidOut.node.textContent).toBe("2");
+  });
+
+  it("writes the new number of pages into all pages when it has changed", function () {
+    const contentContainer = document.createElement("div");
+    const viewport = { root: contentContainer, contentContainer };
+    const store = createStore();
+    const first = createPage(contentContainer);
+    const second = createPage(contentContainer);
+    store.finishLastPage(viewport);
+
+    const third = createPage(contentContainer);
+    store.finishPageAfterLastPage(viewport, third.page);
+    expect(first.node.textContent).toBe("3");
+    expect(second.node.textContent).toBe("3");
+    expect(third.node.textContent).toBe("3");
+  });
+  it("defers the other pages to updateFinishedPages() while pages are laid out again", function () {
+    const contentContainer = document.createElement("div");
+    const viewport = { root: contentContainer, contentContainer };
+    const store = createStore();
+    const first = createPage(contentContainer);
+    const second = createPage(contentContainer);
+    store.finishLastPage(viewport);
+
+    // Two pages are added one by one, e.g. in a rebuilt spine suffix.
+    const third = createPage(contentContainer);
+    store.finishPageAfterLastPage(viewport, third.page, true);
+    const fourth = createPage(contentContainer);
+    store.finishPageAfterLastPage(viewport, fourth.page, true);
+    expect(first.node.textContent).toBe("2");
+    expect(third.node.textContent).toBe("3");
+    expect(fourth.node.textContent).toBe("4");
+
+    store.updateFinishedPages(viewport);
+    for (const { node } of [first, second, third, fourth]) {
+      expect(node.textContent).toBe("4");
+    }
+  });
+
+  it("writes target-text() values, including first-letter, into running elements", function () {
+    const contentContainer = document.createElement("div");
+    const viewport = { root: contentContainer, contentContainer };
+    const store = createStore();
+    store.registerTargetTextExpr("first-letter", { key: "fl-key" }, "t");
+    store.registerTargetTextExpr("content", { key: "c-key" }, "t");
+    store.pageTextById.t = {
+      content: "Alpha",
+      before: "",
+      after: "",
+      marker: "",
+    };
+    store.finishLastPage(viewport);
+
+    const { page } = createPage(contentContainer);
+    const nodes = ["fl-key", "c-key"].map((key) => {
+      const node = document.createElement("span");
+      node.setAttribute(Counters.TARGET_TEXT_ATTR, key);
+      node.setAttribute(Counters.TARGET_TEXT_IN_RUNNING_ATTR, "true");
+      node.textContent = "??";
+      page.appendChild(node);
+      return node;
+    });
+    store.finishPageAfterLastPage(viewport, page);
+    expect(nodes.map((node) => node.textContent)).toEqual(["A", "Alpha"]);
+  });
+
+  it("does not write the number of pages before the last page is finished", function () {
+    const contentContainer = document.createElement("div");
+    const viewport = { root: contentContainer, contentContainer };
+    const store = createStore();
+    const first = createPage(contentContainer);
+    store.updateFinishedPages(viewport);
+    expect(first.node.textContent).toBe("0");
+  });
+});

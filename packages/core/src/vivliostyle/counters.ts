@@ -1040,6 +1040,12 @@ export class CounterStore {
   private targetsMovedLater = new Set<string>();
   private targetsHeldAtPage = new Set<string>();
   private currentSpinePageOffset: number | null = null;
+  // The number of pages written into counter(pages) by finishLastPage(), or
+  // null before the last page has been finished.
+  private finishedPageCount: number | null = null;
+  // True when a page has been written with another number of pages since
+  // finishLastPage() and the other pages are left to updateFinishedPages().
+  private finishedPagesStale = false;
   pageControlledCounterNames: { [key: string]: boolean } = Object.assign(
     Object.create(null),
     { page: true },
@@ -1807,18 +1813,28 @@ export class CounterStore {
         if (!text) {
           return null;
         }
-        let value: string;
-        if (expr.pseudoElement === "first-letter") {
-          const fullText =
-            (text.before ?? "") + (text.content ?? "") + (text.after ?? "");
-          value = fullText.match(Base.firstLetterPattern)?.[0] ?? "";
-        } else {
-          value = text[expr.pseudoElement] ?? "";
-        }
-        return { id: expr.transformedId, value };
+        return {
+          id: expr.transformedId,
+          value: this.getTargetTextValue(text, expr.pseudoElement),
+        };
       },
       changedTargetIds,
     );
+  }
+
+  /**
+   * The value of target-text() for the stored text of a target.
+   */
+  private getTargetTextValue(
+    text: { [pseudoElement: string]: string },
+    pseudoElement: string,
+  ): string {
+    if (pseudoElement === "first-letter") {
+      const fullText =
+        (text.before ?? "") + (text.content ?? "") + (text.after ?? "");
+      return fullText.match(Base.firstLetterPattern)?.[0] ?? "";
+    }
+    return text[pseudoElement] ?? "";
   }
 
   /**
@@ -2219,8 +2235,61 @@ export class CounterStore {
   }
 
   finishLastPage(viewport: Vgen.Viewport) {
-    const nodes = viewport.root.querySelectorAll(`[${PAGES_COUNTER_ATTR}]`);
+    this.finishedPageCount = viewport.contentContainer.childElementCount;
+    this.finishedPagesStale = false;
+    this.writeFinalPageValues(viewport.root, this.finishedPageCount);
+  }
+
+  /**
+   * Write the values that finishLastPage() writes into a page laid out after
+   * the last page has been finished, e.g. a page laid out again for a
+   * target-counter() reference on it, which would otherwise keep the
+   * placeholder values (Issue #2310). If the number of pages has changed
+   * since then, write them into all pages, or, with `deferOtherPages`, only
+   * into this page and leave the other pages to updateFinishedPages(), e.g.
+   * while a sequence of pages is laid out again and the number of pages
+   * changes with each of them.
+   */
+  finishPageAfterLastPage(
+    viewport: Vgen.Viewport,
+    pageContainer: Element,
+    deferOtherPages = false,
+  ) {
+    if (this.finishedPageCount === null) {
+      return;
+    }
     const pages = viewport.contentContainer.childElementCount;
+    if (pages !== this.finishedPageCount) {
+      if (!deferOtherPages) {
+        this.finishLastPage(viewport);
+        return;
+      }
+      this.finishedPagesStale = true;
+    }
+    this.writeFinalPageValues(pageContainer, pages);
+  }
+
+  /**
+   * Write the final values into all pages if the number of pages has changed
+   * since finishLastPage(), e.g. after the pages deferred by
+   * finishPageAfterLastPage() have been laid out.
+   */
+  updateFinishedPages(viewport: Vgen.Viewport) {
+    if (
+      this.finishedPageCount !== null &&
+      (this.finishedPagesStale ||
+        viewport.contentContainer.childElementCount !== this.finishedPageCount)
+    ) {
+      this.finishLastPage(viewport);
+    }
+  }
+
+  /**
+   * Write the number of pages into counter(pages), and the final values of
+   * target-counter() and target-text() into running elements, in `root`.
+   */
+  private writeFinalPageValues(root: Element, pages: number) {
+    const nodes = root.querySelectorAll(`[${PAGES_COUNTER_ATTR}]`);
     for (const node of nodes) {
       const key = node.getAttribute(PAGES_COUNTER_ATTR);
       const i = this.pagesCounterExprs.findIndex((o) => o.expr.key === key);
@@ -2228,7 +2297,7 @@ export class CounterStore {
       node.textContent = this.pagesCounterExprs[i].format([pages]);
     }
 
-    const runningNodes = viewport.root.querySelectorAll(
+    const runningNodes = root.querySelectorAll(
       `[${TARGET_COUNTER_IN_RUNNING_ATTR}]`,
     );
 
@@ -2246,7 +2315,7 @@ export class CounterStore {
       }
     }
 
-    const runningTextNodes = viewport.root.querySelectorAll(
+    const runningTextNodes = root.querySelectorAll(
       `[${TARGET_TEXT_IN_RUNNING_ATTR}]`,
     );
 
@@ -2256,7 +2325,7 @@ export class CounterStore {
       if (expr && expr.transformedId) {
         const text = this.pageTextById[expr.transformedId];
         if (text) {
-          node.textContent = text[expr.pseudoElement] ?? "";
+          node.textContent = this.getTargetTextValue(text, expr.pseudoElement);
         }
       }
     }
