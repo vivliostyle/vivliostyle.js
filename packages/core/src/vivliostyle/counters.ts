@@ -478,12 +478,13 @@ class CounterResolver implements CssCascade.CounterResolver {
       completeText &&
       (pseudoElement === "content" ||
         (pseudoElement === "after" &&
-          getOwnPseudoElementText(elements[0], "after") === null))
+          (getOwnPseudoElementText(elements[0], "after") === null ||
+            isBoxBrokenAt(elements[0], "end"))))
     ) {
       // The element can be the first fragment of a target split across
       // pages: use the content and ::after text completed in an earlier
-      // layout (Issue #2311). The ::after text of a fragment that has it is
-      // read from the fragment.
+      // layout (Issue #2311). The ::after text of a fragment that holds the
+      // end of the element is read from the fragment.
       return completeText[pseudoElement] ?? "";
     }
     if (elements.length) {

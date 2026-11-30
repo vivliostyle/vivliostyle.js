@@ -843,6 +843,19 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     finishPage(store, 0, fragment("block-end", "Text", " A long af"), true);
     expect(store.pageTextById.h.after).toBe(" A long after text");
     expect(store.getCompleteTargetText("h")).not.toBeNull();
+
+    // A reference on the page of the first fragment gets the whole ::after.
+    const scope = new Exprs.LexicalScope(null);
+    const resolver = store.createCounterResolver("", scope, scope);
+    const element = fragment("block-end", "Text", " A long af");
+    const container = document.createElement("div");
+    container.appendChild(element);
+    const page = new Vtree.Page(container, container);
+    page.elementsById.h = [element];
+    store.setCurrentPage(page);
+    expect(resolver.getTargetTextVal("#h", "after").fn()).toBe(
+      " A long after text",
+    );
   });
 
   it("reports a changed ::before text of a split target laid out again", function () {
