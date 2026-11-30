@@ -645,6 +645,24 @@ describe("counter(pages) after the last page (Issue #2310)", function () {
 });
 
 describe("target-text() of a target split across pages (Issue #2311)", function () {
+  let root;
+  let pages;
+  beforeEach(function () {
+    root = document.createElement("div");
+    document.body.appendChild(root);
+    pages = [];
+  });
+  afterEach(function () {
+    root.remove();
+  });
+
+  function createStore() {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.pageContainerLookup = (spineIndex, pageIndex) =>
+      spineIndex === 0 ? (pages[pageIndex]?.container ?? null) : null;
+    return store;
+  }
+
   function fragment(boxBreak, text, after) {
     const element = document.createElement("h1");
     element.setAttribute(Base.ELEMENT_OFFSET_ATTR, "42");
@@ -661,20 +679,19 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     return element;
   }
 
-  let root;
-  beforeEach(function () {
-    root = document.createElement("div");
-    document.body.appendChild(root);
-  });
-  afterEach(function () {
-    root.remove();
-  });
-
+  // Lays out a page (replacing an earlier layout of it) and finishes it.
   function finishPage(store, pageIndex, element, isTarget) {
     const container = document.createElement("div");
-    root.appendChild(container);
-    container.appendChild(element);
+    if (element) {
+      container.appendChild(element);
+    }
     const page = new Vtree.Page(container, container);
+    if (pages[pageIndex]?.container.isConnected) {
+      pages[pageIndex].container.replaceWith(container);
+    } else {
+      root.appendChild(container);
+    }
+    pages[pageIndex] = page;
     if (isTarget) {
       page.elementsById.h = [element];
     }
@@ -683,7 +700,7 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
   }
 
   it("completes the text from the following fragments", function () {
-    const store = new Counters.CounterStore(documentURLTransformer);
+    const store = createStore();
     store.registerTargetTextExpr("content", { key: "text-key" }, "h");
     finishPage(store, 0, fragment("block-end", "A heading that is "), true);
     expect(store.pageTextById.h.content).toBe("A heading that is ");
@@ -701,7 +718,7 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
   });
 
   it("keeps the completed text when the first page is laid out again", function () {
-    const store = new Counters.CounterStore(documentURLTransformer);
+    const store = createStore();
     finishPage(store, 0, fragment("block-end", "A heading "), true);
     finishPage(store, 1, fragment("block-start", "split here"));
     store.takeChangedTargetTextIds();
@@ -713,18 +730,32 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     expect(store.takeChangedTargetTextIds().size).toBe(0);
   });
 
-  it("reports a changed text only for targets of target-text()", function () {
-    const store = new Counters.CounterStore(documentURLTransformer);
-    finishPage(store, 0, fragment("block-end", "A section "), true);
-    finishPage(store, 1, fragment("block-start", "on two pages"));
-    expect(store.pageTextById.h.content).toBe("A section on two pages");
-    expect(store.takeChangedTargetTextIds().size).toBe(0);
+  it("uses a following page that is kept when the first page is laid out again", function () {
+    const store = createStore();
+    finishPage(store, 0, fragment("block-end", "One "), true);
+    finishPage(store, 1, fragment("block-start block-end", "two "));
+    // The first page is laid out again, and the second page is kept.
+    finishPage(store, 0, fragment("block-end", "One "), true);
+    finishPage(store, 2, fragment("block-start", "three"));
+    expect(store.pageTextById.h.content).toBe("One two three");
   });
 
-  it("does not complete the text from fragments on pages out of order", function () {
-    const store = new Counters.CounterStore(documentURLTransformer);
+  it("completes the text over a blank page", function () {
+    const store = createStore();
     finishPage(store, 0, fragment("block-end", "One "), true);
-    // The second page has not been collected: the third page is skipped.
+    finishPage(store, 1, null);
+    finishPage(store, 2, fragment("block-start", "two"));
+    expect(store.pageTextById.h.content).toBe("One two");
+  });
+
+  it("waits for a page between the fragments that is not in the document", function () {
+    const store = createStore();
+    finishPage(store, 0, fragment("block-end", "One "), true);
+    // The second page is being laid out again.
+    pages[1] = new Vtree.Page(
+      document.createElement("div"),
+      document.createElement("div"),
+    );
     finishPage(store, 2, fragment("block-start", "three"));
     expect(store.getCompletedSplitTargetText("h")).toBeNull();
     finishPage(store, 1, fragment("block-start block-end", "two "));
@@ -732,8 +763,48 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     expect(store.pageTextById.h.content).toBe("One two three");
   });
 
+  it("completes the text of an inline target", function () {
+    const store = createStore();
+    finishPage(store, 0, fragment("inline-end", "An inline "), true);
+    finishPage(store, 1, fragment("inline-start", "target", " AFTER"));
+    expect(store.pageTextById.h.content).toBe("An inline target");
+    expect(store.pageTextById.h.after).toBe(" AFTER");
+  });
+
+  it("does not repeat the copies of repeated elements such as table headers", function () {
+    const store = createStore();
+    const withHeader = (element) => {
+      const header = document.createElement("span");
+      header.setAttribute("data-adapt-spec", "1");
+      header.setAttribute(Base.ELEMENT_OFFSET_ATTR, "43");
+      header.textContent = "Head ";
+      element.prepend(header);
+      return element;
+    };
+    finishPage(store, 0, withHeader(fragment("block-end", "row1 ")), true);
+    expect(store.pageTextById.h.content).toBe("Head row1 ");
+    finishPage(store, 1, withHeader(fragment("block-start", "row2")));
+    expect(store.pageTextById.h.content).toBe("Head row1 row2");
+  });
+
+  it("completes the text of a target split by a forced break", function () {
+    const store = createStore();
+    // The first fragment of a box broken by a forced break is not marked.
+    finishPage(store, 0, fragment(null, "Before "), true);
+    finishPage(store, 1, fragment("block-start", "after"));
+    expect(store.pageTextById.h.content).toBe("Before after");
+  });
+
+  it("reports a changed text only for targets of target-text()", function () {
+    const store = createStore();
+    finishPage(store, 0, fragment("block-end", "A section "), true);
+    finishPage(store, 1, fragment("block-start", "on two pages"));
+    expect(store.pageTextById.h.content).toBe("A section on two pages");
+    expect(store.takeChangedTargetTextIds().size).toBe(0);
+  });
+
   it("does not track a target that is not split", function () {
-    const store = new Counters.CounterStore(documentURLTransformer);
+    const store = createStore();
     finishPage(store, 0, fragment(null, "A heading", " AFTER"), true);
     expect(store.pageTextById.h).toEqual({
       content: "A heading",

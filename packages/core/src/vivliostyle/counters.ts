@@ -123,21 +123,36 @@ function extractTargetText(element: Element): {
 }
 
 /**
- * The content text of an element, excluding the text of its pseudo-elements
- * and of those of its descendants, as extractPseudoElementText() returns it
- * for "content", without cloning the element.
+ * The content text of a following fragment of a split element, excluding the
+ * text of pseudo-elements as extractPseudoElementText() does for "content",
+ * and the text of repeated elements, e.g. table headers repeated on each
+ * page, whose source element is in `repeatedOffsets` (the offsets of the
+ * repeated elements seen in the preceding fragments, updated here).
  */
-function extractContentText(element: Element): string {
+function extractFollowingContentText(
+  element: Element,
+  repeatedOffsets: Set<string>,
+): string {
   let text = "";
   const walk = (node: Node) => {
     for (let child = node.firstChild; child; child = child.nextSibling) {
       if (child.nodeType === Node.TEXT_NODE) {
         text += (child as Text).data;
-      } else if (
-        child.nodeType === Node.ELEMENT_NODE &&
-        !(child as Element).hasAttribute("data-adapt-pseudo")
-      ) {
-        walk(child);
+      } else if (child.nodeType === Node.ELEMENT_NODE) {
+        const elem = child as Element;
+        if (elem.hasAttribute("data-adapt-pseudo")) {
+          continue;
+        }
+        const offset = elem.hasAttribute("data-adapt-spec")
+          ? elem.getAttribute(Base.ELEMENT_OFFSET_ATTR)
+          : null;
+        if (offset) {
+          if (repeatedOffsets.has(offset)) {
+            continue;
+          }
+          repeatedOffsets.add(offset);
+        }
+        walk(elem);
       }
     }
   };
@@ -146,13 +161,12 @@ function extractContentText(element: Element): string {
 }
 
 /**
- * Whether a fragment of a box is broken at its block-start or block-end edge,
- * i.e. continues from the previous fragment or into the next one.
+ * Whether a fragment of a box (block or inline) continues from a fragment on
+ * an earlier page or column, or into one on a later page or column.
  */
-function isBoxBrokenAt(element: Element, edge: "block-start" | "block-end") {
-  return (element.getAttribute("data-viv-box-break") ?? "")
-    .split(/\s+/)
-    .includes(edge);
+function isBoxBrokenAt(element: Element, edge: "start" | "end"): boolean {
+  const flags = (element.getAttribute("data-viv-box-break") ?? "").split(/\s+/);
+  return flags.includes(`block-${edge}`) || flags.includes(`inline-${edge}`);
 }
 
 /**
@@ -1024,18 +1038,21 @@ export class CounterStore {
     Object.create(null);
   // Targets split across pages whose text for target-text() is collected
   // from the following fragments as their pages are finished (Issue #2311).
-  private splitTargetTexts = new Map<
+  // The first fragments of the targets, by spine index and element offset,
+  // to complete the text of a target split across pages from its following
+  // fragments (Issue #2311).
+  private targetFirstFragments = new Map<
     string,
-    {
-      spineIndex: number;
-      pageIndex: number;
-      offset: string;
-      firstFragment: Element;
-      // The following fragments on each page from the page of the first
-      // fragment, collected from consecutive pages only.
-      fragmentsByPage: Element[][];
-    }
+    { id: string; pageIndex: number; firstFragment: Element }
   >();
+  private targetFirstFragmentKeys = new Map<string, string>();
+  /**
+   * Look up the container of a laid-out page of a spine item; set by the
+   * view that lays out the pages.
+   */
+  pageContainerLookup:
+    ((spineIndex: number, pageIndex: number) => Element | null) | null = null;
+
   // Split targets whose text has been completed from all their fragments.
   private completedSplitTargetIds = new Set<string>();
   // Targets whose text changed when it was completed.
@@ -1519,8 +1536,8 @@ export class CounterStore {
 
   /**
    * Record the text of a target for target-text() from its first fragment.
-   * If the target is split across pages, the content and the ::after text
-   * are completed from its following fragments (Issue #2311).
+   * If the target is split across pages, its content and ::after text are
+   * completed from its following fragments (Issue #2311).
    */
   private recordTargetText(
     id: string,
@@ -1528,21 +1545,21 @@ export class CounterStore {
     pageIndex: number,
     element: Element,
   ) {
-    const offset = element.getAttribute(Base.ELEMENT_OFFSET_ATTR);
-    if (!offset || !isBoxBrokenAt(element, "block-end")) {
-      this.splitTargetTexts.delete(id);
-      this.completedSplitTargetIds.delete(id);
-      this.pageTextById[id] = extractTargetText(element);
-      return;
+    const oldKey = this.targetFirstFragmentKeys.get(id);
+    if (oldKey && this.targetFirstFragments.get(oldKey)?.id === id) {
+      this.targetFirstFragments.delete(oldKey);
     }
-    this.splitTargetTexts.set(id, {
-      spineIndex,
-      pageIndex,
-      offset,
-      firstFragment: element,
-      fragmentsByPage: [],
-    });
-    // Keep the completed text of an earlier layout: the text of a target
+    const offset = element.getAttribute(Base.ELEMENT_OFFSET_ATTR);
+    if (offset) {
+      const key = `${spineIndex}:${offset}`;
+      this.targetFirstFragments.set(key, {
+        id,
+        pageIndex,
+        firstFragment: element,
+      });
+      this.targetFirstFragmentKeys.set(id, key);
+    }
+    // Keep the text completed in an earlier layout: the text of a target
     // does not depend on where it is split.
     if (!this.completedSplitTargetIds.has(id)) {
       this.pageTextById[id] = extractTargetText(element);
@@ -1550,58 +1567,97 @@ export class CounterStore {
   }
 
   /**
-   * Collect the following fragments of the split targets on the current
-   * page, and complete the text of a target with its last fragment. The
-   * fragments are collected from consecutive pages: a page laid out again
-   * replaces its fragments and drops those of the pages after it, which are
-   * collected again when they are laid out again.
+   * Complete the text of the targets whose last fragment is on the current
+   * page, from their fragments on the pages from the first fragment to this
+   * one as they are laid out now. If one of these pages is not in the
+   * document, e.g. because it is being laid out again, the text is completed
+   * when the current page is laid out again.
    */
   private collectSplitTargetTexts(spineIndex: number, pageIndex: number) {
     const container = this.currentPage?.container;
-    if (!container) {
+    if (!container || this.targetFirstFragments.size === 0) {
       return;
     }
-    for (const [id, split] of this.splitTargetTexts) {
-      const pageOffset = pageIndex - split.pageIndex;
+    // The last following fragment on this page of each target.
+    const lastFragments = new Map<string, Element>();
+    for (const fragment of container.querySelectorAll("[data-viv-box-break]")) {
+      const offset = fragment.getAttribute(Base.ELEMENT_OFFSET_ATTR);
+      const key = `${spineIndex}:${offset}`;
       if (
-        split.spineIndex !== spineIndex ||
-        pageOffset < 0 ||
-        pageOffset > split.fragmentsByPage.length
+        offset &&
+        isBoxBrokenAt(fragment, "start") &&
+        this.targetFirstFragments.has(key)
+      ) {
+        lastFragments.set(key, fragment);
+      }
+    }
+    for (const [key, lastFragment] of lastFragments) {
+      const {
+        id,
+        pageIndex: firstPageIndex,
+        firstFragment,
+      } = this.targetFirstFragments.get(key)!;
+      if (
+        isBoxBrokenAt(lastFragment, "end") ||
+        pageIndex < firstPageIndex ||
+        !firstFragment.isConnected
       ) {
         continue;
       }
-      const fragments = Array.from(
-        container.querySelectorAll(
-          `[${Base.ELEMENT_OFFSET_ATTR}="${split.offset}"]`,
-        ),
-      ).filter((fragment) => isBoxBrokenAt(fragment, "block-start"));
-      split.fragmentsByPage.length = pageOffset;
-      if (pageOffset > 0 && fragments.length === 0) {
+      const offset = lastFragment.getAttribute(Base.ELEMENT_OFFSET_ATTR)!;
+      const following: Element[] = [];
+      let complete = true;
+      for (let i = firstPageIndex; i <= pageIndex && complete; i++) {
+        const pageContainer =
+          i === pageIndex ? container : this.findPageContainer(spineIndex, i);
+        if (pageContainer) {
+          following.push(...this.getFollowingFragments(pageContainer, offset));
+        } else {
+          complete = false;
+        }
+      }
+      if (!complete) {
         continue;
       }
-      split.fragmentsByPage.push(fragments);
-      const lastFragment = fragments.at(-1);
-      if (!lastFragment || isBoxBrokenAt(lastFragment, "block-end")) {
-        continue;
+      const repeatedOffsets = new Set<string>();
+      for (const repeated of firstFragment.querySelectorAll(
+        `[data-adapt-spec][${Base.ELEMENT_OFFSET_ATTR}]`,
+      )) {
+        repeatedOffsets.add(repeated.getAttribute(Base.ELEMENT_OFFSET_ATTR)!);
       }
-      const following = split.fragmentsByPage.flat();
-      if (
-        !split.firstFragment.isConnected ||
-        following.some((fragment) => !fragment.isConnected)
-      ) {
-        continue;
-      }
-      const text = extractTargetText(split.firstFragment);
-      text.content += following.map(extractContentText).join("");
+      const text = extractTargetText(firstFragment);
+      text.content += following
+        .map((fragment) =>
+          extractFollowingContentText(fragment, repeatedOffsets),
+        )
+        .join("");
       text.after = extractPseudoElementText(lastFragment, "after");
-      this.splitTargetTexts.delete(id);
       this.completedSplitTargetIds.add(id);
       const old = this.pageTextById[id];
-      if (!old || Object.keys(text).some((key) => old[key] !== text[key])) {
+      if (!old || Object.keys(text).some((k) => old[k] !== text[k])) {
         this.pageTextById[id] = text;
         this.changedTargetTextIds.add(id);
       }
     }
+  }
+
+  /**
+   * The fragments of the element at `offset` in `root` that continue from an
+   * earlier fragment.
+   */
+  private getFollowingFragments(root: Element, offset: string): Element[] {
+    return Array.from(
+      root.querySelectorAll(`[${Base.ELEMENT_OFFSET_ATTR}="${offset}"]`),
+    ).filter((fragment) => isBoxBrokenAt(fragment, "start"));
+  }
+
+  private findPageContainer(
+    spineIndex: number,
+    pageIndex: number,
+  ): Element | null {
+    const pageContainer =
+      this.pageContainerLookup?.(spineIndex, pageIndex) ?? null;
+    return pageContainer?.isConnected ? pageContainer : null;
   }
 
   /**
@@ -1926,7 +1982,11 @@ export class CounterStore {
         delete this.pageCountersById[id];
         delete this.pageDocCountersById[id];
         delete this.pageTextById[id];
-        this.splitTargetTexts.delete(id);
+        const key = this.targetFirstFragmentKeys.get(id);
+        if (key) {
+          this.targetFirstFragments.delete(key);
+          this.targetFirstFragmentKeys.delete(id);
+        }
         this.completedSplitTargetIds.delete(id);
       }
     }

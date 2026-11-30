@@ -1713,6 +1713,8 @@ export class OPFView implements Vgen.CustomRendererFactory {
     this.pref = Exprs.clonePreferences(pref);
     this.clientLayout = new Vgen.DefaultClientLayout(viewport);
     this.counterStore = new Counters.CounterStore(opf.documentURLTransformer);
+    this.counterStore.pageContainerLookup = (spineIndex, pageIndex) =>
+      this.spineItems[spineIndex]?.pages[pageIndex]?.container ?? null;
     this.cmykStore = new CmykStore.CmykStore();
     if (cmykReserveMap?.length) {
       this.cmykStore.registerCmykReserveMap(cmykReserveMap);
