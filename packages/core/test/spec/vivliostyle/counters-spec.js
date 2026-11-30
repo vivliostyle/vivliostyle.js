@@ -733,7 +733,7 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     store.registerTargetTextExpr("content", { key: "text-key" }, "h");
     finishPage(store, 0, fragment("block-end", "A heading that is "), true);
     expect(store.pageTextById.h.content).toBe("A heading that is ");
-    expect(store.getCompletedSplitTargetText("h")).toBeNull();
+    expect(store.getCompleteTargetText("h")).toBeNull();
     expect(store.takeChangedTargetTextIds().size).toBe(0);
 
     finishPage(store, 1, fragment("block-start block-end", "split across "));
@@ -742,7 +742,7 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
       "A heading that is split across three pages",
     );
     expect(store.pageTextById.h.after).toBe(" AFTER");
-    expect(store.getCompletedSplitTargetText("h")).toBe(store.pageTextById.h);
+    expect(store.getCompleteTargetText("h")).toBe(store.pageTextById.h);
     expect([...store.takeChangedTargetTextIds()]).toEqual(["h"]);
   });
 
@@ -786,7 +786,7 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
       document.createElement("div"),
     );
     finishPage(store, 2, fragment("block-start", "three"));
-    expect(store.getCompletedSplitTargetText("h")).toBeNull();
+    expect(store.getCompleteTargetText("h")).toBeNull();
     finishPage(store, 1, fragment("block-start block-end", "two "));
     finishPage(store, 2, fragment("block-start", "three"));
     expect(store.pageTextById.h.content).toBe("One two three");
@@ -842,7 +842,7 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     // Laid out again, the first fragment still has the start of ::after.
     finishPage(store, 0, fragment("block-end", "Text", " A long af"), true);
     expect(store.pageTextById.h.after).toBe(" A long after text");
-    expect(store.getCompletedSplitTargetText("h")).not.toBeNull();
+    expect(store.getCompleteTargetText("h")).not.toBeNull();
   });
 
   it("reports a changed ::before text of a split target laid out again", function () {
@@ -891,7 +891,22 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     finishPage(store, 0, fragment(null, "One two", " (page 1)"), true);
     expect(store.pageTextById.h.content).toBe("One two");
     expect(store.pageTextById.h.after).toBe(" (page 1)");
-    expect(store.getCompletedSplitTargetText("h")).toBeNull();
+    expect(store.getCompleteTargetText("h")).toBe(store.pageTextById.h);
+  });
+
+  it("keeps the whole text of a target that becomes split when laid out again", function () {
+    const store = createStore();
+    store.registerTargetTextExpr("content", { key: "text-key" }, "h");
+    finishPage(store, 0, fragment(null, "One two", " AFTER"), true);
+    expect(store.getCompleteTargetText("h")).toBe(store.pageTextById.h);
+
+    // Laid out again, e.g. in a rebuilt spine item, the target is split.
+    finishPage(store, 0, fragment("block-end", "One "), true);
+    expect(store.pageTextById.h.content).toBe("One two");
+    expect(store.pageTextById.h.after).toBe(" AFTER");
+    finishPage(store, 1, fragment("block-start", "two", " AFTER"));
+    expect(store.pageTextById.h.content).toBe("One two");
+    expect(store.takeChangedTargetTextIds().size).toBe(0);
   });
 
   it("updates the ::before text of a target still split when laid out again", function () {
@@ -903,7 +918,7 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
     expect(store.pageTextById.h.content).toBe("One two");
   });
 
-  it("does not track a target that is not split", function () {
+  it("records the whole text of a target that is not split", function () {
     const store = createStore();
     finishPage(store, 0, fragment(null, "A heading", " AFTER"), true);
     expect(store.pageTextById.h).toEqual({
@@ -912,6 +927,6 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
       after: " AFTER",
       marker: "",
     });
-    expect(store.getCompletedSplitTargetText("h")).toBeNull();
+    expect(store.getCompleteTargetText("h")).toBe(store.pageTextById.h);
   });
 });
