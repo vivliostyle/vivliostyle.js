@@ -1255,6 +1255,79 @@ export class LayoutPosition {
   }
 
   /**
+   * Returns if the content after this position is laid out the same as after
+   * the other position, the same position in an earlier layout, as far as the
+   * formatting contexts at the positions are concerned, e.g. a table whose
+   * column widths changed when its start was laid out again (Issue #2346).
+   */
+  hasSameFormattingContextLayouts(other: LayoutPosition): boolean {
+    // The steps of a box and its descendants can share a formatting context,
+    // e.g. those of a table, its row group and row: compare each pair once.
+    const comparedPairs = new Map<FormattingContext, Set<FormattingContext>>();
+    const isSameLayout = (
+      chunkPosition: Vtree.ChunkPosition,
+      otherChunkPosition: Vtree.ChunkPosition,
+    ): boolean => {
+      const steps = chunkPosition.primary.steps;
+      const otherSteps = otherChunkPosition.primary.steps;
+      for (let j = 0; j < steps.length && j < otherSteps.length; j++) {
+        const fc = steps[j].formattingContext;
+        const otherFc = otherSteps[j].formattingContext;
+        if (!fc || !otherFc) {
+          continue;
+        }
+        let compared = comparedPairs.get(fc);
+        if (!compared) {
+          compared = new Set();
+          comparedPairs.set(fc, compared);
+        }
+        if (compared.has(otherFc)) {
+          continue;
+        }
+        compared.add(otherFc);
+        if (
+          fc !== otherFc &&
+          fc.isSameLayoutAs &&
+          !fc.isSameLayoutAs(otherFc)
+        ) {
+          return false;
+        }
+        // The formatting contexts of nested boxes held by the states saved at
+        // the positions, e.g. of a nested table broken in a broken table
+        // cell. The current states may be those of later pages.
+        const nested =
+          fc.getStateChunkPositions?.(this.formattingContextStates?.get(fc)) ??
+          [];
+        const otherNested =
+          otherFc.getStateChunkPositions?.(
+            other.formattingContextStates?.get(otherFc),
+          ) ?? [];
+        for (let k = 0; k < nested.length && k < otherNested.length; k++) {
+          if (!isSameLayout(nested[k], otherNested[k])) {
+            return false;
+          }
+        }
+      }
+      return true;
+    };
+    for (const flowName in this.flowPositions) {
+      const positions = this.flowPositions[flowName].positions;
+      const otherPositions = other.flowPositions[flowName]?.positions ?? [];
+      for (let i = 0; i < positions.length && i < otherPositions.length; i++) {
+        if (
+          !isSameLayout(
+            positions[i].chunkPosition,
+            otherPositions[i].chunkPosition,
+          )
+        ) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  /**
    * @param name flow name.
    */
   hasContent(name: string, offset: number): boolean {

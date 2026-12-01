@@ -158,4 +158,159 @@ describe("table", function () {
       expect(column.stopAtOverflow).toBe(false);
     });
   });
+
+  describe("column widths of a table laid out again (Issue #2346)", function () {
+    var sourceTable;
+
+    beforeEach(function () {
+      sourceTable = document.createElement("table");
+    });
+
+    function createFormattingContext(colWidths) {
+      var formattingContext = new table.TableFormattingContext(
+        null,
+        sourceTable,
+      );
+      formattingContext.colWidths = colWidths;
+      return formattingContext;
+    }
+
+    function createChunkPositionInTable(formattingContext) {
+      var nodePosition = vtree.newNodePositionFromNode(sourceTable);
+      nodePosition.steps[0].formattingContext = formattingContext;
+      return new vtree.ChunkPosition(nodePosition);
+    }
+
+    function createPositionInTable(formattingContext) {
+      return createPosition(createChunkPositionInTable(formattingContext));
+    }
+
+    function createPosition(chunkPosition) {
+      var flowPosition = new vtree.FlowPosition();
+      flowPosition.positions.push(
+        new vtree.FlowChunkPosition(
+          chunkPosition,
+          new vtree.FlowChunk(
+            "body",
+            sourceTable,
+            0,
+            0,
+            0,
+            false,
+            false,
+            true,
+            null,
+          ),
+        ),
+      );
+      var layoutPosition = new vtree.LayoutPosition();
+      layoutPosition.flowPositions.body = flowPosition;
+      return layoutPosition;
+    }
+
+    it("compares the column widths of the formatting contexts of the same table", function () {
+      var formattingContext = createFormattingContext([46, 43]);
+      expect(
+        formattingContext.isSameLayoutAs(createFormattingContext([46, 43])),
+      ).toBe(true);
+      expect(
+        formattingContext.isSameLayoutAs(createFormattingContext([46, 48])),
+      ).toBe(false);
+      expect(
+        formattingContext.isSameLayoutAs(createFormattingContext(null)),
+      ).toBe(true);
+    });
+
+    it("finds a position in a table laid out with other column widths", function () {
+      var formattingContext = createFormattingContext([46, 43]);
+      var position = createPositionInTable(formattingContext);
+      expect(
+        position.hasSameFormattingContextLayouts(
+          createPositionInTable(formattingContext),
+        ),
+      ).toBe(true);
+      expect(
+        position.hasSameFormattingContextLayouts(
+          createPositionInTable(createFormattingContext([46, 43])),
+        ),
+      ).toBe(true);
+      expect(
+        position.hasSameFormattingContextLayouts(
+          createPositionInTable(createFormattingContext([46, 48])),
+        ),
+      ).toBe(false);
+    });
+
+    it("finds a nested table in a broken cell laid out with other column widths", function () {
+      // The outer table has the same column widths; the nested table broken
+      // in its broken cell is held by the state saved at each position.
+      var outer = createFormattingContext([302]);
+      function createPosition(innerColWidths) {
+        var position = createPositionInTable(outer);
+        var cellBreakPositions = [
+          {
+            breakChunkPosition: createChunkPositionInTable(
+              createFormattingContext(innerColWidths),
+            ),
+          },
+        ];
+        position.formattingContextStates = new Map([
+          [outer, cellBreakPositions],
+        ]);
+        return position;
+      }
+      // The current state of the outer table, e.g. of a later page, has
+      // other widths and must not be compared.
+      outer.cellBreakPositions = [
+        {
+          breakChunkPosition: createChunkPositionInTable(
+            createFormattingContext([46, 99]),
+          ),
+        },
+      ];
+      var position = createPosition([46, 43]);
+      expect(
+        position.hasSameFormattingContextLayouts(createPosition([46, 43])),
+      ).toBe(true);
+      expect(
+        position.hasSameFormattingContextLayouts(createPosition([46, 48])),
+      ).toBe(false);
+    });
+
+    it("reads the state of each pair of formatting contexts once, also when steps share them", function () {
+      // Each table is broken in a broken cell of the next one, and the steps
+      // of the table, its row group and its row share its formatting context.
+      function createNestedTables(depth) {
+        var contexts = [];
+        var chunkPosition = null;
+        for (var i = 0; i < depth; i++) {
+          var formattingContext = createFormattingContext([46, 43]);
+          if (chunkPosition) {
+            formattingContext.cellBreakPositions = [
+              { breakChunkPosition: chunkPosition },
+            ];
+          }
+          chunkPosition = createChunkPositionInTable(formattingContext);
+          var step = chunkPosition.primary.steps[0];
+          chunkPosition.primary.steps.push(
+            Object.assign({}, step),
+            Object.assign({}, step),
+          );
+          spyOn(formattingContext, "getStateChunkPositions").and.callThrough();
+          contexts.push(formattingContext);
+        }
+        return { position: createPosition(chunkPosition), contexts: contexts };
+      }
+      var tables = createNestedTables(8);
+      var otherTables = createNestedTables(8);
+      expect(
+        tables.position.hasSameFormattingContextLayouts(otherTables.position),
+      ).toBe(true);
+      tables.contexts.forEach(function (formattingContext) {
+        expect(formattingContext.getStateChunkPositions).toHaveBeenCalledTimes(
+          1,
+        );
+      });
+    });
+  });
 });

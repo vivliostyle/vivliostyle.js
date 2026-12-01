@@ -1192,8 +1192,16 @@ export namespace Vtree {
      * The positions held by the state of this formatting context, e.g. the
      * break positions of its broken table cells, which can hold the
      * formatting contexts of nested boxes (Issue #2313).
+     * @param state A state saved by saveState(); the current state if omitted
      */
-    getStateChunkPositions?(): ChunkPosition[];
+    getStateChunkPositions?(state?: any): ChunkPosition[];
+    /**
+     * Returns if the content after a break in this formatting context is laid
+     * out the same as after the same break in the other one, a formatting
+     * context of the same box in an earlier layout, e.g. a table laid out
+     * with the same column widths (Issue #2346).
+     */
+    isSameLayoutAs?(other: FormattingContext): boolean;
   }
 
   export type NodePositionStep = {

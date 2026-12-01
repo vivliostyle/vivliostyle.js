@@ -674,11 +674,34 @@ export class TableFormattingContext
   }
 
   /**
+   * The continuation of the table is laid out with the column widths measured
+   * at its start, which can change when the start is laid out again, e.g.
+   * with the resolved values of target-counter() (Issue #2346).
+   */
+  isSameLayoutAs(other: Vtree.FormattingContext): boolean {
+    if (!(other instanceof TableFormattingContext)) {
+      return true;
+    }
+    const colWidths = this.colWidths;
+    const otherColWidths = other.colWidths;
+    return (
+      !colWidths ||
+      !otherColWidths ||
+      (colWidths.length === otherColWidths.length &&
+        colWidths.every((width, i) => width === otherColWidths[i]))
+    );
+  }
+
+  /**
    * The break positions of the broken cells, which hold the formatting
    * contexts of nested tables broken in them (Issue #2313).
+   * @param state A state saved by saveState(); the current state if omitted
    */
-  getStateChunkPositions(): Vtree.ChunkPosition[] {
-    return this.cellBreakPositions.map((p) => p.breakChunkPosition);
+  getStateChunkPositions(state?: any): Vtree.ChunkPosition[] {
+    const cellBreakPositions =
+      (state as BrokenTableCellPosition[] | undefined) ??
+      this.cellBreakPositions;
+    return cellBreakPositions.map((p) => p.breakChunkPosition);
   }
 
   override restoreState(state: any) {
