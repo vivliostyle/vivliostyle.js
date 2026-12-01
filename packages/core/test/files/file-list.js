@@ -714,6 +714,11 @@ module.exports = [
           "Column widths of a split table with target-counter() in its first fragment (Issue #2346)",
       },
       {
+        file: "table-split-nested-target-counter-column-widths.html",
+        title:
+          "Column widths of a split nested table with target-counter() in its first fragment (Issue #2346)",
+      },
+      {
         file: "target-text-growing-spine-blank-page/publication.json",
         title:
           "No blank page for break-before: left after a preceding spine item grows (Issue #2314)",

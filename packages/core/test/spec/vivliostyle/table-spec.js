@@ -175,13 +175,17 @@ describe("table", function () {
       return formattingContext;
     }
 
-    function createPositionInTable(formattingContext) {
+    function createChunkPositionInTable(formattingContext) {
       var nodePosition = vtree.newNodePositionFromNode(sourceTable);
       nodePosition.steps[0].formattingContext = formattingContext;
+      return new vtree.ChunkPosition(nodePosition);
+    }
+
+    function createPositionInTable(formattingContext) {
       var flowPosition = new vtree.FlowPosition();
       flowPosition.positions.push(
         new vtree.FlowChunkPosition(
-          new vtree.ChunkPosition(nodePosition),
+          createChunkPositionInTable(formattingContext),
           new vtree.FlowChunk(
             "body",
             sourceTable,
@@ -230,6 +234,42 @@ describe("table", function () {
         position.hasSameFormattingContextLayouts(
           createPositionInTable(createFormattingContext([46, 48])),
         ),
+      ).toBe(false);
+    });
+
+    it("finds a nested table in a broken cell laid out with other column widths", function () {
+      // The outer table has the same column widths; the nested table broken
+      // in its broken cell is held by the state saved at each position.
+      var outer = createFormattingContext([302]);
+      function createPosition(innerColWidths) {
+        var position = createPositionInTable(outer);
+        var cellBreakPositions = [
+          {
+            breakChunkPosition: createChunkPositionInTable(
+              createFormattingContext(innerColWidths),
+            ),
+          },
+        ];
+        position.formattingContextStates = new Map([
+          [outer, cellBreakPositions],
+        ]);
+        return position;
+      }
+      // The current state of the outer table, e.g. of a later page, has
+      // other widths and must not be compared.
+      outer.cellBreakPositions = [
+        {
+          breakChunkPosition: createChunkPositionInTable(
+            createFormattingContext([46, 99]),
+          ),
+        },
+      ];
+      var position = createPosition([46, 43]);
+      expect(
+        position.hasSameFormattingContextLayouts(createPosition([46, 43])),
+      ).toBe(true);
+      expect(
+        position.hasSameFormattingContextLayouts(createPosition([46, 48])),
       ).toBe(false);
     });
   });
