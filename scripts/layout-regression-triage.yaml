@@ -1,4 +1,58 @@
 - category: Footnotes
+  title: "Rebuild a footnote area after a widows break (Issue #2318)"
+  file: footnotes/footnote-policy-line-widows-relayout.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2351. Stable keeps generating pages after a widows break displaces a footnote call
+    and times out. The fix completes in 3 pages with each footnote starting on the page of its call.
+  approvedViewer: https://vivliostyle-2i4yihvfs-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-policy-line-widows-relayout.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-policy-line-widows-relayout.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: TimeoutError
+  errorMessage: "Timeout (20000ms): waiting for viewer ready"
+- category: Footnotes
+  title: "Reflow after replacing a footnote area (Issue #2318)"
+  file: footnotes/footnote-policy-line-reflow.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2351 (2 pages, same as stable). Stable lays body text over the replacement footnote
+    area on page 1. The fix moves the paragraph and its footnote together to page 2 without overlap.
+  approvedViewer: https://vivliostyle-2i4yihvfs-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-policy-line-reflow.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-policy-line-reflow.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+- category: Footnotes
+  title: "Keep the first line with its footnote (Issue #2318)"
+  file: footnotes/footnote-policy-line-first-line.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2351 (2 pages, same as stable). Stable leaves the opening words of the paragraph on
+    page 1 and starts page 2 with the call. The fix keeps the whole first line and its footnote together on page 2.
+  approvedViewer: https://vivliostyle-2i4yihvfs-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-policy-line-first-line.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-policy-line-first-line.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+- category: Footnotes
   title: "Font size of the footnote area of a footnote moved to the next page after the table of contents is laid out again (Issue #2349)"
   file: footnotes/footnote-area-font-size-after-toc-relayout/publication.json
   type: difference
