@@ -738,6 +738,33 @@ describe("counter(pages) after the last page (Issue #2310)", function () {
     expect(node.textContent).toBe("11");
   });
 
+  it("writes values of targets laid out so far into running elements before the margin boxes are sized (Issue #2342)", function () {
+    const store = createStore();
+    store.registerTargetTextExpr("content", { key: "here-key" }, "here");
+    store.registerTargetTextExpr("content", { key: "later-key" }, "later");
+    const container = document.createElement("div");
+    const target = container.appendChild(document.createElement("h1"));
+    target.textContent = "Heading";
+    const page = new Vtree.Page(container, container);
+    page.registerElementWithId(target, "here", true);
+    store.setCurrentPage(page);
+    const nodes = ["here-key", "later-key"].map((key) => {
+      const node = container.appendChild(document.createElement("span"));
+      node.setAttribute(Counters.TARGET_TEXT_ATTR, key);
+      node.setAttribute(Counters.TARGET_TEXT_IN_RUNNING_ATTR, "true");
+      node.textContent = "??";
+      return node;
+    });
+
+    store.updateRunningElementValues(container);
+    // The target laid out on the page gives its text; the one not laid out
+    // yet is left, and its reference is recorded as unresolved for the page.
+    expect(nodes.map((node) => node.textContent)).toEqual(["Heading", "??"]);
+    store.finishPage(0, 0);
+    expect(store.resolvedReferences.here?.length).toBe(1);
+    expect(store.unresolvedReferences.later?.length).toBe(1);
+  });
+
   it("does not write the number of pages before the last page is finished", function () {
     const contentContainer = document.createElement("div");
     const viewport = { root: contentContainer, contentContainer };

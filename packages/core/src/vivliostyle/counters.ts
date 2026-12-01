@@ -420,39 +420,16 @@ class CounterResolver implements CssCascade.CounterResolver {
     return targetCounters || null;
   }
 
-  /**
-   * Returns page-based counter values for an element with the specified ID.
-   * Returns null if the element has not been laid out yet.
-   * @param transformedId ID transformed by DocumentURLTransformer to handle a
-   *     reference across multiple source documents
-   */
   private getTargetPageCounters(
     transformedId: string,
   ): CssCascade.CounterValues | null {
-    if (
-      this.counterStore.currentPage?.getReferenceTargets(transformedId).length
-    ) {
-      return this.counterStore.currentPageCounters;
-    } else {
-      return this.counterStore.pageCountersById[transformedId] || null;
-    }
+    return this.counterStore.getTargetPageCounters(transformedId);
   }
 
-  /**
-   * Returns document counter snapshot at the start of the page where the
-   * target element was laid out. Returns null if the element has not been
-   * laid out yet.
-   */
   private getTargetPageDocCounters(
     transformedId: string,
   ): CssCascade.CounterValues | null {
-    if (
-      this.counterStore.currentPage?.getReferenceTargets(transformedId).length
-    ) {
-      return this.counterStore.currentPageDocCounters;
-    } else {
-      return this.counterStore.pageDocCountersById[transformedId] || null;
-    }
+    return this.counterStore.getTargetPageDocCounters(transformedId);
   }
 
   private adjustCountersForCrossScope(
@@ -471,61 +448,11 @@ class CounterResolver implements CssCascade.CounterResolver {
     );
   }
 
-  /**
-   * Returns page-based text content for an element with the specified ID.
-   * Returns null if the element has not been laid out yet.
-   * @param transformedId ID transformed by DocumentURLTransformer to handle a
-   *     reference across multiple source documents
-   * @param pseudoElement Pseudo-element to extract text from (content, before, after, first-letter, marker)
-   */
   private getTargetPageText(
     transformedId: string,
     pseudoElement: string,
   ): string | null {
-    const elements =
-      this.counterStore.currentPage?.getReferenceTargets(transformedId) ?? [];
-    const completeText = this.counterStore.getCompleteTargetText(transformedId);
-    if (
-      elements.length &&
-      completeText &&
-      (pseudoElement === "content" ||
-        (pseudoElement === "after" &&
-          (getOwnPseudoElementText(elements[0], "after") === null ||
-            isBoxBrokenAt(elements[0], "end"))))
-    ) {
-      // The element can be the first fragment of a target split across
-      // pages: use the content and ::after text completed in an earlier
-      // layout (Issue #2311). The ::after text of a fragment that holds the
-      // end of the element is read from the fragment.
-      return completeText[pseudoElement] ?? "";
-    }
-    if (elements.length) {
-      // Element is on current page - extract text for specific pseudo-element
-      if (elements && elements.length > 0) {
-        const element = elements[0];
-
-        if (
-          pseudoElement === "before" ||
-          pseudoElement === "after" ||
-          pseudoElement === "marker"
-        ) {
-          return extractPseudoElementText(element, pseudoElement);
-        }
-        // For content and other pseudo-elements, fall back to content (excluding ::before and ::after)
-        return extractPseudoElementText(element, "content");
-      }
-      return "";
-    } else {
-      // Check if the ID exists in pageTextById
-      // Need to distinguish between "not yet laid out" (undefined) and "empty text" ("")
-      if (transformedId in this.counterStore.pageTextById) {
-        const textMap = this.counterStore.pageTextById[transformedId];
-        return textMap[pseudoElement] !== undefined
-          ? textMap[pseudoElement]
-          : textMap["content"] || "";
-      }
-      return null;
-    }
+    return this.counterStore.getTargetPageText(transformedId, pseudoElement);
   }
 
   /** @override */
@@ -1366,19 +1293,103 @@ export class CounterStore {
   }
 
   /**
-   * The values of a counter for target-counter() of a target laid out on a
-   * finished page, as CounterResolver.getTargetCounterVal() gets them: the
-   * counter values of the element, adjusted for a page-controlled counter,
-   * or the page-based counter values of its page. Not only the page-based
-   * ones: those of the page also include the document counters at the page,
-   * e.g. a figure counter of the figures before the target. (Issue #2341)
+   * Returns page-based counter values for an element with the specified ID.
+   * Returns null if the element has not been laid out yet.
+   * @param transformedId ID transformed by DocumentURLTransformer to handle a
+   *     reference across multiple source documents
+   */
+  getTargetPageCounters(
+    transformedId: string,
+  ): CssCascade.CounterValues | null {
+    if (this.currentPage?.getReferenceTargets(transformedId).length) {
+      return this.currentPageCounters;
+    } else {
+      return this.pageCountersById[transformedId] || null;
+    }
+  }
+
+  /**
+   * Returns document counter snapshot at the start of the page where the
+   * target element was laid out. Returns null if the element has not been
+   * laid out yet.
+   */
+  getTargetPageDocCounters(
+    transformedId: string,
+  ): CssCascade.CounterValues | null {
+    if (this.currentPage?.getReferenceTargets(transformedId).length) {
+      return this.currentPageDocCounters;
+    } else {
+      return this.pageDocCountersById[transformedId] || null;
+    }
+  }
+
+  /**
+   * Returns page-based text content for an element with the specified ID.
+   * Returns null if the element has not been laid out yet.
+   * @param transformedId ID transformed by DocumentURLTransformer to handle a
+   *     reference across multiple source documents
+   * @param pseudoElement Pseudo-element to extract text from (content, before, after, first-letter, marker)
+   */
+  getTargetPageText(
+    transformedId: string,
+    pseudoElement: string,
+  ): string | null {
+    const elements = this.currentPage?.getReferenceTargets(transformedId) ?? [];
+    const completeText = this.getCompleteTargetText(transformedId);
+    if (
+      elements.length &&
+      completeText &&
+      (pseudoElement === "content" ||
+        (pseudoElement === "after" &&
+          (getOwnPseudoElementText(elements[0], "after") === null ||
+            isBoxBrokenAt(elements[0], "end"))))
+    ) {
+      // The element can be the first fragment of a target split across
+      // pages: use the content and ::after text completed in an earlier
+      // layout (Issue #2311). The ::after text of a fragment that holds the
+      // end of the element is read from the fragment.
+      return completeText[pseudoElement] ?? "";
+    }
+    if (elements.length) {
+      // Element is on current page - extract text for specific pseudo-element
+      if (elements && elements.length > 0) {
+        const element = elements[0];
+
+        if (
+          pseudoElement === "before" ||
+          pseudoElement === "after" ||
+          pseudoElement === "marker"
+        ) {
+          return extractPseudoElementText(element, pseudoElement);
+        }
+        // For content and other pseudo-elements, fall back to content (excluding ::before and ::after)
+        return extractPseudoElementText(element, "content");
+      }
+      return "";
+    } else {
+      // Check if the ID exists in pageTextById
+      // Need to distinguish between "not yet laid out" (undefined) and "empty text" ("")
+      if (transformedId in this.pageTextById) {
+        const textMap = this.pageTextById[transformedId];
+        return textMap[pseudoElement] !== undefined
+          ? textMap[pseudoElement]
+          : textMap["content"] || "";
+      }
+      return null;
+    }
+  }
+
+  /**
+   * The values of a counter for target-counter() of a target that is laid
+   * out, as CounterResolver.getTargetCounterVal() gets them: the counter
+   * values of the element, adjusted for a page-controlled counter, or the
+   * page-based counter values of its page. Not only the page-based ones:
+   * those of the page also include the document counters at the page, e.g. a
+   * figure counter of the figures before the target. (Issue #2341)
    * Returns null if the target is not laid out yet.
    */
-  private getFinishedTargetCounterValues(
-    id: string,
-    name: string,
-  ): number[] | null {
-    const pageCounters = this.pageCountersById[id];
+  private getTargetCounterValues(id: string, name: string): number[] | null {
+    const pageCounters = this.getTargetPageCounters(id);
     if (!pageCounters) {
       return null;
     }
@@ -1388,12 +1399,75 @@ export class CounterStore {
         name,
         elementCounters,
         pageCounters,
-        this.pageDocCountersById[id] ?? null,
-        this.pageControlledCounterNamesById[id] ??
-          this.pageControlledCounterNames,
+        this.getTargetPageDocCounters(id),
+        this.getTargetPageControlledCounterNames(id),
       );
     }
     return pageCounters[name] ?? null;
+  }
+
+  /**
+   * The value of target-text() of a target that is laid out, as
+   * CounterResolver.getTargetTextVal() gets it, or null if the target is not
+   * laid out yet.
+   */
+  private getTargetTextValueOfLaidOutTarget(
+    id: string,
+    pseudoElement: string,
+  ): string | null {
+    if (pseudoElement === "first-letter") {
+      const texts = ["before", "content", "after"].map((p) =>
+        this.getTargetPageText(id, p),
+      );
+      if (texts.every((text) => text === null)) {
+        return null;
+      }
+      return texts.join("").match(Base.firstLetterPattern)?.[0] ?? "";
+    }
+    return this.getTargetPageText(id, pseudoElement);
+  }
+
+  /**
+   * Write the values of target-counter() and target-text() of the targets
+   * laid out so far into the running elements in the margin boxes of the
+   * page being laid out, before the margin boxes are sized. A running element
+   * in a margin box is a copy of the element laid out earlier, e.g. before
+   * its target on the same page, and the values written into it later (see
+   * writeFinalPageValues()) may not fit in the size of the margin box. The
+   * references are recorded for the page, as for those laid out in it, so
+   * that the page is laid out again when a target is laid out or moves.
+   * (Issue #2342)
+   */
+  updateRunningElementValues(root: Element): void {
+    for (const node of root.querySelectorAll(
+      `[${TARGET_COUNTER_IN_RUNNING_ATTR}]`,
+    )) {
+      const key = node.getAttribute(TARGET_COUNTER_ATTR);
+      const expr = this.targetCounterExprs.find((o) => o.expr.key === key);
+      if (expr?.transformedId) {
+        const arr = this.getTargetCounterValues(expr.transformedId, expr.name);
+        if (arr) {
+          node.textContent = expr.format(arr.at(-1));
+        }
+        this.saveReferenceOfCurrentPage(expr.transformedId, !!arr);
+      }
+    }
+    for (const node of root.querySelectorAll(
+      `[${TARGET_TEXT_IN_RUNNING_ATTR}]`,
+    )) {
+      const key = node.getAttribute(TARGET_TEXT_ATTR);
+      const expr = this.targetTextExprs.find((o) => o.expr.key === key);
+      if (expr?.transformedId) {
+        const text = this.getTargetTextValueOfLaidOutTarget(
+          expr.transformedId,
+          expr.pseudoElement,
+        );
+        if (text !== null) {
+          node.textContent = text;
+        }
+        this.saveReferenceOfCurrentPage(expr.transformedId, text !== null);
+      }
+    }
   }
 
   private definePageCounter(counterName: string, value: number) {
@@ -2233,10 +2307,7 @@ export class CounterStore {
         if (!expr || !expr.transformedId) {
           return null;
         }
-        const arr = this.getFinishedTargetCounterValues(
-          expr.transformedId,
-          expr.name,
-        );
+        const arr = this.getTargetCounterValues(expr.transformedId, expr.name);
         if (!arr) {
           return null;
         }
@@ -2765,10 +2836,7 @@ export class CounterStore {
       const key = node.getAttribute(TARGET_COUNTER_ATTR);
       const expr = this.targetCounterExprs.find((o) => o.expr.key === key);
       if (expr && expr.transformedId) {
-        const arr = this.getFinishedTargetCounterValues(
-          expr.transformedId,
-          expr.name,
-        );
+        const arr = this.getTargetCounterValues(expr.transformedId, expr.name);
         if (arr) {
           node.textContent = expr.format(arr.at(-1));
         }
