@@ -1,4 +1,23 @@
 - category: Running elements
+  title: "Margin box with a running element containing target-text() (Issue #2342)"
+  file: running-elements/target-text-margin-box-size.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2344 (3 pages, same as stable). Stable sizes the bottom-center margin box on pages 2 and 3
+    with "??" for target-text() of the heading laid out later, so the box is narrower and shifted there (252px vs
+    265px wide on page 1); now the box has the same width and position on all pages.
+  approvedViewer: https://vivliostyle-git-fix-running-margin-box-width-2342-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/target-text-margin-box-size.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/target-text-margin-box-size.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
+- category: Running elements
   title: "target-counter() of an element counter in a running element (Issue #2341)"
   file: running-elements/target-counter-element-counter.html
   type: difference
