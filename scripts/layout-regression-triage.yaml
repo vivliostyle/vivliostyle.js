@@ -1,3 +1,22 @@
+- category: Page floats
+  title: "Page float whose anchor is pushed past a full page (Issue #2324)"
+  file: page_floats/page-float-anchor-past-full-page.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2337 (6 pages; stable 3). In each of the three sections (normal flow, balanced columns and
+    column-fill: auto with a column-spanning heading), the bottom margin of the paragraph pushes the anchor of the
+    figure past the full page. Stable loses all three figures; now each figure is shown on the page after its section.
+  approvedViewer: https://vivliostyle-git-fix-page-float-anchor-past-p-a88261-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/page-float-anchor-past-full-page.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/page-float-anchor-past-full-page.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
 - category: Cross-references
   title: "target-counter() of a page float and a footnote moved to the next page (Issue #2323)"
   file: target-counter-moved-page-float.html
