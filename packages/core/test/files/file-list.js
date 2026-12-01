@@ -1427,6 +1427,11 @@ module.exports = [
           "Running elements and named strings across documents (Issue #2232)",
       },
       {
+        file: "running-elements/target-counter-element-counter.html",
+        title:
+          "target-counter() of an element counter in a running element (Issue #2341)",
+      },
+      {
         file: "counter_in_running.html",
         title: "Counter in running element (PR #1327)",
       },

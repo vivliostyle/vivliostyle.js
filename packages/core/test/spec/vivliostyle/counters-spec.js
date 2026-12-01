@@ -683,6 +683,31 @@ describe("counter(pages) after the last page (Issue #2310)", function () {
     expect(nodes.map((node) => node.textContent)).toEqual(["A", "Alpha"]);
   });
 
+  it("writes target-counter() values of element counters into running elements (Issue #2341)", function () {
+    const contentContainer = document.createElement("div");
+    const viewport = { root: contentContainer, contentContainer };
+    const store = createStore();
+    store.registerTargetCounterExpr("figure", String, { key: "fig-key" }, "c");
+    store.registerTargetCounterExpr("page", String, { key: "page-key" }, "c");
+    // The page-based counters of the target's page also include the document
+    // counters at the page, here the figure counter of earlier figures.
+    store.pageCountersById.c = { page: [2], figure: [2] };
+    store.countersById.c = { figure: [1] };
+    store.finishLastPage(viewport);
+
+    const { page } = createPage(contentContainer);
+    const nodes = ["fig-key", "page-key"].map((key) => {
+      const node = document.createElement("span");
+      node.setAttribute(Counters.TARGET_COUNTER_ATTR, key);
+      node.setAttribute(Counters.TARGET_COUNTER_IN_RUNNING_ATTR, "true");
+      node.textContent = "??";
+      page.appendChild(node);
+      return node;
+    });
+    store.finishPageAfterLastPage(viewport, page);
+    expect(nodes.map((node) => node.textContent)).toEqual(["1", "2"]);
+  });
+
   it("does not write the number of pages before the last page is finished", function () {
     const contentContainer = document.createElement("div");
     const viewport = { root: contentContainer, contentContainer };
