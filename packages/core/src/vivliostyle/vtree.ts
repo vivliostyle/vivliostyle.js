@@ -1261,6 +1261,9 @@ export class LayoutPosition {
    * column widths changed when its start was laid out again (Issue #2346).
    */
   hasSameFormattingContextLayouts(other: LayoutPosition): boolean {
+    // The steps of a box and its descendants can share a formatting context,
+    // e.g. those of a table, its row group and row: compare each pair once.
+    const comparedPairs = new Map<FormattingContext, Set<FormattingContext>>();
     const isSameLayout = (
       chunkPosition: Vtree.ChunkPosition,
       otherChunkPosition: Vtree.ChunkPosition,
@@ -1273,6 +1276,15 @@ export class LayoutPosition {
         if (!fc || !otherFc) {
           continue;
         }
+        let compared = comparedPairs.get(fc);
+        if (!compared) {
+          compared = new Set();
+          comparedPairs.set(fc, compared);
+        }
+        if (compared.has(otherFc)) {
+          continue;
+        }
+        compared.add(otherFc);
         if (
           fc !== otherFc &&
           fc.isSameLayoutAs &&

@@ -182,10 +182,14 @@ describe("table", function () {
     }
 
     function createPositionInTable(formattingContext) {
+      return createPosition(createChunkPositionInTable(formattingContext));
+    }
+
+    function createPosition(chunkPosition) {
       var flowPosition = new vtree.FlowPosition();
       flowPosition.positions.push(
         new vtree.FlowChunkPosition(
-          createChunkPositionInTable(formattingContext),
+          chunkPosition,
           new vtree.FlowChunk(
             "body",
             sourceTable,
@@ -271,6 +275,42 @@ describe("table", function () {
       expect(
         position.hasSameFormattingContextLayouts(createPosition([46, 48])),
       ).toBe(false);
+    });
+
+    it("reads the state of each pair of formatting contexts once, also when steps share them", function () {
+      // Each table is broken in a broken cell of the next one, and the steps
+      // of the table, its row group and its row share its formatting context.
+      function createNestedTables(depth) {
+        var contexts = [];
+        var chunkPosition = null;
+        for (var i = 0; i < depth; i++) {
+          var formattingContext = createFormattingContext([46, 43]);
+          if (chunkPosition) {
+            formattingContext.cellBreakPositions = [
+              { breakChunkPosition: chunkPosition },
+            ];
+          }
+          chunkPosition = createChunkPositionInTable(formattingContext);
+          var step = chunkPosition.primary.steps[0];
+          chunkPosition.primary.steps.push(
+            Object.assign({}, step),
+            Object.assign({}, step),
+          );
+          spyOn(formattingContext, "getStateChunkPositions").and.callThrough();
+          contexts.push(formattingContext);
+        }
+        return { position: createPosition(chunkPosition), contexts: contexts };
+      }
+      var tables = createNestedTables(8);
+      var otherTables = createNestedTables(8);
+      expect(
+        tables.position.hasSameFormattingContextLayouts(otherTables.position),
+      ).toBe(true);
+      tables.contexts.forEach(function (formattingContext) {
+        expect(formattingContext.getStateChunkPositions).toHaveBeenCalledTimes(
+          1,
+        );
+      });
     });
   });
 });
