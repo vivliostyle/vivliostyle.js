@@ -1801,6 +1801,11 @@ module.exports = [
         title: "Mixed multi-column layout with floats (PR #1750)",
       },
       {
+        file: "multi-column/multicol-vertical-page-float-filled.html",
+        title:
+          "Vertical multi-column page with a page float filled before a page break (Issue #2331)",
+      },
+      {
         file: "multi-column/multicol-in-page-float.html",
         title: "Multi-column in page float (Issue #1751)",
       },
