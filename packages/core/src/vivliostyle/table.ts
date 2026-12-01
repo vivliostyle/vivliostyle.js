@@ -114,6 +114,14 @@ export class TableCellFragment {
     }
     return bp;
   }
+
+  /**
+   * The break position at the end of the cell, for a cell that is complete
+   * in the fragment. (Issue #2325)
+   */
+  findEndBreakPosition(): Layout.BreakPositionAndNodeContext {
+    return this.pseudoColumn.findEndBreakPosition();
+  }
 }
 
 export class TableCaptionView {
@@ -2710,11 +2718,27 @@ export class TableRowLayoutConstraint
     breakPosition: Vtree.NodeContext | null;
   }[] {
     let rowIndex = Number.MAX_VALUE;
+    let breakRowIndex = -1;
     if (nodeContext && nodeContext.display === "table-row") {
-      rowIndex =
-        formattingContext.findRowIndexBySourceNode(nodeContext.sourceNode) + 1;
+      breakRowIndex = formattingContext.findRowIndexBySourceNode(
+        nodeContext.sourceNode,
+      );
+      rowIndex = breakRowIndex + 1;
     }
     rowIndex = Math.min(formattingContext.cellFragments.length, rowIndex);
+    // The cells in the rows before the row at the break, except those that
+    // span to it, are complete in the fragment: their break positions are at
+    // their ends. Finding breaks inside them by the positions of their lines
+    // would break the text of a cell at the bottom of the first column of a
+    // multi-column element, which continues in the next column. (Issue #2325)
+    const cellFragmentsAtBreak =
+      breakRowIndex > 0
+        ? new Set(
+            formattingContext
+              .getCellsFallingOnRow(breakRowIndex)
+              .map((cell) => formattingContext.getCellFragmentOfCell(cell)),
+          )
+        : null;
     const cellFragments: {
       fragment: TableCellFragment;
       breakPosition: Vtree.NodeContext | null;
@@ -2727,9 +2751,14 @@ export class TableRowLayoutConstraint
         if (!cellFragment) {
           return;
         }
+        const complete =
+          i < breakRowIndex && !cellFragmentsAtBreak?.has(cellFragment);
         cellFragments.push({
           fragment: cellFragment,
-          breakPosition: cellFragment.findAcceptableBreakPosition().nodeContext,
+          breakPosition: (complete
+            ? cellFragment.findEndBreakPosition()
+            : cellFragment.findAcceptableBreakPosition()
+          ).nodeContext,
         });
       });
     }
