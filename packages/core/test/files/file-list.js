@@ -2164,6 +2164,11 @@ module.exports = [
         title:
           "Page floats filling a page in a multi-column element (Issue #2328)",
       },
+      {
+        file: "page_floats/page-float-anchor-past-full-page.html",
+        title:
+          "Page float whose anchor is pushed past a full page (Issue #2324)",
+      },
     ],
   },
   {
