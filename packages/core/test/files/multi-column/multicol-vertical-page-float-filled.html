@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vertical multi-column page with a page float filled before a page break (Issue #2331)</title>
+<!-- Test case for Issue #2331: the columns on page 2 must not end early,
+     leaving the left part of the page area empty, when the paragraph in
+     them is slightly too long for the page -->
+<!-- Expected: 3 pages; the columns on page 2 are filled up to the left edge of the page area, and page 3 shows only the end of the paragraph ("labore veniam" in Chrome on macOS). -->
+<style>
+@page { size: 100mm 80mm; margin: 10mm; }
+:root { writing-mode: vertical-rl; }
+html { font: 9pt/1.4 serif; }
+h1 { font-size: 12pt; margin: 2mm 0; }
+p { margin: 0 0 1.5mm; }
+section { break-before: page; columns: 2; column-gap: 4mm; }
+section h1 { column-span: all; }
+figure { margin: 0; height: 19mm; float: top; float-reference: page; }
+</style>
+</head>
+<body>
+<h1>Contents</h1>
+<section>
+<h1>Velit voluptate voluptate</h1>
+<figure>Figure</figure>
+<p>labore reprehenderit voluptate est proident ea ex elit elit veniam ex ipsum ut duis sint dolore tempor anim sunt word voluptate ex word quis cupidatat quis nostrud veniam incididunt sint nulla culpa enim consectetur sed veniam et reprehenderit cillum minim nisi reprehenderit veniam minim mollit cupidatat labore veniam</p>
+</section>
+</body>
+</html>

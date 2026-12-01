@@ -3723,6 +3723,27 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     return offset.current;
   }
 
+  /**
+   * Returns if the block is in several columns of a non-root multi-column
+   * element in the current column of the browser's column breaking.
+   */
+  private isBlockInSeveralColumnsOfMultiColumn(block: Vtree.NodeContext) {
+    const element = block.viewNode;
+    if (
+      element?.nodeType !== 1 ||
+      !LayoutHelper.findAncestorNonRootMultiColumn(element)
+    ) {
+      return false;
+    }
+    const rects = this.clientLayout
+      .getElementClientRects(element as Element)
+      .filter(
+        (rect) =>
+          LayoutHelper.checkIfBeyondColumnBreaks(rect, this.writingMode) === 0,
+      );
+    return rects.length > 1;
+  }
+
   findBoxBreakPosition(
     bp: BoxBreakPosition,
     force: boolean,
@@ -3740,10 +3761,18 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     }
     let widows: number;
     let orphans: number;
-    if (force && !this.isFootnote) {
+    if (
+      (force && !this.isFootnote) ||
+      this.isBlockInSeveralColumnsOfMultiColumn(block)
+    ) {
       // Last resort, ignore widows/orphans
       // (but keep enforcing them for footnotes to avoid violating
       // widows/orphans when fragmenting footnotes across pages)
+      // When the block is in several columns of a non-root multi-column
+      // element, its lines in different columns at the same block position
+      // are counted as one line below, and moving the break by the line count
+      // can move it to an earlier column, leaving the rest of the page empty:
+      // break where the browser does. (Issue #2331)
       widows = 1;
       orphans = 1;
     } else {
