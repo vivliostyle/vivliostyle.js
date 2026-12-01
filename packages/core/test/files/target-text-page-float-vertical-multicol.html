@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page float at the end of a vertical multi-column document after relayout (Issue #2330)</title>
+<!-- Test case for Issue #2330: the page float at the end of the last section
+     must not be lost when pages are laid out again for the references in the
+     table of contents -->
+<!-- Expected: 7 pages; the figure is shown on page 7. -->
+<style>
+@page { size: 100mm 80mm; }
+:root { writing-mode: vertical-rl; }
+h1 { font-size: 12pt; }
+section { columns: 2; }
+figure { height: 38mm; float: snap-block; float-reference: page; }
+nav a::after { content: " «" target-text(attr(href), content) "» [" target-counter(attr(href), page) "]"; }
+</style>
+</head>
+<body><nav><h1>Contents</h1>
+<ol>
+<li><a href="#s2">excepteur id velit</a></li>
+<li><a href="#s3">duis nostrud</a></li>
+<li><a href="#s5">sit</a></li>
+</ol>
+</nav>
+<section><h1>In tempor excepteur</h1>
+<p>magna incididunt consectetur officia pariatur voluptate adipiscing mollit anim duis occaecat eiusmod do dolor commodo veniam nisi laborum ex nisi ea sit dolor ea commodo duis elit dolore ut elit amet anim cillum dolore ex nulla tempor et laborum sed quis incididunt sunt incididunt excepteur duis cillum proident tempor</p>
+<p>irure anim est irure proident non fugiat nostrud laborum elit voluptate quis proident aliquip ea nulla qui et do officia aliqua ex irure consectetur proident nostrud ipsum pariatur minim nostrud consectetur culpa duis dolor reprehenderit quis commodo sit duis id magna enim</p></section>
+<section><h1 id="s2">anim sunt</h1>
+<p>sit labore laborum nisi officia tempor sunt officia id eiusmod et sunt velit consectetur irure dolor culpa nostrud anim ullamco incididunt ullamco id non proident sit cupidatat ex sed in enim est sint anim consequat aute excepteur minim aute est sed irure magna reprehenderit aute excepteur consectetur laborum id deserunt consequat do nostrud irure anim anim enim nulla ipsum ut</p>
+<p>dolore lorem in ut aliquip cillum reprehenderit amet est ipsum consectetur eiusmod nostrud reprehenderit consectetur consequat occaecat nisi reprehenderit proident voluptate incididunt ad cillum exercitation exercitation</p>
+<p>duis tempor ipsum</p>
+<p>tempor irure culpa ad cupidatat cupidatat id labore pariatur adipiscing quis laboris incididunt aliquip do culpa amet enim ullamco qui</p></section>
+<section><h1 id="s3">Mollit ex mollit</h1>
+<p>ullamco ea irure officia sed dolore dolore et minim id non</p>
+<p>laborum id pariatur laboris aute sit voluptate esse nisi cillum est pariatur sunt sit veniam consequat ut nisi adipiscing nisi lorem aute proident adipiscing aute nulla fugiat elit aute ex dolore ea proident cillum</p>
+<p>tempor lorem eiusmod aute sunt deserunt consectetur cillum magna mollit incididunt ipsum esse minim amet in sunt dolor minim eiusmod sint cupidatat deserunt nulla sunt incididunt deserunt ad ipsum id sit sit voluptate ipsum ut nulla eiusmod magna in deserunt aute velit</p></section>
+<section><h1 id="s5">consequat elit consequat</h1>
+<figure>Figure</figure></section>
+</body>
+</html>

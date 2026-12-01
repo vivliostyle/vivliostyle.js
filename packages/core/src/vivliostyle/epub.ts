@@ -2462,9 +2462,14 @@ export class OPFView implements Vgen.CustomRendererFactory {
             // context restoration to avoid using stale pre-rerender state.
             const hasActiveRootPageFloatLayoutContextAfterRerender =
               targetViewItem.instance.hasActiveRootPageFloatLayoutContext();
+            // In a later spine item, the pages of the target spine item are
+            // not laid out again by the caller: lay out the pending page even
+            // when it is for page floats deferred from the pages laid out
+            // again, or they are lost (Issue #2332).
             if (
               pendingLayoutPosition &&
-              !hasActiveRootPageFloatLayoutContextAfterRerender
+              (isCrossSpine ||
+                !hasActiveRootPageFloatLayoutContextAfterRerender)
             ) {
               // For cross-spine cases, save/restore counter state around the
               // pending page render and use the counter state saved before
@@ -3135,6 +3140,10 @@ export class OPFView implements Vgen.CustomRendererFactory {
     );
     viewItem.instance.layoutNextPage(page, pos).then((posParam) => {
       pos = posParam;
+      viewItem.instance.replacePageFloatLayoutContextOfPreviousLayout(
+        oldPage?.pageFloatLayoutContext ?? null,
+        page.pageFloatLayoutContext,
+      );
       if (!pos) {
         // A rerender can make the final page move to an earlier slot. Remove
         // stale following pages and their saved starts before storing the new

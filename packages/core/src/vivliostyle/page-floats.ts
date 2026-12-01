@@ -1290,6 +1290,23 @@ export class RootPageFloatLayoutContext extends ParentPageFloatLayoutContext {
     return true;
   }
 
+  /**
+   * Replace the child `previous` with `current`, and return whether it was a
+   * child.
+   */
+  replaceChild(
+    previous: PageFloats.AttachedPageFloatLayoutContext,
+    current: PageFloats.AttachedPageFloatLayoutContext,
+  ): boolean {
+    const children = this.state.children;
+    const index = children.indexOf(previous as AttachedPageFloatLayoutContext);
+    if (index < 0) {
+      return false;
+    }
+    children[index] = current as AttachedPageFloatLayoutContext;
+    return true;
+  }
+
   static createRoot(floatStore?: PageFloatStore): RootPageFloatLayoutContext {
     const identity = PageFloatLayoutContext.buildIdentity(
       null,

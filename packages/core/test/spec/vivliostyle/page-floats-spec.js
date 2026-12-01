@@ -1387,6 +1387,42 @@ describe("page-floats", function () {
       });
     });
 
+    describe("#replaceChild", function () {
+      it("lets the next page continue from the page laid out again (Issue #2326)", function () {
+        function createPageContext(root) {
+          return PageFloatLayoutContext.createWithContainer(
+            mockContainer(),
+            root,
+            FloatReference.PAGE,
+            null,
+            null,
+            null,
+            null,
+          );
+        }
+        var previousLayout = createPageContext(rootContext);
+        var isolatedRootContext = rootContext.createIsolatedRoot();
+        var newLayout = createPageContext(isolatedRootContext);
+        var float = new PageFloat(
+          dummyNodePosition(),
+          FloatReference.PAGE,
+          "block-start",
+          null,
+          "body",
+        );
+        newLayout.addPageFloat(float);
+        var continuation = new PageFloatContinuation(float, {});
+        newLayout.deferPageFloat(continuation);
+
+        expect(rootContext.replaceChild(previousLayout, newLayout)).toBe(true);
+        expect(rootContext.replaceChild(previousLayout, newLayout)).toBe(false);
+        var nextPage = createPageContext(rootContext);
+        expect(nextPage.getDeferredPageFloatContinuations()).toEqual([
+          continuation,
+        ]);
+      });
+    });
+
     describe("#removeLastChild", function () {
       function createPageContext(root) {
         return PageFloatLayoutContext.createWithContainer(
