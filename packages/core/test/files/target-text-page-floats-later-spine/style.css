@@ -1,0 +1,28 @@
+@page {
+  size: 100mm 60mm;
+  margin: 10mm;
+}
+html {
+  font: 9pt/5mm serif;
+}
+p,
+h2 {
+  margin: 0;
+}
+h2 {
+  font-size: 9pt;
+}
+.ref::after {
+  content: target-text(attr(href), content);
+  display: block;
+  white-space: pre;
+}
+.b {
+  height: 10mm;
+  background: #eee;
+}
+figure {
+  margin: 0;
+  float-reference: page;
+  background: #ccc;
+}

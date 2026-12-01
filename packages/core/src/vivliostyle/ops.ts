@@ -1782,6 +1782,7 @@ export class StyleInstance
         previousPageFloatLayoutContext,
       );
     }
+    this.isolatedRelayouts.push([]);
     return originalRootPageFloatLayoutContext;
   }
 
@@ -1789,6 +1790,45 @@ export class StyleInstance
     originalRootPageFloatLayoutContext: PageFloats.RootPageFloatLayoutContext,
   ): void {
     this.rootPageFloatLayoutContext = originalRootPageFloatLayoutContext;
+    const relayouts = this.isolatedRelayouts.pop() ?? [];
+    for (const relayout of relayouts) {
+      if (
+        !originalRootPageFloatLayoutContext.replaceChild(
+          relayout.previous,
+          relayout.current,
+        )
+      ) {
+        // The previous layout is in a root context further out.
+        this.isolatedRelayouts.at(-1)?.push(relayout);
+      }
+    }
+  }
+
+  /**
+   * The page float layout contexts of the pages laid out again in isolated
+   * root contexts, with those of their previous layouts, for each level of
+   * isolation.
+   */
+  private isolatedRelayouts: {
+    previous: PageFloatsType.AttachedPageFloatLayoutContext;
+    current: PageFloatsType.AttachedPageFloatLayoutContext;
+  }[][] = [];
+
+  /**
+   * After a page is laid out again in an isolated root context, the root
+   * context it is isolated from still has the page float layout context of
+   * its previous layout. Replace it when the isolation ends, so that the pages
+   * laid out after it continue from the new layout, e.g. with the page floats
+   * deferred from it, not with those deferred from the previous layout, which
+   * may be shown again on the following pages. (Issue #2326)
+   */
+  replacePageFloatLayoutContextOfPreviousLayout(
+    previous: PageFloatsType.AttachedPageFloatLayoutContext | null,
+    current: PageFloatsType.AttachedPageFloatLayoutContext | null,
+  ): void {
+    if (previous && current && previous !== current) {
+      this.isolatedRelayouts.at(-1)?.push({ previous, current });
+    }
   }
 
   /**

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page floats on the pages after pages laid out again for target-text() (Issue #2326)</title>
+<!-- Test case for Issue #2326: when page 1 is laid out again for the
+     reference and page 2 with it, the page after them must continue from the
+     page floats deferred from the new layout of page 2, not from those of its
+     previous layout: a page float must not be lost or shown twice -->
+<!-- Expected: 4 pages; page 1 shows the reference with "Target", "line 2" and "line 3" on three lines, page 2 shows Blocks 3–5, page 3 shows the heading, Block Z and Figure A, and page 4 shows Figure B. -->
+<style>
+@page { size: 100mm 60mm; margin: 10mm; }
+html { font: 9pt/5mm serif; }
+p, h2 { margin: 0; }
+h2 { font-size: 9pt; }
+.ref::after { content: target-text(attr(href), content); display: block; white-space: pre; }
+.b { height: 10mm; background: #eee; }
+figure { margin: 0; float-reference: page; background: #ccc; }
+</style>
+</head>
+<body>
+<p><a class="ref" href="#t">See:</a></p>
+<div class="b">Block 1</div>
+<div class="b">Block 2</div>
+<div class="b">Block 3</div>
+<div class="b">Block 4</div>
+<figure style="float: bottom; height: 25mm">Figure A</figure>
+<div class="b">Block 5</div>
+<h2 id="t">Target
+line 2
+line 3</h2>
+<figure style="float: top; height: 10mm">Figure B</figure>
+<div class="b">Block Z</div>
+</body>
+</html>

@@ -2462,9 +2462,14 @@ export class OPFView implements Vgen.CustomRendererFactory {
             // context restoration to avoid using stale pre-rerender state.
             const hasActiveRootPageFloatLayoutContextAfterRerender =
               targetViewItem.instance.hasActiveRootPageFloatLayoutContext();
+            // In a later spine item, the pages of the target spine item are
+            // not laid out again by the caller: lay out the pending page even
+            // when it is for page floats deferred from the pages laid out
+            // again, or they are lost (Issue #2332).
             if (
               pendingLayoutPosition &&
-              !hasActiveRootPageFloatLayoutContextAfterRerender
+              (isCrossSpine ||
+                !hasActiveRootPageFloatLayoutContextAfterRerender)
             ) {
               // For cross-spine cases, save/restore counter state around the
               // pending page render and use the counter state saved before
@@ -2491,106 +2496,135 @@ export class OPFView implements Vgen.CustomRendererFactory {
                 }
               }
               const pageCountBeforePending = firstPendingPageIndex;
-              this.renderSinglePage(targetViewItem, pendingLayoutPosition).then(
-                () => {
-                  if (isCrossSpine) {
-                    this.markSpineItemCompleteIfReady(targetViewItem);
-                  }
-                  // After the pending page expanded the target spine,
-                  // pageCountersById snapshots for elements in later spines
-                  // are stale (page counter is off by the added pages).
-                  // Adjust those snapshots, shift the saved source-spine
-                  // counter state so subsequent pages start from the
-                  // corrected offset, and patch already-rendered
-                  // target-counter DOM nodes.
-                  const pageDelta =
-                    targetViewItem.pages.length - pageCountBeforePending;
-                  if (isCrossSpine && pageDelta > 0) {
-                    this.counterStore.adjustPageCountersOfLaterSpines(
+              // In a later spine item, lay out all the pending pages, e.g.
+              // for several page floats deferred from the pages laid out
+              // again, since nothing lays out the rest later (Issue #2332).
+              // In the same spine item, the caller lays out the rest.
+              const renderPendingPages = (): Task.Result<boolean> => {
+                const pendingFrame: Task.Frame<boolean> =
+                  Task.newFrame("renderPendingPages");
+                let position: Vtree.LayoutPosition | null =
+                  pendingLayoutPosition;
+                pendingFrame
+                  .loopWithFrame((pendingLoopFrame) => {
+                    const pageCount = targetViewItem.pages.length;
+                    this.renderSinglePage(targetViewItem, position).then(() => {
+                      position =
+                        targetViewItem.layoutPositions[
+                          targetViewItem.pages.length
+                        ] ?? null;
+                      if (
+                        isCrossSpine &&
+                        position &&
+                        targetViewItem.pages.length > pageCount
+                      ) {
+                        pendingLoopFrame.continueLoop();
+                      } else {
+                        pendingLoopFrame.breakLoop();
+                      }
+                    });
+                  })
+                  .then(() => pendingFrame.finish(true));
+                return pendingFrame.result();
+              };
+              renderPendingPages().then(() => {
+                if (isCrossSpine) {
+                  this.markSpineItemCompleteIfReady(targetViewItem);
+                }
+                // After the pending page expanded the target spine,
+                // pageCountersById snapshots for elements in later spines
+                // are stale (page counter is off by the added pages).
+                // Adjust those snapshots, shift the saved source-spine
+                // counter state so subsequent pages start from the
+                // corrected offset, and patch already-rendered
+                // target-counter DOM nodes.
+                const pageDelta =
+                  targetViewItem.pages.length - pageCountBeforePending;
+                if (isCrossSpine && pageDelta > 0) {
+                  this.counterStore.adjustPageCountersOfLaterSpines(
+                    targetViewItem.item.spineIndex,
+                    pageDelta,
+                  );
+                  this.counterStore.updateTargetSpinePageOffsets((spineIndex) =>
+                    this.getSpinePageOffset(spineIndex),
+                  );
+                  // A patched value of a different size makes the layout
+                  // of its page stale: lay out the pages with changed
+                  // values again (Issue #2308).
+                  const changedTargetIds = new Set<string>();
+                  this.counterStore.updateTargetCounterNodesInPages(
+                    this.getAllRenderedPages(),
+                    changedTargetIds,
+                  );
+                  this.counterStore.unresolveReferencesForTargets(
+                    changedTargetIds,
+                  );
+                  this.deferReferencesToTargets(changedTargetIds);
+                  this.updateEPageRangesAfterPageCountChange(
+                    targetViewItem,
+                    targetViewItem.pages.length,
+                  );
+                  if (
+                    pageDelta % 2 !== 0 &&
+                    !this.spinesGrownToOtherSide.has(
                       targetViewItem.item.spineIndex,
+                    )
+                  ) {
+                    // The pages of the later spine items have changed
+                    // sides: lay them out again, e.g. for a forced break
+                    // to a left or right page or :left/:right page rules,
+                    // instead of only shifting their page numbers
+                    // (Issue #2314). Only once per spine item: the later
+                    // spine items laid out on the other sides can make
+                    // this one shrink again, and so on.
+                    this.spinesGrownToOtherSide.add(
+                      targetViewItem.item.spineIndex,
+                    );
+                    this.deferFollowingSpinesForRelayout(
+                      targetViewItem.item.spineIndex,
+                    );
+                  }
+                  // Adjust pageCounterStarts and page-counter DOM nodes
+                  // for all already-rendered later-spine viewItems so
+                  // their counter(page) margins show the corrected value
+                  // and future re-renders start from the right offset.
+                  const expandedIdx = targetViewItem.item.spineIndex;
+                  for (
+                    let si = expandedIdx + 1;
+                    si < this.spineItems.length;
+                    si++
+                  ) {
+                    const laterItem = this.spineItems[si];
+                    if (!laterItem) continue;
+                    for (const pcs of laterItem.pageCounterStarts) {
+                      if (pcs?.["page"]) {
+                        pcs["page"] = pcs["page"].map((v) => v + pageDelta);
+                      }
+                    }
+                    this.counterStore.updatePageCounterNodesInPages(
+                      laterItem.pages,
+                      laterItem.pageCounterStarts,
                       pageDelta,
                     );
-                    this.counterStore.updateTargetSpinePageOffsets(
-                      (spineIndex) => this.getSpinePageOffset(spineIndex),
-                    );
-                    // A patched value of a different size makes the layout
-                    // of its page stale: lay out the pages with changed
-                    // values again (Issue #2308).
-                    const changedTargetIds = new Set<string>();
-                    this.counterStore.updateTargetCounterNodesInPages(
-                      this.getAllRenderedPages(),
-                      changedTargetIds,
-                    );
-                    this.counterStore.unresolveReferencesForTargets(
-                      changedTargetIds,
-                    );
-                    this.deferReferencesToTargets(changedTargetIds);
-                    this.updateEPageRangesAfterPageCountChange(
-                      targetViewItem,
-                      targetViewItem.pages.length,
-                    );
-                    if (
-                      pageDelta % 2 !== 0 &&
-                      !this.spinesGrownToOtherSide.has(
-                        targetViewItem.item.spineIndex,
-                      )
-                    ) {
-                      // The pages of the later spine items have changed
-                      // sides: lay them out again, e.g. for a forced break
-                      // to a left or right page or :left/:right page rules,
-                      // instead of only shifting their page numbers
-                      // (Issue #2314). Only once per spine item: the later
-                      // spine items laid out on the other sides can make
-                      // this one shrink again, and so on.
-                      this.spinesGrownToOtherSide.add(
-                        targetViewItem.item.spineIndex,
-                      );
-                      this.deferFollowingSpinesForRelayout(
-                        targetViewItem.item.spineIndex,
-                      );
-                    }
-                    // Adjust pageCounterStarts and page-counter DOM nodes
-                    // for all already-rendered later-spine viewItems so
-                    // their counter(page) margins show the corrected value
-                    // and future re-renders start from the right offset.
-                    const expandedIdx = targetViewItem.item.spineIndex;
-                    for (
-                      let si = expandedIdx + 1;
-                      si < this.spineItems.length;
-                      si++
-                    ) {
-                      const laterItem = this.spineItems[si];
-                      if (!laterItem) continue;
-                      for (const pcs of laterItem.pageCounterStarts) {
-                        if (pcs?.["page"]) {
-                          pcs["page"] = pcs["page"].map((v) => v + pageDelta);
-                        }
-                      }
-                      this.counterStore.updatePageCounterNodesInPages(
-                        laterItem.pages,
-                        laterItem.pageCounterStarts,
-                        pageDelta,
-                      );
-                    }
-                    // Shift the saved source-spine counter state so that
-                    // when it is restored below, subsequent pages of the
-                    // source spine continue with the corrected page offset.
-                    if (savedCountersBeforePending) {
-                      const srcPage = savedCountersBeforePending["page"];
-                      if (srcPage) {
-                        savedCountersBeforePending["page"] = srcPage.map(
-                          (v) => v + pageDelta,
-                        );
-                      }
-                    }
                   }
+                  // Shift the saved source-spine counter state so that
+                  // when it is restored below, subsequent pages of the
+                  // source spine continue with the corrected page offset.
                   if (savedCountersBeforePending) {
-                    this.counterStore.currentPageCounters =
-                      savedCountersBeforePending;
+                    const srcPage = savedCountersBeforePending["page"];
+                    if (srcPage) {
+                      savedCountersBeforePending["page"] = srcPage.map(
+                        (v) => v + pageDelta,
+                      );
+                    }
                   }
-                  continueLoopAfterDeferredReferences();
-                },
-              );
+                }
+                if (savedCountersBeforePending) {
+                  this.counterStore.currentPageCounters =
+                    savedCountersBeforePending;
+                }
+                continueLoopAfterDeferredReferences();
+              });
               return;
             }
             // The target spine's re-render (or cascade inside the resolve
@@ -3135,6 +3169,10 @@ export class OPFView implements Vgen.CustomRendererFactory {
     );
     viewItem.instance.layoutNextPage(page, pos).then((posParam) => {
       pos = posParam;
+      viewItem.instance.replacePageFloatLayoutContextOfPreviousLayout(
+        oldPage?.pageFloatLayoutContext ?? null,
+        page.pageFloatLayoutContext,
+      );
       if (!pos) {
         // A rerender can make the final page move to an earlier slot. Remove
         // stale following pages and their saved starts before storing the new

@@ -684,6 +684,21 @@ module.exports = [
           "Page floats on a page laid out again for target-counter() (Issue #2323)",
       },
       {
+        file: "target-text-page-floats-following-pages.html",
+        title:
+          "Page floats on the pages after pages laid out again for target-text() (Issue #2326)",
+      },
+      {
+        file: "target-text-page-float-vertical-multicol.html",
+        title:
+          "Page float at the end of a vertical multi-column document after relayout (Issue #2330)",
+      },
+      {
+        file: "target-text-page-floats-later-spine/publication.json",
+        title:
+          "Page floats on pages laid out again for target-text() to a later spine item (Issue #2332)",
+      },
+      {
         file: "target-counter-split-table-row.html",
         title:
           "Split table row on a page re-rendered for target-counter() (Issue #2313)",

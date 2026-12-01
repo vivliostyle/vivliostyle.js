@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chapter 1</title>
+<!-- Test case for Issue #2332: when the pages of c1.html are laid out again
+     for the reference to c2.html, Figure B, deferred to a new page at the end
+     of c1.html, must be shown -->
+<!-- Expected: 4 pages; page 2 shows Block 3, Block M1 and Figure A, page 3 shows Figure B, and page 4 shows the target heading of c2.html. -->
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<p><a class="ref" href="c2.html#t">See:</a></p>
+<div class="b">Block 1</div>
+<div class="b">Block 2</div>
+<div class="b">Block 3</div>
+<figure style="float: bottom; height: 20mm">Figure A</figure>
+<div class="b">Block M1</div>
+<figure style="float: top; height: 10mm">Figure B</figure>
+</body>
+</html>
