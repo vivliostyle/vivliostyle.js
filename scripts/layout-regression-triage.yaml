@@ -1,3 +1,22 @@
+- category: Running elements
+  title: "target-counter() of an element counter in a running element (Issue #2341)"
+  file: running-elements/target-counter-element-counter.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2343 (2 pages, same as stable). Stable shows "[Fig. 2]" in the running header at the
+    bottom of both pages, the figure counter before the target's section; now it shows "[Fig. 1]", the value of
+    figure C in its own section, the same as the reference in the text.
+  approvedViewer: https://vivliostyle-git-fix-running-target-counter-2341-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/target-counter-element-counter.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/target-counter-element-counter.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - category: Multi-column
   title: "Vertical multi-column page with a page float filled before a page break (Issue #2331)"
   file: multi-column/multicol-vertical-page-float-filled.html
