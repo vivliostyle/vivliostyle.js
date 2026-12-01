@@ -1,3 +1,58 @@
+- category: Footnotes
+  title: "Font size of the footnote area of a footnote moved to the next page after the table of contents is laid out again (Issue #2349)"
+  file: footnotes/footnote-area-font-size-after-toc-relayout/publication.json
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2350 (4 pages, same as stable). Stable lays out the footnote area of footnote 1, moved to
+    page 3, with the default font size 16px, so its 2em top padding is 32px; now it has the root font size 12px and
+    the padding 24px, as with the table of contents written without target-counter().
+  approvedViewer: https://vivliostyle-git-fix-footnote-area-root-font-size-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-area-font-size-after-toc-relayout/publication.json&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-area-font-size-after-toc-relayout/publication.json&zoom=1&spread=false
+  diffPages:
+    - 3
+- category: Cross-references
+  title: "Column widths of a split table with target-counter() in its first fragment (Issue #2346)"
+  file: table-split-target-counter-column-widths.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2348 (3 pages, same as stable). Stable keeps the column widths measured with "See [??]" for
+    the continuation of the table on page 2, so the "Ref" column is wider there than on page 1; now the columns have
+    the same widths on both pages.
+  approvedViewer: https://vivliostyle-git-fix-split-table-column-widths-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table-split-target-counter-column-widths.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table-split-target-counter-column-widths.html&zoom=1&spread=false
+  diffPages:
+    - 2
+- category: Cross-references
+  title: "Column widths of a split nested table with target-counter() in its first fragment (Issue #2346)"
+  file: table-split-nested-target-counter-column-widths.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2348 (4 pages, same as stable). Stable keeps the column widths of the nested table measured
+    with "See [??]" for its continuation on pages 2 and 3; now the nested table has the same column widths on pages 1
+    to 3.
+  approvedViewer: https://vivliostyle-git-fix-split-table-column-widths-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table-split-nested-target-counter-column-widths.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table-split-nested-target-counter-column-widths.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
 - category: Cross-references
   title: "target-counter() of a page float deferred because no line fits after it (Issue #2345)"
   file: target-counter-page-float-no-room.html
