@@ -1,0 +1,14 @@
+{
+  "@context": ["https://schema.org", "https://www.w3.org/ns/pub-context"],
+  "type": "Book",
+  "name": "Footnote area of a footnote moved to the next page after the table of contents is laid out again (Issue #2349)",
+  "readingOrder": [
+    {
+      "url": "toc.html",
+      "rel": "contents"
+    },
+    {
+      "url": "chapter.html"
+    }
+  ]
+}
