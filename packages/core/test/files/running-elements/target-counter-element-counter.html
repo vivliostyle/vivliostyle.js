@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>target-counter() of an element counter in a running element (Issue #2341)</title>
+<!-- Test case for Issue #2341: target-counter() in a running element must
+     show the counter value of the target, not that of the counter before the
+     target's section -->
+<!-- Expected: 2 pages; the header at the bottom of both pages shows "[Fig. 1]", as figure C is "Fig. 1", the same as the reference in the text on page 2. -->
+<style>
+@page { size: 100mm 60mm; margin: 10mm; @bottom-center { content: element(header); } }
+figure { margin: 0; counter-increment: figure; }
+figcaption::before { content: "Fig. " counter(figure) ": "; }
+.header { position: running(header); }
+a::after { content: " [Fig. " target-counter(attr(href), figure) "]"; }
+section + section + section { break-before: page; }
+</style>
+</head>
+<body>
+<section><p class="header">Header, see <a href="#c">figure C</a></p></section>
+<section><figure><figcaption>A</figcaption></figure><figure><figcaption>B</figcaption></figure></section>
+<section><p>Text, see <a href="#c">figure C</a></p><figure id="c"><figcaption>C</figcaption></figure></section>
+</body>
+</html>

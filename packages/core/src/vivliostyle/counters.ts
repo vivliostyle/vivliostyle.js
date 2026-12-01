@@ -455,29 +455,20 @@ class CounterResolver implements CssCascade.CounterResolver {
     }
   }
 
-  /**
-   * Adjust element counter values for cross-scope page-controlled counters.
-   * The page counter operates at the outermost scope, so only the first
-   * (outermost) counter value is adjusted. Returns the adjusted array.
-   */
   private adjustCountersForCrossScope(
     name: string,
     elementCounters: number[],
     pageCounters: CssCascade.CounterValues | null,
     docStartCounters: CssCascade.CounterValues | null,
+    transformedId: string,
   ): number[] {
-    if (!this.counterStore.isPageControlledCounter(name) || !pageCounters) {
-      return elementCounters;
-    }
-    const pageVals = pageCounters[name] || [];
-    const pageVal = pageVals.length ? pageVals.at(-1) : 0;
-    const docStartVals = docStartCounters?.[name] || [];
-    const docStartVal = docStartVals.length ? docStartVals[0] : 0;
-    if (!elementCounters.length) {
-      return [pageVal];
-    }
-    const adjustedFirst = pageVal + (elementCounters[0] - docStartVal);
-    return [adjustedFirst, ...elementCounters.slice(1)];
+    return this.counterStore.adjustCountersForCrossScope(
+      name,
+      elementCounters,
+      pageCounters,
+      docStartCounters,
+      this.counterStore.getTargetPageControlledCounterNames(transformedId),
+    );
   }
 
   /**
@@ -568,6 +559,7 @@ class CounterResolver implements CssCascade.CounterResolver {
               countersOfName,
               pageCounters,
               docStartCounters,
+              transformedId,
             );
             if (pageCounters) {
               this.counterStore.resolveReference(transformedId);
@@ -647,6 +639,7 @@ class CounterResolver implements CssCascade.CounterResolver {
             elementCountersOfName,
             pageCounters,
             docStartCounters,
+            transformedId,
           );
           if (adjusted.length) {
             return format(adjusted);
@@ -1101,6 +1094,11 @@ export class CounterStore {
 
   countersById: { [key: string]: CssCascade.CounterValues } =
     Object.create(null);
+  // The page-controlled counter names of the page of each target, which
+  // differ between pages with different counter rules (Issue #2341).
+  pageControlledCounterNamesById: {
+    [key: string]: { [key: string]: boolean };
+  } = Object.create(null);
   pageCountersById: { [key: string]: CssCascade.CounterValues } =
     Object.create(null);
   pageDocCountersById: { [key: string]: CssCascade.CounterValues } =
@@ -1323,6 +1321,79 @@ export class CounterStore {
 
   isPageControlledCounter(name: string): boolean {
     return !!this.pageControlledCounterNames[name];
+  }
+
+  /**
+   * Adjust element counter values for cross-scope page-controlled counters.
+   * The page counter operates at the outermost scope, so only the first
+   * (outermost) counter value is adjusted. Returns the adjusted array.
+   */
+  adjustCountersForCrossScope(
+    name: string,
+    elementCounters: number[],
+    pageCounters: CssCascade.CounterValues | null,
+    docStartCounters: CssCascade.CounterValues | null,
+    pageControlledCounterNames: { [key: string]: boolean },
+  ): number[] {
+    if (!pageControlledCounterNames[name] || !pageCounters) {
+      return elementCounters;
+    }
+    const pageVals = pageCounters[name] || [];
+    const pageVal = pageVals.length ? pageVals.at(-1) : 0;
+    const docStartVals = docStartCounters?.[name] || [];
+    const docStartVal = docStartVals.length ? docStartVals[0] : 0;
+    if (!elementCounters.length) {
+      return [pageVal];
+    }
+    const adjustedFirst = pageVal + (elementCounters[0] - docStartVal);
+    return [adjustedFirst, ...elementCounters.slice(1)];
+  }
+
+  /**
+   * The page-controlled counter names of the page of a target: those of the
+   * current page if the target is laid out on it, or else those of the page
+   * where it was laid out.
+   */
+  getTargetPageControlledCounterNames(id: string): {
+    [key: string]: boolean;
+  } {
+    if (this.currentPage?.getReferenceTargets(id).length) {
+      return this.pageControlledCounterNames;
+    }
+    return (
+      this.pageControlledCounterNamesById[id] ?? this.pageControlledCounterNames
+    );
+  }
+
+  /**
+   * The values of a counter for target-counter() of a target laid out on a
+   * finished page, as CounterResolver.getTargetCounterVal() gets them: the
+   * counter values of the element, adjusted for a page-controlled counter,
+   * or the page-based counter values of its page. Not only the page-based
+   * ones: those of the page also include the document counters at the page,
+   * e.g. a figure counter of the figures before the target. (Issue #2341)
+   * Returns null if the target is not laid out yet.
+   */
+  private getFinishedTargetCounterValues(
+    id: string,
+    name: string,
+  ): number[] | null {
+    const pageCounters = this.pageCountersById[id];
+    if (!pageCounters) {
+      return null;
+    }
+    const elementCounters = this.countersById[id]?.[name];
+    if (elementCounters) {
+      return this.adjustCountersForCrossScope(
+        name,
+        elementCounters,
+        pageCounters,
+        this.pageDocCountersById[id] ?? null,
+        this.pageControlledCounterNamesById[id] ??
+          this.pageControlledCounterNames,
+      );
+    }
+    return pageCounters[name] ?? null;
   }
 
   private definePageCounter(counterName: string, value: number) {
@@ -1847,6 +1918,8 @@ export class CounterStore {
         : null;
       ids.forEach((id) => {
         this.pageCountersById[id] = currentPageCounters;
+        this.pageControlledCounterNamesById[id] =
+          this.pageControlledCounterNames;
         if (currentPageDocCounters) {
           this.pageDocCountersById[id] = currentPageDocCounters;
         }
@@ -2160,8 +2233,10 @@ export class CounterStore {
         if (!expr || !expr.transformedId) {
           return null;
         }
-        const arr: number[] | undefined =
-          this.pageCountersById[expr.transformedId]?.[expr.name];
+        const arr = this.getFinishedTargetCounterValues(
+          expr.transformedId,
+          expr.name,
+        );
         if (!arr) {
           return null;
         }
@@ -2690,12 +2765,12 @@ export class CounterStore {
       const key = node.getAttribute(TARGET_COUNTER_ATTR);
       const expr = this.targetCounterExprs.find((o) => o.expr.key === key);
       if (expr && expr.transformedId) {
-        const counterValue = this.pageCountersById[expr.transformedId];
-        if (counterValue) {
-          const arr: number[] = counterValue[expr.name];
-          if (arr) {
-            node.textContent = expr.format(arr.at(-1));
-          }
+        const arr = this.getFinishedTargetCounterValues(
+          expr.transformedId,
+          expr.name,
+        );
+        if (arr) {
+          node.textContent = expr.format(arr.at(-1));
         }
       }
     }
