@@ -27,7 +27,11 @@ import * as RangeClientRects from "./range-client-rects";
 import * as SemanticFootnote from "./semantic-footnote";
 import * as Task from "./task";
 import * as Vtree from "./vtree";
-import { Layout, PageFloats as PageFloatsType } from "./types";
+import {
+  Layout,
+  PageFloats as PageFloatsType,
+  Vtree as VtreeType,
+} from "./types";
 
 const PageFloatFragment = PageFloats.PageFloatFragment;
 const LINE_POLICY_EDGE_EPSILON = 0.1;
@@ -215,7 +219,7 @@ function getBlockEndEdgeFromViewNode(
 }
 
 function getNodeContextEdge(
-  nodeContext: Vtree.NodeContext,
+  nodeContext: VtreeType.NodeContext,
   writingMode: boolean | string,
 ): number {
   const node = nodeContext.viewNode;
@@ -308,7 +312,7 @@ export class LineFootnotePolicyLayoutConstraint
         : getBlockEndEdgeFromViewNode(anchorViewNode, writingMode);
   }
 
-  allowLayout(nodeContext: Vtree.NodeContext): boolean {
+  allowLayout(nodeContext: VtreeType.NodeContext): boolean {
     // Convert the before position of the call: a call in pseudo-element
     // content is registered by its host's position, which toNodePosition()
     // only substitutes for the before position. (Issue #747)

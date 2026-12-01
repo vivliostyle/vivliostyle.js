@@ -47,7 +47,7 @@ import * as SemanticFootnote from "./semantic-footnote";
 import * as Task from "./task";
 import * as Vgen from "./vgen";
 import * as VtreeImpl from "./vtree";
-import { Footnote } from "./footnotes";
+import { Footnote, LineFootnotePolicyLayoutConstraint } from "./footnotes";
 import {
   FragmentLayoutConstraintType,
   Layout,
@@ -2197,12 +2197,25 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // Position the freshly created element before it is measured.
     Base.setCSSProperty(floatAreaElement, "left", `${floatLeft}px`);
     Base.setCSSProperty(floatAreaElement, "top", `${floatTop}px`);
+    // A line-policy constraint measures positions in the flow containing the
+    // call. Applying it to footnote text below that flow rejects unrelated
+    // footnotes when their area needs to be laid out again.
+    const layoutConstraint =
+      float instanceof Footnote &&
+      this.layoutConstraint instanceof AllLayoutConstraint
+        ? new AllLayoutConstraint(
+            this.layoutConstraint.constraints.filter(
+              (constraint) =>
+                !(constraint instanceof LineFootnotePolicyLayoutConstraint),
+            ),
+          )
+        : this.layoutConstraint;
     const floatArea = new PageFloatArea(
       floatSide,
       floatAreaElement,
       this.layoutContext.clone(),
       this.clientLayout,
-      this.layoutConstraint,
+      layoutConstraint,
       pageFloatLayoutContext,
       parentContainer,
       {
@@ -2551,16 +2564,21 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             // reflows. On each page-layout retry the same footnote is placed
             // again; if it invalidated every time, layout may fail to converge
             // or the final fragment area can be cleared by a later retry.
-            // Allow exactly one invalidation per line-policy footnote per
-            // retry size; suppress redundant invalidations after that so
-            // pagination can complete with the footnote area attached.
+            // Suppress redundant invalidations at the same retry size
+            // while the footnote area persists.
             const isLineFootnoteForInvalidation =
               !isInsidePageFloat &&
               float instanceof Footnote &&
               float.footnotePolicy === Css.ident.line;
             const alreadyInvalidatedForLineFootnote =
               isLineFootnoteForInvalidation &&
-              context.hasInvalidatedForLineFootnote(float);
+              context.canSkipLineFootnoteReflow(
+                float,
+                fragmentForContext.continues &&
+                  !!newPosition &&
+                  anchorEdge != null &&
+                  isFinite(anchorEdge),
+              );
             context.addPageFloatFragment(
               fragmentForContext,
               isInsidePageFloat || alreadyInvalidatedForLineFootnote,
@@ -3819,6 +3837,20 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // line just before it.
     const forceCutBeforeOverflowing = lineIndex <= 0;
     if (forceCutBeforeOverflowing) {
+      const checkpoint = firstOverflowing.checkPoint;
+      if (
+        checkpoint &&
+        this.layoutConstraint instanceof AllLayoutConstraint &&
+        this.layoutConstraint.constraints.some(
+          (constraint) =>
+            constraint instanceof LineFootnotePolicyLayoutConstraint &&
+            !constraint.allowLayout(checkpoint),
+        )
+      ) {
+        // A footnote call on the first line must move with the whole line.
+        // Let the break search use a position before this block.
+        return null;
+      }
       lineIndex = Base.binarySearch(
         linePositions.length,
         (i) => this.getBoxDir() * linePositions[i] > this.getBoxDir() * edge,

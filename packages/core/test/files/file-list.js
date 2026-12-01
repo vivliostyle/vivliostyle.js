@@ -2271,6 +2271,18 @@ module.exports = [
         title: "Long footnote with footnote-policy: line (Issue #2029)",
       },
       {
+        file: "footnotes/footnote-policy-line-widows-relayout.html",
+        title: "Rebuild a footnote area after a widows break (Issue #2318)",
+      },
+      {
+        file: "footnotes/footnote-policy-line-reflow.html",
+        title: "Reflow after replacing a footnote area (Issue #2318)",
+      },
+      {
+        file: "footnotes/footnote-policy-line-first-line.html",
+        title: "Keep the first line with its footnote (Issue #2318)",
+      },
+      {
         file: "footnotes/footnote-fragmentation-target-counter.html",
         title:
           "Long footnote fragmentation with target-counter() (Issue #2026)",

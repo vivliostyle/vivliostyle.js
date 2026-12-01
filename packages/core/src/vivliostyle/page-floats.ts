@@ -493,15 +493,16 @@ type PageFloatContextState = {
    * footnote shrinks the body area and invalidates the page to reflow the
    * body; without this guard the same footnote is re-placed and re-invalidated
    * on every page-layout retry, which never converges and hangs the renderer.
-   * Allowing exactly one invalidation per line-policy footnote per retry size
-   * bounds the retries while still reflowing body after footnoteMaxBlockSize
-   * changes.
-   * (Issue #2024, #2026)
+   * A change in retry size or permanent removal of the area lets the footnote
+   * invalidate again, since the previous reflow no longer accounts for it.
+   * (Issues #2024, #2026, #2318)
    */
   readonly lineFootnoteInvalidationMaxBlockSize: Map<
     PageFloatID,
     number | null
   >;
+  /** Split footnotes already given a retry after their call moved off the page. */
+  readonly staleSplitFootnotesRetried: Set<PageFloatID>;
   /**
    * Tracks `footnote-policy: line` footnote IDs for which finish() has already
    * forbidden the float and invalidated the page once. Without this guard,
@@ -619,6 +620,7 @@ export abstract class PageFloatLayoutContext
       ignoreFootnoteAreaMaxHeight: false,
       footnoteAnchorsSeen: new Set(),
       lineFootnoteInvalidationMaxBlockSize: new Map(),
+      staleSplitFootnotesRetried: new Set(),
       lineFootnoteFinishInvalidatedOnce: new Set(),
     };
   }
@@ -889,6 +891,22 @@ export abstract class PageFloatLayoutContext
     }
     return this.getParent(float.floatReference).hasInvalidatedForLineFootnote(
       float,
+    );
+  }
+
+  /**
+   * After replacing a discarded split area, the body must either break after
+   * the call during this pass or reflow with the new area in place.
+   */
+  canSkipLineFootnoteReflow(
+    float: PageFloat,
+    canBreakAfterCall: boolean,
+  ): boolean {
+    const context = this.getPageFloatLayoutContext(float.floatReference);
+    return (
+      context.hasInvalidatedForLineFootnote(float) &&
+      (canBreakAfterCall ||
+        !context.state.staleSplitFootnotesRetried.has(float.getId()))
     );
   }
 
@@ -1452,6 +1470,14 @@ export class AttachedPageFloatLayoutContext
           element.parentNode.removeChild(element);
         }
         if (!dontInvalidate) {
+          // The next body pass has no exclusion for this area. If any of its
+          // footnotes are placed again, the body must reflow even at the same
+          // retry size. Stashing and scratch layouts keep their guards.
+          for (const { float } of fragment.continuations) {
+            this.state.lineFootnoteInvalidationMaxBlockSize.delete(
+              float.getId(),
+            );
+          }
           this.invalidate();
         }
       }
@@ -1625,11 +1651,29 @@ export class AttachedPageFloatLayoutContext
           this.invalidate();
           return;
         }
-        // An avoided row can move every call off the page. Constrain those
-        // calls before discarding the area: the placement guards otherwise
-        // permit a replacement area without reflowing the row.
+        const float = fragment.continuations[0]?.float;
+        if (
+          fragment.continues &&
+          fragment.continuations.length === 1 &&
+          float &&
+          !float.insidePageFloatArea &&
+          !isFloatInTable(float) &&
+          this.hasInvalidatedForLineFootnote(float) &&
+          !this.state.staleSplitFootnotesRetried.has(float.getId())
+        ) {
+          // A long footnote can reserve so much space that a widows/orphans
+          // break removes its call. Give it one retry with the placement
+          // guard intact so the body can break after the call. (Issue #2029)
+          this.state.staleSplitFootnotesRetried.add(float.getId());
+          this.removePageFloatFragment(fragment, true);
+          this.invalidate();
+          return;
+        }
+        // A break can move all the calls off the page after their footnotes
+        // have been placed. Keep those calls out of the retry so it cannot
+        // place and discard the same area indefinitely.
         for (const { float } of fragment.continuations) {
-          if (!float.insidePageFloatArea && isFloatInTable(float)) {
+          if (!float.insidePageFloatArea) {
             this.forbid(float);
           }
         }

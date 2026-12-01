@@ -2037,7 +2037,7 @@ describe("page-floats", function () {
           );
         });
 
-        it("removes an area when all its anchors moved off the page", function () {
+        it("forbids calls when all anchors in a shared area moved off the page", function () {
           pageContext.container.element.contains.and.returnValue(false);
 
           pageContext.finish();
@@ -2045,8 +2045,14 @@ describe("page-floats", function () {
           expect(pageContext.findPageFloatFragment(firstFloat)).toBe(null);
           expect(pageContext.findPageFloatFragment(secondFloat)).toBe(null);
           expect(pageContext.footnoteMaxBlockSize).toBe(null);
-          expect(pageContext.isForbidden(firstFloat)).toBe(false);
-          expect(pageContext.isForbidden(secondFloat)).toBe(false);
+          expect(pageContext.isForbidden(firstFloat)).toBe(true);
+          expect(pageContext.isForbidden(secondFloat)).toBe(true);
+          expect(pageContext.hasInvalidatedForLineFootnote(firstFloat)).toBe(
+            false,
+          );
+          expect(pageContext.hasInvalidatedForLineFootnote(secondFloat)).toBe(
+            false,
+          );
           expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
         });
 
@@ -2057,8 +2063,34 @@ describe("page-floats", function () {
 
           expect(pageContext.findPageFloatFragment(secondFloat)).toBe(null);
           expect(pageContext.footnoteMaxBlockSize).toBe(null);
-          expect(pageContext.isForbidden(secondFloat)).toBe(false);
+          expect(pageContext.isForbidden(secondFloat)).toBe(true);
           expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
+        });
+
+        it("retries a stale split footnote once when the body can break after its call", function () {
+          fragment.continuations.splice(0, 1);
+          fragment.continues = true;
+
+          pageContext.finish();
+
+          expect(pageContext.findPageFloatFragment(secondFloat)).toBe(null);
+          expect(pageContext.isForbidden(secondFloat)).toBe(false);
+          expect(pageContext.canSkipLineFootnoteReflow(secondFloat, true)).toBe(
+            true,
+          );
+          expect(
+            pageContext.canSkipLineFootnoteReflow(secondFloat, false),
+          ).toBe(false);
+
+          pageContext.addPageFloatFragment(fragment, true);
+          pageContext.finish();
+
+          expect(pageContext.findPageFloatFragment(secondFloat)).toBe(null);
+          expect(pageContext.isForbidden(secondFloat)).toBe(true);
+          expect(pageContext.hasInvalidatedForLineFootnote(secondFloat)).toBe(
+            false,
+          );
+          expect(pageContext.invalidate).toHaveBeenCalledTimes(2);
         });
 
         it("keeps a continuation from the previous page without a current anchor", function () {
@@ -2076,6 +2108,7 @@ describe("page-floats", function () {
 
         it("constrains a stale table call before discarding its only footnote area", function () {
           fragment.continuations.splice(0, 1);
+          fragment.continues = true;
           markTableContext(secondFloat, true);
           var remove = pageContext.removePageFloatFragment;
           spyOn(pageContext, "removePageFloatFragment").and.callFake(
@@ -2091,33 +2124,24 @@ describe("page-floats", function () {
           expect(pageContext.footnoteMaxBlockSize).toBe(null);
           expect(pageContext.isForbidden(secondFloat)).toBe(true);
           expect(pageContext.hasInvalidatedForLineFootnote(secondFloat)).toBe(
-            true,
+            false,
           );
           expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
         });
 
-        it("constrains all stale table calls while retaining their placement guards", function () {
-          pageContext.container.element.contains.and.returnValue(false);
-          markTableContext(firstFloat);
-          markTableContext(secondFloat, true);
+        it("keeps the placement guards when temporarily removing an area", function () {
+          pageContext.removePageFloatFragment(fragment, true);
 
-          pageContext.finish();
-
-          expect(pageContext.findPageFloatFragment(firstFloat)).toBe(null);
-          expect(pageContext.findPageFloatFragment(secondFloat)).toBe(null);
-          expect(pageContext.isForbidden(firstFloat)).toBe(true);
-          expect(pageContext.isForbidden(secondFloat)).toBe(true);
           expect(pageContext.hasInvalidatedForLineFootnote(firstFloat)).toBe(
             true,
           );
           expect(pageContext.hasInvalidatedForLineFootnote(secondFloat)).toBe(
             true,
           );
-          expect(pageContext.footnoteMaxBlockSize).toBe(null);
-          expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
+          expect(pageContext.invalidate).not.toHaveBeenCalled();
         });
 
-        it("keeps stale paragraph calls unconstrained when a shared area also contains a table call", function () {
+        it("constrains stale calls from both tables and paragraphs in a shared area", function () {
           pageContext.container.element.contains.and.returnValue(false);
           markTableContext(firstFloat);
           secondFloat.nodePosition.steps = [
@@ -2134,7 +2158,7 @@ describe("page-floats", function () {
           pageContext.finish();
 
           expect(pageContext.isForbidden(firstFloat)).toBe(true);
-          expect(pageContext.isForbidden(secondFloat)).toBe(false);
+          expect(pageContext.isForbidden(secondFloat)).toBe(true);
           expect(pageContext.findPageFloatFragment(secondFloat)).toBe(null);
         });
 

@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- Test case for Issue #2318: the next page must start with the full line containing the footnote call -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Keep the first line with its footnote</title>
+    <style>
+      @page {
+        size: 360px 480px;
+        margin: 40px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px monospace;
+        widows: 2;
+        orphans: 2;
+      }
+      p {
+        margin: 0;
+      }
+      .fn {
+        float: footnote;
+        footnote-policy: line;
+        font: 11px/15px monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Earlier text. Earlier text. Earlier text. Earlier text. Earlier text.
+      Earlier text. Earlier text. Earlier text. Earlier text. Earlier text.
+      Earlier text. Earlier text. Earlier text. Earlier text. Earlier text.
+      Earlier text. Earlier text. Earlier text. Earlier text. Earlier text.
+      Earlier text. Earlier text. Earlier text. Earlier text. Earlier text.
+      Earlier text. Earlier text. Earlier text. Earlier text. Earlier text.
+      Earlier text. Earlier text. Earlier text.
+    </p>
+    <p>
+      The call<span class="fn"
+        >Footnote text. Footnote text. Footnote text. Footnote text. Footnote
+        text. Footnote text. Footnote text. Footnote text.</span
+      >
+      The paragraph continues. The paragraph continues. The paragraph continues.
+      The paragraph continues. The paragraph continues. The paragraph continues.
+      The paragraph continues. The paragraph continues. The paragraph continues.
+    </p>
+  </body>
+</html>

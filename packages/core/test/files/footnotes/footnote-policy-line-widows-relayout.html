@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Test case for Issue #2318: a widows break that displaces a call must allow pagination to finish -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Rebuild a footnote area after a widows break</title>
+    <style>
+      @page {
+        size: 360px 480px;
+        margin: 40px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px serif;
+        text-align: justify;
+        widows: 2;
+        orphans: 2;
+      }
+      p {
+        margin: 0;
+        text-indent: 1em;
+      }
+      .fn {
+        float: footnote;
+        footnote-policy: line;
+        font: 11px/15px serif;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod
+      tempor incididunt ut labore et dolore magna aliqua ut enim ad minim veniam
+      quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo
+      consequat duis aute irure dolor in reprehenderit in voluptate velit esse
+      cillum lorem ipsum dolor sit amet consectetur adipiscing elit sed do
+      eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad
+      minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex
+      ea commodo consequat duis aute irure dolor in reprehenderit in voluptate
+      velit esse cillum lorem ipsum dolor sit amet consectetur adipiscing elit
+      sed do eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim
+      ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip
+      ex ea commodo consequat duis aute irure dolor in reprehenderit in
+      voluptate velit esse cillum lorem ipsum dolor sit amet consectetur
+      adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna
+      aliqua<span class="fn">Short note.</span> consectetur adipiscing elit sed
+      do eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad
+      minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex
+      ea commodo.
+    </p>
+    <p>
+      Elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua ut
+      enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut
+      aliquip ex ea commodo consequat duis aute irure dolor in reprehenderit in
+      voluptate velit esse cillum<span class="fn"
+        >Sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt
+        ut labore et dolore magna aliqua ut enim ad minim veniam quis nostrud
+        exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat
+        duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+        lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod
+        tempor incididunt ut labore et dolore magna aliqua ut enim ad minim
+        veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
+        commodo consequat duis aute irure dolor in reprehenderit in voluptate
+        velit esse cillum lorem ipsum dolor sit amet consectetur adipiscing elit
+        sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</span
+      >
+      do eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim<span
+        class="fn"
+        >Another short note.</span
+      >
+    </p>
+  </body>
+</html>
