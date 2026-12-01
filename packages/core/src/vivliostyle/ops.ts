@@ -3610,6 +3610,12 @@ export class StyleInstance
             for (const expr of this.counterStore.runningValueExprs) {
               this.forgetVal(expr);
             }
+            // So must the values of target-counter() and target-text(), e.g.
+            // of a page float laid out on the page in the discarded attempt
+            // and deferred to the next page (Issue #2345).
+            for (const expr of this.counterStore.targetValueExprs) {
+              this.forgetVal(expr);
+            }
             pageFloatLayoutContext.validate();
             // Clear bleedBox children before retry to avoid duplicate page-box elements
             while (page.bleedBox.lastChild) {
