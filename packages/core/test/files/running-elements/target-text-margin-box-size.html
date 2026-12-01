@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Margin box with a running element containing target-text() (Issue #2342)</title>
+<!-- Test case for Issue #2342: the margin box that shows a running element
+     with target-text() must be sized with the resolved text on every page,
+     including the page of the target and the pages before it -->
+<!-- Expected: 3 pages; the bottom-center margin box has the same width and position on all pages, with the header "Header, see the heading «Consectetur adipiscing elit sed do eiusmod tempor»". -->
+<style>
+@page {
+  size: 100mm 60mm; margin: 10mm;
+  @bottom-center { content: element(header); }
+  @bottom-right { content: "‹" counter(page) "›"; }
+}
+.header { position: running(header); }
+a::after { content: " «" target-text(attr(href)) "»"; }
+h1 { break-before: page; font-size: 12pt; }
+</style>
+</head>
+<body>
+<p class="header">Header, see <a href="#t">the heading</a></p>
+<p>Page 1</p>
+<p style="break-before: page">Page 2</p>
+<h1 id="t">Consectetur adipiscing elit sed do eiusmod tempor</h1>
+</body>
+</html>

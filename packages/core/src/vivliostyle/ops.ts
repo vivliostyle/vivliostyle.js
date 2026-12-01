@@ -3623,6 +3623,10 @@ export class StyleInstance
       })
       .then(() => {
         page.pageFloatLayoutContext = attachedPageFloatLayoutContext;
+        // Size the margin boxes with the values of the targets laid out so
+        // far, including those on this page, in their running elements.
+        // (Issue #2342)
+        this.counterStore.updateRunningElementValues(page.container);
         pageMaster.adjustPageLayout(this, page, this.clientLayout);
         if (!isTocBox) {
           this.processLinger();

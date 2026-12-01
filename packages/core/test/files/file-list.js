@@ -1432,6 +1432,11 @@ module.exports = [
           "target-counter() of an element counter in a running element (Issue #2341)",
       },
       {
+        file: "running-elements/target-text-margin-box-size.html",
+        title:
+          "Margin box with a running element containing target-text() (Issue #2342)",
+      },
+      {
         file: "counter_in_running.html",
         title: "Counter in running element (PR #1327)",
       },
