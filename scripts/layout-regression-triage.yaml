@@ -1,3 +1,21 @@
+- category: Table
+  title: "Table with a repeated header in a multi-column element (Issue #2325)"
+  file: table/table-header-repeat-multicol.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2338 (2 pages, same as stable). Row 3 is split between the columns of page 1. Stable removes
+    its last two lines ("3c", "3d") when it looks for breaks in the cells of the rows before the break because of the
+    repeated header; now the row continues in the second column.
+  approvedViewer: https://vivliostyle-git-fix-table-row-split-multicol-e09b07-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-header-repeat-multicol.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-header-repeat-multicol.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - category: Page floats
   title: "Page float whose anchor is pushed past a full page (Issue #2324)"
   file: page_floats/page-float-anchor-past-full-page.html
