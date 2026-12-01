@@ -1,3 +1,22 @@
+- category: Multi-column
+  title: "Vertical multi-column page with a page float filled before a page break (Issue #2331)"
+  file: multi-column/multicol-vertical-page-float-filled.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2340 (3 pages, same as stable). Stable moves the break in the paragraph back into the first
+    column for widows, and the columns on page 2 end early, leaving the left part of the page area empty; now page 2
+    is filled and page 3 shows only the end of the paragraph.
+  approvedViewer: https://vivliostyle-git-fix-multicol-columns-end-early-2331-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/multicol-vertical-page-float-filled.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/multicol-vertical-page-float-filled.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
 - category: Cross-references
   title: "Page floats on the pages after pages laid out again for target-text() (Issue #2326)"
   file: target-text-page-floats-following-pages.html
