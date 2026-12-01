@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Table with a repeated header in a multi-column element (Issue #2325)</title>
+<!-- Test case for Issue #2325: a table row split at the end of the first
+     column of a multi-column element must continue in the second column when
+     the table has a repeated header (thead) and continues on the next page -->
+<!-- Expected: 2 pages; page 1 shows Rows 1–5 and Row 6 up to "6b" in two columns, with Row 3 complete ("3a" to "3d", split between the columns), and page 2 shows the header, the rest of Row 6 ("6c", "6d") and Rows 7–10. -->
+<style>
+@page { size: 100mm 80mm; margin: 10mm; }
+html { font: 9pt/4.5mm serif; }
+section { columns: 2; }
+</style>
+</head>
+<body>
+<section>
+<table>
+<thead><tr><th>Head</th><th>Text</th></tr></thead>
+<tbody>
+<tr><td>Row 1</td><td>1a<br>1b<br>1c<br>1d</td></tr>
+<tr><td>Row 2</td><td>2a<br>2b<br>2c<br>2d</td></tr>
+<tr><td>Row 3</td><td>3a<br>3b<br>3c<br>3d</td></tr>
+<tr><td>Row 4</td><td>4a<br>4b<br>4c<br>4d</td></tr>
+<tr><td>Row 5</td><td>5a<br>5b<br>5c<br>5d</td></tr>
+<tr><td>Row 6</td><td>6a<br>6b<br>6c<br>6d</td></tr>
+<tr><td>Row 7</td><td>7a<br>7b<br>7c<br>7d</td></tr>
+<tr><td>Row 8</td><td>8a<br>8b<br>8c<br>8d</td></tr>
+<tr><td>Row 9</td><td>9a<br>9b<br>9c<br>9d</td></tr>
+<tr><td>Row 10</td><td>10a<br>10b<br>10c<br>10d</td></tr>
+</tbody>
+</table>
+</section>
+</body>
+</html>

@@ -6454,6 +6454,25 @@ export class PseudoColumn {
     bp.findAcceptableBreak(this.column, 0);
     return p ?? { breakPosition: bp, nodeContext: startNodeContext };
   }
+
+  /**
+   * The break position at the end of the content, for content that is
+   * complete in the fragment, e.g. a table cell in a row before the row at
+   * the break. Unlike findAcceptableBreakPosition(), it does not look for a
+   * break inside the content by the positions of its lines, which can be past
+   * the break, e.g. at the bottom of the first column of a multi-column
+   * element, and which breaks the text there. (Issue #2325)
+   */
+  findEndBreakPosition(): Layout.BreakPositionAndNodeContext {
+    const breakPosition = this.column.breakPositions.at(-1);
+    if (breakPosition instanceof BreakPosition.EdgeBreakPosition) {
+      const nodeContext = breakPosition.getNodeContext();
+      if (nodeContext.after && this.isLastAfterNodeContext(nodeContext)) {
+        return { breakPosition, nodeContext };
+      }
+    }
+    return this.findAcceptableBreakPosition();
+  }
   /**
    * @return holing true
    */
