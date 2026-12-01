@@ -1,3 +1,57 @@
+- category: Cross-references
+  title: "Page floats on the pages after pages laid out again for target-text() (Issue #2326)"
+  file: target-text-page-floats-following-pages.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2339 (4 pages, same as stable). Pages 1 and 2 are laid out again for the reference, and
+    page 3 continued from the page floats deferred from the previous layout of page 2. Stable loses Figure B and
+    leaves page 4 empty; now page 4 shows Figure B.
+  approvedViewer: https://vivliostyle-git-fix-page-floats-after-isolat-30437e-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-page-floats-following-pages.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-page-floats-following-pages.html&zoom=1&spread=false
+  diffPages:
+    - 4
+- category: Cross-references
+  title: "Page float at the end of a vertical multi-column document after relayout (Issue #2330)"
+  file: target-text-page-float-vertical-multicol.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2339 (7 pages, same as stable). Stable loses the figure at the end of the last section after
+    the pages are laid out again for the references in the table of contents, and leaves page 7 empty; now page 7
+    shows the figure.
+  approvedViewer: https://vivliostyle-git-fix-page-floats-after-isolat-30437e-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-page-float-vertical-multicol.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-page-float-vertical-multicol.html&zoom=1&spread=false
+  diffPages:
+    - 7
+- category: Cross-references
+  title: "Page floats on pages laid out again for target-text() to a later spine item (Issue #2332)"
+  file: target-text-page-floats-later-spine/publication.json
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2339 (4 pages, same as stable). The pages of c1.html are laid out again for the reference to
+    c2.html. Stable loses Figure B, deferred to a new page at the end of c1.html, and leaves page 3 empty; now page 3
+    shows Figure B.
+  approvedViewer: https://vivliostyle-git-fix-page-floats-after-isolat-30437e-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-page-floats-later-spine/publication.json&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-page-floats-later-spine/publication.json&zoom=1&spread=false
+  diffPages:
+    - 3
 - category: Table
   title: "Table with a repeated header in a multi-column element (Issue #2325)"
   file: table/table-header-repeat-multicol.html
