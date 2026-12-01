@@ -1,3 +1,20 @@
+- category: Cross-references
+  title: "target-counter() of a page float deferred because no line fits after it (Issue #2345)"
+  file: target-counter-page-float-no-room.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2347 (2 pages, same as stable). Stable shows "See the figure [page 1]" on page 1, the page
+    of the float's anchor, though the float is moved to page 2 because no line fits after it; now it shows "[page 2]".
+  approvedViewer: https://vivliostyle-git-fix-deferred-float-target-counter-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-page-float-no-room.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-page-float-no-room.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - category: Running elements
   title: "Margin box with a running element containing target-text() (Issue #2342)"
   file: running-elements/target-text-margin-box-size.html

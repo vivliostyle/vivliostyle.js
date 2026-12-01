@@ -165,6 +165,22 @@ describe("cross-reference layout constraint", function () {
     expect(reference.fn()).toBe("2");
   });
 
+  it("registers the expressions of target-counter(), target-counters() and target-text() to be evaluated again on a page-level retry (Issue #2345)", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const scope = new Exprs.LexicalScope(null);
+    const resolver = store.createCounterResolver("", scope, scope);
+    const exprs = [
+      resolver.getTargetCounterVal("#fig", "page", String),
+      resolver.getTargetCountersVal("#fig", "page", String),
+      resolver.getTargetTextVal("#fig", "content"),
+    ];
+    expect(exprs.map((expr) => store.targetValueExprs.includes(expr))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
+
   it("uses only the canonical target for snapshots and layout constraints", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const container = document.createElement("div");

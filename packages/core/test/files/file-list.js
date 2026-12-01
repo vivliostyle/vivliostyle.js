@@ -684,6 +684,11 @@ module.exports = [
           "Page floats on a page laid out again for target-counter() (Issue #2323)",
       },
       {
+        file: "target-counter-page-float-no-room.html",
+        title:
+          "target-counter() of a page float deferred because no line fits after it (Issue #2345)",
+      },
+      {
         file: "target-text-page-floats-following-pages.html",
         title:
           "Page floats on the pages after pages laid out again for target-text() (Issue #2326)",
