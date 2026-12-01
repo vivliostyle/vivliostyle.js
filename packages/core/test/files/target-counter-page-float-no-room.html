@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>target-counter() of a page float deferred because no line fits after it (Issue #2345)</title>
+<!-- Test case for Issue #2345: a reference after a page float that is moved to
+     the next page, since no line of the text after it fits on the page, must
+     show the page of the float -->
+<!-- Expected: 2 pages; page 1 shows "See the figure [page 2]", and the figure is on page 2. -->
+<style>
+@page { size: 100mm 80mm; margin: 10mm; @bottom-right { content: "‹" counter(page) "›"; } }
+html { font: 9pt/1.4 serif; }
+body { margin: 0; }
+h1 { font-size: 12pt; margin: 2mm 0; }
+figure { margin: 0; height: 48mm; background: #ddd; float: top; float-reference: page; }
+a::after { content: " [page " target-counter(attr(href), page) "]"; }
+</style>
+</head>
+<body>
+<h1>Heading</h1>
+<figure id="fig">Figure</figure>
+<p>See <a href="#fig">the figure</a>. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+</body>
+</html>

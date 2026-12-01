@@ -542,7 +542,7 @@ class CounterResolver implements CssCascade.CounterResolver {
   ): Exprs.Val {
     const id = this.getFragment(url);
     const transformedId = this.getTransformedId(url);
-    return new Exprs.Native(
+    const expr = new Exprs.Native(
       this.pageScope,
       () => {
         const pageCounters = this.getTargetPageCounters(transformedId);
@@ -578,6 +578,8 @@ class CounterResolver implements CssCascade.CounterResolver {
       },
       `target-counters-${name}-of-${url}`,
     );
+    this.counterStore.targetValueExprs.push(expr);
+    return expr;
   }
 
   /** @override */
@@ -1081,6 +1083,9 @@ export class CounterStore {
   // The expressions of string() and element(), whose values depend on the
   // content laid out on the page (Issue #2315).
   runningValueExprs: Exprs.Val[] = [];
+  // The expressions of target-counter(), target-counters() and target-text(),
+  // whose values depend on where the targets are laid out (Issue #2345).
+  targetValueExprs: Exprs.Val[] = [];
   namedStringPageSnapshots: {
     [spineIndex: number]: {
       [startOffset: number]: {
@@ -2641,6 +2646,7 @@ export class CounterStore {
     transformedId: string,
   ) {
     this.targetCounterExprs.push({ name, expr, format, transformedId });
+    this.targetValueExprs.push(expr);
   }
 
   registerTargetTextExpr(
@@ -2649,6 +2655,7 @@ export class CounterStore {
     transformedId: string,
   ) {
     this.targetTextExprs.push({ pseudoElement, expr, transformedId });
+    this.targetValueExprs.push(expr);
   }
 
   getExprContentListener(): Vtree.ExprContentListener {
