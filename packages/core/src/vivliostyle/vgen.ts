@@ -4523,10 +4523,18 @@ export class ViewFactory
   } {
     const pageContextElement = this.page.pageAreaElement?.parentElement
       ?.parentElement as HTMLElement | null;
-    const pageContextStyle = pageContextElement
-      ? this.viewport.window.getComputedStyle(pageContextElement)
-      : null;
     const inlineStyle = getInlineStyle(pageContextElement);
+    // The page context inherits from the root element, whose inherited
+    // properties are set on the page box when the root element is laid out on
+    // the page (Issue #568). A footnote area laid out before that, e.g. of a
+    // footnote moved to the page, takes the font size and line height of the
+    // root element from the context: the page box then inherits from the
+    // layout box, whose style is removed when any spine item is complete
+    // (Issue #2349).
+    const pageContextStyle =
+      pageContextElement && inlineStyle?.fontSize
+        ? this.viewport.window.getComputedStyle(pageContextElement)
+        : null;
     const fontSize =
       // A font size of 0 is valid and must not fall through to the defaults.
       (pageContextStyle

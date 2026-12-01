@@ -1,0 +1,23 @@
+@page {
+  size: 100mm 60mm;
+  margin: 10mm;
+}
+@footnote {
+  border-top: 1px solid;
+  padding-top: 2em;
+}
+html {
+  font: 9pt/1.4 serif;
+}
+body {
+  margin: 0;
+}
+p {
+  margin: 0;
+}
+.fn {
+  float: footnote;
+}
+a::after {
+  content: " [page " target-counter(attr(href), page) "]";
+}

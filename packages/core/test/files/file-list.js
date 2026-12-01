@@ -2454,6 +2454,11 @@ module.exports = [
         title: "Deferred footnote with footnote area max-height (Issue #2274)",
       },
       {
+        file: "footnotes/footnote-area-font-size-after-toc-relayout/publication.json",
+        title:
+          "Font size of the footnote area of a footnote moved to the next page after the table of contents is laid out again (Issue #2349)",
+      },
+      {
         file: "footnotes/footnote-area-max-height-box-sizing.html",
         title: "Footnote area max-height with box-sizing (Issue #1878)",
       },

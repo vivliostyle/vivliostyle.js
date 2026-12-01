@@ -464,6 +464,39 @@ describe("vgen", function () {
     }
   });
 
+  it("takes the root font size and line height for a footnote area laid out before the root element on the page (Issue #2349)", function () {
+    // The page box is in the page container, nested in the layout box, and
+    // holds the bleed box (see OPFView), here without any inherited style.
+    const pageBox = document.createElement("div");
+    const bleedBox = pageBox.appendChild(document.createElement("div"));
+    const pageArea = bleedBox.appendChild(document.createElement("div"));
+    document.body.append(pageBox);
+    const factory = Object.create(Vgen.ViewFactory.prototype);
+    Object.assign(factory, {
+      context: { rootFontSize: 12, rootLineHeight: 16.8, initialFontSize: 16 },
+      viewport: { window, layoutUnitAdj: 0, layoutUnitPerPixel: 64 },
+      page: { pageAreaElement: pageArea },
+    });
+    try {
+      // The root element is not laid out on the page yet: the page box has
+      // the browser defaults.
+      expect(factory.getFootnoteAreaInheritedMetrics()).toEqual({
+        fontSize: 12,
+        lineHeight: 16.8,
+      });
+      // The root element is laid out on the page: its inherited properties
+      // are set on the page box.
+      pageBox.style.fontSize = "10px";
+      pageBox.style.lineHeight = "15px";
+      expect(factory.getFootnoteAreaInheritedMetrics()).toEqual({
+        fontSize: 10,
+        lineHeight: 15,
+      });
+    } finally {
+      pageBox.remove();
+    }
+  });
+
   it("resolves dependent em using a font size measured in the parent font", function () {
     const parent = document.createElement("div");
     parent.style.cssText = 'font:32px "Courier New"';
