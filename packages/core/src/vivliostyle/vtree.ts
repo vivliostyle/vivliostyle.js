@@ -1255,6 +1255,37 @@ export class LayoutPosition {
   }
 
   /**
+   * Returns if the content after this position is laid out the same as after
+   * the other position, the same position in an earlier layout, as far as the
+   * formatting contexts at the positions are concerned, e.g. a table whose
+   * column widths changed when its start was laid out again (Issue #2346).
+   */
+  hasSameFormattingContextLayouts(other: LayoutPosition): boolean {
+    for (const flowName in this.flowPositions) {
+      const positions = this.flowPositions[flowName].positions;
+      const otherPositions = other.flowPositions[flowName]?.positions ?? [];
+      for (let i = 0; i < positions.length && i < otherPositions.length; i++) {
+        const steps = positions[i].chunkPosition.primary.steps;
+        const otherSteps = otherPositions[i].chunkPosition.primary.steps;
+        for (let j = 0; j < steps.length && j < otherSteps.length; j++) {
+          const fc = steps[j].formattingContext;
+          const otherFc = otherSteps[j].formattingContext;
+          if (
+            fc &&
+            otherFc &&
+            fc !== otherFc &&
+            fc.isSameLayoutAs &&
+            !fc.isSameLayoutAs(otherFc)
+          ) {
+            return false;
+          }
+        }
+      }
+    }
+    return true;
+  }
+
+  /**
    * @param name flow name.
    */
   hasContent(name: string, offset: number): boolean {

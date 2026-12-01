@@ -158,4 +158,79 @@ describe("table", function () {
       expect(column.stopAtOverflow).toBe(false);
     });
   });
+
+  describe("column widths of a table laid out again (Issue #2346)", function () {
+    var sourceTable;
+
+    beforeEach(function () {
+      sourceTable = document.createElement("table");
+    });
+
+    function createFormattingContext(colWidths) {
+      var formattingContext = new table.TableFormattingContext(
+        null,
+        sourceTable,
+      );
+      formattingContext.colWidths = colWidths;
+      return formattingContext;
+    }
+
+    function createPositionInTable(formattingContext) {
+      var nodePosition = vtree.newNodePositionFromNode(sourceTable);
+      nodePosition.steps[0].formattingContext = formattingContext;
+      var flowPosition = new vtree.FlowPosition();
+      flowPosition.positions.push(
+        new vtree.FlowChunkPosition(
+          new vtree.ChunkPosition(nodePosition),
+          new vtree.FlowChunk(
+            "body",
+            sourceTable,
+            0,
+            0,
+            0,
+            false,
+            false,
+            true,
+            null,
+          ),
+        ),
+      );
+      var layoutPosition = new vtree.LayoutPosition();
+      layoutPosition.flowPositions.body = flowPosition;
+      return layoutPosition;
+    }
+
+    it("compares the column widths of the formatting contexts of the same table", function () {
+      var formattingContext = createFormattingContext([46, 43]);
+      expect(
+        formattingContext.isSameLayoutAs(createFormattingContext([46, 43])),
+      ).toBe(true);
+      expect(
+        formattingContext.isSameLayoutAs(createFormattingContext([46, 48])),
+      ).toBe(false);
+      expect(
+        formattingContext.isSameLayoutAs(createFormattingContext(null)),
+      ).toBe(true);
+    });
+
+    it("finds a position in a table laid out with other column widths", function () {
+      var formattingContext = createFormattingContext([46, 43]);
+      var position = createPositionInTable(formattingContext);
+      expect(
+        position.hasSameFormattingContextLayouts(
+          createPositionInTable(formattingContext),
+        ),
+      ).toBe(true);
+      expect(
+        position.hasSameFormattingContextLayouts(
+          createPositionInTable(createFormattingContext([46, 43])),
+        ),
+      ).toBe(true);
+      expect(
+        position.hasSameFormattingContextLayouts(
+          createPositionInTable(createFormattingContext([46, 48])),
+        ),
+      ).toBe(false);
+    });
+  });
 });

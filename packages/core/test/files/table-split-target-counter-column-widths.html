@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Column widths of a split table with target-counter() in its first fragment (Issue #2346)</title>
+<!-- Test case for Issue #2346: the continuation of a table split across pages
+     must have the column widths of the table on its first page after the
+     page is laid out again with the resolved value of target-counter() -->
+<!-- Expected: 3 pages; the table on pages 1 and 2 has the same column widths; page 1 shows "See [3]", and page 3 shows the target heading. -->
+<style>
+@page { size: 100mm 60mm; margin: 10mm; }
+html { font: 9pt/1.4 serif; }
+table { border-collapse: collapse; }
+td, th { border: 0.5pt solid; padding: 0.5mm 1mm; }
+a::after { content: " [" target-counter(attr(href), page) "]"; }
+h1 { break-before: page; }
+</style>
+</head>
+<body>
+<table>
+<thead><tr><th>Item</th><th>Ref</th></tr></thead>
+<tbody>
+<tr><td>Row 1</td><td><a href="#t">See</a></td></tr>
+<tr><td>Row 2</td><td>x</td></tr>
+<tr><td>Row 3</td><td>x</td></tr>
+<tr><td>Row 4</td><td>x</td></tr>
+<tr><td>Row 5</td><td>x</td></tr>
+<tr><td>Row 6</td><td>x</td></tr>
+<tr><td>Row 7</td><td>x</td></tr>
+<tr><td>Row 8</td><td>x</td></tr>
+<tr><td>Row 9</td><td>x</td></tr>
+<tr><td>Row 10</td><td>x</td></tr>
+<tr><td>Row 11</td><td>x</td></tr>
+<tr><td>Row 12</td><td>x</td></tr>
+</tbody>
+</table>
+<h1 id="t">Target</h1>
+</body>
+</html>

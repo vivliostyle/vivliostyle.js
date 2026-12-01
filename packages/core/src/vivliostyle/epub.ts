@@ -2244,7 +2244,12 @@ export class OPFView implements Vgen.CustomRendererFactory {
       nextLayoutPosition.highestSeenOffset !==
         previousLayoutPosition.highestSeenOffset ||
       offsetChanged ||
-      hasActivePageFloatState;
+      hasActivePageFloatState ||
+      // e.g. a table continued on the next page with other column widths
+      // (Issue #2346)
+      !nextLayoutPosition.hasSameFormattingContextLayouts(
+        previousLayoutPosition,
+      );
     const inCounterResolveScope = this.isInCounterResolveScope();
     const relayoutDecision = this.evaluateNextPageRelayout(
       oldPage,

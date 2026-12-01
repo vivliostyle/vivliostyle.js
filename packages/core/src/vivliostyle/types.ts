@@ -1194,6 +1194,13 @@ export namespace Vtree {
      * formatting contexts of nested boxes (Issue #2313).
      */
     getStateChunkPositions?(): ChunkPosition[];
+    /**
+     * Returns if the content after a break in this formatting context is laid
+     * out the same as after the same break in the other one, a formatting
+     * context of the same box in an earlier layout, e.g. a table laid out
+     * with the same column widths (Issue #2346).
+     */
+    isSameLayoutAs?(other: FormattingContext): boolean;
   }
 
   export type NodePositionStep = {
