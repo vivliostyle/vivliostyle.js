@@ -1,3 +1,20 @@
+- category: Cross-references
+  title: "Targets in later spine items after a spine item grows to the other side (Issue #2352)"
+  file: target-counter-spine-side-change/publication.json
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2353 (10 pages; stable 11). With the resolved references, chapter 1 ends on page 5 and
+    chapter 2 starts on page 6 without a blank page. Stable holds the figure of chapter 3 on page 10 after
+    the targets moved back and forth, so the heading of chapter 3 is split across pages 9 and 10 and the references
+    show " [10]", " [11]", " [10]"; now chapter 3 is on page 9, chapter 4 on page 10, and they show " [9]", " [10]",
+    " [9]".
+  approvedViewer: https://vivliostyle-git-fix-target-hold-spine-sides-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-spine-side-change/publication.json&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-spine-side-change/publication.json&zoom=1&spread=false
 - category: Footnotes
   title: "Rebuild a footnote area after a widows break (Issue #2318)"
   file: footnotes/footnote-policy-line-widows-relayout.html
