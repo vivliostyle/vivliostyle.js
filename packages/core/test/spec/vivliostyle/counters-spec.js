@@ -297,24 +297,26 @@ describe("cross-reference layout constraint", function () {
     expect(store.createLayoutConstraint(2).allowLayout(nodeContext)).toBe(true);
   });
 
-  it("reports a target held on the finished page or moved later while held (Issue #2355)", function () {
+  it("reports a target moved to the finished page (Issue #2355)", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     store.resolvedReferences.target = [
       new Counters.TargetCounterReference("target", true),
     ];
+    // Laid out for the first time: not moved.
     finishPageWithTarget(store, 0, 0);
+    expect(store.takeTargetMoved()).toBe(false);
     finishPageWithTarget(store, 0, 1);
-    expect(store.takeHeldTargetMoved()).toBe(false);
+    expect(store.takeTargetMoved()).toBe(true);
+    expect(store.takeTargetMoved()).toBe(false);
     // Moved earlier after moving later: held on this page.
     finishPageWithTarget(store, 0, 0);
-    expect(store.takeHeldTargetMoved()).toBe(true);
-    expect(store.takeHeldTargetMoved()).toBe(false);
+    expect(store.takeTargetMoved()).toBe(true);
     // Moved later while held, e.g. by the changed values of its references.
     finishPageWithTarget(store, 0, 1);
-    expect(store.takeHeldTargetMoved()).toBe(true);
+    expect(store.takeTargetMoved()).toBe(true);
     // Not moved.
     finishPageWithTarget(store, 0, 1);
-    expect(store.takeHeldTargetMoved()).toBe(false);
+    expect(store.takeTargetMoved()).toBe(false);
   });
 
   it("applies only the spine growth that a recorded offset does not include", function () {

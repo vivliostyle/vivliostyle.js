@@ -1396,7 +1396,7 @@ describe("epub", function () {
         ];
         view.counterStore = {
           finishPage: function () {},
-          takeHeldTargetMoved: function () {
+          takeTargetMoved: function () {
             return false;
           },
           takeChangedTargetTextIds: function () {
@@ -1542,7 +1542,7 @@ describe("epub", function () {
         };
         view.counterStore = {
           finishPage: function () {},
-          takeHeldTargetMoved: function () {
+          takeTargetMoved: function () {
             return false;
           },
           takeChangedTargetTextIds: function () {
@@ -1621,7 +1621,7 @@ describe("epub", function () {
         };
         view.counterStore = {
           finishPage: function () {},
-          takeHeldTargetMoved: function () {
+          takeTargetMoved: function () {
             return false;
           },
           takeChangedTargetTextIds: function () {
@@ -2751,7 +2751,7 @@ describe("epub", function () {
       // renderSinglePage() dependencies, stubbed to isolate the collect + report
       view.counterStore = {
         finishPage: function () {},
-        takeHeldTargetMoved: function () {
+        takeTargetMoved: function () {
           return false;
         },
         takeChangedTargetTextIds: function () {
