@@ -1130,6 +1130,9 @@ export class CounterStore {
   private targetSpinePageOffsets = new Map<string, number>();
   private targetsMovedLater = new Set<string>();
   private targetsHeldAtPage = new Set<string>();
+  // A target was held on the page finished last, or moved later while held
+  // (see takeHeldTargetMoved).
+  private heldTargetMovedOnPage = false;
   private currentSpinePageOffset: number | null = null;
   // The number of pages written into counter(pages) by finishLastPage(), or
   // null before the last page has been finished.
@@ -2064,6 +2067,9 @@ export class CounterStore {
     // of a target that moved to this page.
     for (const id of movedTargetIds) {
       this.unresolveReferences(id);
+      if (this.targetsHeldAtPage.has(id)) {
+        this.heldTargetMovedOnPage = true;
+      }
     }
     if (this.hasDeferredNamedStrings && this.currentPage) {
       this.recordNamedStringPageSnapshot(spineIndex);
@@ -2943,6 +2949,17 @@ export class CounterStore {
     } else if (this.targetsMovedLater.has(id)) {
       this.targetsHeldAtPage.add(id);
     }
+  }
+
+  /**
+   * Returns if a target was held on the page finished last, or moved later to
+   * it while held, and clears the flag. The references to the target are to
+   * be resolved again even if the page has been processed (Issue #2355).
+   */
+  takeHeldTargetMoved(): boolean {
+    const moved = this.heldTargetMovedOnPage;
+    this.heldTargetMovedOnPage = false;
+    return moved;
   }
 
   /**
