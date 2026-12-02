@@ -3231,6 +3231,14 @@ export class OPFView implements Vgen.CustomRendererFactory {
       const pageIndex = pos ? pos.page - 1 : pageIndexToRender;
       this.finishPageContainer(viewItem, page, pageIndex);
       this.counterStore.finishPage(page.spineIndex, pageIndex);
+      if (this.counterStore.takeHeldTargetMoved()) {
+        // A target was held on this page, or moved later to it while held:
+        // the references to it change, so let this page be resolved again
+        // even if the active deferred drain has already processed it. A
+        // target is held once and then only moves later, so this ends
+        // (Issue #2355).
+        this.processedDeferredReferencePages?.get(viewItem)?.delete(pageIndex);
+      }
       const changedTargetTextIds = this.counterStore.takeChangedTargetTextIds();
       const collectResult = Plugin.getHooksForName(
         Plugin.HOOKS.PAGINATION_PROGRESS,

@@ -744,6 +744,10 @@ module.exports = [
           "Targets in later spine items after a spine item grows to the other side (Issue #2352)",
       },
       {
+        file: "target-counter-no-consistent-layout.html",
+        title: "target-counter() when no layout is consistent (Issue #2355)",
+      },
+      {
         file: "target-text-pagination.html",
         title:
           "target-text() references resolved to shorter text (Issue #2306)",

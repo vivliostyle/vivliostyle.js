@@ -297,6 +297,26 @@ describe("cross-reference layout constraint", function () {
     expect(store.createLayoutConstraint(2).allowLayout(nodeContext)).toBe(true);
   });
 
+  it("reports a target held on the finished page or moved later while held (Issue #2355)", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.resolvedReferences.target = [
+      new Counters.TargetCounterReference("target", true),
+    ];
+    finishPageWithTarget(store, 0, 0);
+    finishPageWithTarget(store, 0, 1);
+    expect(store.takeHeldTargetMoved()).toBe(false);
+    // Moved earlier after moving later: held on this page.
+    finishPageWithTarget(store, 0, 0);
+    expect(store.takeHeldTargetMoved()).toBe(true);
+    expect(store.takeHeldTargetMoved()).toBe(false);
+    // Moved later while held, e.g. by the changed values of its references.
+    finishPageWithTarget(store, 0, 1);
+    expect(store.takeHeldTargetMoved()).toBe(true);
+    // Not moved.
+    finishPageWithTarget(store, 0, 1);
+    expect(store.takeHeldTargetMoved()).toBe(false);
+  });
+
   it("applies only the spine growth that a recorded offset does not include", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const reference = new Counters.TargetCounterReference("target", true);
