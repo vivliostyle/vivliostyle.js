@@ -1,0 +1,49 @@
+@page {
+  size: 100mm 80mm;
+  @bottom-right {
+    content: "‹" counter(page) "›";
+  }
+}
+@page chapter {
+  margin: 14mm 8mm 8mm 12mm;
+}
+:root {
+  writing-mode: vertical-rl;
+}
+html {
+  font: 9pt/1.4 serif;
+}
+h1 {
+  margin: 2mm 0;
+}
+p {
+  margin: 0 0 1.5mm;
+}
+figure {
+  margin: 0;
+}
+section {
+  page: chapter;
+  columns: 2;
+  column-gap: 4mm;
+}
+#chapter1 {
+  break-before: left;
+}
+#chapter2 {
+  break-before: right;
+}
+#chapter3 {
+  break-before: left;
+}
+.top {
+  float: top;
+  float-reference: page;
+}
+.cf {
+  float: left;
+  width: 10mm;
+}
+a::after {
+  content: " [" target-counter(attr(href), page) "]";
+}

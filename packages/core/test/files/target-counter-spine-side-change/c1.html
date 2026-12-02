@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Chapter</title>
+<!-- Test case for Issue #2352: when a spine item grows by a page with the
+     resolved values of its references, the targets in the later spine items,
+     which do not move since the blank page before the next chapter is no
+     longer needed, must not be held at later pages -->
+<!-- Expected: 10 pages; chapter 1 ends on page 5, chapter 2 starts on page 6 without a blank page, the heading "sint fugiat veniam" of chapter 3 and its figure "ut esse" are on page 9, chapter 4 is on page 10, and the references show " [9]", " [10]" and " [9]". -->
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="chapter1"><h1 id="s1">Laboris dolore ad id</h1><p>occaecat cupidatat aliqua veniam consectetur cupidatat aliquip eiusmod quis aute occaecat dolor eiusmod eiusmod ea et ad enim consequat velit ex lorem</p><figure class="top" id="f1" style="height: 16mm"><figcaption>exercitation ad</figcaption></figure><p>tempor enim occaecat est laboris occaecat esse cupidatat cupidatat pariatur voluptate occaecat esse est incididunt laborum in mollit esse non sunt consequat reprehenderit voluptate ea qui nulla non amet consectetur ullamco proident et est deserunt exercitation sit consectetur elit proident cillum velit est labore tempor [??] commodo aute esse fugiat</p><p>sint fugiat ad laboris laborum nostrud ipsum id mollit <a href="c3.html#f5">veniam commodo</a> aliqua minim eiusmod excepteur veniam</p><p><span class="cf" style="height: 6mm"></span> duis excepteur cupidatat excepteur voluptate dolore anim <a href="c4.html#s4">excepteur</a> consectetur <a href="c3.html#f5">elit</a></p><p>consequat labore mollit irure amet non esse ex cupidatat minim magna exercitation nostrud deserunt ullamco fugiat nulla et et duis cupidatat non dolor</p></section>
+</body></html>

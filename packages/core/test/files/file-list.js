@@ -734,6 +734,11 @@ module.exports = [
           "Cross-reference relayout of a publication stabilizes (Issue #2327)",
       },
       {
+        file: "target-counter-spine-side-change/publication.json",
+        title:
+          "Targets in later spine items after a spine item grows to the other side (Issue #2352)",
+      },
+      {
         file: "target-text-pagination.html",
         title:
           "target-text() references resolved to shorter text (Issue #2306)",
