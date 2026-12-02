@@ -1,0 +1,13 @@
+{
+  "@context": ["https://schema.org", "https://www.w3.org/ns/pub-context"],
+  "type": "Book",
+  "name": "target-text() broken across pages in a split table row (Issue #2354)",
+  "readingOrder": [
+    {
+      "url": "chapter1.html"
+    },
+    {
+      "url": "chapter2.html"
+    }
+  ]
+}

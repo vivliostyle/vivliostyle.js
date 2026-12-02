@@ -1258,7 +1258,8 @@ export class LayoutPosition {
    * Returns if the content after this position is laid out the same as after
    * the other position, the same position in an earlier layout, as far as the
    * formatting contexts at the positions are concerned, e.g. a table whose
-   * column widths changed when its start was laid out again (Issue #2346).
+   * column widths changed when its start was laid out again (Issue #2346), or
+   * whose broken cells are broken at other positions (Issue #2354).
    */
   hasSameFormattingContextLayouts(other: LayoutPosition): boolean {
     // The steps of a box and its descendants can share a formatting context,
@@ -1292,9 +1293,11 @@ export class LayoutPosition {
         ) {
           return false;
         }
-        // The formatting contexts of nested boxes held by the states saved at
-        // the positions, e.g. of a nested table broken in a broken table
-        // cell. The current states may be those of later pages.
+        // The positions held by the states saved at the positions, e.g. the
+        // break positions in the broken cells of a table, where the next page
+        // continues them, and the formatting contexts of the nested boxes at
+        // them, e.g. of a nested table broken in a broken table cell. The
+        // current states may be those of later pages.
         const nested =
           fc.getStateChunkPositions?.(this.formattingContextStates?.get(fc)) ??
           [];
@@ -1302,8 +1305,14 @@ export class LayoutPosition {
           otherFc.getStateChunkPositions?.(
             other.formattingContextStates?.get(otherFc),
           ) ?? [];
-        for (let k = 0; k < nested.length && k < otherNested.length; k++) {
-          if (!isSameLayout(nested[k], otherNested[k])) {
+        if (nested.length !== otherNested.length) {
+          return false;
+        }
+        for (let k = 0; k < nested.length; k++) {
+          if (
+            !nested[k].isSamePosition(otherNested[k]) ||
+            !isSameLayout(nested[k], otherNested[k])
+          ) {
             return false;
           }
         }

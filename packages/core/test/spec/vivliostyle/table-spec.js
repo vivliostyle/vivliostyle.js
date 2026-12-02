@@ -277,6 +277,35 @@ describe("table", function () {
       ).toBe(false);
     });
 
+    it("finds a position in a table whose broken cells are broken at other positions (Issue #2354)", function () {
+      // The next page starts at the same row, but continues its cells from
+      // the break positions held by the state saved at each position.
+      var formattingContext = createFormattingContext([46, 43]);
+      var cellContent = document.createElement("div");
+      cellContent.textContent = "Mollit velit incididunt aliqua commodo";
+      function createPosition(offsetInNode) {
+        var position = createPositionInTable(formattingContext);
+        var nodePosition = vtree.newNodePositionFromNode(
+          cellContent.firstChild,
+        );
+        nodePosition.offsetInNode = offsetInNode;
+        position.formattingContextStates = new Map([
+          [
+            formattingContext,
+            [{ breakChunkPosition: new vtree.ChunkPosition(nodePosition) }],
+          ],
+        ]);
+        return position;
+      }
+      var position = createPosition(24);
+      expect(position.hasSameFormattingContextLayouts(createPosition(24))).toBe(
+        true,
+      );
+      expect(position.hasSameFormattingContextLayouts(createPosition(0))).toBe(
+        false,
+      );
+    });
+
     it("reads the state of each pair of formatting contexts once, also when steps share them", function () {
       // Each table is broken in a broken cell of the next one, and the steps
       // of the table, its row group and its row share its formatting context.

@@ -1,0 +1,18 @@
+@page {
+  size: 100mm 80mm;
+  margin: 10mm;
+}
+html {
+  font: 9pt/1.4 serif;
+}
+td,
+th {
+  padding: 0.5mm 1mm;
+}
+section {
+  columns: 2;
+  column-gap: 4mm;
+}
+a::after {
+  content: "«" target-text(attr(href), content) "»";
+}
