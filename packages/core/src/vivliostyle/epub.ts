@@ -2546,13 +2546,30 @@ export class OPFView implements Vgen.CustomRendererFactory {
                 const pageDelta =
                   targetViewItem.pages.length - pageCountBeforePending;
                 if (isCrossSpine && pageDelta > 0) {
-                  this.counterStore.adjustPageCountersOfLaterSpines(
-                    targetViewItem.item.spineIndex,
-                    pageDelta,
-                  );
-                  this.counterStore.updateTargetSpinePageOffsets((spineIndex) =>
-                    this.getSpinePageOffset(spineIndex),
-                  );
+                  // The pages of the later spine items have changed sides
+                  // (see below): they are laid out again.
+                  const relayoutFollowingSpines =
+                    pageDelta % 2 !== 0 &&
+                    !this.spinesGrownToOtherSide.has(
+                      targetViewItem.item.spineIndex,
+                    );
+                  // The targets in the later spine items have moved later,
+                  // unless those are laid out again: then the pages and moves
+                  // of the targets are recorded where they are laid out, since
+                  // they may not move at all, e.g. when a blank page for a
+                  // forced break to a left or right page is no longer needed.
+                  // A shift would make the references to them change and this
+                  // spine item shrink again, and the targets be held for
+                  // moving back and forth (Issue #2352).
+                  if (!relayoutFollowingSpines) {
+                    this.counterStore.adjustPageCountersOfLaterSpines(
+                      targetViewItem.item.spineIndex,
+                      pageDelta,
+                    );
+                    this.counterStore.updateTargetSpinePageOffsets(
+                      (spineIndex) => this.getSpinePageOffset(spineIndex),
+                    );
+                  }
                   // A patched value of a different size makes the layout
                   // of its page stale: lay out the pages with changed
                   // values again (Issue #2308).
@@ -2569,12 +2586,7 @@ export class OPFView implements Vgen.CustomRendererFactory {
                     targetViewItem,
                     targetViewItem.pages.length,
                   );
-                  if (
-                    pageDelta % 2 !== 0 &&
-                    !this.spinesGrownToOtherSide.has(
-                      targetViewItem.item.spineIndex,
-                    )
-                  ) {
+                  if (relayoutFollowingSpines) {
                     // The pages of the later spine items have changed
                     // sides: lay them out again, e.g. for a forced break
                     // to a left or right page or :left/:right page rules,

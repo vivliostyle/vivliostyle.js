@@ -1,0 +1,23 @@
+{
+  "@context": ["https://schema.org", "https://www.w3.org/ns/pub-context"],
+  "type": "Book",
+  "name": "Targets in later spine items after a spine item grows to the other side (Issue #2352)",
+  "readingOrder": [
+    {
+      "url": "toc.html",
+      "rel": "contents"
+    },
+    {
+      "url": "c1.html"
+    },
+    {
+      "url": "c2.html"
+    },
+    {
+      "url": "c3.html"
+    },
+    {
+      "url": "c4.html"
+    }
+  ]
+}
