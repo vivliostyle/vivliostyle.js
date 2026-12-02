@@ -1949,6 +1949,11 @@ module.exports = [
         title:
           "Table with a repeated header in a multi-column element (Issue #2325)",
       },
+      {
+        file: "table/table-header-continued-before-multicol.html",
+        title:
+          "Multi-column element after a table with a repeated header continued from the previous page (Issue #2356)",
+      },
     ],
   },
   {

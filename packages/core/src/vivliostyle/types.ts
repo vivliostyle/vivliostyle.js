@@ -528,6 +528,8 @@ export namespace Layout {
     }>;
     saveDistanceToBlockEndFloats(): void;
     collectElementsOffset(): RepetitiveElement.ElementsOffset[];
+    reduceBlockSizeForRepetitiveElements(nodeContext: Vtree.NodeContext): void;
+    resetBlockSizeReductionForRepetitiveElements(): void;
   }
 
   export type SinglePageFloatLayoutResult = {
