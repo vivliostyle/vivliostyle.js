@@ -2381,6 +2381,60 @@ describe("epub", function () {
       });
     });
 
+    it("does not lay out the pages of spine items that are to be laid out again", function (done) {
+      adapt_task.start(function () {
+        var view = Object.create(adapt_epub.OPFView.prototype);
+        var page = {
+          container: {
+            parentElement: {},
+            setAttribute: function () {},
+          },
+          spineIndex: 0,
+        };
+        var viewItem = {
+          pages: [page],
+          item: { spineIndex: 0 },
+          layoutPositions: [{}, { page: 1 }],
+        };
+        var ref = {
+          isResolved: function () {
+            return false;
+          },
+        };
+        view.opf = { spine: [{}, {}] };
+        view.spineItems = [viewItem, null];
+        view.deferredFollowingSpineRelayoutStart = 1;
+        view.counterStore = {
+          getUnresolvedRefsToPage: function () {
+            return [
+              { spineIndex: 0, pageIndex: 0, refs: [ref] },
+              { spineIndex: 1, pageIndex: 0, refs: [ref] },
+            ];
+          },
+          isReferenceTracked: function () {
+            return true;
+          },
+          finishPageAfterLastPage: function () {},
+        };
+        view.isInCounterResolveScope = function () {
+          return false;
+        };
+        spyOn(view, "getPageViewItem").and.returnValue(
+          adapt_task.newResult(null),
+        );
+
+        view
+          .resolveUnresolvedReferencesForPage(viewItem, page, 0, null)
+          .then(function () {
+            // The page in spine item 1 is laid out again with its spine item:
+            // laying out the stale page would record moves of its targets.
+            expect(view.getPageViewItem.calls.allArgs()).toEqual([[0]]);
+            done();
+          });
+        return adapt_task.newResult(true);
+      });
+    });
+
     it("remembers the cascaded page where a counter scope defers references", function (done) {
       adapt_task.start(function () {
         var view = Object.create(adapt_epub.OPFView.prototype);
