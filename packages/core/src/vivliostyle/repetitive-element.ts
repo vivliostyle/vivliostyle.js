@@ -19,6 +19,7 @@
  * by repeat-on-break property.
  */
 import * as Asserts from "./asserts";
+import * as Base from "./base";
 import * as LayoutHelper from "./layout-helper";
 import * as LayoutProcessor from "./layout-processor";
 import * as LayoutRetryers from "./layout-retryers";
@@ -269,6 +270,7 @@ export class RepetitiveElements
         to.appendChild(child);
       }
     }
+    displayTableHeaderAndFooterAsRowGroups(to);
   }
 
   /** @override */
@@ -1044,6 +1046,45 @@ function isTableCaptionOrColumnGroup(node: Node): boolean {
     display === "table-column-group" ||
     display === "table-column"
   );
+}
+
+/**
+ * Display the header and footer groups of a table in a non-root multi-column
+ * element as row groups. When printing, Chromium repeats them in each column
+ * of the multi-column element, which it does not on screen, so the PDF output
+ * differed from the viewer and from the layout (Issue #2362). Vivliostyle
+ * repeats them itself at the page breaks it makes, not at the column breaks
+ * of a non-root multi-column element, which the browser makes.
+ * Only a `thead` before all rows and a `tfoot` after them are changed, which a
+ * row group displays at the same place.
+ */
+export function displayTableHeaderAndFooterAsRowGroups(
+  tableViewNode: Element,
+): void {
+  if (!LayoutHelper.findAncestorNonRootMultiColumn(tableViewNode)) {
+    return;
+  }
+  const children = Array.from(tableViewNode.children);
+  children.forEach((child, index) => {
+    let display: string;
+    let siblings: Element[];
+    if (child.localName === "thead") {
+      display = "table-header-group";
+      siblings = children.slice(0, index);
+    } else if (child.localName === "tfoot") {
+      display = "table-footer-group";
+      siblings = children.slice(index + 1);
+    } else {
+      return;
+    }
+    if (
+      child.ownerDocument.defaultView?.getComputedStyle(child).display ===
+        display &&
+      siblings.every(isTableCaptionOrColumnGroup)
+    ) {
+      Base.setCSSProperty(child, "display", "table-row-group");
+    }
+  });
 }
 
 /**
