@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Table row with a nested table split at a page end in a multi-column element (Issue #2365)</title>
+<!-- Test case for Issue #2365: a table row whose cell holds a nested table,
+     split at the end of the page in a multi-column element, must continue on
+     the next page -->
+<!-- Expected: 2 pages; page 1 ends with the last row from "alpha" to "lima" (with "inner" and "outer") at the end of the second column, and page 2 continues it with "mike november oscar papa", followed by "After the table." -->
+<style>
+@page { size: 100mm 80mm; }
+html { font: 9pt/1.4 serif; }
+section { columns: 2; }
+h1 { column-span: all; }
+</style>
+</head>
+<body>
+<section>
+<h1>Heading</h1>
+<table>
+<tr><td>Row 1</td><td>a</td></tr>
+<tr><td>Row 2</td><td>b</td></tr>
+<tr><td>Row 3</td><td>c</td></tr>
+<tr><td>Row 4</td><td>d</td></tr>
+<tr><td>Row 5 with a long cell that wraps to two lines</td><td>e</td></tr>
+<tr><td>Row 6</td><td>f</td></tr>
+<tr><td>Row 7</td><td>g</td></tr>
+<tr><td>Row 8 with a long cell</td><td>h</td></tr>
+<tr><td>Row 9</td><td>x</td></tr>
+<tr><td>Row 10</td><td>x</td></tr>
+<tr><td><table><tr><td>alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november oscar papa</td><td>inner</td></tr></table></td><td>outer</td></tr>
+</table>
+<p>After the table.</p>
+</section>
+</body>
+</html>
