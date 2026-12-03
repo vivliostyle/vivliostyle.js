@@ -747,6 +747,19 @@ export class ElementsOffsetOfTableCell
   }
 }
 
+/**
+ * Whether the repeated header of a table is kept in the view while a fragment
+ * of the table is laid out (see RepetitiveElements#setHeaderInView): in a
+ * non-root multi-column element, whose columns the browser balances (Issue
+ * #2362). Not for a table laid out in a table cell.
+ */
+function isHeaderKeptInView(column: Layout.Column, viewNode: Node): boolean {
+  return (
+    !column.pseudoParent &&
+    !!LayoutHelper.findAncestorNonRootMultiColumn(viewNode)
+  );
+}
+
 function getTableFormattingContext(
   formattingContext: Vtree.FormattingContext | null,
 ): TableFormattingContext {
@@ -1534,7 +1547,16 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
         repetitiveElements.isHeaderSourceNode(nodeContext.sourceNode)
       ) {
         this.inHeader = false;
-        nodeContext.viewNode.remove();
+        const keptInView =
+          !repetitiveElements.isSkipHeader &&
+          isHeaderKeptInView(this.column, nodeContext.viewNode) &&
+          RepetitiveElementImpl.keepHeaderInView(
+            this.formattingContext,
+            nodeContext.viewNode as Element,
+          );
+        if (!keptInView) {
+          nodeContext.viewNode.remove();
+        }
       } else {
         Base.setCSSProperty(
           nodeContext.viewNode as Element,
@@ -2067,6 +2089,31 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
           nodeContext.parent,
           column,
         );
+        if (
+          repetitiveElements &&
+          !repetitiveElements.allowInsertRepeatitiveElements &&
+          nodeContext.sourceNode !== formattingContext.tableSourceNode &&
+          !repetitiveElements.isAfterLastContent(nodeContext) &&
+          isHeaderKeptInView(column, rootViewNode)
+        ) {
+          // The rest of the table, with rows: insert the header at the start
+          // (Issue #2362), or remove it when it is to be skipped in a retry.
+          if (repetitiveElements.isSkipHeader) {
+            repetitiveElements.setHeaderInView(null);
+          } else {
+            return RepetitiveElementImpl.appendHeader(
+              formattingContext,
+              nodeContext,
+              column,
+              true,
+            ).thenAsync(() =>
+              new LayoutRetryer(formattingContext, this).layout(
+                nodeContext,
+                column,
+              ),
+            );
+          }
+        }
       }
       return new LayoutRetryer(formattingContext, this).layout(
         nodeContext,

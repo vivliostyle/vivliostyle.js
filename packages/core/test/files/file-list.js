@@ -1965,6 +1965,16 @@ module.exports = [
           "Multi-column element after a table with a repeated header continued from the previous page (Issue #2356)",
       },
       {
+        file: "table/table-header-repeat-multicol-early-break.html",
+        title:
+          "Table with a repeated header in a multi-column element breaking too early (Issue #2362)",
+      },
+      {
+        file: "table/table-header-repeat-multicol-target-text.html",
+        title:
+          "target-text() of a table with a repeated header split in a multi-column element (Issue #2362)",
+      },
+      {
         file: "table/table-header-footer-multicol-print.html",
         title:
           "Table header and footer in a multi-column element when printed (Issue #2362)",

@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><title>Chapter</title>
 <!-- Test case for Issue #2354: target-text() broken across pages in a split
      table row must continue on the next page, not repeat its beginning -->
-<!-- Expected: 4 pages; page 2 ends with "see«Mollit velit incididunt", page 3 shows "aliqua commodo»", and page 4 shows the target heading. -->
+<!-- Expected: 4 pages; page 2 ends with "see«Mollit velit", page 3 shows "incididunt aliqua commodo»", and page 4 shows the target heading. -->
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,6 +19,8 @@
 <tr><td>qui cupidatat</td><td>see</td></tr>
 <tr><td>occaecat officia laboris fugiat ut</td><td>see</td></tr>
 <tr><td>aute laborum sint</td><td>see</td></tr>
+<tr><td>culpa ipsum</td><td>see</td></tr>
+<tr><td>lorem ipsum</td><td>see</td></tr>
 <tr><td>dolore mollit</td><td><a href="#s3">see</a></td></tr></tbody>
 </table><table><thead>
 <tr><th>Head</th><th>Ref</th></tr></thead><tbody>
