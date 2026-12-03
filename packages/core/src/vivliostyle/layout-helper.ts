@@ -737,12 +737,23 @@ export function displayTableHeadersAndFootersAsRowGroups(
 ): void {
   const tables = new Set<Element>();
   container.querySelectorAll("thead, tfoot").forEach((group) => {
-    if (group.parentElement) {
-      tables.add(group.parentElement);
+    const table = group.parentElement;
+    if (table && !tablesWithHeaderAndFooterChecked.has(table)) {
+      tables.add(table);
     }
   });
-  tables.forEach(displayTableHeaderAndFooterAsRowGroups);
+  tables.forEach((table) => {
+    tablesWithHeaderAndFooterChecked.add(table);
+    displayTableHeaderAndFooterAsRowGroups(table);
+  });
 }
+
+/**
+ * The tables already checked by displayTableHeadersAndFootersAsRowGroups().
+ * A column is laid out once per flow chunk, and the tables laid out by an
+ * earlier chunk are complete, so they are not checked again.
+ */
+const tablesWithHeaderAndFooterChecked = new WeakSet<Element>();
 
 /**
  * Display the `thead` and `tfoot` of a table in a non-root multi-column
@@ -754,11 +765,14 @@ export function displayTableHeadersAndFootersAsRowGroups(
  * unchanged.
  */
 function displayTableHeaderAndFooterAsRowGroups(table: Element): void {
+  // Check the inline styles of the ancestors before any computed style.
+  if (!findAncestorNonRootMultiColumn(table)) {
+    return;
+  }
   const view = table.ownerDocument.defaultView;
   const tableDisplay = view?.getComputedStyle(table).display;
   if (
     (tableDisplay !== "table" && tableDisplay !== "inline-table") ||
-    !findAncestorNonRootMultiColumn(table) ||
     Array.from(table.childNodes).some(
       (node) => node.nodeType === Node.TEXT_NODE && !VtreeImpl.canIgnore(node),
     )
