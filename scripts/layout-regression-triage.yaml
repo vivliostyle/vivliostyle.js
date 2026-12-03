@@ -1,4 +1,61 @@
 - category: Table
+  title: "Table with a repeated header in a multi-column element breaking too early (Issue #2362)"
+  file: table/table-header-repeat-multicol-early-break.html
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2367 (4 pages; stable 5). Stable breaks the table in the two-column section before rows that
+    fit: page 2 ends before the row "ex", page 3 before "tempor ea irure aliqua", and on page 4 the paragraph after the
+    table is cut after three lines, so the rest goes to page 5. Now page 2 ends with "ex", page 3 with "tempor ea irure
+    aliqua", and page 4 has the rest of the table and both paragraphs, as expected by the test.
+  approvedViewer: https://vivliostyle-git-fix-table-header-repeat-in-m-18be8d-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-header-repeat-multicol-early-break.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-header-repeat-multicol-early-break.html&zoom=1&spread=false
+- category: Table
+  title: "target-text() of a table with a repeated header split in a multi-column element (Issue #2362)"
+  file: table/table-header-repeat-multicol-target-text.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2367 (2 pages, same as stable). The table is split across pages 1 and 2 in a two-column
+    section. In the target-text() reference on page 2, stable shows only the rows on page 1 (to "row nine i"); now it
+    shows the header text "Head Ref" once and all rows to "row twelve l", as expected by the test. Canary before PR
+    #2367 showed the same text without the space before "HeadRef".
+  approvedViewer: https://vivliostyle-git-fix-table-header-repeat-in-m-18be8d-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-header-repeat-multicol-target-text.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-header-repeat-multicol-target-text.html&zoom=1&spread=false
+  diffPages:
+    - 2
+- category: Cross-references
+  title: "target-text() broken across pages in a split table row (Issue #2354)"
+  file: target-text-split-table-cell/publication.json
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    Test changed by PR #2367 (4 pages, same as stable): two rows added before "dolore mollit", so that the target-text()
+    text is still split across pages 2 and 3 where the table rows now break. Stable splits the row "nostrud qui quis
+    occaecat ea" across pages 2 and 3 and puts the row "minim labore" on page 3, so the text "Mollit velit incididunt
+    aliqua commodo" is not split; now page 2 ends with "see«Mollit velit" and page 3 continues with "incididunt aliqua
+    commodo»", as expected by the test.
+  approvedViewer: https://vivliostyle-git-fix-table-header-repeat-in-m-18be8d-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-split-table-cell/publication.json&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-split-table-cell/publication.json&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+- category: Table
   title: "Table row with a nested table split between columns of a multi-column element (Issue #2365)"
   file: table/table-nested-table-row-split-multicol.html
   type: difference
@@ -80,8 +137,10 @@
   notes: >-
     New test added by PR #2359 (6 pages, same as stable). Stable keeps "reprehenderit enim«sint deserunt»" off page 4
     and the heading "sint deserunt" on page 6, with "[6]" in the table of contents; now they are on pages 4 and 5 and
-    the table of contents shows "[5]", as expected by the test.
-  approvedViewer: https://vivliostyle-git-fix-moved-target-references-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+    the table of contents shows "[5]", as expected by the test. Changed by PR #2367: the heading "Non aliqua laboris …"
+    before a table now moves to page 3 as a whole instead of being split across pages 2 and 3 (the browser itself puts
+    it in the next column with the start of the table); the expected result is unchanged.
+  approvedViewer: https://vivliostyle-git-fix-table-header-repeat-in-m-18be8d-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-moved-on-processed-page.html&zoom=1&spread=false
@@ -491,8 +550,10 @@
   decision: expected  # regression / expected / skip
   notes: >-
     New test added by PR #2320 (3 pages, unchanged). The row of a nested table is split across pages 1 and 2. Stable
-    repeats the nested cell from "alpha" and "inner" on page 2; now page 2 continues it with "india juliet".
-  approvedViewer: https://vivliostyle-git-fix-table-row-split-2313-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+    repeats the nested cell from "alpha" and "inner" on page 2; now page 2 continues it with "india juliet". Changed by
+    PR #2367: on page 1, "fugiat" in the split outer row is now centered at the same height as "inner" in the nested
+    row; before, it was higher.
+  approvedViewer: https://vivliostyle-git-fix-table-header-repeat-in-m-18be8d-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-split-nested-table-row.html&zoom=1&spread=false
