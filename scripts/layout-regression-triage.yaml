@@ -1,3 +1,35 @@
+- category: Table
+  title: "Table row with a nested table split between columns of a multi-column element (Issue #2365)"
+  file: table/table-nested-table-row-split-multicol.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2366 (2 pages, same as stable). On page 2, stable loses "mike november oscar papa" of the
+    nested table row split between the two columns; now the whole row is shown, as expected by the test.
+  approvedViewer: https://vivliostyle-git-fix-nested-table-row-split-multicol-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-nested-table-row-split-multicol.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-nested-table-row-split-multicol.html&zoom=1&spread=false
+  diffPages:
+    - 2
+- category: Table
+  title: "Table row with a nested table split at a page end in a multi-column element (Issue #2365)"
+  file: table/table-nested-table-row-split-multicol-page-end.html
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2366 (2 pages; stable 1). Stable cuts the nested table row after "india" at the end of
+    page 1 and loses the rest; now page 1 ends with "juliet kilo lima" and page 2 continues the row with "mike
+    november oscar papa", as expected by the test.
+  approvedViewer: https://vivliostyle-git-fix-nested-table-row-split-multicol-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-nested-table-row-split-multicol-page-end.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-nested-table-row-split-multicol-page-end.html&zoom=1&spread=false
 - category: Cross-references
   title: "target-counter() after a forced break when no layout is consistent (Issue #2361)"
   file: target-counter-held-after-forced-break.html
