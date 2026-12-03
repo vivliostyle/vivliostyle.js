@@ -1074,7 +1074,10 @@ export function displayTableHeaderAndFooterAsRowGroups(
  * Display the `thead` and `tfoot` of a table in a non-root multi-column
  * element as row groups where a row group displays them at the same place:
  * a `thead` displayed before all rows and a `tfoot` after them, when no other
- * header or footer group would take their place.
+ * header or footer group would take their place. Tables with text directly
+ * in them, which makes anonymous rows (e.g. in XHTML), or with a child of
+ * `display: contents`, whose children may be rows or groups, are left
+ * unchanged.
  */
 function displayHeaderAndFooterOfTableAsRowGroups(tableViewNode: Element) {
   const children = Array.from(tableViewNode.children);
@@ -1082,7 +1085,10 @@ function displayHeaderAndFooterOfTableAsRowGroups(tableViewNode: Element) {
     !children.some(
       (child) => child.localName === "thead" || child.localName === "tfoot",
     ) ||
-    !LayoutHelper.findAncestorNonRootMultiColumn(tableViewNode)
+    !LayoutHelper.findAncestorNonRootMultiColumn(tableViewNode) ||
+    Array.from(tableViewNode.childNodes).some(
+      (node) => node.nodeType === Node.TEXT_NODE && !VtreeImpl.canIgnore(node),
+    )
   ) {
     return;
   }
@@ -1090,6 +1096,9 @@ function displayHeaderAndFooterOfTableAsRowGroups(tableViewNode: Element) {
   const displays = children.map(
     (child) => view?.getComputedStyle(child).display,
   );
+  if (displays.includes("contents")) {
+    return;
+  }
   children.forEach((child, index) => {
     let display: string;
     let siblingDisplays: string[];

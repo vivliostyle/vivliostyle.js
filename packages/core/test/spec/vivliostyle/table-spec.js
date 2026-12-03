@@ -463,6 +463,26 @@ describe("table", function () {
       ]);
     });
 
+    it("does not change tables with text directly in them or with a child of display: contents", function () {
+      var multiColumn = container.appendChild(document.createElement("div"));
+      multiColumn.style.columnCount = "2";
+      var tableElement = createTable(multiColumn, ["thead", "tbody"]);
+      tableElement.insertBefore(
+        document.createTextNode("Text"),
+        tableElement.firstChild,
+      );
+      repetitiveElement.displayTableHeaderAndFooterAsRowGroups(tableElement);
+      expect(inlineDisplays(tableElement)).toEqual(["thead:", "tbody:"]);
+
+      tableElement = createTable(multiColumn, ["thead", "tbody"]);
+      tableElement.lastElementChild.style.display = "contents";
+      repetitiveElement.displayTableHeaderAndFooterAsRowGroups(tableElement);
+      expect(inlineDisplays(tableElement)).toEqual([
+        "thead:",
+        "tbody:contents",
+      ]);
+    });
+
     it("changes the tables nested in the table", function () {
       var tableElement = createTable(container, ["thead", "tbody"]);
       var cell = tableElement.querySelector("tbody td");
