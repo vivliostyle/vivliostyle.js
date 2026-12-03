@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Multi-column element after a table with a repeated header continued from
+      the previous page (Issue #2356)
+    </title>
+    <!-- Test case for Issue #2356: the content of a multi-column element
+         after a table with a repeated header that is continued from the
+         previous page must be broken where it fits with the header -->
+    <!-- Expected: on page 2, after the repeated header and rows 11-14, the
+         two columns have the same number of lines (Line 1-6 and Line 7-12),
+         and no line runs past the bottom of the page area. -->
+    <style>
+      @page {
+        size: 120mm 90mm;
+        margin: 10mm;
+      }
+      html {
+        font: 10pt/1.5 serif;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        border: 1px solid;
+      }
+      th {
+        padding: 3mm 1mm;
+      }
+      td {
+        padding: 0 1mm;
+      }
+      section {
+        columns: 2;
+        column-gap: 5mm;
+        column-rule: 1px solid;
+      }
+      p {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <table>
+      <thead>
+        <tr>
+          <th>Header</th>
+          <th>Header</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Row 1</td><td>Value 1</td></tr>
+        <tr><td>Row 2</td><td>Value 2</td></tr>
+        <tr><td>Row 3</td><td>Value 3</td></tr>
+        <tr><td>Row 4</td><td>Value 4</td></tr>
+        <tr><td>Row 5</td><td>Value 5</td></tr>
+        <tr><td>Row 6</td><td>Value 6</td></tr>
+        <tr><td>Row 7</td><td>Value 7</td></tr>
+        <tr><td>Row 8</td><td>Value 8</td></tr>
+        <tr><td>Row 9</td><td>Value 9</td></tr>
+        <tr><td>Row 10</td><td>Value 10</td></tr>
+        <tr><td>Row 11</td><td>Value 11</td></tr>
+        <tr><td>Row 12</td><td>Value 12</td></tr>
+        <tr><td>Row 13</td><td>Value 13</td></tr>
+        <tr><td>Row 14</td><td>Value 14</td></tr>
+      </tbody>
+    </table>
+    <section>
+      <p>
+        Line 1<br />Line 2<br />Line 3<br />Line 4<br />Line 5<br />Line 6<br />
+        Line 7<br />Line 8<br />Line 9<br />Line 10<br />Line 11<br />Line 12<br />
+        Line 13<br />Line 14<br />Line 15<br />Line 16<br />Line 17<br />Line 18
+      </p>
+    </section>
+    <p>After the section.</p>
+  </body>
+</html>

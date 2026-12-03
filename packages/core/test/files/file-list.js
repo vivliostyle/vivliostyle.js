@@ -1954,6 +1954,11 @@ module.exports = [
         title:
           "Table with a repeated header in a multi-column element (Issue #2325)",
       },
+      {
+        file: "table/table-header-continued-before-multicol.html",
+        title:
+          "Multi-column element after a table with a repeated header continued from the previous page (Issue #2356)",
+      },
     ],
   },
   {
@@ -2608,6 +2613,11 @@ module.exports = [
       {
         file: "after_if_continues/after-if-continues_page_float.html",
         title: "after-if-continues on page_float (PR #348)",
+      },
+      {
+        file: "after_if_continues/after-if-continues-before-multicol.html",
+        title:
+          "Multi-column element after an element with an after-if-continues pseudo-element (Issue #2356)",
       },
     ],
   },
