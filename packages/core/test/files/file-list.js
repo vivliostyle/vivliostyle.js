@@ -753,6 +753,11 @@ module.exports = [
           "target-counter() of a target that moves to an earlier page laid out again (Issue #2355)",
       },
       {
+        file: "target-counter-held-after-forced-break.html",
+        title:
+          "target-counter() after a forced break when no layout is consistent (Issue #2361)",
+      },
+      {
         file: "target-text-pagination.html",
         title:
           "target-text() references resolved to shorter text (Issue #2306)",

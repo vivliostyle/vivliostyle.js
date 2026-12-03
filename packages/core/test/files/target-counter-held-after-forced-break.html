@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>target-counter() after a forced break when no layout is consistent (Issue #2361)</title>
+<!-- Test case for Issue #2361: when the page of a target after a forced break
+     depends on the width of the values of the references to it, so that no
+     layout is consistent, the layout must finish with the target kept on the
+     page that the references show -->
+<!-- Expected: 5 pages; page 4 is blank, the heading "Cupidatat qui cupidatat id est esse sunt labore consectetur" starts on page 5 with its block-start margin, and the table of contents shows "[v]" and the reference in "Exercitation" shows "[5]". -->
+<style>
+@page { size: 100mm 80mm; @bottom-right { content: "‹" counter(page) "›"; } }
+@page :right { margin-left: 8mm; margin-right: 8mm; }
+@page :first { margin-top: 24mm; }
+html { font: 9pt/1.4 serif; }
+h1 { font-size: 12pt; }
+.toc ol { margin: 0; padding-left: 5mm; }
+.toc-title { margin-top: 0; }
+.toc a::after { content: leader(".") " [" target-counter(attr(href), page, lower-roman) "]"; }
+a.ref::after { content: " [" target-counter(attr(href), page) "]"; }
+</style>
+</head>
+<body>
+<nav class="toc"><h1 class="toc-title">Contents</h1><ol><li>Do culpa</li><li>Exercitation</li><li><a href="#s3">Cupidatat qui cupidatat id est esse sunt labore consectetur</a></li><li>Labore</li></ol></nav>
+<section><h1 id="s1">Do culpa</h1>
+<p>aute irure exercitation sed labore nostrud commodo incididunt laborum in culpa laboris nostrud commodo exercitation eiusmod eiusmod sit esse irure eiusmod pariatur irure laborum culpa consectetur reprehenderit ex aliquip enim in officia exercitation et cillum veniam dolore laborum consequat officia eiusmod ullamco commodo officia irure aliquip cillum consectetur culpa sed</p>
+<p>esse anim sint deserunt nisi ipsum consequat fugiat ad consectetur aliquip consectetur nisi in nisi laborum tempor laborum veniam ea ad culpa aliqua ipsum elit amet officia sint occaecat adipiscing ipsum sint consectetur mollit adipiscing laborum sunt adipiscing velit aliquip laboris</p>
+<p>veniam ipsum dolore anim laboris tempor officia ex aliqua irure sint cillum sint in do nulla do tempor reprehenderit dolor irure reprehenderit labore veniam esse ipsum</p>
+<p>deserunt consectetur consectetur qui lorem voluptate tempor fugiat est mollit proident consectetur cillum elit sit ex et velit id ex</p></section>
+<section><h1 id="s2">Exercitation</h1>
+<p>esse non proident sed nulla veniam id sunt laborum cupidatat amet incididunt est lorem irure aliquip et et culpa esse proident proident in commodo <a class="ref" href="#s3">velit ipsum</a> incididunt</p></section>
+<section style="break-before: page"><h1 id="s3">Cupidatat qui cupidatat id est esse sunt labore consectetur</h1>
+<p>excepteur est ea adipiscing magna labore do nostrud voluptate sit sunt commodo cillum anim esse culpa nulla culpa adipiscing esse consectetur reprehenderit mollit veniam enim magna sint reprehenderit exercitation esse dolore tempor aliquip id enim elit deserunt cupidatat est dolore consequat sed cupidatat lorem adipiscing proident culpa non laborum in qui</p></section>
+</body>
+</html>

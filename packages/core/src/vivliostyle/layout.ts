@@ -5290,6 +5290,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       }
       // Drop break positions saved inside the rejected node.
       this.breakPositions.length = rejectedEdge.breakPositionCount;
+      if (Break.isForcedBreakValue(breakAtTheEdge)) {
+        // The forced break at the edge is already satisfied, e.g. at the start
+        // of the page. Break there again, so that the next page also starts
+        // after the forced break: on the right side, and keeping the
+        // block-start margins (Issues #722, #2361).
+        processForcedBreak(
+          rejectedEdge.nodeContext as Vtree.RenderedNodeContext,
+        );
+        return true;
+      }
       this.checkOverflowAndSaveEdgeAndBreakPosition(
         rejectedEdge.lastAfterNodeContext,
         null,
@@ -5689,8 +5699,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
 
               if (
                 !rejectedEdge &&
-                (nodeContext.pageType != nodeContext.parent?.pageType || // Fix for issue #771
-                  !Break.isForcedBreakValue(breakAtTheEdge)) && // Fix for issue #722
+                // A rejection at a forced break used to lose the break, so it
+                // was not checked there (Issue #722), but then a held
+                // target-counter() target can move earlier forever. It now
+                // keeps the break (see overflowBeforeRejectedNode, Issue #2361).
+                (this.stopAtOverflow ||
+                  nodeContext.pageType != nodeContext.parent?.pageType || // Fix for issue #771
+                  !Break.isForcedBreakValue(breakAtTheEdge)) &&
                 !this.layoutConstraint.allowLayout(nodeContext)
               ) {
                 if (this.stopAtOverflow) {

@@ -1130,6 +1130,7 @@ export class CounterStore {
   private targetSpinePageOffsets = new Map<string, number>();
   private targetsMovedLater = new Set<string>();
   private targetsHeldAtPage = new Set<string>();
+  private targetsMovedDespiteHold = new Set<string>();
   // A target moved to the page finished last (see takeTargetMoved).
   private targetMovedToPage = false;
   private currentSpinePageOffset: number | null = null;
@@ -2067,7 +2068,7 @@ export class CounterStore {
     for (const id of movedTargetIds) {
       this.unresolveReferences(id);
     }
-    if (movedTargetIds.length > 0) {
+    if (movedTargetIds.some((id) => !this.targetsMovedDespiteHold.has(id))) {
       this.targetMovedToPage = true;
     }
     if (this.hasDeferredNamedStrings && this.currentPage) {
@@ -2941,10 +2942,15 @@ export class CounterStore {
    * changes its references, which can move it back: once it has moved later,
    * it may move earlier only once more, then it is held so that it does not
    * go back and forth between pages forever (b0288a35, Issues #2306, #2308).
+   * The layout constraint is not checked everywhere, e.g. not on an element
+   * after a forced break in a table cell (Issue #722), so a held target can
+   * still move earlier (Issue #2361).
    */
   private recordTargetMove(id: string, later: boolean): void {
     if (later) {
       this.targetsMovedLater.add(id);
+    } else if (this.targetsHeldAtPage.has(id)) {
+      this.targetsMovedDespiteHold.add(id);
     } else if (this.targetsMovedLater.has(id)) {
       this.targetsHeldAtPage.add(id);
     }
@@ -2954,7 +2960,8 @@ export class CounterStore {
    * Returns if a target moved to the page finished last, e.g. after it was
    * held on another page, and clears the flag. The references to the target
    * are to be resolved again even if the page has been processed
-   * (Issue #2355).
+   * (Issue #2355). Not for a target that has moved earlier while held, which
+   * would go back and forth between pages forever.
    */
   takeTargetMoved(): boolean {
     const moved = this.targetMovedToPage;

@@ -319,6 +319,26 @@ describe("cross-reference layout constraint", function () {
     expect(store.takeTargetMoved()).toBe(false);
   });
 
+  it("stops reporting a held target that moves earlier anyway (Issue #2361)", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.resolvedReferences.target = [
+      new Counters.TargetCounterReference("target", true),
+    ];
+    finishPageWithTarget(store, 0, 0);
+    finishPageWithTarget(store, 0, 1);
+    // Moved earlier after moving later: held on this page.
+    finishPageWithTarget(store, 0, 0);
+    // Moved later while held.
+    finishPageWithTarget(store, 0, 1);
+    expect(store.takeTargetMoved()).toBe(true);
+    // Moved earlier while held, where the layout constraint is not checked.
+    finishPageWithTarget(store, 0, 0);
+    expect(store.takeTargetMoved()).toBe(false);
+    // Nor are its later moves reported, which would go on forever.
+    finishPageWithTarget(store, 0, 1);
+    expect(store.takeTargetMoved()).toBe(false);
+  });
+
   it("applies only the spine growth that a recorded offset does not include", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const reference = new Counters.TargetCounterReference("target", true);
