@@ -528,7 +528,10 @@ export namespace Layout {
     }>;
     saveDistanceToBlockEndFloats(): void;
     collectElementsOffset(): RepetitiveElement.ElementsOffset[];
-    reduceBlockSizeForRepetitiveElements(nodeContext: Vtree.NodeContext): void;
+    updateBlockSizeReductionForRepetitiveElements(
+      nodeContext: Vtree.NodeContext,
+      decreaseOnly: boolean,
+    ): void;
     resetBlockSizeReductionForRepetitiveElements(): void;
   }
 

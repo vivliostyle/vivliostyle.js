@@ -498,7 +498,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   /**
    * Block size by which the browser's column is reduced for the space of the
    * repeated elements (e.g. a table header) inserted when the column layout
-   * finishes (see reduceBlockSizeForRepetitiveElements()).
+   * finishes (see updateBlockSizeReductionForRepetitiveElements()).
    */
   private repetitiveElementsBlockSizeReduction: number = 0;
   lastLineStride: number = 0;
@@ -1281,7 +1281,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     const initialBlockSize = this.vertical ? this.width : this.height;
     const blockSize =
       this.getBoxDir() * (this.footnoteEdge - this.beforeEdge) -
-      this.repetitiveElementsBlockSizeReduction;
+      (this.pseudoParent ? 0 : this.repetitiveElementsBlockSizeReduction);
     // Use wider tolerance (1.5px) for the same reason as isOverflown():
     // multi-column measurement errors can make footnoteEdge ~1.2px off,
     // which should not trigger column height adjustment. (Issue #1460)
@@ -1331,9 +1331,21 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * fits in the column is then balanced, and a break at the reserved edge
    * leaves the rest of its columns empty (or does not fit after the
    * insertion). With the reduced column, the browser breaks it where we do.
+   * The reduction is set at the start of a non-root multi-column element and
+   * is only decreased at the start of a following block-level element, e.g.
+   * removed after the element of an ::after-if-continues pseudo-element, so
+   * that the content laid out before stays in the browser's column.
    * (Issue #2356)
+   * @param decreaseOnly true at the start of a block-level element that is
+   *     not a non-root multi-column element
    */
-  reduceBlockSizeForRepetitiveElements(nodeContext: Vtree.NodeContext): void {
+  updateBlockSizeReductionForRepetitiveElements(
+    nodeContext: Vtree.NodeContext,
+    decreaseOnly: boolean,
+  ): void {
+    // A PseudoColumn's column (e.g. of a table cell) inherits the field from
+    // its parent column through Object.create(); its element is not the
+    // browser's column.
     if (this.pseudoParent || !LayoutHelper.isUsingBrowserColumnBreaking(this)) {
       return;
     }
@@ -1341,18 +1353,23 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       nodeContext,
       this.collectElementsOffset(),
     );
-    if (current <= this.repetitiveElementsBlockSizeReduction) {
+    if (
+      decreaseOnly
+        ? current >= this.repetitiveElementsBlockSizeReduction
+        : current === this.repetitiveElementsBlockSizeReduction
+    ) {
       return;
     }
     this.repetitiveElementsBlockSizeReduction = current;
+    this.restoreColumnBlockSize();
     this.adjustColumnBlockSizeForBlockEndFloats();
   }
 
   /**
-   * Undo reduceBlockSizeForRepetitiveElements().
+   * Undo updateBlockSizeReductionForRepetitiveElements().
    */
   resetBlockSizeReductionForRepetitiveElements(): void {
-    if (!this.repetitiveElementsBlockSizeReduction) {
+    if (this.pseudoParent || !this.repetitiveElementsBlockSizeReduction) {
       return;
     }
     this.repetitiveElementsBlockSizeReduction = 0;
@@ -5387,12 +5404,30 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               }
               if (
                 nodeContext.viewNode?.nodeType === 1 &&
-                LayoutHelper.hasNonRootMultiColumnStyle(
-                  nodeContext.viewNode as Element,
-                )
+                // The offsets are calculated from the position in the source
+                // document, which a node in a shadow tree (e.g. of a
+                // pseudo-element) is not in.
+                !nodeContext.shadowContext
               ) {
                 // (Issue #2356)
-                this.reduceBlockSizeForRepetitiveElements(nodeContext);
+                if (
+                  LayoutHelper.hasNonRootMultiColumnStyle(
+                    nodeContext.viewNode as Element,
+                  )
+                ) {
+                  this.updateBlockSizeReductionForRepetitiveElements(
+                    nodeContext,
+                    false,
+                  );
+                } else if (
+                  this.repetitiveElementsBlockSizeReduction &&
+                  !nodeContext.inline
+                ) {
+                  this.updateBlockSizeReductionForRepetitiveElements(
+                    nodeContext,
+                    true,
+                  );
+                }
               }
               if (layoutProcessor) {
                 if (layoutProcessor.startNonInlineElementNode(nodeContext)) {

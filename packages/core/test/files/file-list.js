@@ -2609,6 +2609,11 @@ module.exports = [
         file: "after_if_continues/after-if-continues_page_float.html",
         title: "after-if-continues on page_float (PR #348)",
       },
+      {
+        file: "after_if_continues/after-if-continues-before-multicol.html",
+        title:
+          "Multi-column element after an element with an after-if-continues pseudo-element (Issue #2356)",
+      },
     ],
   },
   {
