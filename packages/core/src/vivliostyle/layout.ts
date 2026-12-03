@@ -6288,6 +6288,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             cont = Task.newResult(true);
           }
           cont.then(() => {
+            if (!this.pseudoParent) {
+              // For the PDF output (Issue #2362)
+              LayoutHelper.displayTableHeadersAndFootersAsRowGroups(
+                this.element,
+              );
+            }
             if (
               LayoutHelper.isUsingBrowserColumnBreaking(this) ||
               this.element.hasAttribute("data-viv-end-annotations")

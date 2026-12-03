@@ -928,13 +928,9 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     this.postLayoutBlockContents(state);
     this.checkLayoutConstraint(nodeContext);
     if (nodeContext.sourceNode === formattingContext.tableSourceNode) {
-      const rootViewNode = formattingContext.getRootViewNode(
-        nodeContext,
-      ) as Element;
-      RepetitiveElementImpl.displayTableHeaderAndFooterAsRowGroups(
-        rootViewNode,
+      const computedStyle = clientLayout.getElementComputedStyle(
+        formattingContext.getRootViewNode(nodeContext) as Element,
       );
-      const computedStyle = clientLayout.getElementComputedStyle(rootViewNode);
       formattingContext.tableWidth = parseFloat(
         computedStyle[formattingContext.vertical ? "height" : "width"],
       );

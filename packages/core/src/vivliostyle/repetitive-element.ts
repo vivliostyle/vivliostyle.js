@@ -19,7 +19,6 @@
  * by repeat-on-break property.
  */
 import * as Asserts from "./asserts";
-import * as Base from "./base";
 import * as LayoutHelper from "./layout-helper";
 import * as LayoutProcessor from "./layout-processor";
 import * as LayoutRetryers from "./layout-retryers";
@@ -270,7 +269,6 @@ export class RepetitiveElements
         to.appendChild(child);
       }
     }
-    displayTableHeaderAndFooterAsRowGroups(to);
   }
 
   /** @override */
@@ -1046,85 +1044,6 @@ function isTableCaptionOrColumnGroup(node: Node): boolean {
     display === "table-column-group" ||
     display === "table-column"
   );
-}
-
-/**
- * Display the header and footer groups of a table in a non-root multi-column
- * element as row groups. When printing, Chromium repeats them in each column
- * of the multi-column element, which it does not on screen, so the PDF output
- * differed from the viewer and from the layout (Issue #2362). Vivliostyle
- * repeats them itself at the page breaks it makes, not at the column breaks
- * of a non-root multi-column element, which the browser makes.
- * The tables nested in the table are changed too, since a nested table may be
- * built without a layout of its own (see `skipNestedTable` in table.ts).
- */
-export function displayTableHeaderAndFooterAsRowGroups(
-  tableViewNode: Element,
-): void {
-  const tableViewNodes = new Set<Element>([tableViewNode]);
-  tableViewNode.querySelectorAll("thead, tfoot").forEach((group) => {
-    if (group.parentElement) {
-      tableViewNodes.add(group.parentElement);
-    }
-  });
-  tableViewNodes.forEach(displayHeaderAndFooterOfTableAsRowGroups);
-}
-
-/**
- * Display the `thead` and `tfoot` of a table in a non-root multi-column
- * element as row groups where a row group displays them at the same place:
- * a `thead` displayed before all rows and a `tfoot` after them, when no other
- * header or footer group would take their place. Tables with text directly
- * in them, which makes anonymous rows (e.g. in XHTML), or with a child of
- * `display: contents`, whose children may be rows or groups, are left
- * unchanged.
- */
-function displayHeaderAndFooterOfTableAsRowGroups(tableViewNode: Element) {
-  const children = Array.from(tableViewNode.children);
-  if (
-    !children.some(
-      (child) => child.localName === "thead" || child.localName === "tfoot",
-    ) ||
-    !LayoutHelper.findAncestorNonRootMultiColumn(tableViewNode) ||
-    Array.from(tableViewNode.childNodes).some(
-      (node) => node.nodeType === Node.TEXT_NODE && !VtreeImpl.canIgnore(node),
-    )
-  ) {
-    return;
-  }
-  const view = tableViewNode.ownerDocument.defaultView;
-  const displays = children.map(
-    (child) => view?.getComputedStyle(child).display,
-  );
-  if (displays.includes("contents")) {
-    return;
-  }
-  children.forEach((child, index) => {
-    let display: string;
-    let siblingDisplays: string[];
-    if (child.localName === "thead") {
-      display = "table-header-group";
-      siblingDisplays = displays.slice(0, index);
-    } else if (child.localName === "tfoot") {
-      display = "table-footer-group";
-      siblingDisplays = displays.slice(index + 1);
-    } else {
-      return;
-    }
-    if (
-      displays[index] === display &&
-      displays.every((other, i) => i === index || other !== display) &&
-      siblingDisplays.every(
-        (other) =>
-          other === "table-caption" ||
-          other === "table-column-group" ||
-          other === "table-column" ||
-          other === "none",
-      )
-    ) {
-      Base.setCSSProperty(child, "display", "table-row-group");
-    }
-  });
 }
 
 /**

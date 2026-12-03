@@ -16,7 +16,7 @@
  */
 
 import * as layout from "../../../src/vivliostyle/layout";
-import * as repetitiveElement from "../../../src/vivliostyle/repetitive-element";
+import * as layoutHelper from "../../../src/vivliostyle/layout-helper";
 import * as table from "../../../src/vivliostyle/table";
 import * as vtree from "../../../src/vivliostyle/vtree";
 
@@ -344,7 +344,7 @@ describe("table", function () {
     });
   });
 
-  describe("displayTableHeaderAndFooterAsRowGroups", function () {
+  describe("displayTableHeadersAndFootersAsRowGroups", function () {
     var container;
 
     beforeEach(function () {
@@ -383,7 +383,7 @@ describe("table", function () {
         multiColumn.appendChild(document.createElement("div")),
         ["caption", "colgroup", "thead", "tbody", "tfoot"],
       );
-      repetitiveElement.displayTableHeaderAndFooterAsRowGroups(tableElement);
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
       expect(inlineDisplays(tableElement)).toEqual([
         "caption:",
         "colgroup:",
@@ -395,7 +395,7 @@ describe("table", function () {
 
     it("does not change tables outside non-root multi-column elements", function () {
       var tableElement = createTable(container, ["thead", "tbody", "tfoot"]);
-      repetitiveElement.displayTableHeaderAndFooterAsRowGroups(tableElement);
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
       expect(inlineDisplays(tableElement)).toEqual([
         "thead:",
         "tbody:",
@@ -406,7 +406,7 @@ describe("table", function () {
       rootColumn.setAttribute("data-vivliostyle-column", "true");
       rootColumn.style.columnCount = "2";
       tableElement = createTable(rootColumn, ["thead", "tbody", "tfoot"]);
-      repetitiveElement.displayTableHeaderAndFooterAsRowGroups(tableElement);
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
       expect(inlineDisplays(tableElement)).toEqual([
         "thead:",
         "tbody:",
@@ -418,7 +418,7 @@ describe("table", function () {
       var multiColumn = container.appendChild(document.createElement("div"));
       multiColumn.style.columnWidth = "10em";
       var tableElement = createTable(multiColumn, ["tfoot", "tbody", "thead"]);
-      repetitiveElement.displayTableHeaderAndFooterAsRowGroups(tableElement);
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
       expect(inlineDisplays(tableElement)).toEqual([
         "tfoot:",
         "tbody:",
@@ -435,7 +435,7 @@ describe("table", function () {
         "tbody",
       ]);
       tableElement.firstElementChild.style.display = "table-row-group";
-      repetitiveElement.displayTableHeaderAndFooterAsRowGroups(tableElement);
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
       expect(inlineDisplays(tableElement)).toEqual([
         "caption:table-row-group",
         "thead:",
@@ -454,7 +454,7 @@ describe("table", function () {
       ]);
       tableElement.children[1].style.display = "table-header-group";
       tableElement.children[2].style.display = "table-footer-group";
-      repetitiveElement.displayTableHeaderAndFooterAsRowGroups(tableElement);
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
       expect(inlineDisplays(tableElement)).toEqual([
         "thead:",
         "tbody:table-header-group",
@@ -471,16 +471,30 @@ describe("table", function () {
         document.createTextNode("Text"),
         tableElement.firstChild,
       );
-      repetitiveElement.displayTableHeaderAndFooterAsRowGroups(tableElement);
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
       expect(inlineDisplays(tableElement)).toEqual(["thead:", "tbody:"]);
 
       tableElement = createTable(multiColumn, ["thead", "tbody"]);
       tableElement.lastElementChild.style.display = "contents";
-      repetitiveElement.displayTableHeaderAndFooterAsRowGroups(tableElement);
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
       expect(inlineDisplays(tableElement)).toEqual([
         "thead:",
         "tbody:contents",
       ]);
+    });
+
+    it("does not change groups in an element of display: contents", function () {
+      var multiColumn = container.appendChild(document.createElement("div"));
+      multiColumn.style.columnCount = "2";
+      var tableElement = createTable(multiColumn, ["tbody"]);
+      var wrapper = tableElement.appendChild(document.createElement("div"));
+      wrapper.style.display = "contents";
+      var thead = wrapper.appendChild(document.createElement("thead"));
+      thead
+        .appendChild(document.createElement("tr"))
+        .appendChild(document.createElement("td"));
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(container);
+      expect(thead.style.display).toBe("");
     });
 
     it("changes the tables nested in the table", function () {
@@ -489,7 +503,7 @@ describe("table", function () {
       var multiColumn = cell.appendChild(document.createElement("div"));
       multiColumn.style.columnCount = "2";
       var nestedTable = createTable(multiColumn, ["thead", "tbody", "tfoot"]);
-      repetitiveElement.displayTableHeaderAndFooterAsRowGroups(tableElement);
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
       expect(inlineDisplays(tableElement)).toEqual(["thead:", "tbody:"]);
       expect(inlineDisplays(nestedTable)).toEqual([
         "thead:table-row-group",
