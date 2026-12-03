@@ -1,4 +1,47 @@
 - category: Table
+  title: "Table cell split between columns of a multi-column element with the page break after the table (Issue #2368)"
+  file: table/table-cell-split-multicol-break-after-table.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2369 (3 pages, same as stable). Without PR #2367, stable breaks the table rows at other
+    positions: page 1 ends with row 20, and page 2 ends with "line 5". Now page 1 ends with row 19, and on page 2 the
+    cell of row 28 is split between the columns with "r28.1" to "r28.3" all kept, followed by rows 29 to 34 and "line 1"
+    to "line 4"; page 3 continues with "line 5", as expected by the test. Canary before PR #2369 lost "r28.2" and
+    "r28.3".
+  approvedViewer: https://vivliostyle-git-fix-table-cells-complete-aft-216144-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-split-multicol-break-after-table.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-split-multicol-break-after-table.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+- category: Table
+  title: "Table cell split between columns of a multi-column element with the page break at the end of an element that contains the table (Issue #2368)"
+  file: table/table-cell-split-multicol-break-after-wrapper.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2369 (3 pages, same as stable). Without PR #2367, stable breaks the table rows at other
+    positions: page 1 ends with row 20, page 2 with row 33, and page 3 repeats the header with row 34 before "line 1" to
+    "line 5". Now page 1 ends with row 19, page 2 has rows 20 to 34 with "r28.1", "r28.2" and "r28.3" all kept, and page
+    3 has "line 1" to "line 5", as expected by the test. Canary before PR #2369 lost "r28.2" and "r28.3".
+  approvedViewer: https://vivliostyle-git-fix-table-cells-complete-aft-216144-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-split-multicol-break-after-wrapper.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-split-multicol-break-after-wrapper.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+- category: Table
   title: "Table with a repeated header in a multi-column element breaking too early (Issue #2362)"
   file: table/table-header-repeat-multicol-early-break.html
   decision: expected  # regression / expected / skip
