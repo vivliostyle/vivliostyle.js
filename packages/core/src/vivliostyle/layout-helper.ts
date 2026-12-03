@@ -723,6 +723,98 @@ export function fixAutoFillMultiColumnBoxes(column: Layout.Column): void {
 }
 
 /**
+ * Display the header and footer groups (`thead`, `tfoot`) of the tables in
+ * non-root multi-column elements in the container as row groups. When
+ * printing, Chromium repeats them in each column of a multi-column element,
+ * which it does not on screen, so the PDF output differed from the viewer and
+ * from the layout (Issue #2362). Vivliostyle repeats them itself at the page
+ * breaks it makes, not at the column breaks of a non-root multi-column
+ * element, which the browser makes. This runs at the end of the layout of a
+ * column, so it covers every way a table is laid out or built.
+ */
+export function displayTableHeadersAndFootersAsRowGroups(
+  container: Element,
+): void {
+  const tables = new Set<Element>();
+  container.querySelectorAll("thead, tfoot").forEach((group) => {
+    const table = group.parentElement;
+    if (table && !tablesWithHeaderAndFooterChecked.has(table)) {
+      tables.add(table);
+    }
+  });
+  tables.forEach((table) => {
+    tablesWithHeaderAndFooterChecked.add(table);
+    displayTableHeaderAndFooterAsRowGroups(table);
+  });
+}
+
+/**
+ * The tables already checked by displayTableHeadersAndFootersAsRowGroups().
+ * A column is laid out once per flow chunk, and the tables laid out by an
+ * earlier chunk are complete, so they are not checked again.
+ */
+const tablesWithHeaderAndFooterChecked = new WeakSet<Element>();
+
+/**
+ * Display the `thead` and `tfoot` of a table in a non-root multi-column
+ * element as row groups where a row group displays them at the same place:
+ * a `thead` displayed before all rows and a `tfoot` after them, when no other
+ * header or footer group would take their place. Tables with text directly
+ * in them, which makes anonymous rows (e.g. in XHTML), or with a child of
+ * `display: contents`, whose children may be rows or groups, are left
+ * unchanged.
+ */
+function displayTableHeaderAndFooterAsRowGroups(table: Element): void {
+  // Check the inline styles of the ancestors before any computed style.
+  if (!findAncestorNonRootMultiColumn(table)) {
+    return;
+  }
+  const view = table.ownerDocument.defaultView;
+  const tableDisplay = view?.getComputedStyle(table).display;
+  if (
+    (tableDisplay !== "table" && tableDisplay !== "inline-table") ||
+    Array.from(table.childNodes).some(
+      (node) => node.nodeType === Node.TEXT_NODE && !VtreeImpl.canIgnore(node),
+    )
+  ) {
+    return;
+  }
+  const children = Array.from(table.children);
+  const displays = children.map(
+    (child) => view?.getComputedStyle(child).display,
+  );
+  if (displays.includes("contents")) {
+    return;
+  }
+  children.forEach((child, index) => {
+    let display: string;
+    let siblingDisplays: string[];
+    if (child.localName === "thead") {
+      display = "table-header-group";
+      siblingDisplays = displays.slice(0, index);
+    } else if (child.localName === "tfoot") {
+      display = "table-footer-group";
+      siblingDisplays = displays.slice(index + 1);
+    } else {
+      return;
+    }
+    if (
+      displays[index] === display &&
+      displays.every((other, i) => i === index || other !== display) &&
+      siblingDisplays.every(
+        (other) =>
+          other === "table-caption" ||
+          other === "table-column-group" ||
+          other === "table-column" ||
+          other === "none",
+      )
+    ) {
+      Base.setCSSProperty(child, "display", "table-row-group");
+    }
+  });
+}
+
+/**
  * Measure the line containing a BR or an out-of-flow element's static anchor,
  * using the containing inline's font rather than the positioned box's size.
  */

@@ -16,6 +16,7 @@
  */
 
 import * as layout from "../../../src/vivliostyle/layout";
+import * as layoutHelper from "../../../src/vivliostyle/layout-helper";
 import * as table from "../../../src/vivliostyle/table";
 import * as vtree from "../../../src/vivliostyle/vtree";
 
@@ -340,6 +341,175 @@ describe("table", function () {
           1,
         );
       });
+    });
+  });
+
+  describe("displayTableHeadersAndFootersAsRowGroups", function () {
+    var container;
+
+    beforeEach(function () {
+      container = document.createElement("div");
+      document.body.appendChild(container);
+    });
+
+    afterEach(function () {
+      container.remove();
+    });
+
+    function createTable(parent, childNames) {
+      var tableElement = document.createElement("table");
+      childNames.forEach(function (name) {
+        var child = document.createElement(name);
+        if (name === "thead" || name === "tbody" || name === "tfoot") {
+          var row = child.appendChild(document.createElement("tr"));
+          row.appendChild(document.createElement("td")).textContent = name;
+        }
+        tableElement.appendChild(child);
+      });
+      parent.appendChild(tableElement);
+      return tableElement;
+    }
+
+    function inlineDisplays(tableElement) {
+      return Array.from(tableElement.children).map(function (child) {
+        return child.localName + ":" + child.style.display;
+      });
+    }
+
+    it("displays the header and footer groups of a table in a non-root multi-column element as row groups", function () {
+      var multiColumn = container.appendChild(document.createElement("div"));
+      multiColumn.style.columnCount = "2";
+      var tableElement = createTable(
+        multiColumn.appendChild(document.createElement("div")),
+        ["caption", "colgroup", "thead", "tbody", "tfoot"],
+      );
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
+      expect(inlineDisplays(tableElement)).toEqual([
+        "caption:",
+        "colgroup:",
+        "thead:table-row-group",
+        "tbody:",
+        "tfoot:table-row-group",
+      ]);
+    });
+
+    it("does not change tables outside non-root multi-column elements", function () {
+      var tableElement = createTable(container, ["thead", "tbody", "tfoot"]);
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
+      expect(inlineDisplays(tableElement)).toEqual([
+        "thead:",
+        "tbody:",
+        "tfoot:",
+      ]);
+
+      var rootColumn = container.appendChild(document.createElement("div"));
+      rootColumn.setAttribute("data-vivliostyle-column", "true");
+      rootColumn.style.columnCount = "2";
+      tableElement = createTable(rootColumn, ["thead", "tbody", "tfoot"]);
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
+      expect(inlineDisplays(tableElement)).toEqual([
+        "thead:",
+        "tbody:",
+        "tfoot:",
+      ]);
+    });
+
+    it("does not change a header or footer group that a row group would display elsewhere", function () {
+      var multiColumn = container.appendChild(document.createElement("div"));
+      multiColumn.style.columnWidth = "10em";
+      var tableElement = createTable(multiColumn, ["tfoot", "tbody", "thead"]);
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
+      expect(inlineDisplays(tableElement)).toEqual([
+        "tfoot:",
+        "tbody:",
+        "thead:",
+      ]);
+    });
+
+    it("does not change a header group that a caption displayed as a row group precedes", function () {
+      var multiColumn = container.appendChild(document.createElement("div"));
+      multiColumn.style.columnCount = "2";
+      var tableElement = createTable(multiColumn, [
+        "caption",
+        "thead",
+        "tbody",
+      ]);
+      tableElement.firstElementChild.style.display = "table-row-group";
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
+      expect(inlineDisplays(tableElement)).toEqual([
+        "caption:table-row-group",
+        "thead:",
+        "tbody:",
+      ]);
+    });
+
+    it("does not change a header or footer group when another group of the same kind would take its place", function () {
+      var multiColumn = container.appendChild(document.createElement("div"));
+      multiColumn.style.columnCount = "2";
+      var tableElement = createTable(multiColumn, [
+        "thead",
+        "tbody",
+        "tbody",
+        "tfoot",
+      ]);
+      tableElement.children[1].style.display = "table-header-group";
+      tableElement.children[2].style.display = "table-footer-group";
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
+      expect(inlineDisplays(tableElement)).toEqual([
+        "thead:",
+        "tbody:table-header-group",
+        "tbody:table-footer-group",
+        "tfoot:",
+      ]);
+    });
+
+    it("does not change tables with text directly in them or with a child of display: contents", function () {
+      var multiColumn = container.appendChild(document.createElement("div"));
+      multiColumn.style.columnCount = "2";
+      var tableElement = createTable(multiColumn, ["thead", "tbody"]);
+      tableElement.insertBefore(
+        document.createTextNode("Text"),
+        tableElement.firstChild,
+      );
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
+      expect(inlineDisplays(tableElement)).toEqual(["thead:", "tbody:"]);
+
+      tableElement = createTable(multiColumn, ["thead", "tbody"]);
+      tableElement.lastElementChild.style.display = "contents";
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
+      expect(inlineDisplays(tableElement)).toEqual([
+        "thead:",
+        "tbody:contents",
+      ]);
+    });
+
+    it("does not change groups in an element of display: contents", function () {
+      var multiColumn = container.appendChild(document.createElement("div"));
+      multiColumn.style.columnCount = "2";
+      var tableElement = createTable(multiColumn, ["tbody"]);
+      var wrapper = tableElement.appendChild(document.createElement("div"));
+      wrapper.style.display = "contents";
+      var thead = wrapper.appendChild(document.createElement("thead"));
+      thead
+        .appendChild(document.createElement("tr"))
+        .appendChild(document.createElement("td"));
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(container);
+      expect(thead.style.display).toBe("");
+    });
+
+    it("changes the tables nested in the table", function () {
+      var tableElement = createTable(container, ["thead", "tbody"]);
+      var cell = tableElement.querySelector("tbody td");
+      var multiColumn = cell.appendChild(document.createElement("div"));
+      multiColumn.style.columnCount = "2";
+      var nestedTable = createTable(multiColumn, ["thead", "tbody", "tfoot"]);
+      layoutHelper.displayTableHeadersAndFootersAsRowGroups(tableElement);
+      expect(inlineDisplays(tableElement)).toEqual(["thead:", "tbody:"]);
+      expect(inlineDisplays(nestedTable)).toEqual([
+        "thead:table-row-group",
+        "tbody:",
+        "tfoot:table-row-group",
+      ]);
     });
   });
 });

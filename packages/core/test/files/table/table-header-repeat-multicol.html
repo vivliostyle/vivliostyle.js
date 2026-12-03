@@ -6,7 +6,7 @@
 <!-- Test case for Issue #2325: a table row split at the end of the first
      column of a multi-column element must continue in the second column when
      the table has a repeated header (thead) and continues on the next page -->
-<!-- Expected: 2 pages; page 1 shows Rows 1–5 and Row 6 up to "6b" in two columns, with Row 3 complete ("3a" to "3d", split between the columns), and page 2 shows the header, the rest of Row 6 ("6c", "6d") and Rows 7–10. -->
+<!-- Expected: 2 pages; page 1 shows Rows 1–5 and Row 6 up to "6b" in two columns, with Row 3 complete ("3a" to "3d", split between the columns), and page 2 shows the header, the rest of Row 6 ("6c", "6d") and Rows 7–10. The PDF output (Print → Save as PDF) is the same as the viewer, with no header at the top of the second columns (Issue #2362). -->
 <style>
 @page { size: 100mm 80mm; margin: 10mm; }
 html { font: 9pt/4.5mm serif; }

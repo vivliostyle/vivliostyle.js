@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Table header and footer in a multi-column element when printed (Issue #2362)</title>
+<!-- Test case for Issue #2362: when printing, Chromium repeats the table
+     header and footer groups in each column of a multi-column element, which
+     it does not on screen, so the PDF output differed from the viewer -->
+<!-- Expected: 3 pages; on each page, the table ("Row" on page 1, "Nested" on page 2, which is nested in a cell of an outer table, "Flex" on page 3, in a multi-column element that is a flex item) is split between the two columns, with the caption and the header ("Head") only at the top of the first column and the footer ("Foot") only at the end of the second column. The PDF output (Print → Save as PDF) is the same as the viewer. -->
+<style>
+@page { size: 100mm 80mm; margin: 10mm; }
+html { font: 9pt/4.5mm serif; }
+section { columns: 2; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid; }
+table.outer, div.flex { break-before: page; }
+div.flex { display: flex; }
+div.flex > section { flex: 1; }
+</style>
+</head>
+<body>
+<section>
+<table>
+<caption>Caption</caption>
+<thead><tr><th>Head</th><th>Text</th></tr></thead>
+<tbody>
+<tr><td>Row 1</td><td>1a</td></tr>
+<tr><td>Row 2</td><td>2a</td></tr>
+<tr><td>Row 3</td><td>3a</td></tr>
+<tr><td>Row 4</td><td>4a</td></tr>
+<tr><td>Row 5</td><td>5a</td></tr>
+<tr><td>Row 6</td><td>6a</td></tr>
+<tr><td>Row 7</td><td>7a</td></tr>
+<tr><td>Row 8</td><td>8a</td></tr>
+</tbody>
+<tfoot><tr><td>Foot</td><td>Text</td></tr></tfoot>
+</table>
+</section>
+<table class="outer">
+<tr><td>Outer</td><td>
+<section>
+<table>
+<caption>Caption</caption>
+<thead><tr><th>Head</th><th>Text</th></tr></thead>
+<tbody>
+<tr><td>Nested 1</td><td>1a</td></tr>
+<tr><td>Nested 2</td><td>2a</td></tr>
+<tr><td>Nested 3</td><td>3a</td></tr>
+<tr><td>Nested 4</td><td>4a</td></tr>
+<tr><td>Nested 5</td><td>5a</td></tr>
+<tr><td>Nested 6</td><td>6a</td></tr>
+</tbody>
+<tfoot><tr><td>Foot</td><td>Text</td></tr></tfoot>
+</table>
+</section>
+</td></tr>
+</table>
+<div class="flex">
+<section>
+<table>
+<caption>Caption</caption>
+<thead><tr><th>Head</th><th>Text</th></tr></thead>
+<tbody>
+<tr><td>Flex 1</td><td>1a</td></tr>
+<tr><td>Flex 2</td><td>2a</td></tr>
+<tr><td>Flex 3</td><td>3a</td></tr>
+<tr><td>Flex 4</td><td>4a</td></tr>
+<tr><td>Flex 5</td><td>5a</td></tr>
+<tr><td>Flex 6</td><td>6a</td></tr>
+</tbody>
+<tfoot><tr><td>Foot</td><td>Text</td></tr></tfoot>
+</table>
+</section>
+</div>
+</body>
+</html>

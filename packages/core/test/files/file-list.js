@@ -1965,6 +1965,11 @@ module.exports = [
           "Multi-column element after a table with a repeated header continued from the previous page (Issue #2356)",
       },
       {
+        file: "table/table-header-footer-multicol-print.html",
+        title:
+          "Table header and footer in a multi-column element when printed (Issue #2362)",
+      },
+      {
         file: "table/table-nested-table-row-split-multicol.html",
         title:
           "Table row with a nested table split between columns of a multi-column element (Issue #2365)",
