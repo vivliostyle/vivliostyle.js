@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>target-counter() of a target that moves to an earlier page laid out again (Issue #2355)</title>
+<!-- Test case for Issue #2355: the references to a target that moves to an
+     earlier page, which has already been processed for its references, must
+     be laid out again -->
+<!-- Expected: 6 pages; the heading "sint deserunt" is on page 5, and the table of contents shows "sint deserunt [5]". --><style>@page { size: 100mm 80mm; margin: 10mm 10mm; 
+  @bottom-right { content: "‹" counter(page) "›";  } }
+html { font: 9pt/1.4 serif; }
+
+h1 {  margin: 2mm 0; }
+p { margin: 0 0 1.5mm; }
+
+
+figure { margin: 0;   }
+
+table { border-collapse: collapse;  }
+td, th { border: 0.5pt solid; padding: 0.5mm 1mm; }
+
+.pf-top { float: top; float-reference: page; }
+
+
+.chap { columns: 2;  }
+.chap h1 { column-span: all; }
+p {  orphans: 3; }
+
+
+
+
+
+
+
+a[data-ref="r4"]::after { content: " ["  target-counter(attr(href), page) "]"; }
+a[data-ref="r15"]::after { content: " ["  target-counter(attr(href), page) "]"; }
+a[data-ref="r16"]::after { content: " ["  target-counter(attr(href), page) "]"; }
+a[data-ref="r19"]::after { content: "«"  target-text(attr(href), content) "»"; }</style></head>
+<body>
+<nav class="toc"><h1 class="toc-title">Contents</h1><ol><li><a data-ref="r4" href="#s4">sint deserunt</a></li></ol></nav>
+<section class="chap" id="sec-s2"><h1 id="s2">consequat quis</h1>
+<figure class="pf-bottom" id="f1" style="height: 34mm"><figcaption>id dolor lorem</figcaption></figure>
+<p>occaecat lorem <a data-ref="r15" href="#f2">consectetur</a>mollit deserunt adipiscing aliqua est consectetur eiusmod sit nostrud</p></section>
+<section class="chap" id="sec-s3"><h1 id="s3">Non aliqua laboris esse non tempor labore excepteur est fugiat duis excepteur reprehenderit non</h1>
+<table><thead><tr><th>Head</th><th>Ref</th></tr></thead><tbody><tr><td>incididunt elit</td><td>aute</td></tr><tr><td>pariatur</td><td><a data-ref="r16" href="#f2">see</a></td></tr><tr><td>eiusmod in</td><td>see</td></tr><tr><td>magna commodo consectetur sunt sed</td><td>in</td></tr><tr><td>voluptate ut</td><td>laboris</td></tr><tr><td>consequat exercitation proident</td><td>ex</td></tr><tr><td>aliquip duis deserunt ea veniam commodo</td><td>ad</td></tr><tr><td>quis pariatur</td><td>see</td></tr><tr><td>proident mollit laboris pariatur</td><td>labore</td></tr><tr><td>dolore ullamco</td><td>nisi</td></tr></tbody></table>
+<p>dolore culpa aliqua officia ullamco anim id enim ullamco veniam anim et fugiat sed labore aliquip officia tempor minim pariatur commodo</p>
+<figure class="pf-top" id="f2" style="height: 34mm"><figcaption>consequat consequat</figcaption></figure></section>
+<section class="chap" id="sec-s4">
+<p class="rh">reprehenderit <a data-ref="r19" href="#s4">enim</a> <span class="rhpg"></span></p><h1 id="s4">sint deserunt</h1>
+<p>aliquip officia amet exercitation nisi esse anim labore qui nulla ut laboris anim id ea consectetur aliquip tempor aliquip sunt lorem nostrud excepteur commodo anim occaecat sit in aliqua deserunt amet</p></section>
+</body></html>

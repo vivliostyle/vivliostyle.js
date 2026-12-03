@@ -748,6 +748,11 @@ module.exports = [
         title: "target-counter() when no layout is consistent (Issue #2355)",
       },
       {
+        file: "target-counter-moved-on-processed-page.html",
+        title:
+          "target-counter() of a target that moves to an earlier page laid out again (Issue #2355)",
+      },
+      {
         file: "target-text-pagination.html",
         title:
           "target-text() references resolved to shorter text (Issue #2306)",
