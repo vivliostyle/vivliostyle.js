@@ -1333,6 +1333,80 @@ describe("epub", function () {
       });
     });
 
+    it("goes to the next spine item when an incomplete spine item ends at the current page", function (done) {
+      adapt_task.start(function () {
+        var view = Object.create(adapt_epub.OPFView.prototype);
+        var lastPage = { side: "right" };
+        var nextSpinePage = { side: "left" };
+        var viewItem = { complete: false, pages: [{}, lastPage] };
+        var nextViewItem = { complete: false, pages: [nextSpinePage] };
+        view.opf = { spine: [{}, {}] };
+        view.spineItems = [viewItem, nextViewItem];
+        spyOn(view, "getPageViewItem").and.callFake(function (spineIndex) {
+          return adapt_task.newResult(view.spineItems[spineIndex]);
+        });
+        spyOn(view, "findPage").and.callFake(function (position) {
+          if (position.spineIndex === 0) {
+            // Laying out the rest of the spine item adds no page: the last
+            // page is returned again.
+            viewItem.complete = true;
+            return adapt_task.newResult({
+              page: lastPage,
+              position: { spineIndex: 0, pageIndex: 1, offsetInItem: -1 },
+            });
+          }
+          return adapt_task.newResult({
+            page: nextSpinePage,
+            position: { spineIndex: 1, pageIndex: 0, offsetInItem: -1 },
+          });
+        });
+
+        view
+          .nextPage({ spineIndex: 0, pageIndex: 1, offsetInItem: -1 }, true)
+          .then(function (result) {
+            expect(result.page).toBe(nextSpinePage);
+            expect(result.position.spineIndex).toBe(1);
+            expect(view.findPage.calls.argsFor(0)[0]).toEqual({
+              spineIndex: 0,
+              pageIndex: 2,
+              offsetInItem: -1,
+            });
+            done();
+          });
+        return adapt_task.newResult(true);
+      });
+    });
+
+    it("shows the current page again when the last spine item ends at it", function (done) {
+      adapt_task.start(function () {
+        var view = Object.create(adapt_epub.OPFView.prototype);
+        var lastPage = { side: "right" };
+        var viewItem = { complete: false, pages: [{}, lastPage] };
+        view.opf = { spine: [{}] };
+        view.spineItems = [viewItem];
+        spyOn(view, "getPageViewItem").and.callFake(function (spineIndex) {
+          return adapt_task.newResult(view.spineItems[spineIndex]);
+        });
+        spyOn(view, "findPage").and.callFake(function () {
+          viewItem.complete = true;
+          return adapt_task.newResult({
+            page: lastPage,
+            position: { spineIndex: 0, pageIndex: 1, offsetInItem: -1 },
+          });
+        });
+
+        view
+          .nextPage({ spineIndex: 0, pageIndex: 1, offsetInItem: -1 }, true)
+          .then(function (result) {
+            // The viewer reports the page again, now as the last page.
+            expect(result.page).toBe(lastPage);
+            expect(view.findPage.calls.count()).toBe(1);
+            done();
+          });
+        return adapt_task.newResult(true);
+      });
+    });
+
     it("reuses the requested slot when a final-page rerender shrinks the spine", function (done) {
       adapt_task.start(function () {
         var view = Object.create(adapt_epub.OPFView.prototype);

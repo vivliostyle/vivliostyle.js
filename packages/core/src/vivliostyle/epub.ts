@@ -3802,10 +3802,25 @@ export class OPFView implements Vgen.CustomRendererFactory {
       } else {
         pageIndex++;
       }
-      this.findPage(
-        { spineIndex, pageIndex, offsetInItem: -1 },
-        sync,
-      ).thenFinish(frame);
+      this.findPage({ spineIndex, pageIndex, offsetInItem: -1 }, sync).then(
+        (result) => {
+          if (
+            result &&
+            result.position.spineIndex === position.spineIndex &&
+            result.position.pageIndex === position.pageIndex &&
+            position.spineIndex < this.opf.spine.length - 1 &&
+            this.spineItems[position.spineIndex]?.complete
+          ) {
+            // The spine item was not complete (e.g. its pages are laid out
+            // again for references) and it ended at the current page: go on
+            // to the next spine item instead of showing the page again. In
+            // the last spine item, the page is shown again as the last page.
+            this.nextPage(result.position, sync).thenFinish(frame);
+            return;
+          }
+          frame.finish(result);
+        },
+      );
     });
     return frame.result();
   }
