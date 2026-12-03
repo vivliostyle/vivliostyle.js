@@ -2622,7 +2622,7 @@ export class LayoutFragmentedTable
  * table if that element is the table or contains it. A position outside the
  * shadow tree of the table is not after the table.
  */
-function isAfterTable(
+export function isAfterTable(
   nodeContext: Vtree.NodeContext,
   tableNodeContext: Vtree.NodeContext | null,
   tableSourceNode: Node,
