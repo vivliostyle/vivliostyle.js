@@ -2319,6 +2319,15 @@ export class OPFView implements Vgen.CustomRendererFactory {
           loopFrame.continueLoop();
           return;
         }
+        const firstInvalidSpine = this.deferredFollowingSpineRelayoutStart;
+        if (firstInvalidSpine != null && refs.spineIndex >= firstInvalidSpine) {
+          // The page is laid out again with its spine item, which resolves
+          // the references again (see relayoutDeferredFollowingSpines). Laying
+          // out the stale page now would record moves of the targets on it,
+          // which can hold them on a wrong page (Issue #2371).
+          loopFrame.continueLoop();
+          return;
+        }
         // Loading the spine item sets the page-based counters to continue
         // from the preceding spine item. Keep the counters of the page being
         // resolved.
