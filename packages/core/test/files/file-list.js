@@ -1985,6 +1985,11 @@ module.exports = [
           "Table cell split between columns of a multi-column element with the page break after the table (Issue #2368)",
       },
       {
+        file: "table/table-cell-split-multicol-break-after-wrapper.html",
+        title:
+          "Table cell split between columns of a multi-column element with the page break at the end of an element that contains the table (Issue #2368)",
+      },
+      {
         file: "table/table-nested-table-row-split-multicol.html",
         title:
           "Table row with a nested table split between columns of a multi-column element (Issue #2365)",

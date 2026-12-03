@@ -2615,19 +2615,21 @@ export class LayoutFragmentedTable
 }
 
 /**
- * Whether the position is after the table: at its end, or in the content that
- * follows it. A position in a pseudo-element counts by the element that owns
- * it.
+ * Whether the position is after the table: at the end of the table or of an
+ * element that contains it, or in the content that follows it. A position in
+ * a pseudo-element counts by the element that owns it, and is not after the
+ * table if that element is the table or contains it.
  */
 function isAfterTable(
   nodeContext: Vtree.NodeContext,
   formattingContext: TableFormattingContext,
 ): boolean {
   const tableSourceNode = formattingContext.tableSourceNode;
-  if (nodeContext.sourceNode === tableSourceNode) {
+  const sourceNode = nodeContext.sourceNode;
+  if (sourceNode && sourceNode.contains(tableSourceNode)) {
     return nodeContext.after;
   }
-  let node = nodeContext.sourceNode;
+  let node = sourceNode;
   for (
     let shadow = nodeContext.shadowContext;
     shadow;
