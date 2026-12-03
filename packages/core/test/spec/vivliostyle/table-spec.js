@@ -425,5 +425,57 @@ describe("table", function () {
         "thead:",
       ]);
     });
+
+    it("does not change a header group that a caption displayed as a row group precedes", function () {
+      var multiColumn = container.appendChild(document.createElement("div"));
+      multiColumn.style.columnCount = "2";
+      var tableElement = createTable(multiColumn, [
+        "caption",
+        "thead",
+        "tbody",
+      ]);
+      tableElement.firstElementChild.style.display = "table-row-group";
+      repetitiveElement.displayTableHeaderAndFooterAsRowGroups(tableElement);
+      expect(inlineDisplays(tableElement)).toEqual([
+        "caption:table-row-group",
+        "thead:",
+        "tbody:",
+      ]);
+    });
+
+    it("does not change a header or footer group when another group of the same kind would take its place", function () {
+      var multiColumn = container.appendChild(document.createElement("div"));
+      multiColumn.style.columnCount = "2";
+      var tableElement = createTable(multiColumn, [
+        "thead",
+        "tbody",
+        "tbody",
+        "tfoot",
+      ]);
+      tableElement.children[1].style.display = "table-header-group";
+      tableElement.children[2].style.display = "table-footer-group";
+      repetitiveElement.displayTableHeaderAndFooterAsRowGroups(tableElement);
+      expect(inlineDisplays(tableElement)).toEqual([
+        "thead:",
+        "tbody:table-header-group",
+        "tbody:table-footer-group",
+        "tfoot:",
+      ]);
+    });
+
+    it("changes the tables nested in the table", function () {
+      var tableElement = createTable(container, ["thead", "tbody"]);
+      var cell = tableElement.querySelector("tbody td");
+      var multiColumn = cell.appendChild(document.createElement("div"));
+      multiColumn.style.columnCount = "2";
+      var nestedTable = createTable(multiColumn, ["thead", "tbody", "tfoot"]);
+      repetitiveElement.displayTableHeaderAndFooterAsRowGroups(tableElement);
+      expect(inlineDisplays(tableElement)).toEqual(["thead:", "tbody:"]);
+      expect(inlineDisplays(nestedTable)).toEqual([
+        "thead:table-row-group",
+        "tbody:",
+        "tfoot:table-row-group",
+      ]);
+    });
   });
 });

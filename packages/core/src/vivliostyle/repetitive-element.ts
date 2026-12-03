@@ -1055,32 +1055,63 @@ function isTableCaptionOrColumnGroup(node: Node): boolean {
  * differed from the viewer and from the layout (Issue #2362). Vivliostyle
  * repeats them itself at the page breaks it makes, not at the column breaks
  * of a non-root multi-column element, which the browser makes.
- * Only a `thead` before all rows and a `tfoot` after them are changed, which a
- * row group displays at the same place.
+ * The tables nested in the table are changed too, since a nested table may be
+ * built without a layout of its own (see `skipNestedTable` in table.ts).
  */
 export function displayTableHeaderAndFooterAsRowGroups(
   tableViewNode: Element,
 ): void {
-  if (!LayoutHelper.findAncestorNonRootMultiColumn(tableViewNode)) {
+  const tableViewNodes = new Set<Element>([tableViewNode]);
+  tableViewNode.querySelectorAll("thead, tfoot").forEach((group) => {
+    if (group.parentElement) {
+      tableViewNodes.add(group.parentElement);
+    }
+  });
+  tableViewNodes.forEach(displayHeaderAndFooterOfTableAsRowGroups);
+}
+
+/**
+ * Display the `thead` and `tfoot` of a table in a non-root multi-column
+ * element as row groups where a row group displays them at the same place:
+ * a `thead` displayed before all rows and a `tfoot` after them, when no other
+ * header or footer group would take their place.
+ */
+function displayHeaderAndFooterOfTableAsRowGroups(tableViewNode: Element) {
+  const children = Array.from(tableViewNode.children);
+  if (
+    !children.some(
+      (child) => child.localName === "thead" || child.localName === "tfoot",
+    ) ||
+    !LayoutHelper.findAncestorNonRootMultiColumn(tableViewNode)
+  ) {
     return;
   }
-  const children = Array.from(tableViewNode.children);
+  const view = tableViewNode.ownerDocument.defaultView;
+  const displays = children.map(
+    (child) => view?.getComputedStyle(child).display,
+  );
   children.forEach((child, index) => {
     let display: string;
-    let siblings: Element[];
+    let siblingDisplays: string[];
     if (child.localName === "thead") {
       display = "table-header-group";
-      siblings = children.slice(0, index);
+      siblingDisplays = displays.slice(0, index);
     } else if (child.localName === "tfoot") {
       display = "table-footer-group";
-      siblings = children.slice(index + 1);
+      siblingDisplays = displays.slice(index + 1);
     } else {
       return;
     }
     if (
-      child.ownerDocument.defaultView?.getComputedStyle(child).display ===
-        display &&
-      siblings.every(isTableCaptionOrColumnGroup)
+      displays[index] === display &&
+      displays.every((other, i) => i === index || other !== display) &&
+      siblingDisplays.every(
+        (other) =>
+          other === "table-caption" ||
+          other === "table-column-group" ||
+          other === "table-column" ||
+          other === "none",
+      )
     ) {
       Base.setCSSProperty(child, "display", "table-row-group");
     }
