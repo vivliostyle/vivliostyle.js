@@ -1,3 +1,26 @@
+- category: Cross-references
+  title: "target-counter() after a forced break when no layout is consistent (Issue #2361)"
+  file: target-counter-held-after-forced-break.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2363 (5 pages, same count as stable). Stable shows "[vi]" in the table of contents and "[6]"
+    in the reference, although the target starts on page 5, and the longer TOC line pushes chapter 1 to page 2. Now the
+    TOC shows "[v]" and the reference "[5]", page 4 is blank and the target starts on page 5 with its heading margin, as
+    expected by the test. Master before the fix never finished this layout.
+  approvedViewer: https://vivliostyle-git-fix-held-target-after-forced-break-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-held-after-forced-break.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-held-after-forced-break.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
 - category: Table
   title: "Multi-column element after a table with a repeated header continued from the previous page (Issue #2356)"
   file: table/table-header-continued-before-multicol.html
