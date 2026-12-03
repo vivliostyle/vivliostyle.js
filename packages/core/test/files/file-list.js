@@ -1964,6 +1964,16 @@ module.exports = [
         title:
           "Multi-column element after a table with a repeated header continued from the previous page (Issue #2356)",
       },
+      {
+        file: "table/table-nested-table-row-split-multicol.html",
+        title:
+          "Table row with a nested table split between columns of a multi-column element (Issue #2365)",
+      },
+      {
+        file: "table/table-nested-table-row-split-multicol-page-end.html",
+        title:
+          "Table row with a nested table split at a page end in a multi-column element (Issue #2365)",
+      },
     ],
   },
   {

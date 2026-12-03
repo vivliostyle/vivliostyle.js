@@ -2754,6 +2754,9 @@ export class TableRowLayoutConstraint
     // their ends. Finding breaks inside them by the positions of their lines
     // would break the text of a cell at the bottom of the first column of a
     // multi-column element, which continues in the next column. (Issue #2325)
+    // Without a break (null), e.g. at the end of the pseudo-column of a cell
+    // of an outer table, which lays out all the contents of the cell, all the
+    // cells are complete: the outer table finds the break later. (Issue #2365)
     const cellFragmentsAtBreak =
       breakRowIndex > 0
         ? new Set(
@@ -2775,7 +2778,8 @@ export class TableRowLayoutConstraint
           return;
         }
         const complete =
-          i < breakRowIndex && !cellFragmentsAtBreak?.has(cellFragment);
+          !nodeContext ||
+          (i < breakRowIndex && !cellFragmentsAtBreak?.has(cellFragment));
         cellFragments.push({
           fragment: cellFragment,
           breakPosition: (complete
