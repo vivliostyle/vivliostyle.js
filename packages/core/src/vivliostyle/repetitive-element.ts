@@ -123,6 +123,9 @@ export class RepetitiveElements
   private footerNodePosition: Vtree.NodePosition | null = null;
   private headerHeight: number = 0;
   private footerHeight: number = 0;
+  // The header kept in the view while the fragment is laid out (see
+  // setHeaderInView)
+  private headerViewInFragment: Element | null = null;
   isSkipHeader: boolean = false;
   isSkipFooter: boolean = false;
   enableSkippingFooter: boolean = true;
@@ -192,6 +195,60 @@ export class RepetitiveElements
     this.isSkipHeader = this.isSkipFooter = false;
     this.enableSkippingFooter = true;
     this.enableSkippingHeader = true;
+    this.headerViewInFragment = null;
+  }
+
+  /**
+   * Keep the header in the view while the fragment is laid out, instead of
+   * inserting it when the fragment ends. In a non-root multi-column element
+   * the browser balances the columns, so the header inserted at the end does
+   * not move the content after it by its height, as the offset assumes
+   * (Issue #2362). The header in the view is not in the offset, and it is not
+   * inserted again when the fragment ends.
+   * @param viewNode The header, or null to remove the header from the view
+   */
+  setHeaderInView(viewNode: Element | null) {
+    if (!viewNode) {
+      this.headerViewInFragment?.remove();
+    }
+    this.headerViewInFragment = viewNode;
+  }
+
+  private isHeaderInView(): boolean {
+    // The header is gone when the layout is retried from a position before it.
+    return !!this.headerViewInFragment?.isConnected;
+  }
+
+  /**
+   * Insert the header into the view at the start of the fragment and keep it
+   * there while the fragment is laid out (see setHeaderInView).
+   */
+  insertHeaderIntoView(
+    rootNodeContext: Vtree.ElementNodeContext,
+    firstChild: Node | null,
+    column: LayoutType.Column,
+  ): Task.Result<boolean> {
+    if (
+      !this.headerNodePosition ||
+      this.isSkipHeader ||
+      this.isHeaderInView()
+    ) {
+      return Task.newResult(true);
+    }
+    const rootViewNode = rootNodeContext.viewNode;
+    return this.appendElementToFragment(
+      this.headerNodePosition,
+      rootNodeContext,
+      firstChild,
+      column,
+    ).thenAsync(() => {
+      const header = firstChild
+        ? firstChild.previousSibling
+        : rootViewNode.lastChild;
+      this.headerViewInFragment =
+        header?.nodeType === 1 ? (header as Element) : null;
+      return Task.newResult(true);
+    });
   }
 
   appendHeaderToFragment(
@@ -199,7 +256,11 @@ export class RepetitiveElements
     firstChild: Node | null,
     column: LayoutType.Column,
   ): Task.Result<boolean> {
-    if (!this.headerNodePosition || this.isSkipHeader) {
+    if (
+      !this.headerNodePosition ||
+      this.isSkipHeader ||
+      this.isHeaderInView()
+    ) {
       return Task.newResult(true);
     }
     return this.appendElementToFragment(
@@ -283,7 +344,7 @@ export class RepetitiveElements
     ) {
       offset += this.footerHeight;
     }
-    if (!this.isSkipHeader) {
+    if (!this.isSkipHeader && !this.isHeaderInView()) {
       offset += this.headerHeight;
     }
     return offset;
@@ -302,7 +363,7 @@ export class RepetitiveElements
     ) {
       offset += this.footerHeight;
     }
-    if (!this.enableSkippingHeader) {
+    if (!this.enableSkippingHeader && !this.isHeaderInView()) {
       offset += this.headerHeight;
     }
     return offset;
@@ -1076,6 +1137,7 @@ export function appendHeader(
   formattingContext: RepetitiveElement.RepetitiveElementsOwnerFormattingContext,
   nodeContext: Vtree.NodeContext,
   column: LayoutType.Column,
+  intoView?: boolean,
 ): Task.Result<boolean> {
   const repetitiveElements = formattingContext.getRepetitiveElements();
   if (repetitiveElements) {
@@ -1087,11 +1149,17 @@ export function appendHeader(
         formattingContext,
         rootElementContext.viewNode,
       );
-      return repetitiveElements.appendHeaderToFragment(
-        rootElementContext,
-        firstChild,
-        column,
-      );
+      return intoView
+        ? repetitiveElements.insertHeaderIntoView(
+            rootElementContext,
+            firstChild,
+            column,
+          )
+        : repetitiveElements.appendHeaderToFragment(
+            rootElementContext,
+            firstChild,
+            column,
+          );
     }
   }
   return Task.newResult(true);

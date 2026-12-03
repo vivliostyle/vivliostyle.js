@@ -973,6 +973,12 @@ export namespace RepetitiveElement {
       firstChild: Node | null,
       column: Layout.Column,
     ): Task.Result<boolean>;
+    setHeaderInView(viewNode: Element | null): void;
+    insertHeaderIntoView(
+      rootNodeContext: Vtree.ElementNodeContext,
+      firstChild: Node | null,
+      column: Layout.Column,
+    ): Task.Result<boolean>;
     appendElementToFragment(
       nodePosition: Vtree.NodePosition,
       rootNodeContext: Vtree.ElementNodeContext,

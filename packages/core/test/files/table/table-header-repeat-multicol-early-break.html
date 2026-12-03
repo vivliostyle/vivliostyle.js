@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Table with a repeated header in a multi-column element breaking too early (Issue #2362)</title>
+<!-- Test case for Issue #2362: a table with a repeated header (thead) in a
+     multi-column element must not break before a row that fits, and the
+     content after the table must not be cut on the next page -->
+<!-- Expected: 4 pages; page 2 ends with the row "ex see", page 3 starts with the header and the row "sunt elit" and ends with the row "tempor ea irure aliqua" in the second column, and page 4 shows the header, the rows "velit sint" and "ea", and both paragraphs "nulla labore …" and "irure cillum …" in two columns. -->
+<style>
+@page { size: 100mm 80mm; margin: 10mm; }
+@page :nth(2) { margin-top: 20mm; }
+html { font: 9pt/1.4 serif; }
+td, th { padding: 0.5mm 1mm; }
+.chap { columns: 2; }
+.chap h1 { column-span: all; }
+</style>
+</head>
+<body>
+<nav class="toc">
+<h1>Contents</h1>
+<ol><li>esse quis irure</li><li>Laboris</li><li>Amet excepteur</li></ol>
+</nav>
+<section class="chap">
+<h1>esse quis irure</h1>
+<p>ullamco dolore aute enim adipiscing nostrud aute est sed est reprehenderit nostrud nisi occaecat sunt ad labore non cupidatat pariatur anim tempor ea veniam tempor enim consequat est nostrud tempor minim aute deserunt ex in anim esse</p>
+<table>
+<thead><tr><th>Head</th><th>Ref</th></tr></thead>
+<tbody>
+<tr><td>adipiscing ex et</td><td>consectetur</td></tr>
+<tr><td>ex</td><td>see</td></tr>
+<tr><td>sunt elit</td><td>laboris</td></tr>
+</tbody>
+</table>
+</section>
+<section class="chap">
+<h1>Laboris</h1>
+<table>
+<thead><tr><th>Head</th><th>Ref</th></tr></thead>
+<tbody>
+<tr><td>excepteur fugiat</td><td>see</td></tr>
+<tr><td>dolor exercitation ullamco ipsum</td><td>amet</td></tr>
+<tr><td>ad exercitation sunt</td><td>cillum</td></tr>
+<tr><td>ullamco culpa sed</td><td>amet</td></tr>
+<tr><td>tempor ea irure aliqua</td><td>fugiat</td></tr>
+<tr><td>velit sint</td><td>sit</td></tr>
+<tr><td>ea</td><td>see [??]</td></tr>
+</tbody>
+</table>
+<p>nulla labore pariatur sunt id ullamco deserunt aliquip est et ea sit elit pariatur voluptate adipiscing fugiat ullamco et pariatur quis voluptate culpa laboris id sed nostrud cillum eiusmod adipiscing duis ea laborum consequat amet [2] veniam et deserunt adipiscing aliqua et dolore est velit</p>
+<p>irure cillum mollit sint pariatur qui labore occaecat ullamco ad pariatur sunt ullamco incididunt et non sit non duis sunt elit qui aliquip incididunt occaecat est laboris cupidatat sint nostrud veniam</p>
+</section>
+</body>
+</html>
