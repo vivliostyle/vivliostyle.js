@@ -512,4 +512,127 @@ describe("table", function () {
       ]);
     });
   });
+
+  describe("isAfterTable (Issue #2368)", function () {
+    var container, wrapper, sourceTable, sourceRow, following, host, afterHost;
+
+    beforeEach(function () {
+      // <div>
+      //   <div class="wrapper"><table><tr/></table></div>
+      //   <p class="following"/>
+      //   <div class="host"/>
+      //   <p class="after-host"/>
+      // </div>
+      container = document.createElement("div");
+      wrapper = container.appendChild(document.createElement("div"));
+      sourceTable = wrapper.appendChild(document.createElement("table"));
+      sourceRow = sourceTable.appendChild(document.createElement("tr"));
+      following = container.appendChild(document.createElement("p"));
+      host = container.appendChild(document.createElement("div"));
+      afterHost = container.appendChild(document.createElement("p"));
+    });
+
+    function nodeContextOf(sourceNode, shadowContext, after) {
+      var nodeContext = new vtree.NodeContext(sourceNode, null, 0, null);
+      nodeContext.shadowContext = shadowContext;
+      nodeContext.after = !!after;
+      return nodeContext;
+    }
+
+    function shadowOf(owner, parentShadow) {
+      return new vtree.ShadowContext(
+        owner,
+        owner,
+        null,
+        parentShadow,
+        null,
+        vtree.ShadowType.ROOTLESS,
+        null,
+      );
+    }
+
+    function pseudoElementOf(owner, parentShadow) {
+      var pseudoElement = document.implementation
+        .createHTMLDocument("")
+        .createElement("span");
+      return nodeContextOf(pseudoElement, shadowOf(owner, parentShadow));
+    }
+
+    function isAfterTable(nodeContext, tableShadow) {
+      return table.isAfterTable(
+        nodeContext,
+        nodeContextOf(sourceTable, tableShadow || null),
+        sourceTable,
+      );
+    }
+
+    it("is true at the end of the table and of an element that contains it", function () {
+      expect(isAfterTable(nodeContextOf(sourceTable, null, true))).toBe(true);
+      expect(isAfterTable(nodeContextOf(wrapper, null, true))).toBe(true);
+    });
+
+    it("is false at the start of the table and of an element that contains it", function () {
+      expect(isAfterTable(nodeContextOf(sourceTable, null, false))).toBe(false);
+      expect(isAfterTable(nodeContextOf(wrapper, null, false))).toBe(false);
+    });
+
+    it("is false inside the table and true in the content that follows it", function () {
+      expect(isAfterTable(nodeContextOf(sourceRow, null, true))).toBe(false);
+      expect(isAfterTable(nodeContextOf(following, null, false))).toBe(true);
+    });
+
+    it("counts a position in a pseudo-element by the element that owns it", function () {
+      expect(isAfterTable(pseudoElementOf(sourceTable, null))).toBe(false);
+      expect(isAfterTable(pseudoElementOf(sourceRow, null))).toBe(false);
+      expect(isAfterTable(pseudoElementOf(wrapper, null))).toBe(false);
+      expect(isAfterTable(pseudoElementOf(following, null))).toBe(true);
+    });
+
+    describe("with the table in included content whose source precedes its host", function () {
+      var includeShadow;
+
+      beforeEach(function () {
+        includeShadow = shadowOf(host, null);
+      });
+
+      it("compares positions in the shadow tree of the table", function () {
+        expect(
+          isAfterTable(nodeContextOf(sourceRow, includeShadow), includeShadow),
+        ).toBe(false);
+        expect(
+          isAfterTable(
+            nodeContextOf(sourceTable, includeShadow, true),
+            includeShadow,
+          ),
+        ).toBe(true);
+        expect(
+          isAfterTable(nodeContextOf(following, includeShadow), includeShadow),
+        ).toBe(true);
+      });
+
+      it("counts a position in a pseudo-element in the shadow tree by the element that owns it", function () {
+        expect(
+          isAfterTable(
+            pseudoElementOf(sourceRow, includeShadow),
+            includeShadow,
+          ),
+        ).toBe(false);
+        expect(
+          isAfterTable(
+            pseudoElementOf(following, includeShadow),
+            includeShadow,
+          ),
+        ).toBe(true);
+      });
+
+      it("is false outside the shadow tree of the table", function () {
+        expect(
+          isAfterTable(nodeContextOf(afterHost, null), includeShadow),
+        ).toBe(false);
+        expect(
+          isAfterTable(nodeContextOf(host, null, true), includeShadow),
+        ).toBe(false);
+      });
+    });
+  });
 });

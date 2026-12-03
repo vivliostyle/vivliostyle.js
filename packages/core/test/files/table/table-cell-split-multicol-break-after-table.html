@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Table cell split between columns of a multi-column element with the page break after the table (Issue #2368)</title>
+<!-- Test case for Issue #2368: the rest of a table cell split between the
+     columns of a multi-column element was lost when the page broke after the
+     table, in the paragraph that follows it -->
+<!-- Expected: 3 pages; on page 2, the cell of row 28 is split between the columns: "r28.1" and "r28.2" are at the bottom of the first column, and "r28.3" is at the top of the second column, followed by rows 29 to 34 and "line 1" to "line 4"; page 3 continues with "line 5". -->
+<style>
+@page { size: 400px 300px; margin: 20px; }
+html { font: 16px/20px serif; }
+body { margin: 0; }
+section { columns: 2; column-gap: 20px; }
+p { margin: 0; }
+</style>
+</head>
+<body>
+<section>
+<table>
+<thead><tr><th>Head</th><th>Ref</th></tr></thead>
+<tbody>
+<tr><td>row 1</td><td>r1.1</td></tr>
+<tr><td>row 2</td><td>r2.1</td></tr>
+<tr><td>row 3</td><td>r3.1</td></tr>
+<tr><td>row 4</td><td>r4.1</td></tr>
+<tr><td>row 5</td><td>r5.1</td></tr>
+<tr><td>row 6</td><td>r6.1</td></tr>
+<tr><td>row 7</td><td>r7.1</td></tr>
+<tr><td>row 8</td><td>r8.1</td></tr>
+<tr><td>row 9</td><td>r9.1</td></tr>
+<tr><td>row 10</td><td>r10.1</td></tr>
+<tr><td>row 11</td><td>r11.1</td></tr>
+<tr><td>row 12</td><td>r12.1</td></tr>
+<tr><td>row 13</td><td>r13.1</td></tr>
+<tr><td>row 14</td><td>r14.1</td></tr>
+<tr><td>row 15</td><td>r15.1</td></tr>
+<tr><td>row 16</td><td>r16.1</td></tr>
+<tr><td>row 17</td><td>r17.1</td></tr>
+<tr><td>row 18</td><td>r18.1</td></tr>
+<tr><td>row 19</td><td>r19.1</td></tr>
+<tr><td>row 20</td><td>r20.1</td></tr>
+<tr><td>row 21</td><td>r21.1</td></tr>
+<tr><td>row 22</td><td>r22.1</td></tr>
+<tr><td>row 23</td><td>r23.1</td></tr>
+<tr><td>row 24</td><td>r24.1</td></tr>
+<tr><td>row 25</td><td>r25.1</td></tr>
+<tr><td>row 26</td><td>r26.1</td></tr>
+<tr><td>row 27</td><td>r27.1</td></tr>
+<tr><td>row 28</td><td>r28.1<br>r28.2<br>r28.3</td></tr>
+<tr><td>row 29</td><td>r29.1</td></tr>
+<tr><td>row 30</td><td>r30.1</td></tr>
+<tr><td>row 31</td><td>r31.1</td></tr>
+<tr><td>row 32</td><td>r32.1</td></tr>
+<tr><td>row 33</td><td>r33.1</td></tr>
+<tr><td>row 34</td><td>r34.1</td></tr>
+</tbody>
+</table>
+<p>line 1<br>line 2<br>line 3<br>line 4<br>line 5<br>line 6<br>line 7<br>line 8<br>line 9<br>line 10<br>line 11<br>line 12<br>line 13<br>line 14<br>line 15<br>line 16<br>line 17<br>line 18<br>line 19<br>line 20</p>
+</section>
+</body>
+</html>
