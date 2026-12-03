@@ -1,3 +1,22 @@
+- category: Table
+  title: "Multi-column element after a table with a repeated header continued from the previous page (Issue #2356)"
+  file: table/table-header-continued-before-multicol.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2360 (3 pages, same as stable). Stable puts Line 1-14 (7 + 7) in the multi-column element on
+    page 2, with the last line of both columns past the page area; now Line 1-12 (6 + 6) and page 3 starts with Line 13,
+    as expected by the test.
+  approvedViewer: https://vivliostyle-git-fix-repeated-header-after-table-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-header-continued-before-multicol.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-header-continued-before-multicol.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
 - category: Cross-references
   title: "target-counter() of a target that moves to an earlier page laid out again (Issue #2355)"
   file: target-counter-moved-on-processed-page.html
