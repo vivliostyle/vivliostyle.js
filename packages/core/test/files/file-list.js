@@ -1980,6 +1980,11 @@ module.exports = [
           "Table header and footer in a multi-column element when printed (Issue #2362)",
       },
       {
+        file: "table/table-cell-split-multicol-break-after-table.html",
+        title:
+          "Table cell split between columns of a multi-column element with the page break after the table (Issue #2368)",
+      },
+      {
         file: "table/table-nested-table-row-split-multicol.html",
         title:
           "Table row with a nested table split between columns of a multi-column element (Issue #2365)",

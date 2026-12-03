@@ -2614,6 +2614,37 @@ export class LayoutFragmentedTable
   }
 }
 
+/**
+ * Whether the position is after the table: at its end, or in the content that
+ * follows it. A position in a pseudo-element counts by the element that owns
+ * it.
+ */
+function isAfterTable(
+  nodeContext: Vtree.NodeContext,
+  formattingContext: TableFormattingContext,
+): boolean {
+  const tableSourceNode = formattingContext.tableSourceNode;
+  if (nodeContext.sourceNode === tableSourceNode) {
+    return nodeContext.after;
+  }
+  let node = nodeContext.sourceNode;
+  for (
+    let shadow = nodeContext.shadowContext;
+    shadow;
+    shadow = shadow.parentShadow
+  ) {
+    node = shadow.owner;
+  }
+  if (!node || node === tableSourceNode) {
+    return false;
+  }
+  const position = tableSourceNode.compareDocumentPosition(node);
+  return (
+    !!(position & Node.DOCUMENT_POSITION_FOLLOWING) &&
+    !(position & Node.DOCUMENT_POSITION_CONTAINED_BY)
+  );
+}
+
 export class TableRowLayoutConstraint
   extends RepetitiveElementImpl.RepetitiveElementsOwnerLayoutConstraint
   implements Table.TableRowLayoutConstraint
@@ -2801,9 +2832,13 @@ export class TableRowLayoutConstraint
     // their ends. Finding breaks inside them by the positions of their lines
     // would break the text of a cell at the bottom of the first column of a
     // multi-column element, which continues in the next column. (Issue #2325)
-    // Without a break (null), e.g. at the end of the pseudo-column of a cell
-    // of an outer table, which lays out all the contents of the cell, all the
-    // cells are complete: the outer table finds the break later. (Issue #2365)
+    // All the cells are complete without a break (null), e.g. at the end of
+    // the pseudo-column of a cell of an outer table, which lays out all the
+    // contents of the cell, where the outer table finds the break later
+    // (Issue #2365), and with a break after the table, e.g. in the content
+    // that follows it, where the table ends in the fragment. (Issue #2368)
+    const breakAfterTable =
+      !nodeContext || isAfterTable(nodeContext, formattingContext);
     const cellFragmentsAtBreak =
       breakRowIndex > 0
         ? new Set(
@@ -2825,7 +2860,7 @@ export class TableRowLayoutConstraint
           return;
         }
         const complete =
-          !nodeContext ||
+          breakAfterTable ||
           (i < breakRowIndex && !cellFragmentsAtBreak?.has(cellFragment));
         cellFragments.push({
           fragment: cellFragment,
