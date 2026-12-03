@@ -2616,29 +2616,30 @@ export class LayoutFragmentedTable
 
 /**
  * Whether the position is after the table: at the end of the table or of an
- * element that contains it, or in the content that follows it. A position in
- * a pseudo-element counts by the element that owns it, and is not after the
- * table if that element is the table or contains it.
+ * element that contains it, or in the content that follows it. Positions are
+ * compared in the shadow tree of the table (e.g. included content): a position
+ * in a pseudo-element counts by the element that owns it, and is not after the
+ * table if that element is the table or contains it. A position outside the
+ * shadow tree of the table is not after the table.
  */
 function isAfterTable(
   nodeContext: Vtree.NodeContext,
-  formattingContext: TableFormattingContext,
+  tableNodeContext: Vtree.NodeContext | null,
+  tableSourceNode: Node,
 ): boolean {
-  const tableSourceNode = formattingContext.tableSourceNode;
+  const tableShadow = tableNodeContext?.shadowContext ?? null;
   const sourceNode = nodeContext.sourceNode;
-  if (sourceNode && sourceNode.contains(tableSourceNode)) {
-    return nodeContext.after;
-  }
   let node = sourceNode;
-  for (
-    let shadow = nodeContext.shadowContext;
-    shadow;
-    shadow = shadow.parentShadow
-  ) {
+  let shadow = nodeContext.shadowContext ?? null;
+  while (shadow && shadow !== tableShadow) {
     node = shadow.owner;
+    shadow = shadow.parentShadow ?? null;
   }
-  if (!node || node === tableSourceNode) {
+  if (!node || shadow !== tableShadow) {
     return false;
+  }
+  if (node === sourceNode && node.contains(tableSourceNode)) {
+    return nodeContext.after;
   }
   const position = tableSourceNode.compareDocumentPosition(node);
   return (
@@ -2840,7 +2841,12 @@ export class TableRowLayoutConstraint
     // (Issue #2365), and with a break after the table, e.g. in the content
     // that follows it, where the table ends in the fragment. (Issue #2368)
     const breakAfterTable =
-      !nodeContext || isAfterTable(nodeContext, formattingContext);
+      !nodeContext ||
+      isAfterTable(
+        nodeContext,
+        this.nodeContext,
+        formattingContext.tableSourceNode,
+      );
     const cellFragmentsAtBreak =
       breakRowIndex > 0
         ? new Set(
