@@ -3236,8 +3236,8 @@ export class OPFView implements Vgen.CustomRendererFactory {
         // the references to it change, so let this page be resolved again
         // even if the active deferred drain has already processed it. A
         // target moves earlier until it has moved later, once more, and then
-        // only later (see CounterStore.recordTargetMove), so this ends
-        // (Issue #2355).
+        // only later, or it is no longer reported (see
+        // CounterStore.recordTargetMove), so this ends (Issues #2355, #2361).
         this.processedDeferredReferencePages?.get(viewItem)?.delete(pageIndex);
       }
       const changedTargetTextIds = this.counterStore.takeChangedTargetTextIds();
