@@ -1,4 +1,25 @@
 - category: Cross-references
+  title: "target-counter() of a target that moves to an earlier page laid out again (Issue #2355)"
+  file: target-counter-moved-on-processed-page.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2359 (6 pages, same as stable). Stable keeps "reprehenderit enim«sint deserunt»" off page 4
+    and the heading "sint deserunt" on page 6, with "[6]" in the table of contents; now they are on pages 4 and 5 and
+    the table of contents shows "[5]", as expected by the test.
+  approvedViewer: https://vivliostyle-git-fix-moved-target-references-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-moved-on-processed-page.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-moved-on-processed-page.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 4
+    - 5
+    - 6
+- category: Cross-references
   title: "Targets in later spine items after a spine item grows to the other side (Issue #2352)"
   file: target-counter-spine-side-change/publication.json
   decision: expected  # regression / expected / skip
