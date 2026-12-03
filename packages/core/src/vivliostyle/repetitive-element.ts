@@ -19,6 +19,7 @@
  * by repeat-on-break property.
  */
 import * as Asserts from "./asserts";
+import * as Base from "./base";
 import * as LayoutHelper from "./layout-helper";
 import * as LayoutProcessor from "./layout-processor";
 import * as LayoutRetryers from "./layout-retryers";
@@ -1131,6 +1132,37 @@ function findHeaderInsertionPoint(
     child = child.nextSibling;
   }
   return insertionPoint;
+}
+
+/**
+ * Keep the header of a table in the view while the fragment is laid out (see
+ * RepetitiveElements#setHeaderInView), as the copy of the header inserted
+ * into the fragment would be: displayed as a row group, so that the browser
+ * does not repeat it in each column when printing (Issue #2362), and marked
+ * as special, so that its text is taken once for target-text() (Issue #2311).
+ * Returns false, keeping nothing, when the header is not where the copy would
+ * be inserted.
+ */
+export function keepHeaderInView(
+  formattingContext: RepetitiveElement.RepetitiveElementsOwnerFormattingContext,
+  header: Element,
+): boolean {
+  const repetitiveElements = formattingContext.getRepetitiveElements();
+  const parent = header.parentElement;
+  if (!repetitiveElements || !parent) {
+    return false;
+  }
+  let node = findHeaderInsertionPoint(formattingContext, parent);
+  while (node && node !== header && VtreeImpl.canIgnore(node)) {
+    node = node.nextSibling;
+  }
+  if (node !== header) {
+    return false;
+  }
+  Base.setCSSProperty(header, "display", "table-row-group");
+  header.setAttribute(LayoutHelper.SPECIAL_ATTR, "1");
+  repetitiveElements.setHeaderInView(header);
+  return true;
 }
 
 export function appendHeader(

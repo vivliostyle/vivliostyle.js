@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>target-text() of a table with a repeated header split in a multi-column element (Issue #2362)</title>
+<!-- Test case for Issue #2362: target-text() of a table with a repeated
+     header (thead) split across pages in a multi-column element must take
+     the text of the header once -->
+<!-- Expected: 2 pages; the table is split across pages 1 and 2 with the header "Head Ref" at the start of each page, and the reference on page 2 shows the header text "Head Ref" once, followed by all rows from "row one a" to "row twelve l". -->
+<style>
+@page { size: 100mm 80mm; margin: 10mm; }
+html { font: 9pt/1.4 serif; }
+td, th { padding: 0.5mm 1mm; }
+section { columns: 2; }
+a::after { content: " «" target-text(attr(href), content) "»"; }
+</style>
+</head>
+<body>
+<section>
+<p>line 1<br>line 2<br>line 3<br>line 4<br>line 5<br>line 6<br>line 7<br>line 8<br>line 9<br>line 10<br>line 11<br>line 12</p>
+<table id="t">
+<thead><tr><th>Head</th><th>Ref</th></tr></thead>
+<tbody>
+<tr><td>row one</td><td>a</td></tr>
+<tr><td>row two</td><td>b</td></tr>
+<tr><td>row three</td><td>c</td></tr>
+<tr><td>row four</td><td>d</td></tr>
+<tr><td>row five</td><td>e</td></tr>
+<tr><td>row six</td><td>f</td></tr>
+<tr><td>row seven</td><td>g</td></tr>
+<tr><td>row eight</td><td>h</td></tr>
+<tr><td>row nine</td><td>i</td></tr>
+<tr><td>row ten</td><td>j</td></tr>
+<tr><td>row eleven</td><td>k</td></tr>
+<tr><td>row twelve</td><td>l</td></tr>
+</tbody>
+</table>
+<p>See <a href="#t">the table</a>.</p>
+</section>
+</body>
+</html>

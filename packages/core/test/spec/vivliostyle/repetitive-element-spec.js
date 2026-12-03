@@ -70,6 +70,64 @@ describe("repetitive-element", function () {
       expect(elements.calculateOffset(null)).toBe(20);
     });
 
+    function createTable(html) {
+      const table = document.createElement("table");
+      table.innerHTML = html;
+      DomUtil.getDummyContainer().appendChild(table);
+      return table;
+    }
+
+    function createTableFormattingContext(elements) {
+      return {
+        formattingContextType: "Table",
+        getRepetitiveElements: () => elements,
+      };
+    }
+
+    it("keeps the header in the view as an inserted copy would be", function () {
+      const elements = createRepetitiveElements();
+      const table = createTable(
+        "<caption>Caption</caption> <colgroup><col></colgroup> " +
+          "<thead><tr><th>Head</th></tr></thead>" +
+          "<tbody><tr><td>Row</td></tr></tbody>",
+      );
+      const header = table.querySelector("thead");
+      expect(
+        repetitiveElement.keepHeaderInView(
+          createTableFormattingContext(elements),
+          header,
+        ),
+      ).toBe(true);
+      // Displayed as a row group, so that the browser does not repeat it in
+      // each column when printing, and marked as special, so that its text
+      // is taken once for target-text()
+      expect(header.style.display).toBe("table-row-group");
+      expect(header.hasAttribute("data-adapt-spec")).toBe(true);
+      expect(elements.calculateOffset(null)).toBe(0);
+      table.remove();
+    });
+
+    it("does not keep a header that is not where a copy would be inserted", function () {
+      const elements = createRepetitiveElements();
+      const table = createTable(
+        "<tbody><tr><td>Row</td></tr></tbody>" +
+          "<thead><tr><th>Head</th></tr></thead>",
+      );
+      const header = table.querySelector("thead");
+      // The HTML parser keeps the thead after the tbody here
+      expect(header.previousElementSibling.localName).toBe("tbody");
+      expect(
+        repetitiveElement.keepHeaderInView(
+          createTableFormattingContext(elements),
+          header,
+        ),
+      ).toBe(false);
+      expect(header.style.display).toBe("");
+      expect(header.hasAttribute("data-adapt-spec")).toBe(false);
+      expect(elements.calculateOffset(null)).toBe(20);
+      table.remove();
+    });
+
     it("forgets the header in the view for the next fragment", function () {
       const elements = createRepetitiveElements();
       const header = createHeaderInView();

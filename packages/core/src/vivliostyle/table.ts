@@ -1547,12 +1547,14 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
         repetitiveElements.isHeaderSourceNode(nodeContext.sourceNode)
       ) {
         this.inHeader = false;
-        if (
+        const keptInView =
           !repetitiveElements.isSkipHeader &&
-          isHeaderKeptInView(this.column, nodeContext.viewNode)
-        ) {
-          repetitiveElements.setHeaderInView(nodeContext.viewNode as Element);
-        } else {
+          isHeaderKeptInView(this.column, nodeContext.viewNode) &&
+          RepetitiveElementImpl.keepHeaderInView(
+            this.formattingContext,
+            nodeContext.viewNode as Element,
+          );
+        if (!keptInView) {
           nodeContext.viewNode.remove();
         }
       } else {
