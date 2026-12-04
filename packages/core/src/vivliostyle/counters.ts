@@ -319,6 +319,35 @@ type NamedStringNative = Exprs.Native & {
   getContentList?: () => Css.Val | null;
 };
 
+/**
+ * The range of element offsets of a page, for the assignments of running
+ * values on it. A blank page has the offset before the next page's start.
+ * A page that has no element from its start offset on, e.g. only page floats
+ * and footnotes deferred from earlier pages, has an empty range (`lastOffset`
+ * < `startOffset`): the element at its start offset is laid out on a later
+ * page. (Issue #2375)
+ */
+function getPageOffsetRange(page: Vtree.Page): {
+  startOffset: number;
+  lastOffset: number;
+} {
+  if (page.isBlankPage) {
+    return { startOffset: page.offset - 1, lastOffset: page.offset - 1 };
+  }
+  const startOffset = page.offset;
+  const lastElementOffset = Math.max(
+    -1,
+    ...Array.from(
+      page.container.querySelectorAll(`[${Base.ELEMENT_OFFSET_ATTR}]`),
+    ).map((e) => parseInt(e.getAttribute(Base.ELEMENT_OFFSET_ATTR), 10)),
+  );
+  return {
+    startOffset,
+    lastOffset:
+      lastElementOffset >= startOffset ? lastElementOffset : startOffset - 1,
+  };
+}
+
 class CounterResolver implements CssCascade.CounterResolver {
   styler: CssStyler.Styler | null = null;
   namedStringValues: NamedRunningValues = Object.create(null);
@@ -814,19 +843,8 @@ class CounterResolver implements CssCascade.CounterResolver {
     if (!currentPage) {
       return { value: "", offset: -1 };
     }
-    const pageStartOffset = currentPage.isBlankPage
-      ? currentPage.offset - 1
-      : currentPage.offset;
-    const pageLastOffset = currentPage.isBlankPage
-      ? pageStartOffset
-      : Math.max(
-          pageStartOffset,
-          ...Array.from(
-            currentPage.container.querySelectorAll(
-              `[${Base.ELEMENT_OFFSET_ATTR}]`,
-            ),
-          ).map((e) => parseInt(e.getAttribute(Base.ELEMENT_OFFSET_ATTR), 10)),
-        );
+    const { startOffset: pageStartOffset, lastOffset: pageLastOffset } =
+      getPageOffsetRange(currentPage);
 
     let firstOffset = -1;
     let startOffset = -1;
@@ -2138,16 +2156,12 @@ export class CounterStore {
    * adjustPageCountersOfLaterSpines).
    */
   private recordNamedStringPageSnapshot(spineIndex: number) {
-    const page = this.currentPage;
-    const startOffset = page.isBlankPage ? page.offset - 1 : page.offset;
-    const lastOffset = page.isBlankPage
-      ? startOffset
-      : Math.max(
-          startOffset,
-          ...Array.from(
-            page.container.querySelectorAll(`[${Base.ELEMENT_OFFSET_ATTR}]`),
-          ).map((e) => parseInt(e.getAttribute(Base.ELEMENT_OFFSET_ATTR), 10)),
-        );
+    const { startOffset, lastOffset } = getPageOffsetRange(this.currentPage);
+    if (lastOffset < startOffset) {
+      // No element of the page: its snapshot would replace the one of the
+      // page that has the element at the same start offset. (Issue #2375)
+      return;
+    }
     // Repagination (e.g. after target-text/TOC expansion) can change page
     // boundaries, so a previously recorded snapshot may now span a different
     // offset range. Drop only stale entries that start at/after the new page's

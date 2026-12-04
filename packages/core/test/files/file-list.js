@@ -1476,6 +1476,11 @@ module.exports = [
           "Margin box with a running element containing target-text() (Issue #2342)",
       },
       {
+        file: "running-elements/running-values-float-only-page.html",
+        title:
+          "string() and element() on a page with only deferred page floats and footnotes (Issue #2375)",
+      },
+      {
         file: "counter_in_running.html",
         title: "Counter in running element (PR #1327)",
       },
