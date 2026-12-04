@@ -1,0 +1,31 @@
+<!doctype html>
+<!--
+  Test case for Issue #2375: string() and element() on a page with only
+  deferred page floats and footnotes.
+  Page 5 holds only the figure "consequat" and the footnote "deserunt sint ..."
+  deferred from page 4; the running element "laborum ut" is on page 6.
+  Expected: pages 3, 4 and 5 show "consequat esse p.2" at the top
+  (string(rh)) and "consequat esse" at the bottom (element(rh, start)), and
+  page 6 shows "laborum ut p.6" and "laborum ut". The target-counter() in the
+  figure lays out page 5 again after page 6, which must not change the page
+  number in the named string of page 6.
+-->
+<html lang="en"><head><meta charset="utf-8"><title>Running values on a page with only page floats and footnotes (Issue #2375)</title>
+<style>
+@page { size: 100mm 80mm; margin: 14mm 8mm 8mm 12mm;
+  @top-center { content: string(rh); }
+  @bottom-center { content: element(rh, start); } }
+html { font: 9pt/1.4 serif; }
+h1 { font-size: 12pt; margin: 2mm 0; }
+p { margin: 0 0 1.5mm; }
+figure { margin: 0; }
+.top { float: top; float-reference: page; }
+.fn { float: footnote; }
+.rh { position: running(rh); margin: 0; string-set: rh content() " p." counter(page); }
+a.ref::after { content: " (p. " target-counter(attr(href), page) ")"; }
+</style></head>
+<body>
+<section><h1>cupidatat</h1><div style="height: 34mm">voluptate</div><p>laboris do excepteur minim ex ea dolore deserunt elit mollit et ut sit anim sit consectetur laborum consequat id voluptate adipiscing sunt ea incididunt nisi do velit laborum laborum culpa laboris velit sint lorem excepteur consequat occaecat deserunt velit eiusmod eiusmod et deserunt quis ea lorem tempor enim deserunt fugiat in</p><p class="rh">consequat esse</p><figure class="top" style="height: 24mm"><figcaption>cillum in</figcaption></figure></section>
+<section><h1>Cupidatat nostrud</h1><p>aliquip qui officia velit lorem ut ex velit voluptate excepteur officia sit pariatur quis irure cillum ex tempor aliqua ut ad do voluptate pariatur proident lorem nisi do occaecat ex minim ad ipsum cupidatat commodo consequat ut voluptate non aliquip id in pariatur aliqua ea ea veniam ea duis mollit sint aliquip incididunt in dolore velit commodo id ipsum velit sed duis dolore</p><p>ex pariatur nostrud sit ad dolore esse ad non esse adipiscing quis proident culpa proident tempor veniam ullamco enim cillum officia aliqua est incididunt nostrud adipiscing amet fugiat aliquip <span class="fn">velit ea cf.</span>ut enim aute</p><p>esse ullamco fugiat et deserunt <span class="fn">deserunt sint exercitation aliquip aliqua esse do amet consectetur id ea minim excepteur qui do aute </span> amet eiusmod voluptate cillum eiusmod amet voluptate mollit nisi fugiat lorem nulla incididunt aliquip anim id ut occaecat consectetur qui lorem do deserunt fugiat amet labore eiusmod nostrud qui sint tempor sit</p><figure class="top" style="height: 40mm"><figcaption>consequat <a class="ref" href="#end">see</a></figcaption></figure></section>
+<section><h1>Culpa enim mollit irure do tempor ex sed tempor adipiscing ex occaecat sed</h1><p>labore aliqua nisi qui ex sunt ipsum cillum veniam labore ex magna aliquip sed amet nulla consectetur aliquip ad reprehenderit aliqua sit non id dolore aliquip laboris ex</p><p class="rh">laborum ut</p><p id="end">pariatur esse nulla sit reprehenderit adipiscing excepteur cillum cupidatat</p></section>
+</body></html>
