@@ -2128,7 +2128,7 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
     breakOnEdge: string | null,
     overflows: boolean,
     columnBlockSize: number,
-  ): LayoutType.BreakPosition {
+  ): LayoutType.EdgeBreakPosition {
     return new BetweenTableRowBreakPosition(
       position,
       breakOnEdge,

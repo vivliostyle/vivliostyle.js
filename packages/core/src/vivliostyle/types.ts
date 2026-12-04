@@ -144,6 +144,11 @@ export namespace Layout {
     readonly breakOnEdge: string | null;
     overflows: boolean;
     readonly computedBlockSize: number;
+    /**
+     * The edge measured when the break position was saved, or NaN (see
+     * EdgeBreakPosition#updateEdge in break-position.ts).
+     */
+    edgeWhenSaved: number;
   }
 
   export interface Column extends Vtree.Container {
@@ -494,6 +499,7 @@ export namespace Layout {
       overflows: boolean,
       breakBeforeText?: boolean,
       floatsBefore?: Element[] | null,
+      edge?: number,
     ): void;
     /**
      * @param checkPoints array of breaking points for breakable block

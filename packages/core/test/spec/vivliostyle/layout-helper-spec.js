@@ -82,6 +82,73 @@ function createRect({ left, top, right, bottom }) {
 }
 
 describe("layout-helper", function () {
+  describe("isInTableMovedToLaterColumn", function () {
+    function createTableCell() {
+      const container = DomUtil.getDummyContainer();
+      const table = document.createElement("table");
+      const row = table.insertRow();
+      const cell = row.insertCell();
+      cell.textContent = "cell";
+      container.appendChild(table);
+      return { table, cell };
+    }
+
+    function createClientLayoutWithRect(element, rect) {
+      return {
+        getElementComputedStyle: (e) => window.getComputedStyle(e),
+        getElementClientRects: (e) => (e === element ? [rect] : []),
+      };
+    }
+
+    it("is true for a node in a table that starts beyond the column breaks", function () {
+      const { table, cell } = createTableCell();
+      const clientLayout = createClientLayoutWithRect(
+        table,
+        createRect({ left: 100002, top: 2, right: 100146, bottom: 90 }),
+      );
+
+      expect(
+        adapt_layouthelper.isInTableMovedToLaterColumn(
+          cell.firstChild,
+          clientLayout,
+          "horizontal-tb",
+        ),
+      ).toBe(true);
+    });
+
+    it("is false for a node in a table that starts in the column", function () {
+      const { table, cell } = createTableCell();
+      const clientLayout = createClientLayoutWithRect(
+        table,
+        createRect({ left: 2, top: 60, right: 146, bottom: 100090 }),
+      );
+
+      expect(
+        adapt_layouthelper.isInTableMovedToLaterColumn(
+          cell,
+          clientLayout,
+          "horizontal-tb",
+        ),
+      ).toBe(false);
+    });
+
+    it("is false for a node not in a table", function () {
+      const element = createElement();
+      const clientLayout = createClientLayoutWithRect(
+        element,
+        createRect({ left: 100002, top: 2, right: 100146, bottom: 90 }),
+      );
+
+      expect(
+        adapt_layouthelper.isInTableMovedToLaterColumn(
+          element,
+          clientLayout,
+          "horizontal-tb",
+        ),
+      ).toBe(false);
+    });
+  });
+
   describe("adjustTextRectsForLineHeight", function () {
     it("shrinks a rect taller than the line-height symmetrically around its center", function () {
       const element = createElement();
