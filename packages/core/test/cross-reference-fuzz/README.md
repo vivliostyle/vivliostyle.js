@@ -22,7 +22,7 @@ node packages/core/test/cross-reference-fuzz/iterate.mjs 780   # fixed point or 
 - `--features <a,b,...>`, `--cross <0|1>`: generate cases with exactly these features, as single documents (0) or publications (1), instead of random choices.
 - `--no-on-demand`: skip check 3.
 - `--keep-passing`: keep the files of the passing cases too.
-- `--out <dir>`: output directory (default: `artifacts/cross-reference-fuzz`).
+- `--out <dir>`: output directory (default: `artifacts/cross-reference-fuzz`). Runs at the same time whose seeds overlap need different output directories: a run replaces the files of each of its seeds in `cases/<seed>/` and deletes them if the seed passes.
 
 Run with `--help` for all options. The tests need the Chromium of Playwright (`npx playwright install chromium`). A run of 1200 seeds takes about 20–25 minutes with 4 jobs on an 8-core machine.
 
