@@ -24,7 +24,7 @@ const { positional, opts } = parseArgs(process.argv.slice(2), usage, {
   steps: "8",
 });
 const seed = Number(positional[0]);
-if (!Number.isInteger(seed)) {
+if (!Number.isSafeInteger(seed)) {
   console.error(usage);
   process.exit(2);
 }

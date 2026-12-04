@@ -34,14 +34,15 @@ const { positional, opts, fail } = parseArgs(process.argv.slice(2), usage, {
 const seeds = [];
 let resultsName;
 if (opts.seeds) {
-  seeds.push(...opts.seeds.split(",").map(Number));
-  if (!seeds.every(Number.isInteger))
+  // Each seed once: the cases of a seed share their directory.
+  seeds.push(...new Set(opts.seeds.split(",").map(Number)));
+  if (!seeds.every(Number.isSafeInteger))
     fail(`Invalid value for --seeds: ${opts.seeds}`);
   resultsName = "results-seeds.jsonl";
 } else {
   const from = Number(positional[0]);
   const to = Number(positional[1] ?? from);
-  if (!Number.isInteger(from) || !Number.isInteger(to) || from > to) {
+  if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from > to) {
     console.error(usage);
     process.exit(2);
   }
