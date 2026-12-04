@@ -106,6 +106,30 @@ export function checkIfBeyondColumnBreaks(
 }
 
 /**
+ * Whether the node is in a table whose start the browser moved to a later
+ * column, i.e. beyond the column breaks of the column being laid out.
+ */
+export function isInTableMovedToLaterColumn(
+  node: Node | null,
+  clientLayout: Vtree.ClientLayout,
+  writingMode: boolean | string,
+): boolean {
+  for (
+    let element =
+      node?.nodeType === 1 ? (node as Element) : node?.parentElement;
+    element;
+    element = element.parentElement
+  ) {
+    const display = clientLayout.getElementComputedStyle(element).display;
+    if (display === "table" || display === "inline-table") {
+      const rect = clientLayout.getElementClientRects(element)[0];
+      return !!rect && checkIfBeyondColumnBreaks(rect, writingMode) > 0;
+    }
+  }
+  return false;
+}
+
+/**
  * Adjust the client rectangle of an element or range to account for
  * the browser's column breaking.
  * This function modifies the rectangle's coordinates to ensure that

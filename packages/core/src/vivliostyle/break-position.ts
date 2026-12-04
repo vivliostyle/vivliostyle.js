@@ -78,6 +78,7 @@ export class EdgeBreakPosition
   overflowIfRepetitiveElementsDropped: boolean;
   protected isEdgeUpdated: boolean = false;
   private edge: number = 0;
+  edgeWhenSaved: number = NaN;
 
   constructor(
     public readonly position: Vtree.NodeContext,
@@ -125,6 +126,23 @@ export class EdgeBreakPosition
         0,
         column.writingMode,
       ) + clonedPaddingBorder;
+    if (
+      this.position.after &&
+      !isNaN(this.edgeWhenSaved) &&
+      column.isOverflown(this.edge) &&
+      !column.isOverflown(this.edgeWhenSaved) &&
+      LayoutHelper.isInTableMovedToLaterColumn(
+        this.position.viewNode,
+        column.clientLayout,
+        column.writingMode,
+      )
+    ) {
+      // The browser moved the whole table to a later column because content
+      // after this position overflows (Firefox does so in a non-root
+      // multi-column element), so the edge measured now is not where the
+      // break would be: take the edge measured when the position was saved.
+      this.edge = this.edgeWhenSaved;
+    }
 
     const edgeBeforeBoxInLaterColumn =
       !this.position.after && !this.position.inline

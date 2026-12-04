@@ -494,6 +494,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   pseudoParent: Column | null = null;
   nodeContextOverflowingDueToRepetitiveElements: Vtree.NodeContext | null =
     null;
+  /**
+   * The edge last measured by checkOverflowAndSaveEdge() (with the block-end
+   * insets of open ancestors suppressed), kept for the edge break position
+   * saved at it by checkOverflowAndSaveEdgeAndBreakPosition() (see
+   * EdgeBreakPosition#edgeWhenSaved).
+   */
+  private lastCheckedEdge: {
+    nodeContext: Vtree.NodeContext;
+    edge: number;
+  } | null = null;
   blockDistanceToBlockEndFloats: number = NaN;
   /**
    * Block size by which the browser's column is reduced for the space of the
@@ -4739,6 +4749,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     nodeContext: Vtree.NodeContext | null,
     trailingEdgeContexts: Vtree.NodeContext[] | null,
   ): boolean {
+    this.lastCheckedEdge = null;
     if (!nodeContext) {
       return false;
     }
@@ -4758,6 +4769,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         this.writingMode,
       ),
     );
+    this.lastCheckedEdge = { nodeContext, edge };
     const offsets = BreakPosition.calculateOffset(
       nodeContext,
       this.collectElementsOffset(),
@@ -4808,7 +4820,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       trailingEdgeContexts,
     );
     if (saveEvenOverflown || !overflown) {
-      this.saveEdgeBreakPosition(nodeContext, breakAtTheEdge, overflown);
+      this.saveEdgeBreakPosition(
+        nodeContext,
+        breakAtTheEdge,
+        overflown,
+        false,
+        null,
+        this.lastCheckedEdge?.nodeContext === nodeContext
+          ? this.lastCheckedEdge.edge
+          : NaN,
+      );
     }
     return overflown;
   }
@@ -6156,6 +6177,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    *     breakBeforeTextPositions).
    * @param floatsBefore the CSS floats right before the content at the break
    *     (see floatsBeforeBreakPositions).
+   * @param edge the edge measured at the position, if any (see
+   *     EdgeBreakPosition#edgeWhenSaved).
    */
   saveEdgeBreakPosition(
     position: Vtree.NodeContext,
@@ -6163,6 +6186,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     overflows: boolean,
     breakBeforeText: boolean = false,
     floatsBefore: Element[] | null = null,
+    edge: number = NaN,
   ): void {
     const copy = position.copy();
     const layoutProcessor = new LayoutProcessor.LayoutProcessorResolver().find(
@@ -6175,6 +6199,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       overflows,
       this.computedBlockSize + clonedPaddingBorder,
     );
+    bp.edgeWhenSaved = edge + clonedPaddingBorder;
     this.breakPositions.push(bp);
     if (breakBeforeText) {
       this.breakBeforeTextPositions.add(bp);

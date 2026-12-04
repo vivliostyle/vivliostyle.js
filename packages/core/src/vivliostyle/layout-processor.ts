@@ -45,7 +45,7 @@ export interface LayoutProcessor {
     breakOnEdge: string | null,
     overflows: boolean,
     columnBlockSize: number,
-  ): Layout.BreakPosition;
+  ): Layout.EdgeBreakPosition;
 
   /**
    * process nodecontext at the start of a non inline element.
@@ -126,7 +126,7 @@ export class BlockLayoutProcessor implements LayoutProcessor {
     breakOnEdge: string | null,
     overflows: boolean,
     columnBlockSize: number,
-  ): Layout.BreakPosition {
+  ): Layout.EdgeBreakPosition {
     return new BreakPosition.EdgeBreakPosition(
       position.copy(),
       breakOnEdge,
