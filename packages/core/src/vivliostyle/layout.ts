@@ -3858,32 +3858,31 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     while (block.parent && block.inline) {
       block = block.parent;
     }
-    let widows: number;
-    let orphans: number;
-    if (
-      (force && !this.isFootnote) ||
+    const specifiedWidows = block.inheritedProps["widows"] as
+      number | undefined;
+    const specifiedOrphans = block.inheritedProps["orphans"] as
+      number | undefined;
+    let widows = Math.max(specifiedWidows || 2, 1);
+    let orphans = Math.max(specifiedOrphans || 2, 1);
+    if (force && !this.isFootnote) {
+      // Last resort. Keep enforcing widows/orphans in footnote bodies.
+      widows = orphans = 1;
+    } else if (
+      // WebKit can clip lines in nested multicol fragments. Keep the normal
+      // break search when the document specifies a line constraint (#1821).
+      (Base.browserType !== "webkit" ||
+        (specifiedWidows === undefined && specifiedOrphans === undefined)) &&
       this.isBlockInSeveralColumnsOfMultiColumn(block)
     ) {
-      // Last resort, ignore widows/orphans
-      // (but keep enforcing them for footnotes to avoid violating
-      // widows/orphans when fragmenting footnotes across pages)
-      // When the block is in several columns of a non-root multi-column
-      // element, its lines in different columns at the same block position
-      // are counted as one line below, and moving the break by the line count
-      // can move it to an earlier column, leaving the rest of the page empty:
-      // break where the browser does. (Issue #2331)
+      // Lines from different columns can have the same block position.
+      // Applying widows to that line count can move the break to an earlier
+      // column even when more lines fit (#2331).
       widows = 1;
-      orphans = 1;
-    } else {
-      // Get widows/orphans settings from the block element
-      widows = Math.max(
-        ((block.inheritedProps["widows"] as number) || 2) - 0,
-        1,
-      );
-      orphans = Math.max(
-        ((block.inheritedProps["orphans"] as number) || 2) - 0,
-        1,
-      );
+      // Firefox does not enforce orphans in the native column layout. Keep
+      // the minimum so a short fragment is not started below a page float.
+      if (CSS.supports("orphans", "2")) {
+        orphans = 1;
+      }
     }
 
     // In case of box-decoration-break: clone, width (or height in vertical
