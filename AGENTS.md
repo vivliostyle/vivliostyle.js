@@ -175,6 +175,19 @@ yarn test:layout-perf compare --src <url|path> --repeat 2 core:master core:workt
 - Results: `artifacts/layout-perf/` (builds cached by commit, CPU profiles, differing pages)
 - Pass private documents with `--src` only; never commit them or their output
 
+### Cross-Reference Fuzz Test
+
+Randomized test of `target-counter()`/`target-text()` relayout combined with other pagination features. See `packages/core/test/cross-reference-fuzz/README.md` for the checks, statuses, triage and known results.
+
+```bash
+yarn test:cross-reference-fuzz 1 600                  # seeds 1–600, working tree core
+yarn test:cross-reference-fuzz --seeds 780 --core v2.47.0
+node packages/core/test/cross-reference-fuzz/iterate.mjs 780   # fixed point or cycle
+```
+
+- Results: `artifacts/cross-reference-fuzz/results-*.jsonl`, failing cases in `cases/<seed>/`
+- Not every failure is a bug (two-layout cycles, exact-fit line wraps): triage before filing
+
 ## Common Pitfalls
 
 - Build before testing: `yarn build` (tests don't transpile TS)
