@@ -67,16 +67,25 @@ export function parseArgs(argv, usage, own = {}) {
 export async function prepareCore(opts) {
   const buildsDir = path.join(opts.outDir, "builds");
   console.log(`Building core (${opts.core})...`);
-  const { file, outfile, key } = await buildCore(opts.core, buildsDir, {
-    minify: true,
-  });
-  if (key !== "worktree") return { buildsDir, build: file };
-  // Each case loads the build again, and every process writes the working
-  // tree build to the same file: lay out the cases of this process with a
-  // copy named by its content, which another run cannot change meanwhile.
-  const content = fs.readFileSync(outfile);
-  const hash = crypto.createHash("sha256").update(content).digest("hex");
-  const copy = `core-worktree-${hash.slice(0, 12)}.js`;
-  fs.writeFileSync(path.join(buildsDir, copy), content);
-  return { buildsDir, build: copy };
+  if (opts.core !== "worktree") {
+    const { file } = await buildCore(opts.core, buildsDir, { minify: true });
+    return { buildsDir, build: file };
+  }
+  // Each case loads the build again, and every process would write the
+  // working tree build to the same file: build it in a directory of this
+  // process and lay out the cases with a copy named by its content, which
+  // another run cannot change meanwhile (a run with the same build replaces
+  // the copy at once, by renaming).
+  fs.mkdirSync(buildsDir, { recursive: true });
+  const tmpDir = fs.mkdtempSync(path.join(buildsDir, "tmp-worktree-"));
+  try {
+    const { outfile } = await buildCore("worktree", tmpDir, { minify: true });
+    const content = fs.readFileSync(outfile);
+    const hash = crypto.createHash("sha256").update(content).digest("hex");
+    const copy = `core-worktree-${hash.slice(0, 12)}.js`;
+    fs.renameSync(outfile, path.join(buildsDir, copy));
+    return { buildsDir, build: copy };
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 }

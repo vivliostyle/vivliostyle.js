@@ -41,14 +41,16 @@ export function collectValues(c, pages) {
   const copies = new Map();
   for (const p of pages)
     for (const { ref, after: a } of p.refs) {
-      if (a === null) continue;
       if (running.has(ref)) {
+        // Each copy holds the whole reference, so it must have the ::after.
         if (!copies.has(ref)) copies.set(ref, new Set());
         copies.get(ref).add(a);
-        if (!after.has(ref)) after.set(ref, a);
+        if (a !== null && !after.has(ref)) after.set(ref, a);
         continue;
       }
-      // A reference split between pages.
+      // A reference split between pages: only its last fragment has the
+      // ::after.
+      if (a === null) continue;
       after.set(
         ref,
         after.has(ref) ? `${after.get(ref)} ${a}`.replace(/\s+/g, " ") : a,
@@ -58,7 +60,9 @@ export function collectValues(c, pages) {
   const problems = [];
   const runningProblems = [];
   for (const [ref, texts] of copies)
-    if (texts.size > 1)
+    if (texts.has(null))
+      problems.push(`${ref}: no ::after in a running element copy`);
+    else if (texts.size > 1)
       runningProblems.push(
         `${ref}: running element copies differ: ${[...texts].map((t) => JSON.stringify(t)).join(" ")}`,
       );

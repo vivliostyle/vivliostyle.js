@@ -42,6 +42,15 @@ const writeStep = (name, referencesCss) => {
   return `/cases/${seed}/${name}/${c.entry}`;
 };
 const key = (values) => JSON.stringify([...values.entries()]);
+// A layout with viewer errors may have stopped early: its values mean nothing.
+const failed = (name, layout) => {
+  if (!layout.errors.length) return false;
+  console.error(
+    `${name}: viewer errors: ${layout.errors.join(" | ").slice(0, 300)}`,
+  );
+  process.exitCode = 1;
+  return true;
+};
 
 const { buildsDir, build } = await prepareCore(opts);
 const { server, origin } = await startServer({ casesDir, buildsDir });
@@ -56,14 +65,17 @@ try {
       load: c.load,
     },
   );
+  const steps = failed("R", R) ? 0 : Number(opts.steps);
   let values = expectedValues(c, R.pages);
   const seen = [key(values)];
-  console.log(
-    `R: ${R.pages.length} pages; step 1 uses the values R should show`,
-  );
-  for (let step = 1; step <= Number(opts.steps); step++) {
+  if (steps)
+    console.log(
+      `R: ${R.pages.length} pages; step 1 uses the values R should show`,
+    );
+  for (let step = 1; step <= steps; step++) {
     const src = origin + writeStep(`I${step}`, staticReferencesCss(c, values));
     const S = await render(browser, origin, src, { build, load: c.load });
+    if (failed(`step ${step}`, S)) break;
     const next = expectedValues(c, S.pages);
     const changed = c.refs
       .filter(
