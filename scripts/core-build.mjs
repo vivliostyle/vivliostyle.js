@@ -42,7 +42,9 @@ export async function buildCore(spec, buildsDir, { minify }) {
     // Written after a complete extraction, so that a partial one is redone.
     const completeMarker = path.join(dir, ".complete");
     if (!fs.existsSync(completeMarker)) {
-      const extractDir = path.join(buildsDir, `tmp-${key}`);
+      // A directory of this process, so that runs at the same time do not
+      // extract into the same one.
+      const extractDir = path.join(buildsDir, `tmp-${key}-${process.pid}`);
       const tarFile = `${extractDir}.tar`;
       fs.rmSync(extractDir, { recursive: true, force: true });
       fs.mkdirSync(extractDir, { recursive: true });
@@ -56,15 +58,23 @@ export async function buildCore(spec, buildsDir, { minify }) {
       git("archive", "--format=tar", "-o", tarFile, sha, ...paths);
       execFileSync("tar", ["-xf", tarFile, "-C", extractDir]);
       fs.rmSync(tarFile);
-      fs.rmSync(dir, { recursive: true, force: true });
-      fs.renameSync(path.join(extractDir, "packages/core"), dir);
+      // Unless another run has completed the same extraction meanwhile.
+      if (!fs.existsSync(completeMarker)) {
+        fs.rmSync(dir, { recursive: true, force: true });
+        fs.renameSync(path.join(extractDir, "packages/core"), dir);
+        fs.writeFileSync(completeMarker, "");
+      }
       fs.rmSync(extractDir, { recursive: true, force: true });
-      fs.writeFileSync(completeMarker, "");
     }
   }
   const file = `core-${key}-b${buildFormat}${minify ? "" : "-dev"}.js`;
   const outfile = path.join(buildsDir, file);
   if (key === "worktree" || !fs.existsSync(outfile)) {
+    // Build in a directory of this process and move the files into place at
+    // once, so that a run at the same time never loads a partly written build.
+    const tmpDir = path.join(buildsDir, `tmp-build-${process.pid}`);
+    const tmpOutfile = path.join(tmpDir, file);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
     await esbuild.build({
       entryPoints: [path.join(dir, "src", "vivliostyle.ts")],
       tsconfig: fs.existsSync(path.join(dir, "tsconfig.json"))
@@ -77,13 +87,16 @@ export async function buildCore(spec, buildsDir, { minify }) {
       target: "es2022",
       minify,
       sourcemap: !minify,
-      outfile,
+      outfile: tmpOutfile,
       nodePaths: [
         path.join(repoRoot, "packages/core/node_modules"),
         path.join(repoRoot, "node_modules"),
       ],
       logLevel: "warning",
     });
+    for (const name of fs.readdirSync(tmpDir))
+      fs.renameSync(path.join(tmpDir, name), path.join(buildsDir, name));
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
   return { file, outfile, key };
 }
