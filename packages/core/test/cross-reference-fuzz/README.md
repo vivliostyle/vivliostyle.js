@@ -62,4 +62,4 @@ On master at 5be56b2da (2026-12-04), seeds 1–6600 pass except:
 
 - 780, 1954, 2532: cycles of two layouts (`no-fixed-point`).
 - 2536, 3269, 3546, 5244, 5792: exact fits (`fixed-point-diff`).
-- 6463: `string()` and `element()` on a page with only deferred page floats and footnotes take the next page's assignment ([#2375](https://github.com/vivliostyle/vivliostyle.js/issues/2375); `fixed-point-diff`; also v2.47.0).
+- 6463: `string()` and `element()` on a page with only deferred page floats and footnotes take the next page's assignment ([#2375](https://github.com/vivliostyle/vivliostyle.js/issues/2375); `fixed-point-diff`; also v2.47.0). Passes since [#2382](https://github.com/vivliostyle/vivliostyle.js/pull/2382).
