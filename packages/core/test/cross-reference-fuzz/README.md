@@ -6,7 +6,7 @@ Each seed generates a small document (`generate.mjs`); the same seed always gene
 
 1. **Fixed point**: the layout with the references resolved by the core (R) must equal the layout of the same HTML in which each `target-*()` function is replaced by the value R shows, as a literal string (S), if S is self-consistent. The variants differ only in `references.css`, so the source offsets of all elements are the same.
 2. **Consistency**: each value R shows must match where its target is: the page counter of the page with the target's first fragment (shown as `‹n›` in a margin box), the figure number, or the heading text.
-3. **On demand**: with `renderAllPages: false`, after stepping through all pages with "next" once (forward references show `??` in this first pass, by design), a second pass from the first page must show the same pages as R.
+3. **On demand**: with `renderAllPages: false`, after stepping through all pages with "next" once (forward references show `??` in this first pass, by design), a second pass from the first page must show the same pages as R, and so must the pages the viewer keeps after it.
 
 ## Usage
 
@@ -32,17 +32,17 @@ To look at a case in the Vivliostyle Viewer of `yarn dev`, copy it under `packag
 
 ## Statuses
 
-| Status                  | Meaning                                                                                                                |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `pass`                  | All checks pass.                                                                                                       |
-| `fixed-point-diff`      | R differs from S, and S is consistent: S is a fixed point that R should have reached.                                  |
-| `no-fixed-point`        | R differs from S, and S is not consistent. Run `iterate.mjs` to see whether the values reach a fixed point or a cycle. |
-| `inconsistent`          | A value in R does not match where its target is.                                                                       |
-| `unresolved`            | A reference in R shows `??`, or its `::after` content is missing or cannot be parsed.                                  |
-| `running-copies-differ` | The copies of a running element with a reference show different values on different pages.                             |
-| `on-demand-diff`        | The second pass of rendering on demand differs from R (also an empty or repeated page, or a different page count).     |
-| `error`                 | The viewer reported an error.                                                                                          |
-| `harness-error`         | The harness failed, e.g. a timeout (a layout that does not end).                                                       |
+| Status                  | Meaning                                                                                                                                        |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pass`                  | All checks pass.                                                                                                                               |
+| `fixed-point-diff`      | R differs from S, and S is consistent: S is a fixed point that R should have reached.                                                          |
+| `no-fixed-point`        | R differs from S, and S is not consistent. Run `iterate.mjs` to see whether the values reach a fixed point or a cycle.                         |
+| `inconsistent`          | A value in R does not match where its target is.                                                                                               |
+| `unresolved`            | A reference in R shows `??`, or its `::after` content is missing or cannot be parsed.                                                          |
+| `running-copies-differ` | The copies of a running element with a reference show different values on different pages.                                                     |
+| `on-demand-diff`        | The second pass of rendering on demand, or the pages kept after it, differ from R (also an empty or repeated page, or a different page count). |
+| `error`                 | The viewer reported an error.                                                                                                                  |
+| `harness-error`         | The harness failed, e.g. a timeout (a layout that does not end).                                                                               |
 
 A seed can have several statuses, separated by commas.
 
@@ -51,7 +51,7 @@ A seed can have several statuses, separated by commas.
 Not every failure is a bug:
 
 - **Cycles**: when a target moves to another page because of the values of references, the values can alternate between two layouts. The core holds a target that moved back and forth ([#2309](https://github.com/vivliostyle/vivliostyle.js/pull/2309)), so R shows one of them, which is consistent but not a fixed point (`no-fixed-point`); `iterate.mjs` then reports a cycle of two steps.
-- **Exact fits**: R holds the values of `target-*()` in spans, which shift glyph advances by a fraction of a pixel compared to the plain text of S. Where a line fits within about 0.01px, R and S can wrap it differently (`fixed-point-diff`); the leader search, which measures with a temporary 1px margin before the leader, can then fill a whole line in one variant. The checks compare the pages with the spans removed, allow rects to differ by 1px and leaders by one dot, but the layout itself can still differ. To confirm, give the line 0.01px more or less room in copies of R and S, e.g. with a negative or positive `margin-inline-end` on the block: an exact fit makes R and S change places.
+- **Exact fits**: R holds the values of `target-*()` in spans, which shift glyph advances by a fraction of a pixel compared to the plain text of S. Where a line fits within about 0.01px, R and S can wrap it differently (`fixed-point-diff`); the leader search, which measures with a temporary 1px margin before the leader, can then fill a whole line in one variant. The checks compare the pages with the spans removed, allow rects to differ by 1px and leaders by one dot, but the layout itself can still differ. A line that wraps differently can also make a table row or a block taller in one variant, so that it breaks elsewhere. To confirm, give the line 0.01px more or less room in copies of R and S, e.g. with a negative or positive `margin-inline-end` on the block, or with a `letter-spacing` of about ±0.0005px on the text (a negative `margin-inline-end` on an inline box does not give the line more room in Chromium): an exact fit makes R and S change places.
 - A difference in R can also come from S: the static layout has its own bugs, e.g. in features unrelated to cross-references.
 
 Compare with an earlier version (`--core`) to see whether a failure is a regression.
@@ -61,6 +61,5 @@ Compare with an earlier version (`--core`) to see whether a failure is a regress
 On master at 5be56b2da (2026-12-04), seeds 1–6600 pass except:
 
 - 780, 1954, 2532: cycles of two layouts (`no-fixed-point`).
-- 2536, 3269, 3546, 5244: exact fits (`fixed-point-diff`).
-- 5792: a table row in vertical writing split between pages after its page is laid out again, although it fits (`fixed-point-diff`; also v2.47.0).
-- 6463: `element()` on a page with only deferred page floats and footnotes takes the running element at the start of the next page, or nothing, instead of the entry value (`fixed-point-diff`; also v2.47.0).
+- 2536, 3269, 3546, 5244, 5792: exact fits (`fixed-point-diff`).
+- 6463: `string()` and `element()` on a page with only deferred page floats and footnotes take the next page's assignment ([#2375](https://github.com/vivliostyle/vivliostyle.js/issues/2375); `fixed-point-diff`; also v2.47.0).

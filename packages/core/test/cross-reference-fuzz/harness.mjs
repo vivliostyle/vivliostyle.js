@@ -143,8 +143,11 @@ function extractPage(orig) {
     })
     .join("\n");
   // References: a elements with data-ref="<id>", and their ::after text.
+  // Leave out hidden ones, in the originals of running elements: only their
+  // copies in margin boxes are shown.
   const refs = [];
   for (const a of p.querySelectorAll("a[data-ref]")) {
+    if (getComputedStyle(a).visibility === "hidden") continue;
     const after = a.querySelector('[data-adapt-pseudo="after"]');
     refs.push({
       ref: a.getAttribute("data-ref"),

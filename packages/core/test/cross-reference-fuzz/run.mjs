@@ -134,12 +134,18 @@ async function runCase(browser, origin, build, seed) {
   if (res.fixedPoint.diffs.length)
     bad.push(res.consistencyS.length ? "no-fixed-point" : "fixed-point-diff");
   if (res.consistencyR.length) bad.push("inconsistent");
-  if (res.onDemand?.diffs.length) bad.push("on-demand-diff");
+  if (res.onDemand?.diffs.length || res.onDemandFinal?.diffs.length)
+    bad.push("on-demand-diff");
   if (bad.length) {
     res.status = bad.join(",");
     fs.writeFileSync(
       path.join(caseDir, "pages.json"),
-      JSON.stringify({ R: R.pages, S: S.pages, onDemand: O?.pages }),
+      JSON.stringify({
+        R: R.pages,
+        S: S.pages,
+        onDemand: O?.pages,
+        onDemandFinal: O?.finalPages,
+      }),
     );
   } else if (!opts.keepPassing) {
     fs.rmSync(caseDir, { recursive: true, force: true });
