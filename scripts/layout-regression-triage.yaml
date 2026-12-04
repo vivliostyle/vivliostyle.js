@@ -1,3 +1,24 @@
+- category: Running elements
+  title: "string() and element() on a page with only deferred page floats and footnotes (Issue #2375)"
+  file: running-elements/running-values-float-only-page.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2382 (6 pages, same as stable). Page 5 holds only the figure "consequat" and a footnote
+    deferred from page 4. Stable shows the running values of page 6 on page 5, "laborum ut p.6" at the top and
+    "laborum ut" at the bottom, and "laborum ut p.5" at the top of page 6 after page 5 is laid out again for the
+    target-counter() in the figure. Now page 5 shows "consequat esse p.2" and "consequat esse" like pages 3 and 4, and
+    page 6 shows "laborum ut p.6", as expected by the test.
+  approvedViewer: https://vivliostyle-git-fix-running-values-on-float-5b38d6-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/running-values-float-only-page.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/running-values-float-only-page.html&zoom=1&spread=false
+  diffPages:
+    - 5
+    - 6
 - category: Table
   title: "Table cell split between columns of a multi-column element with the page break after the table (Issue #2368)"
   file: table/table-cell-split-multicol-break-after-table.html
