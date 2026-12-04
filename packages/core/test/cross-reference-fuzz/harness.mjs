@@ -167,7 +167,8 @@ function extractPage(orig) {
   orig.style.display = display;
   const spine = Number(p.getAttribute("data-vivliostyle-spine-index"));
   const pageIndex = Number(p.getAttribute("data-vivliostyle-page-index"));
-  return { spine, pageIndex, text, rects, refs, targets, pageCounter };
+  const side = p.getAttribute("data-vivliostyle-page-side");
+  return { spine, pageIndex, side, text, rects, refs, targets, pageCounter };
 }
 
 /**

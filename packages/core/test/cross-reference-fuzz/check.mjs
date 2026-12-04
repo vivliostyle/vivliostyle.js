@@ -207,6 +207,17 @@ export function comparePages(a, b) {
       });
       continue;
     }
+    // The same page of the same document, on the same side.
+    const position = (p) => `${p.spine}:${p.pageIndex} ${p.side}`;
+    if (position(x) !== position(y)) {
+      diffs.push({
+        page: i + 1,
+        kind: "position",
+        a: position(x),
+        b: position(y),
+      });
+      continue;
+    }
     if (!textsClose(x.text, y.text))
       diffs.push({
         page: i + 1,
