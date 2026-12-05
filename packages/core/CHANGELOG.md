@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [2.47.2](https://github.com/vivliostyle/vivliostyle.js/compare/v2.47.1...v2.47.2) (2026-12-05)
+
+### Bug Fixes
+
+- Carry a page counter reset on the last page of a document over to the next document ([#2386](https://github.com/vivliostyle/vivliostyle.js/pull/2386)) ([2156ea8](https://github.com/vivliostyle/vivliostyle.js/commit/2156ea893f66fa31d3c0becc0e23856ec82df67f)), fixes [#2385](https://github.com/vivliostyle/vivliostyle.js/issues/2385).
+
 ## [2.47.1](https://github.com/vivliostyle/vivliostyle.js/compare/v2.47.0...v2.47.1) (2026-12-04)
 
 ### Bug Fixes

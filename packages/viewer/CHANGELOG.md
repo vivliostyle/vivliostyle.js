@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [2.47.2](https://github.com/vivliostyle/vivliostyle.js/compare/v2.47.1...v2.47.2) (2026-12-05)
+
+**Note:** Version bump only for package @vivliostyle/viewer
+
 ## [2.47.1](https://github.com/vivliostyle/vivliostyle.js/compare/v2.47.0...v2.47.1) (2026-12-04)
 
 **Note:** Version bump only for package @vivliostyle/viewer
