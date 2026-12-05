@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Next document</title>
+    <style>
+      @page {
+        size: 16cm 12cm;
+        margin: 1.5cm;
+
+        @bottom-right {
+          content: "Page " counter(page);
+        }
+      }
+      section + section {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <section id="target"><p>This page is "Page 4".</p></section>
+    <section><p>This page is "Page 5".</p></section>
+  </body>
+</html>

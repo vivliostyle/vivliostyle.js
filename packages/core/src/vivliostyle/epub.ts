@@ -4437,17 +4437,15 @@ export class OPFView implements Vgen.CustomRendererFactory {
             ? previousViewItem.instance.pageNumberOffset +
               previousViewItem.pages.length
             : 0;
-          // Derive the page counter offset from the previous spine's last
-          // rendered page counter start rather than the global
-          // currentPageCounters, which may reflect stale state from a later
-          // spine that has been destroyed and is being recreated (e.g. after
-          // target-text reflow expanded an earlier spine).
-          // Note: pageCounterStarts is captured BEFORE updatePageCounters()
-          // applies counter-increment, so +1 is added for the standard page
-          // auto-increment. Using pageCounterStarts instead of
-          // pageCountersById because the latter can be overwritten during
-          // resolve-scope cascade re-renders (finishPage), making it
-          // unreliable for offset derivation.
+          // Derive the page counter offset from the previous spine's last page rather than the global currentPageCounters,
+          // which may reflect stale state from a later spine that has been destroyed and is being recreated (e.g. after target-text reflow expanded an earlier spine).
+          // Prefer the finished counters of that page, which include its @page `counter-reset`, `counter-set`, and `counter-increment`.
+          //
+          // pageCounterStarts is captured BEFORE updatePageCounters() applies them, so it is only a fallback with +1 for the standard page auto-increment.
+          // Using pageCounterStarts instead of pageCountersById because the latter can be overwritten during resolve-scope cascade re-renders (finishPage),
+          // making it unreliable for offset derivation.
+          const prevLastPageEndPageCounters =
+            prevLastPageEndCounters && prevLastPageEndCounters["page"];
           const prevLastPageCounterStarts =
             previousViewItem &&
             previousViewItem.pageCounterStarts[
@@ -4455,9 +4453,9 @@ export class OPFView implements Vgen.CustomRendererFactory {
             ];
           const prevLastPageCounters =
             prevLastPageCounterStarts && prevLastPageCounterStarts["page"];
-          if (prevLastPageCounters && prevLastPageCounters.length) {
-            // pageCounterStarts stores the counter BEFORE auto-increment,
-            // so add 1 for the page's own increment.
+          if (prevLastPageEndPageCounters?.length) {
+            pageCounterOffset = prevLastPageEndPageCounters.at(-1);
+          } else if (prevLastPageCounters && prevLastPageCounters.length) {
             pageCounterOffset = prevLastPageCounters.at(-1) + 1;
           } else {
             const counters = this.counterStore.currentPageCounters["page"];

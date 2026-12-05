@@ -1151,6 +1151,14 @@ module.exports = [
           "nth() page selector & page counter reset in multiple documents (PR #700)",
       },
       {
+        file: [
+          "nth-page/page-counter-reset-single-page-document.html",
+          "nth-page/page-counter-reset-next-document.html",
+        ],
+        title:
+          "Page counter reset on the last page of a document, continued in the next document",
+      },
+      {
         file: "nth-page/nth-of-page.html",
         title: ":nth(An+B of C) page selector (PR #1623)",
       },
