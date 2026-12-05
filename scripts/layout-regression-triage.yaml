@@ -1,14 +1,1 @@
-- category: Nth page selector
-  title: "Page counter reset on the last page of a document, continued in the next document (Issue #2385)"
-  file:
-    - nth-page/page-counter-reset-single-page-document.html
-    - nth-page/page-counter-reset-next-document.html
-  decision: expected  # regression / expected / skip
-  notes: "Fixed in PR #2386"
-  approvedViewer: https://vivliostyle-git-fork-sushichan044-fix-page-c-6fd14f-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
-  actualLabel: canary
-  actualUrl: >-
-    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/page-counter-reset-single-page-document.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/page-counter-reset-next-document.html&zoom=1&spread=false
-  baselineLabel: stable
-  baselineUrl: >-
-    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/page-counter-reset-single-page-document.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/page-counter-reset-next-document.html&zoom=1&spread=false
+[]
