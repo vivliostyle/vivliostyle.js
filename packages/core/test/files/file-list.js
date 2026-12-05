@@ -1156,7 +1156,7 @@ module.exports = [
           "nth-page/page-counter-reset-next-document.html",
         ],
         title:
-          "Page counter reset on the last page of a document, continued in the next document",
+          "Page counter reset on the last page of a document, continued in the next document (Issue #2385)",
       },
       {
         file: "nth-page/nth-of-page.html",
