@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Page counter reset in a single-page document</title>
+    <style>
+      @page {
+        size: 16cm 12cm;
+        margin: 1.5cm;
+
+        @bottom-right {
+          content: "Page " counter(page);
+        }
+      }
+      @page :first {
+        counter-reset: page 2;
+      }
+      a::after {
+        content: " (page " target-counter(attr(href url), page) ")";
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      This single-page document resets the page counter to 2 on its first
+      page, so this page is "Page 3".
+    </p>
+    <p>
+      The pages of the next document continue from it ("Page 4", "Page 5"):
+      <a href="page-counter-reset-next-document.html#target">target</a>
+      shows "page 4".
+    </p>
+  </body>
+</html>
