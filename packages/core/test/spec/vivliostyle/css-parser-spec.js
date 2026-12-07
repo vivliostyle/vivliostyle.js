@@ -354,6 +354,54 @@ describe("css-parser", function () {
       });
     });
 
+    describe("@page selectors", function () {
+      it("allows whitespace between @page and a leading pseudo-page", function (done) {
+        parse(done, "@page :left { }", function () {
+          expect(handler.error).not.toHaveBeenCalled();
+          expect(handler.pseudoclassSelector).toHaveBeenCalledWith(
+            "left",
+            null,
+          );
+        });
+      });
+
+      it("rejects a leading pseudo-page attached to @page", function (done) {
+        parse(done, "@page: left { }", function () {
+          expect(handler.error).toHaveBeenCalledWith(
+            "E_CSS_PAGE_SELECTOR_SPACE",
+            jasmine.anything(),
+          );
+          expect(handler.pseudoclassSelector).not.toHaveBeenCalled();
+        });
+      });
+
+      it("allows a pseudo-page attached to a named page", function (done) {
+        parse(done, "@page chapter:left { }", function () {
+          expect(handler.error).not.toHaveBeenCalled();
+          expect(handler.pseudoclassSelector).toHaveBeenCalledWith(
+            "left",
+            null,
+          );
+        });
+      });
+
+      it("rejects whitespace between a named page and its pseudo-page", function (done) {
+        parse(done, "@page chapter :left { }", function () {
+          expect(handler.error).toHaveBeenCalledWith(
+            "E_CSS_PAGE_SELECTOR_SPACE",
+            jasmine.anything(),
+          );
+          expect(handler.pseudoclassSelector).not.toHaveBeenCalled();
+        });
+      });
+
+      it("allows a leading pseudo-page immediately after a comma", function (done) {
+        parse(done, "@page :first,:left { }", function () {
+          expect(handler.error).not.toHaveBeenCalled();
+        });
+      });
+    });
+
     describe("pseudoclass", function () {
       describe(":lang", function () {
         it("takes one identifier as an argument", function (done) {
