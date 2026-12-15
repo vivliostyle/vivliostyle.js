@@ -156,6 +156,65 @@ describe("white-space-trim", function () {
     expect(trimmed("block ruby")).toBe("a ");
   });
 
+  it("trims inner edges of generated content", function () {
+    const pre = document.createElement("pre");
+    pre.style.whiteSpace = "pre";
+    registerElement(pre, "block", "discard-inner");
+    container.appendChild(pre);
+    const textNode = document.createTextNode("\n Heading\n");
+    pre.appendChild(textNode);
+
+    WhiteSpaceTrim.trimGeneratedContent(pre);
+
+    expect(textNode.data).toBe(" Heading");
+  });
+
+  it("classifies flex and grid items using the browser's blockified display", function () {
+    for (const containerDisplay of ["flex", "grid"]) {
+      const host = document.createElement("div");
+      host.style.display = containerDisplay;
+      const span = document.createElement("span");
+      span.style.whiteSpace = "pre";
+      host.appendChild(span);
+      container.appendChild(host);
+      registerElement(span, "inline", "discard-inner");
+      const scope = {};
+
+      expect(trimText(scope, " a ", Vtree.Whitespace.PRESERVE, span))
+        .withContext(containerDisplay)
+        .toBe(" a ");
+
+      const viewNode = document.createTextNode(" a ");
+      span.appendChild(viewNode);
+      WhiteSpaceTrim.registerViewText(
+        scope,
+        viewNode,
+        document.createTextNode(" a "),
+        Diff.diffChars(" a ", " a "),
+        Vtree.Whitespace.PRESERVE,
+        0,
+      );
+      WhiteSpaceTrim.trimAfterElement(span);
+      expect(viewNode.data).withContext(containerDisplay).toBe(" a ");
+      host.remove();
+    }
+  });
+
+  it("continues through an empty inline with discard-after for an enclosing discard-inner", function () {
+    const scope = {};
+    const span = document.createElement("span");
+    span.style.whiteSpace = "pre";
+    registerElement(span, "inline", "discard-inner");
+    container.appendChild(span);
+    const empty = document.createElement("i");
+    registerElement(empty, "inline", "discard-after");
+    span.appendChild(empty);
+
+    const text = trimText(scope, " b", Vtree.Whitespace.PRESERVE, span);
+
+    expect(text).toBe("b");
+  });
+
   it("uses an already-resolved inherited trim value", function () {
     const scope = {};
     const textNode = addText(container, "a ", Vtree.Whitespace.IGNORE, scope);

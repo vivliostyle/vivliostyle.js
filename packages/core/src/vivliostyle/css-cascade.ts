@@ -6792,13 +6792,18 @@ export class CascadeInstance {
           .getShorthand(name, value)
           ?.clone(this.scope);
         if (shorthand) {
-          if (Css.isDefaultingValue(value)) {
+          const setLonghands = (
+            getLonghandValue: (nameLH: string) => Css.Val,
+          ): void => {
             for (const nameLH of shorthand.propList) {
-              const avLH = cascVal.withValue(value);
+              const avLH = cascVal.withValue(getLonghandValue(nameLH));
               const tvLH = getProp(elementStyle, nameLH);
               setProp(propsLH, nameLH, cascadeValues(this.context, tvLH, avLH));
             }
             delete elementStyle[name];
+          };
+          if (Css.isDefaultingValue(value)) {
+            setLonghands(() => value);
           } else {
             // The var()-substituted value may have complex structure
             // (e.g. SpaceList in SpaceList) that ShorthandValidator
@@ -6811,22 +6816,19 @@ export class CascadeInstance {
             );
             if (valueSH) {
               valueSH.visit(shorthand);
-              if (!shorthand.error) {
-                for (const nameLH of shorthand.propList) {
-                  const avLH = cascVal.withValue(
-                    shorthand.values[nameLH] ??
-                      this.validatorSet.defaultValues.get(nameLH) ??
-                      Css.ident.initial,
-                  );
-                  const tvLH = getProp(elementStyle, nameLH);
-                  setProp(
-                    propsLH,
-                    nameLH,
-                    cascadeValues(this.context, tvLH, avLH),
-                  );
-                }
-                delete elementStyle[name];
-              }
+            }
+            if (valueSH && !shorthand.error) {
+              setLonghands(
+                (nameLH) =>
+                  shorthand.values[nameLH] ??
+                  this.validatorSet.defaultValues.get(nameLH) ??
+                  Css.ident.initial,
+              );
+            } else {
+              // An invalid value at computed-value time makes the shorthand
+              // unset every longhand, overriding earlier declarations at the
+              // shorthand's cascade priority.
+              setLonghands(() => Css.ident.unset);
             }
           }
         } else {

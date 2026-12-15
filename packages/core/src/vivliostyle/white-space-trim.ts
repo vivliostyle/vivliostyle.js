@@ -44,6 +44,8 @@ type ElementInfo = {
   blockContainer: boolean;
   trim: TrimKeywords;
   fragmentIndex: number;
+  normalizedDisplay: string;
+  browserDisplayResolved: boolean;
 };
 
 const elementInfos = new WeakMap<Element, ElementInfo>();
@@ -301,6 +303,7 @@ function computeElementInfo(
   display: string,
   trim: TrimKeywords,
   fragmentIndex: number,
+  browserDisplayResolved = false,
 ): ElementInfo {
   display = normalizeDisplayForTrim(display);
   const replaced = isReplacedElement(element);
@@ -327,7 +330,21 @@ function computeElementInfo(
     blockContainer,
     trim: applies ? trim : { before: false, after: false, inner: false },
     fragmentIndex,
+    normalizedDisplay: display,
+    browserDisplayResolved,
   };
+}
+
+function getBrowserDisplayValue(element: Element): string | null {
+  if (!element.isConnected) {
+    return null;
+  }
+  const window = element.ownerDocument?.defaultView;
+  if (!window) {
+    return null;
+  }
+  const display = window.getComputedStyle(element).display;
+  return display ? display.trim().toLowerCase() : null;
 }
 
 export type InlineWhiteSpaceTrimUsage = "none" | "used" | "deferred";
@@ -425,7 +442,8 @@ export function setViewElementFragmentIndex(
   if (info) {
     info.fragmentIndex = fragmentIndex;
   } else {
-    const display = getDisplayValue(element);
+    const browserDisplay = getBrowserDisplayValue(element);
+    const display = browserDisplay ?? getDisplayValue(element);
     const window = element.ownerDocument?.defaultView;
     const trim = window
       ? parseTrimString(
@@ -434,7 +452,13 @@ export function setViewElementFragmentIndex(
       : { before: false, after: false, inner: false };
     elementInfos.set(
       element,
-      computeElementInfo(element, display, trim, fragmentIndex),
+      computeElementInfo(
+        element,
+        display,
+        trim,
+        fragmentIndex,
+        !!browserDisplay,
+      ),
     );
   }
 }
@@ -442,15 +466,39 @@ export function setViewElementFragmentIndex(
 function getElementInfo(element: Element): ElementInfo {
   let info = elementInfos.get(element);
   if (!info) {
-    const display = getDisplayValue(element);
+    const browserDisplay = getBrowserDisplayValue(element);
+    const display = browserDisplay ?? getDisplayValue(element);
     const window = element.ownerDocument?.defaultView;
     const trim = window
       ? parseTrimString(
           window.getComputedStyle(element).getPropertyValue("white-space-trim"),
         )
       : { before: false, after: false, inner: false };
-    info = computeElementInfo(element, display, trim, 1);
+    info = computeElementInfo(element, display, trim, 1, !!browserDisplay);
     elementInfos.set(element, info);
+  } else if (!info.browserDisplayResolved) {
+    const browserDisplay = getBrowserDisplayValue(element);
+    if (browserDisplay) {
+      const normalizedBrowserDisplay = normalizeDisplayForTrim(browserDisplay);
+      if (
+        normalizedBrowserDisplay === info.normalizedDisplay ||
+        (Display.isInlineLevel(info.normalizedDisplay) &&
+          !Display.isInlineLevel(normalizedBrowserDisplay) &&
+          normalizedBrowserDisplay !== "none" &&
+          normalizedBrowserDisplay !== "contents")
+      ) {
+        info = computeElementInfo(
+          element,
+          browserDisplay,
+          info.trim,
+          info.fragmentIndex,
+          true,
+        );
+        elementInfos.set(element, info);
+      } else {
+        info.browserDisplayResolved = true;
+      }
+    }
   }
   return info;
 }
@@ -792,11 +840,13 @@ function trimLeadingWhiteSpace(
           continue;
         }
         if (info.kind === "inline") {
-          if (info.applies && info.trim.after) {
-            if (segments.length > 0 && isRunCollapsible()) {
-              trimAllSegments();
-            }
-            return false;
+          if (
+            info.applies &&
+            info.trim.after &&
+            segments.length > 0 &&
+            isRunCollapsible()
+          ) {
+            trimAllSegments();
           }
           if (!walkPreviousSiblings(element, element.lastChild)) {
             return false;
@@ -846,6 +896,110 @@ function trimLeadingWhiteSpace(
     container = parent;
   }
   return removedCurrent;
+}
+
+function trimInnerLeadingGeneratedContent(
+  element: Element,
+  blockRule: boolean,
+): void {
+  type Entry = { node: Text; length: number };
+  const entries: Entry[] = [];
+  let hitNonWhitespace = false;
+
+  const walkLeading = (container: Element, start: Node | null): boolean => {
+    let node = start;
+    while (node) {
+      if (node.nodeType === 3) {
+        const textNode = node as Text;
+        const data = textNode.data;
+        if (data.length === 0) {
+          node = node.nextSibling;
+          continue;
+        }
+        const length = leadingWhiteSpaceLength(data);
+        if (length === 0) {
+          hitNonWhitespace = true;
+          return false;
+        }
+        entries.push({ node: textNode, length });
+        if (length < data.length) {
+          hitNonWhitespace = true;
+          return false;
+        }
+        node = node.nextSibling;
+        continue;
+      }
+      if (node.nodeType === 1) {
+        const child = node as Element;
+        if (isOutOfFlowForTrim(child)) {
+          node = node.nextSibling;
+          continue;
+        }
+        const childInfo = getElementInfo(child);
+        if (childInfo.kind === "none") {
+          node = node.nextSibling;
+          continue;
+        }
+        if (childInfo.kind === "contents" || childInfo.kind === "inline") {
+          if (!walkLeading(child, child.firstChild)) {
+            return false;
+          }
+          node = node.nextSibling;
+          continue;
+        }
+        hitNonWhitespace = true;
+        return false;
+      }
+      node = node.nextSibling;
+    }
+    return true;
+  };
+
+  walkLeading(element, element.firstChild);
+  if (!entries.length) {
+    return;
+  }
+  if (!blockRule || !hitNonWhitespace) {
+    for (const entry of entries) {
+      trimViewTextLeading(entry.node, entry.length);
+    }
+    return;
+  }
+  let lastNewline = -1;
+  let offset = 0;
+  for (const entry of entries) {
+    const newline = entry.node.data.lastIndexOf("\n", entry.length - 1);
+    if (newline >= 0) {
+      lastNewline = offset + newline;
+    }
+    offset += entry.length;
+  }
+  if (lastNewline < 0) {
+    return;
+  }
+  let remaining = lastNewline + 1;
+  for (const entry of entries) {
+    const take = Math.min(remaining, entry.length);
+    trimViewTextLeading(entry.node, take);
+    remaining -= take;
+    if (remaining <= 0) {
+      break;
+    }
+  }
+}
+
+/**
+ * Trim the leading and trailing white space of content inserted directly into
+ * an element (for example `@footnote ::before` content), bypassing the normal
+ * text preprocessing and closing-element hooks.
+ */
+export function trimGeneratedContent(element: Element): void {
+  const info = getElementInfo(element);
+  if (!info.applies || !info.trim.inner || info.fragmentIndex !== 1) {
+    return;
+  }
+  trimInnerLeadingGeneratedContent(element, info.blockContainer);
+  trimAfterElement(element);
 }
 
 /**

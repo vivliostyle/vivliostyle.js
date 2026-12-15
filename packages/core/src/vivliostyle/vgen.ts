@@ -5274,6 +5274,9 @@ export class ViewFactory
               )
             : undefined,
         );
+        if (this.whiteSpaceTrimUsed) {
+          WhiteSpaceTrim.trimGeneratedContent(span);
+        }
       }
     } finally {
       this.computedStyleParentFontSizeOverride = prevFontSizeOverride;

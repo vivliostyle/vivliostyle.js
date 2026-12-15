@@ -37,6 +37,16 @@ pre.trim-inner {
 .inline-flow { display: inline flow; white-space-trim: discard-before; background: #ddeeff; }
 .inline-flow-root { display: inline flow-root; white-space-trim: discard-before; background: #ddeeff; }
 .ws-trim-before { white-space: discard-before; background: #ddeeff; }
+.invalid-shorthand-var { --t: bogus; white-space-trim: discard-before; white-space: var(--t); background: #ddeeff; }
+.pre-inner { white-space: pre; white-space-trim: discard-inner; background: #ddeeff; }
+.discard-after { white-space-trim: discard-after; background: #ddeeff; }
+.flex-host { display: inline-flex; }
+.flex-item { white-space: pre; white-space-trim: discard-inner; background: #ddeeff; }
+@footnote ::before {
+  content: "\A Heading\A";
+  white-space: pre;
+  white-space-trim: discard-inner;
+}
 </style>
 </head>
 <body>
@@ -75,5 +85,8 @@ consectetur adipisicing elit.</p>
 <p>23. equivalent inline flow display: a <span class="inline-flow">b</span> (expect "ab")</p>
 <p>24. equivalent inline flow-root display: a <span class="inline-flow-root">b</span> (expect "ab")</p>
 <p>25. inherited trim from white-space shorthand: <span class="ws-trim-before">a <b class="inherit-trim">b</b></span> (expect "ab")</p>
+<p>26. invalid shorthand var resets earlier trim: a <span class="invalid-shorthand-var">b</span> (expect "a b")</p>
+<p>27. empty inline with discard-after: <span class="pre-inner"><i class="discard-after"></i> b</span> (expect "b")</p>
+<p>28. flex item blockification: <span class="flex-host"><span class="flex-item"> a </span></span> (expect " a ")</p>
 </body>
 </html>
