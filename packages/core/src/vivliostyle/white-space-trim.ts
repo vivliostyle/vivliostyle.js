@@ -63,7 +63,6 @@ const replacedTags: { [key: string]: boolean } = {
   input: true,
   select: true,
   textarea: true,
-  button: true,
   progress: true,
   meter: true,
   br: true,
@@ -990,8 +989,8 @@ function trimInnerLeadingGeneratedContent(
 
 /**
  * Trim the leading and trailing white space of content inserted directly into
- * an element (for example `@footnote ::before` content), bypassing the normal
- * text preprocessing and closing-element hooks.
+ * an element (for example `@footnote ::before` content or page-margin box
+ * content), bypassing the normal text preprocessing and closing-element hooks.
  */
 export function trimGeneratedContent(element: Element): void {
   const info = getElementInfo(element);

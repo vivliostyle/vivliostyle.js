@@ -215,6 +215,35 @@ describe("white-space-trim", function () {
     expect(text).toBe("b");
   });
 
+  it("applies trimming to button contents", function () {
+    const scope = {};
+    const button = document.createElement("button");
+    button.style.whiteSpace = "pre";
+    registerElement(button, "inline-block", "discard-inner");
+    container.appendChild(button);
+
+    const trimmed = trimText(
+      scope,
+      "\n  Button\n",
+      Vtree.Whitespace.PRESERVE,
+      button,
+    );
+    expect(trimmed).toBe("  Button\n");
+
+    const viewNode = document.createTextNode(trimmed);
+    button.appendChild(viewNode);
+    WhiteSpaceTrim.registerViewText(
+      scope,
+      viewNode,
+      document.createTextNode("\n  Button\n"),
+      Diff.diffChars("\n  Button\n", trimmed),
+      Vtree.Whitespace.PRESERVE,
+      0,
+    );
+    WhiteSpaceTrim.trimAfterElement(button);
+    expect(viewNode.data).toBe("  Button");
+  });
+
   it("uses an already-resolved inherited trim value", function () {
     const scope = {};
     const textNode = addText(container, "a ", Vtree.Whitespace.IGNORE, scope);

@@ -57,6 +57,7 @@ import * as TaskUtil from "./task-util";
 import * as TextPolyfill from "./text-polyfill";
 import * as Vgen from "./vgen";
 import * as Vtree from "./vtree";
+import * as WhiteSpaceTrim from "./white-space-trim";
 import * as XmlDoc from "./xml-doc";
 import { Layout as LayoutType, PageFloats as PageFloatsType } from "./types";
 import {
@@ -2881,6 +2882,21 @@ export class StyleInstance
         page.fetchers.push(fetcher);
       }
       if (innerContainerTag == "span") {
+        const whiteSpaceTrim = WhiteSpaceTrim.resolveWhiteSpaceTrim(
+          boxInstance.getProp(this, "white-space-trim"),
+          null,
+        );
+        if (whiteSpaceTrim) {
+          // Page-margin generated content bypasses ViewFactory's text
+          // preprocessing and closing-element trim hooks.
+          WhiteSpaceTrim.registerViewElement(
+            innerContainer,
+            { display: Css.ident.block },
+            1,
+            whiteSpaceTrim,
+          );
+          WhiteSpaceTrim.trimGeneratedContent(innerContainer);
+        }
         // text-spacing & hanging-punctuation on margin boxes
         TextPolyfill.processGeneratedContent(
           innerContainer,
