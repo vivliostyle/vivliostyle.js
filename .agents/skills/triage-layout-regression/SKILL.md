@@ -147,6 +147,12 @@ one environment.
   `triage.yaml`, screenshots, and diff images (retained for 30 days). The PR
   comment contains the report summary and may be truncated.
 
+- The manual `workflow_dispatch` trigger has a `save-triage` job that commits
+  the run's `triage.yaml` back to the repository. It runs only for full,
+  unfiltered manual runs; runs with `category`, `limit`, or `skip_screenshots`
+  skip it so a filtered run cannot replace the committed baseline with a
+  subset.
+
 - Review both the local full-run result and the CI artifact. Check whether CI
   reports differences that do not appear locally, or different `diffPages`.
   Triage decisions are matched by category, title, and type, so the same entry

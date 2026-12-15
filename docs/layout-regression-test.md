@@ -406,6 +406,10 @@ category filter, and limit. If a PR run is cancelled, or if the PR is closed or
 merged before the workflow reaches the comment step, the workflow skips posting
 or updating the PR comment.
 
+The workflow's `save-triage` job persists triage results only for full,
+unfiltered manual runs. Runs with a category, limit, or `skip_screenshots`
+skip that job, so a partial result cannot replace the committed baseline.
+
 ## HTML report
 
 All three modes write `report.html` alongside `report.json` and `report.md`.

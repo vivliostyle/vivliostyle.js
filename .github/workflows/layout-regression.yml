@@ -287,7 +287,13 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    if: github.event_name == 'workflow_dispatch'
+    # Only a full, unfiltered manual run may replace the complete triage
+    # baseline. Filtered runs must never persist their partial triage.yaml.
+    if: |
+      github.event_name == 'workflow_dispatch' &&
+      inputs.category == '' &&
+      inputs.limit == '' &&
+      inputs.skip_screenshots == false
     steps:
       - name: Generate GitHub App token
         id: app-token
