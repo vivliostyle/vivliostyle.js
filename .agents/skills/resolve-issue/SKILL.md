@@ -1,19 +1,19 @@
 ---
 name: resolve-issue
-description: "Resolve a Vivliostyle.js GitHub issue end-to-end. Use when: reproducing a bug, fixing an issue, creating test case from issue, verifying issue behavior, debugging rendering problems. Fetches issue content, creates an HTML test file, reproduces the bug visually with the VS Code integrated browser, and falls back to Chrome DevTools MCP when DevTools-specific diagnostics are needed."
+description: "Resolve a Vivliostyle.js GitHub issue end-to-end. Use when: reproducing a bug, fixing an issue, creating test case from issue, verifying issue behavior, debugging rendering problems. Fetches issue content, creates an HTML test file, reproduces the bug with the dev server and the browser tooling available in the agent environment (Playwright is installed in the repo), and verifies the fix."
 argument-hint: "GitHub issue number or URL (e.g. #1879 or https://github.com/vivliostyle/vivliostyle.js/issues/1879)"
 ---
 
 # Resolve a Vivliostyle.js Issue
 
-Fetch a GitHub issue, create a minimal test case, visually confirm the bug, fix the code, and verify the fix using the dev server and the VS Code integrated browser. Use Chrome DevTools MCP only when you need DevTools-specific diagnostics.
+Fetch a GitHub issue, create a minimal test case, visually confirm the bug, fix the code, and verify the fix using the dev server and the browser tooling available in your environment. See "Visual Testing" in AGENTS.md; no particular editor integration or MCP server is required.
 
 ## Procedure
 
 ### 1. Fetch the Issue
 
 - Parse the issue number from the user's input (e.g., `#1879`, `1879`, or a full GitHub URL).
-- Use the `github-pull-request_issue_fetch` tool to fetch the issue content (owner: `vivliostyle`, repo: `vivliostyle.js`).
+- Fetch the issue with `gh issue view <number> --repo vivliostyle/vivliostyle.js --comments`, or with the GitHub or web-fetch tool provided by your environment.
 - Extract the following from the issue body:
   - **Test HTML**: Look for HTML code blocks, embedded test cases, or links to reproducible examples.
   - **Expected vs actual behavior**: Understand what the bug is.
@@ -40,37 +40,34 @@ Fetch a GitHub issue, create a minimal test case, visually confirm the bug, fix 
 
 ### 4. Start the Dev Server
 
-- Check if `yarn dev` is already running (look for existing terminal output on port 3000).
-- If not running, start it: `yarn dev` in async mode from the workspace root.
-- Wait for the server to be ready (look for output indicating port 3000 is listening).
+- Check if `yarn dev` is already running: a running server records its URL in `packages/viewer/.cache/dev-server.json`. Running `yarn dev` again reports the running server and exits without starting another one.
+- If not running, start `yarn dev` in the background from the workspace root.
+- Wait for the server to be ready at http://localhost:3300/core/test/files/ and for `packages/viewer/lib/js/vivliostyle-viewer-dev.js` to be built.
 
-### 5. Visually Reproduce the Bug
+### 5. Reproduce the Bug Visually
 
-Use the VS Code integrated browser to confirm the issue:
+Use the browser tooling available in your environment (see "Visual Testing" in AGENTS.md for a ready-to-use Playwright screenshot command). A browser integration is not required: Playwright is installed in the repo and can be used from a short script or its CLI.
 
-1. **Navigate to the test file**:
+1. **Open the test file**:
    - URL: `http://localhost:3300/viewer/lib/vivliostyle-viewer-dev.html#src=../../core/test/files/<filename>.html`
    - Do NOT add `&debug=true` (causes flickering during rendering).
 
 2. **Wait for rendering to complete**:
-   - Use the integrated browser page-reading tools to confirm the rendered content appears.
-   - If the page needs an explicit wait, use the browser automation tool to wait for the rendered page container.
+   - The viewer sets `data-vivliostyle-viewer-status="complete"` on `<body>` when rendering finishes. Wait for that attribute rather than a fixed delay, and check whether `#vivliostyle-message-dialog` has the `vivliostyle-message-dialog-shown` class (or `aria-hidden="false"`); the element itself is always in the DOM.
 
 3. **Capture the current state**:
-   - Take a screenshot to see the rendered output.
-   - Use the page snapshot/read tools for a text-based view of the DOM when needed.
+   - Take a screenshot with your browser tool, or with Playwright, and inspect it. Save temporary outputs under `artifacts/` (ignored by git).
+   - Query the page DOM with the same tool when you need a text-based view.
 
 4. **For multi-page documents**:
-   - Take screenshot of first page.
-   - Send `ArrowDown` to navigate to next page, then take a screenshot.
-   - Repeat for all relevant pages.
+   - Send `ArrowDown` to go to the next page and `ArrowUp` to go to the previous one, then capture each page.
    - Use `Home` / `End` to jump to first/last page.
 
 5. **Confirm the bug**:
    - Compare the rendered output against the expected behavior described in the issue.
    - Report what is observed vs what is expected.
    - If the bug is NOT reproduced, check whether the issue requires specific conditions (viewport size, multi-column, specific CSS features) and adjust the test case.
-   - If the issue needs browser-level diagnostics such as console logs, network requests, performance traces, or device emulation, switch to Chrome DevTools MCP for that part of the investigation.
+   - If the issue needs browser-level diagnostics such as console logs, network requests, performance traces, or device emulation, use the browser tool or Playwright APIs for that part of the investigation.
 
 ### 6. Report Reproduction Results
 
@@ -87,7 +84,7 @@ Summarize:
 ### 7. Analyze the Root Cause
 
 - Based on the reproduced behavior and the CSS features involved, identify the relevant source files in `packages/core/src/vivliostyle/`.
-- Key entry points by area (use `semantic_search` / `grep_search` to explore):
+- Key entry points by area (use your agent's file-search tool to explore):
   - **CSS parsing**: `css-parser.ts`, `css-cascade.ts`, `css-styler.ts`
   - **Layout/pagination**: `layout.ts`, `layout-processor.ts`, `page-floats.ts`
   - **Floats/exclusions**: `layout.ts` (float functions), `page-floats.ts`
@@ -95,31 +92,32 @@ Summarize:
   - **Columns**: `columns.ts`, `layout-processor.ts`
   - **Page margins/running elements**: `page-master.ts`, `vgen.ts`
   - **Counters/target-counter**: `counters.ts`
-- Check repo memory (`/memories/repo/`) for notes from similar past fixes.
+- Check recent commits and related issues or pull requests for notes from similar past fixes.
 
 ### 8. Implement the Fix
 
 - Edit the relevant source files in `packages/core/src/vivliostyle/`.
-- `yarn dev` auto-rebuilds on save — no manual rebuild needed.
+- `yarn dev` auto-rebuilds on save. Wait for both the core and viewer rebuilds before checking the result; a stale viewer bundle can make a fix appear ineffective.
 - Keep changes minimal and focused on the specific bug.
 
 ### 9. Verify the Fix Visually
 
-1. Reload the test page in the browser (or wait for auto-reload).
-2. Take new screenshots with the integrated browser.
+1. Reload the test page (or wait for the dev server to reload it).
+2. Take new screenshots with the same browser tooling as Step 5.
 3. Compare with the pre-fix screenshots from Step 5.
 4. Confirm the expected behavior now matches.
 5. If multi-page, check all pages again.
-6. If behavior is still unclear, use Chrome DevTools MCP for deeper diagnostics rather than as the default verification path.
+6. If behavior is still unclear, use browser diagnostics (console, network, performance) for deeper investigation.
 
 ### 10. Check for Regressions
 
 - Look at related test files in `packages/core/test/files/` to ensure similar features still work.
-- If the fix touches layout/pagination logic, navigate through a few other test cases via the Test Cases page (`http://localhost:3300/core/test/files/`).
+- If the fix touches layout/pagination logic, open a few related test cases from the Test Cases page (`http://localhost:3300/core/test/files/`) with the same browser tooling.
 
-### 11. Run Tests
+### 11. Run Lint and Tests
 
 ```bash
+yarn lint
 yarn test:core
 ```
 
@@ -142,14 +140,13 @@ yarn test:layout-regression --actual-viewer dev --baseline-viewer canary
   - Use `--title-includes` or `--file` filters to re-run specific entries for closer inspection.
 - See `docs/layout-regression-test.md` for full options and triage workflow.
 
-### 13. Record Findings in Repo Memory
+### 13. Record Findings
 
-- Save key findings (root cause, fix approach, pitfalls) to `/memories/repo/` for future reference.
-- Use a descriptive filename like `issue1879-float-clear-fix.md`.
+- If the root cause or fix approach is reusable, summarize it in the issue or pull request so the next contributor can find it.
 
 ## Notes
 
 - The dev server (`yarn dev`) auto-rebuilds on source changes and auto-reloads the viewer. Once it's running, any code fix will be reflected by reloading the page.
 - Test files in `packages/core/test/files/` appear in the test case list at `http://localhost:3300/core/test/files/`.
 - If the issue references an EPUB or external URL, you can also test directly via `http://localhost:3300/viewer/lib/vivliostyle-viewer-dev.html#src=<URL>` without creating a local file.
-- Prefer the integrated browser for normal reproduction and verification loops. Use Chrome DevTools MCP when you need capabilities closer to DevTools itself, such as console, network, performance, Lighthouse, memory, or advanced emulation.
+- This skill does not depend on a particular editor or agent. Use the browser tooling available in your environment (see "Visual Testing" in AGENTS.md); Playwright is installed in the repo if your agent has no browser tool.

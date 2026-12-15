@@ -38,7 +38,7 @@ yarn build-dev  # build a development version of both Core and Viewer.
 yarn dev        # start watching source files and open browser.
 ```
 
-`yarn dev` を使用すると、（[Browsersync](https://browsersync.io/) によりライブリロードが有効な）Webサーバーが起動し、Google Chromeが自動的に開きます。 ブラウザーが開かない場合は、<http://localhost:3300/core/test/files/>を開きます。 ソースファイルを保存すると、ブラウザは自動的にリロードされます。
+`yarn dev` を使用すると、（[Browsersync](https://browsersync.io/) によりライブリロードが有効な）Webサーバーが起動し、既定のブラウザーが自動的に開きます。 ブラウザーが開かない場合は、<http://localhost:3300/core/test/files/>を開きます。 ソースファイルを保存すると、ブラウザは自動的にリロードされます。
 
 ### ビューワーとテストファイル
 

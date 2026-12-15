@@ -27,12 +27,12 @@ Draft a commit message proposal in Markdown based on the current changes or the 
 Example trailers:
 
 ```text
-Assisted-by: GitHub Copilot Chat:gpt-5.6-luna
+Assisted-by: Claude Code:claude-opus-5-5
 ```
 
 ## Title Rules
 
-- Start the title with a conventional commit type such as `fix:`, `feat:`, `docs:`, `refactor:`, `test:`, or `chore:`.
+- Start the title with a conventional commit type such as `fix:`, `feat:`, `perf:`, `docs:`, `refactor:`, `test:`, or `chore:`.
 - For changes in `packages/core`, use the plain type prefix without a scope, such as `fix:` or `feat:`.
 - For changes centered on packages other than core, include that package as the scope, such as `fix(viewer):` or `feat(react):`.
 - After the type prefix, start the description with an uppercase letter.
@@ -68,6 +68,7 @@ Examples:
 
 - Use `fix:` for bug fixes, regressions, compatibility fixes, or test-failure fixes tied to broken behavior.
 - Use `feat:` for new behavior or newly supported capability.
+- Use `perf:` for changes that improve performance without changing behavior.
 - Use `refactor:` when behavior is unchanged but the implementation is meaningfully reworked.
 - Use `docs:`, `test:`, or `chore:` only when the change is primarily documentation, tests, or maintenance.
 - If the change spans multiple categories, choose the type that best matches the main user-facing outcome.
