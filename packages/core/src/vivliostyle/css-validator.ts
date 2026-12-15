@@ -1740,6 +1740,37 @@ export class TextSpacingShorthandValidator extends SimpleShorthandValidator {
   }
 }
 
+export class WhiteSpaceShorthandValidator extends SimpleShorthandValidator {
+  override validateList(list: Css.Val[]): number {
+    if (list.length === 1 && list[0] instanceof Css.Ident) {
+      let values: [string, string, string] | null = null;
+      switch (list[0].name.toLowerCase()) {
+        case "normal":
+          values = ["collapse", "wrap", "none"];
+          break;
+        case "pre":
+          values = ["preserve", "nowrap", "none"];
+          break;
+        case "pre-wrap":
+          values = ["preserve", "wrap", "none"];
+          break;
+        case "pre-line":
+          values = ["preserve-breaks", "wrap", "none"];
+          break;
+      }
+      if (values) {
+        list = values.map((value) => Css.getName(value));
+      }
+    }
+    const result = super.validateList(list);
+    const trim = this.values["white-space-trim"];
+    if (trim && hasWhiteSpaceTrimKeyword(trim)) {
+      this.validatorSet.whiteSpaceTrimUsed = true;
+    }
+    return result;
+  }
+}
+
 export class BrowserShorthandValidator extends ShorthandValidator {
   // Browser-supported shorthands that Vivliostyle does not model explicitly
   // still need to participate in shorthand/longhand cascade resolution.
@@ -1921,6 +1952,7 @@ export const shorthandValidators: {
   COMMA: CommaShorthandValidator,
   FONT: FontShorthandValidator,
   TEXT_SPACING: TextSpacingShorthandValidator,
+  WHITESPACE: WhiteSpaceShorthandValidator,
   ALL: AllShorthandValidator,
 };
 
@@ -1928,6 +1960,19 @@ export const shorthandValidators: {
 //------------------------
 
 const propsBrowserDependent = ["initial-letter"];
+
+/**
+ * Whether a white-space-trim value contains a discard keyword (or an
+ * unresolved var() that may later produce one).
+ */
+function hasWhiteSpaceTrimKeyword(value: Css.Val): boolean {
+  const text = value.toString().toLowerCase();
+  return (
+    text.includes("discard-before") ||
+    text.includes("discard-after") ||
+    text.includes("discard-inner")
+  );
+}
 
 /**
  * Object that validates simple and shorthand properties, breaking up shorthand
@@ -1942,6 +1987,17 @@ export class ValidatorSet {
   shorthands = new Map<string, ShorthandValidator>();
   layoutProps = new Map<string, Css.Val>();
   backgroundProps = new Map<string, Css.Val>();
+  /**
+   * Whether a declaration that can produce a non-none white-space-trim value
+   * has been validated. View generation uses this to skip per-node trimming
+   * work in documents that do not use white-space-trim.
+   */
+  whiteSpaceTrimUsed = false;
+  /**
+   * Whether a white-space shorthand using var() may later resolve to a trim
+   * value. View text records are kept while this is possible.
+   */
+  whiteSpaceTrimDeferred = false;
   private browserShorthandStyle: CSSStyleDeclaration | null = null;
   private browserShorthandMisses = new Set<string>();
   private browserPropertyNamesForAll: string[] | null = null;
@@ -2746,6 +2802,18 @@ export class ValidatorSet {
     }
     const shorthandName = prefix ? origName : name;
     if (containsVar(value)) {
+      if (name === "white-space-trim") {
+        // A var() value can resolve to a trim keyword after the cascade has
+        // started. Direct white-space-trim needs the trimming work regardless
+        // of the resolved value.
+        this.whiteSpaceTrimUsed = true;
+      } else if (name === "white-space") {
+        // A white-space shorthand with var() may resolve to a trim component.
+        // Defer the decision until the resolved shorthand is validated, but
+        // keep view text records meanwhile so preceding white space can still
+        // be trimmed when it does.
+        this.whiteSpaceTrimDeferred = true;
+      }
       // Register browser-supported shorthands before var() resolution so the
       // later cascade pass can still expand mixed shorthand/longhand usage.
       this.getShorthand(shorthandName, value);
@@ -2817,6 +2885,9 @@ export class ValidatorSet {
           : value.visit(validator);
       if (rvalue) {
         receiver.simpleProperty(name, rvalue, important);
+        if (name === "white-space-trim" && hasWhiteSpaceTrimKeyword(rvalue)) {
+          this.whiteSpaceTrimUsed = true;
+        }
       } else if (
         !prefix &&
         CSS.supports(name, Css.withoutPageViewportUnits(value.toString()))
@@ -2825,6 +2896,9 @@ export class ValidatorSet {
         // viewport unit of this engine, which this engine resolves itself.
         // (Review)
         receiver.simpleProperty(name, value, important);
+        if (name === "white-space-trim" && hasWhiteSpaceTrimKeyword(value)) {
+          this.whiteSpaceTrimUsed = true;
+        }
       } else {
         receiver.invalidPropertyValue(origName, value);
       }

@@ -138,7 +138,7 @@ export const inheritedProps = {
   "text-wrap-mode": true,
   "text-wrap-style": true,
   visibility: true,
-  "white-space": true,
+  "white-space-collapse": true,
   widows: true,
   "word-break": true,
   "word-spacing": true,
@@ -6511,12 +6511,18 @@ export class CascadeInstance {
 
     // Extract allowed ::marker properties to CSS custom properties
     for (const propName of CascadeInstance.markerAllowedProps) {
-      const prop = pseudoProps[propName] as CascadeValue;
-      if (prop) {
-        const val = prop.evaluate(this.context, propName);
-        if (val && !Css.isDefaultingValue(val)) {
-          elementStyle[`--viv-marker-${propName}`] = new CascadeValue(val, 0);
+      let val: Css.Val | null;
+      if (propName === "white-space") {
+        val = this.getMarkerWhiteSpaceValue(pseudoProps, element, elementStyle);
+      } else {
+        const prop = pseudoProps[propName] as CascadeValue;
+        if (!prop) {
+          continue;
         }
+        val = prop.evaluate(this.context, propName);
+      }
+      if (val && !Css.isDefaultingValue(val)) {
+        elementStyle[`--viv-marker-${propName}`] = new CascadeValue(val, 0);
       }
     }
 
@@ -6538,6 +6544,50 @@ export class CascadeInstance {
         );
       }
     }
+  }
+
+  /**
+   * Resolve the white-space shorthand value for the native ::marker polyfill.
+   * white-space is expanded into longhands, but ::marker only supports the
+   * white-space shorthand, so map the expanded values back to a legacy keyword
+   * when possible.
+   */
+  private getMarkerWhiteSpaceValue(
+    pseudoProps: ElementStyle,
+    element: Element,
+    elementStyle: ElementStyle,
+  ): Css.Val | null {
+    if (
+      !pseudoProps["white-space-collapse"] &&
+      !pseudoProps["text-wrap-mode"]
+    ) {
+      return null;
+    }
+    const collapse = this.resolvePseudoelementInheritedPropertyValue(
+      pseudoProps,
+      "white-space-collapse",
+      element,
+      elementStyle,
+    );
+    const wrap = this.resolvePseudoelementInheritedPropertyValue(
+      pseudoProps,
+      "text-wrap-mode",
+      element,
+      elementStyle,
+    );
+    if (
+      !collapse ||
+      !wrap ||
+      Css.isDefaultingValue(collapse) ||
+      Css.isDefaultingValue(wrap)
+    ) {
+      return null;
+    }
+    const value = Vtree.legacyWhiteSpaceValue(
+      collapse.toString(),
+      wrap.toString(),
+    );
+    return value ? Css.getName(value) : null;
   }
 
   /**

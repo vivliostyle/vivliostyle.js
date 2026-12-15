@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- Test case for Issue #2396: Support CSS white-space-trim property -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Test case for Issue #2396: Support CSS white-space-trim property</title>
+<style>
+@page { size: 200mm 150mm; }
+body { font-family: serif; font-size: 12pt; }
+p { margin: 0 0 4pt; }
+.trim-before { white-space-trim: discard-before; }
+.trim-after { white-space-trim: discard-after; }
+.trim-inner { white-space-trim: discard-inner; }
+.trim-both { white-space-trim: discard-before discard-after; }
+.trim-before, .trim-after, .trim-inner, .trim-both {
+  background: #ddeeff;
+}
+pre.trim-inner {
+  white-space: pre;
+  white-space-trim: discard-inner;
+  background: #ddeeff;
+  border: 1px solid #888;
+  margin: 4pt 0;
+}
+.reset { white-space-trim: discard-before; white-space: normal; }
+.footnote { float: footnote; }
+.footnote::footnote-call { white-space-trim: discard-before; }
+.gen::before { content: "X"; white-space-trim: discard-before; }
+.ib { display: inline-block; }
+.iflex { display: inline-flex; }
+.var-trim { --t: discard-before; white-space: var(--t); background: #ddeeff; }
+</style>
+</head>
+<body>
+<p>1. discard-before: a <span class="trim-before">b</span> (expect "ab")</p>
+<p>2. discard-after: <span class="trim-after">a</span> b (expect "ab")</p>
+<p>3. discard-inner: a<span class="trim-inner"> b </span>c (expect "abc")</p>
+<p>4. discard-before discard-after: a <span class="trim-both">b</span> c (expect "abc")</p>
+<p>5. preserved white-space: <span style="white-space: pre">a <span class="trim-before">b</span></span> (expect "a b")</p>
+<p>6. nowrap is collapsible: <span style="white-space: nowrap">a <span class="trim-before">b</span></span> (expect "ab")</p>
+<p>7. white-space resets trim: a <span class="reset">b</span> (expect "a b")</p>
+<p>8. generated content: a <span class="gen">b</span> (expect "aXb")</p>
+<p>9. empty inline box: x <i></i><span class="trim-before">y</span> (expect "xy")</p>
+<p>10. inline-block: a <span class="trim-before ib">b</span>c (expect "abc")</p>
+<p>11. inline-flex does not apply: a <span class="trim-before iflex">b</span>c (expect "a bc")</p>
+<p>12. nested discard-inner: a<span class="trim-inner"><b> b </b></span>c (expect "abc")</p>
+<p>13. preserved white-space inline discard-inner: <span style="white-space: pre">a[<span class="trim-inner">   b c   </span>]d</span> (expect "a[b c]d")</p>
+<p>14. block discard-inner with white-space: pre:</p>
+<!-- A block container discards white space up to and including the last segment
+     break before the first non-white-space character, so the indentation after
+     the newline is preserved. -->
+<pre class="trim-inner">
+  some
+preformatted
+  text
+</pre>
+<p>15. footnote-call discard-before: Lorem ipsum dolor sit amet
+<span class="footnote">This is a FOOTNOTE.</span>
+consectetur adipisicing elit.</p>
+<p>16. inline style discard-before: a <span style="white-space-trim: discard-before; background: #ddeeff">b</span> (expect "ab")</p>
+<p>17. trim from var() in white-space: a <span class="var-trim">b</span> (expect "ab")</p>
+</body>
+</html>

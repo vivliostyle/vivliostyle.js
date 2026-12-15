@@ -387,15 +387,17 @@ export class BoxStack {
   }
 
   /**
-   * Resolves the `white-space` value of the last box, which inherits it from
-   * the ancestor boxes. Box.styleValue() is not used: it only reads the box's
-   * own declarations and caches the given default value.
+   * Resolves the `white-space-collapse` value of the last box, which inherits
+   * it from the ancestor boxes. Box.styleValue() is not used: it only reads
+   * the box's own declarations and caches the given default value.
    */
   private inheritedWhitespace(): Vtree.Whitespace {
     for (let i = this.stack.length - 1; i >= 0; i--) {
       const box = this.stack[i];
-      const cascval = box.style["white-space"] as CssCascade.CascadeValue;
-      const value = cascval?.evaluate(box.context, "white-space");
+      const cascval = box.style[
+        "white-space-collapse"
+      ] as CssCascade.CascadeValue;
+      const value = cascval?.evaluate(box.context, "white-space-collapse");
       if (!value) {
         continue;
       }
@@ -403,10 +405,11 @@ export class BoxStack {
         if (value.toString().toLowerCase() === "initial") {
           return Vtree.Whitespace.IGNORE;
         }
-        // inherit, unset and rollback keywords: white-space is inherited.
+        // inherit, unset and rollback keywords: white-space-collapse is
+        // inherited.
         continue;
       }
-      const whitespace = Vtree.whitespaceFromPropertyValue(value.toString());
+      const whitespace = Vtree.whitespaceFromCollapseValue(value.toString());
       if (whitespace !== null) {
         return whitespace;
       }

@@ -16,6 +16,10 @@ module.exports = [
       { file: "attr-type.html", title: "Typed attr() values (Issue #1485)" },
       { file: "justification.html", title: "Justification (PR #311)" },
       {
+        file: "white-space-trim.html",
+        title: "CSS white-space-trim (Issue #2396)",
+      },
+      {
         file: "justification_vertical.html",
         title: "Justification (vertical writing-mode, PR #352)",
       },

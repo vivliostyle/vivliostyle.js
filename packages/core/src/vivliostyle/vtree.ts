@@ -298,7 +298,7 @@ export type Whitespace = Vtree.Whitespace; // eslint-disable-line no-redeclare
 export function whitespaceFromPropertyValue(
   whitespace: string,
 ): Whitespace | null {
-  switch (whitespace) {
+  switch (whitespace.trim().toLowerCase()) {
     case "normal":
     case "nowrap":
       return Whitespace.IGNORE;
@@ -311,6 +311,76 @@ export function whitespaceFromPropertyValue(
     default:
       return null;
   }
+}
+
+/**
+ * Resolves Whitespace value from a value of 'white-space-collapse' property.
+ * @param collapse The value of 'white-space-collapse' property
+ */
+export function whitespaceFromCollapseValue(
+  collapse: string,
+): Whitespace | null {
+  switch (collapse.trim().toLowerCase()) {
+    case "collapse":
+    case "discard":
+      return Whitespace.IGNORE;
+    case "preserve-breaks":
+      return Whitespace.NEWLINE;
+    case "preserve":
+    case "preserve-spaces":
+    case "break-spaces":
+      return Whitespace.PRESERVE;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Resolves a legacy `white-space` shorthand keyword from the values of its
+ * `white-space-collapse` and `text-wrap-mode` longhands. Returns null when the
+ * combination has no legacy keyword (for example, `preserve-breaks nowrap`).
+ */
+export function legacyWhiteSpaceValue(
+  collapseValue: string,
+  wrapValue: string,
+): string | null {
+  const collapse = collapseValue.trim().toLowerCase();
+  const wrap = wrapValue.trim().toLowerCase();
+  if (
+    collapse === wrap &&
+    /^(initial|inherit|unset|revert|revert-layer|revert-rule)$/.test(collapse)
+  ) {
+    return collapse;
+  }
+  switch (collapse) {
+    case "collapse":
+      if (wrap === "wrap") {
+        return "normal";
+      }
+      if (wrap === "nowrap") {
+        return "nowrap";
+      }
+      break;
+    case "preserve":
+      if (wrap === "wrap") {
+        return "pre-wrap";
+      }
+      if (wrap === "nowrap") {
+        return "pre";
+      }
+      break;
+    case "preserve-breaks":
+      if (wrap === "wrap") {
+        return "pre-line";
+      }
+      break;
+    case "break-spaces":
+      if (wrap === "wrap") {
+        return "break-spaces";
+      }
+      break;
+  }
+  return null;
 }
 
 export function canIgnore(node: Node | null, whitespace?: Whitespace): boolean {
