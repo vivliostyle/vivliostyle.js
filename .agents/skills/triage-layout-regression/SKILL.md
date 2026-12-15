@@ -20,8 +20,11 @@ the tool; the option reference is in `docs/layout-regression-test.md`.
 
 ## Files and Decisions
 
-- `artifacts/layout-regression/triage.yaml` — working template from the latest
-  run (ignored by git).
+- `artifacts/layout-regression/triage.yaml` — working template written by each
+  run. It is not guaranteed to be the result of the last full run: a filtered
+  run (`--file`, `--category`, `--limit`, or a non-version-diff mode) overwrites
+  it, and a run with a different `--out-dir` writes elsewhere. Treat it as a
+  local working file, not as the authoritative full result.
 - `scripts/layout-regression-triage.yaml` — committed carry-over file used by
   CI and release checks.
 - `decision`:
@@ -60,7 +63,37 @@ the tool; the option reference is in `docs/layout-regression-test.md`.
 
   The remote branch is normally deleted by GitHub on merge.
 
-### 2. Inspect pending entries
+### 2. Establish the full result and a current working triage file
+
+- Check that the working result is complete before using it. For example,
+  `artifacts/layout-regression/triage.yaml` may be left over from a partial run
+  (`--file`, `--category`, `--limit`) or from an older run if that run used a
+  different `--out-dir`. Inspect `report.md`/`report.json` for the actual and
+  baseline viewers, the compared entry count, and the covered test files.
+- For the final triage, use a full run with the intended viewer pair (or the
+  full PR CI artifact; see below). Use a separate output directory for local
+  iteration so that filtered runs do not overwrite the full-run triage file:
+
+  ```bash
+  yarn test:layout-regression --file <test> --out-dir artifacts/layout-regression-partial
+  ```
+
+- The tool uses the newer of the working
+  `artifacts/layout-regression/triage.yaml` and the committed
+  `scripts/layout-regression-triage.yaml` as the carry-over source. A working
+  file older than the committed file (for example after pulling a triage
+  update or switching branches) is ignored, so previously triaged tests do not
+  become pending because of stale local data. The two files are not merged; if
+  you have local decisions that must be kept, reconcile them before a pull or
+  branch switch makes the committed baseline newer.
+
+- Be especially careful after a release reset: if the committed file is `[]`
+  or belongs to a new release, do not carry unrelated old local entries into
+  the saved baseline. An entry with `approvedViewer` may still be re-appended
+  even when the current run has no difference; that is intentional — it
+  remembers the approved snapshot.
+
+### 3. Inspect pending entries
 
 ```bash
 yarn test:layout-regression:triage --show-pending
@@ -70,15 +103,65 @@ yarn test:layout-regression:triage --show-pending
   `artifacts/layout-regression/diff/` to understand each difference.
 - Compare `artifacts/layout-regression/triage.yaml` with the committed
   `scripts/layout-regression-triage.yaml`.
-- The working file can contain entries carried over from earlier local runs.
-  This matters especially after the committed file was reset after a release
-  (`[]`): do not resurrect unrelated old entries when saving. Start a filtered
-  run with a clean working triage file, or remove entries that are not part of
-  the current comparison and not already active in the committed file.
-- An entry with `approvedViewer` may be re-appended even when the current run
-  has no difference; that is intentional — it remembers the approved snapshot.
+- If the working file contains unrelated entries carried over from earlier
+  local runs, remove them before saving unless they are already active in the
+  committed file. Starting a filtered run with a clean working triage file or
+  with a separate `--out-dir` avoids this problem.
 
-### 3. Classify and record
+### 4. Check the PR CI result as well
+
+Local layout regression and the PR CI layout regression do not necessarily
+produce identical results. CI runs on Ubuntu with its own default fonts and,
+for pull requests, compares the PR Vercel preview (actual) against `stable`
+(baseline) by default. Local runs may use `dev`, `canary`, or another viewer
+pair and may have different default fonts, so a difference can appear in only
+one environment.
+
+- Find the workflow run for the PR head commit:
+
+  ```bash
+  gh pr checks <PR> --repo vivliostyle/vivliostyle.js
+  ```
+
+  Alternatively, list runs for the PR head SHA:
+
+  ```bash
+  HEAD_SHA=$(gh pr view <PR> --repo vivliostyle/vivliostyle.js --json headRefOid --jq .headRefOid)
+  gh run list --repo vivliostyle/vivliostyle.js \
+    --workflow layout-regression.yml --event pull_request \
+    --commit "$HEAD_SHA" --json databaseId,number,headSha,conclusion,url
+  ```
+
+- Download the CI artifact into a separate directory so that it does not
+  overwrite the local working files:
+
+  ```bash
+  gh run download <run-id> --repo vivliostyle/vivliostyle.js \
+    --name "layout-regression-<run number>" \
+    --dir artifacts/layout-regression-ci
+  ```
+
+  The run number is the `number` field returned by `gh run list` (or
+  `gh run view <run-id> --json number`). The workflow uploads the artifact as
+  `layout-regression-<run number>`; it contains `report.md`, `report.json`,
+  `triage.yaml`, screenshots, and diff images (retained for 30 days). The PR
+  comment contains the report summary and may be truncated.
+
+- Review both the local full-run result and the CI artifact. Check whether CI
+  reports differences that do not appear locally, or different `diffPages`.
+  Triage decisions are matched by category, title, and type, so the same entry
+  can share one decision in both environments. If CI has an entry that the
+  local result does not have, add that entry (with its decision, notes, and
+  `approvedViewer` if appropriate) to the working triage file or directly to
+  `scripts/layout-regression-triage.yaml`; the local script does not import CI
+  artifacts automatically. For environment-specific differences, explain in
+  `notes` that they are local-only or CI-only. Treat a real rendering failure
+  in either environment as `regression`.
+- If the PR is already merged, the PR-head workflow artifacts normally remain
+  available for 30 days; use them if available. Otherwise, run the workflow
+  manually with the viewer specs you need to compare.
+
+### 5. Classify and record
 
 - For a real regression, fix the code and re-run the comparison. Only persist
   `expected` or `skip` decisions in the triage file.
@@ -109,9 +192,10 @@ yarn test:layout-regression:triage --show-pending
   ```
 
   Use a filtered run while iterating; use the CI-equivalent viewer pair before
-  persisting decisions.
+  persisting decisions, and check the PR CI result separately as described
+  above.
 
-### 4. Save and verify
+### 6. Save and verify
 
 ```bash
 yarn test:layout-regression:triage --show-pending  # must report 0 pending
@@ -122,6 +206,10 @@ git diff -- scripts/layout-regression-triage.yaml  # only the intended entries
 
 - `--show-pending` and `triage:check` exit with status 2 when entries are
   pending or `regression`; that is the check failing, not a tool crash.
+- If you are working on an unmerged PR, push the triage update and wait for the
+  layout-regression workflow to run again. Download the new CI artifact or
+  check the PR comment to confirm that the CI result also reports 0 pending
+  entries. If CI still reports a difference, triage that entry and repeat.
 - Commit the persistent file following repository history:
 
   ```bash

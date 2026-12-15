@@ -355,6 +355,11 @@ yarn test:layout-regression \
 
 `triage.yaml` のトリアージ決定は再実行時に自動で引き継がれます（既存の `decision`/`notes` は保持）。
 
+`artifacts/layout-regression/triage.yaml` とコミット済みの
+`scripts/layout-regression-triage.yaml` の両方がある場合、新しい方を
+引き継ぎ元として使用します。コミット済みファイルより古いローカルの
+`triage.yaml` は無視されます。
+
 保存する前に、作業用の `triage.yaml` に以前のローカル実行から引き継がれた
 無関係なエントリが含まれていないか確認してください。特に、リリース後に
 コミット済みファイルがリセットされた場合は、現在の比較に含まれない古い

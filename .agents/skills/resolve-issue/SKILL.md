@@ -128,6 +128,8 @@ yarn test:core
 
 Run the layout regression test against the local dev server to check for visual regressions across all test entries:
 
+Before running, remove any leftover `artifacts/layout-regression/triage.yaml` from earlier work (or use a clean `--out-dir`). The script uses the newer of this working file and the committed `scripts/layout-regression-triage.yaml`, so a newer leftover from another task can still affect this check; an older leftover is ignored automatically.
+
 ```bash
 yarn test:layout-regression --actual-viewer dev --baseline-viewer canary
 ```
@@ -137,7 +139,7 @@ yarn test:layout-regression --actual-viewer dev --baseline-viewer canary
 - If differences are found:
   - Check whether they are caused by the fix (expected improvement) or unintended regressions.
   - Review diff images in `artifacts/layout-regression/diff/` if needed.
-  - Use `--title-includes` or `--file` filters to re-run specific entries for closer inspection.
+  - Use `--title-includes` or `--file` filters to re-run specific entries for closer inspection. Pass `--out-dir artifacts/layout-regression-partial` for these filtered runs so the full-run report and triage file are not overwritten by an incomplete result.
 - See `docs/layout-regression-test.md` for full options and triage workflow.
 
 ### 13. Record Findings

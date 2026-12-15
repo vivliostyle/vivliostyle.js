@@ -364,6 +364,10 @@ Recommended workflow:
 Triage decisions in `triage.yaml` are carried over automatically when the script
 re-runs: entries with existing `decision`/`notes` retain their values.
 
+When both `artifacts/layout-regression/triage.yaml` and the committed
+`scripts/layout-regression-triage.yaml` exist, the newer file is used as the
+carry-over source; a local file older than the committed baseline is ignored.
+
 Before saving, inspect the working `triage.yaml` for unrelated entries carried
 over from earlier local runs. In particular, after the committed file has been
 reset following a release, do not resurrect old entries that are not part of
