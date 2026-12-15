@@ -2443,8 +2443,23 @@ function formatPageList(pageNumbers) {
 
 function getTriageSourcePath(outDir, baselinePath = null) {
   const yamlPath = path.join(outDir, "triage.yaml");
-  if (fs.existsSync(yamlPath)) return yamlPath;
-  if (baselinePath && fs.existsSync(baselinePath)) return baselinePath;
+  const localExists = fs.existsSync(yamlPath);
+  const baselineExists = !!baselinePath && fs.existsSync(baselinePath);
+  if (localExists && baselineExists) {
+    // Prefer the newer source. A local triage.yaml left from an earlier run
+    // can be older than the committed baseline (for example after a pull or
+    // branch switch); using it would hide newer triage decisions and make
+    // previously triaged entries appear as pending.
+    try {
+      if (fs.statSync(yamlPath).mtimeMs < fs.statSync(baselinePath).mtimeMs) {
+        return baselinePath;
+      }
+    } catch {
+      // Fall back to the local file if timestamps cannot be read.
+    }
+  }
+  if (localExists) return yamlPath;
+  if (baselineExists) return baselinePath;
   return null;
 }
 

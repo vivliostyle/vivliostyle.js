@@ -305,6 +305,11 @@ under the `errors` section.
 
 ## Human triage workflow
 
+> Agent workflow: follow the `triage-layout-regression` skill
+> (`.agents/skills/triage-layout-regression/SKILL.md`). It covers new-test
+> `approvedViewer` handling, pruning stale working entries, verification, and
+> committing the persistent file.
+
 After each run a triage template is written to:
 
 - `artifacts/layout-regression/triage.yaml`
@@ -343,6 +348,11 @@ Recommended workflow:
   In `reftest-diff` mode, entries whose `actual` side already passes and are
   classified as `improvement` are omitted from `triage.yaml` because they do
   not need a triage decision.
+   For a new test or intentional fix, set `approvedViewer` to the PR preview
+   deployment with the expected rendering, and verify that actual canary
+   matches it after the merged change is deployed. New tests added by a merged
+   PR are normally recorded as `expected` with the PR preview as
+   `approvedViewer`.
 5. View a summary with:
    ```bash
    yarn test:layout-regression:triage
@@ -354,12 +364,22 @@ Recommended workflow:
 Triage decisions in `triage.yaml` are carried over automatically when the script
 re-runs: entries with existing `decision`/`notes` retain their values.
 
+When both `artifacts/layout-regression/triage.yaml` and the committed
+`scripts/layout-regression-triage.yaml` exist, the newer file is used as the
+carry-over source; a local file older than the committed baseline is ignored.
+
+Before saving, inspect the working `triage.yaml` for unrelated entries carried
+over from earlier local runs. In particular, after the committed file has been
+reset following a release, do not resurrect old entries that are not part of
+the current comparison. Keep only entries belonging to the current triage task
+and entries already active in the committed file.
+
 To persist decisions permanently (across CI runs and branches):
 
 ```bash
 yarn test:layout-regression:triage:save
 git add scripts/layout-regression-triage.yaml
-git commit -m "chore: update layout regression triage"
+git commit -m "chore: update layout regression triage for #<PR> [skip ci]"
 ```
 
 `scripts/layout-regression-triage.yaml` is committed to the repository and serves as
@@ -385,6 +405,10 @@ can also be triggered manually from the Actions tab with custom viewer specs,
 category filter, and limit. If a PR run is cancelled, or if the PR is closed or
 merged before the workflow reaches the comment step, the workflow skips posting
 or updating the PR comment.
+
+The workflow's `save-triage` job persists triage results only for full,
+unfiltered manual runs. Runs with a category, limit, or `skip_screenshots`
+skip that job, so a partial result cannot replace the committed baseline.
 
 ## HTML report
 
