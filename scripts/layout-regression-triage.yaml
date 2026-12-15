@@ -1,1 +1,17 @@
-[]
+- id: "0001"
+  category: General
+  title: "CSS white-space-trim (Issue #2396)"
+  file: white-space-trim.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2399 (Issue #2396)"
+  approvedViewer: https://vivliostyle-git-feat-white-space-trim-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/white-space-trim.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/white-space-trim.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
