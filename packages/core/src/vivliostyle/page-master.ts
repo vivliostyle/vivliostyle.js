@@ -1405,7 +1405,35 @@ export class PageBoxInstance<P extends PageBox = PageBox<any>> {
     page: Vtree.Page,
     docFaces: Font.DocumentFaces,
   ): void {
+    // If the resolved longhands have a legacy white-space keyword, pass that
+    // shorthand to the browser instead of the longhands. Older browsers that
+    // do not support the CSS Text 4 longhands understand the shorthand, and
+    // the final computed style is the same where the longhands are supported.
+    // Combinations without a legacy keyword are passed as longhands.
+    const whiteSpaceCollapse = this.getProp(context, "white-space-collapse");
+    const textWrapMode = this.getProp(context, "text-wrap-mode");
+    const whiteSpaceShorthand =
+      whiteSpaceCollapse && textWrapMode
+        ? Vtree.legacyWhiteSpaceValue(
+            whiteSpaceCollapse.toString(),
+            textWrapMode.toString(),
+          )
+        : null;
+    if (whiteSpaceShorthand) {
+      Base.setCSSProperty(
+        container.element,
+        "white-space",
+        whiteSpaceShorthand,
+      );
+    }
     for (let i = 0; i < passContentProperties.length; i++) {
+      if (
+        whiteSpaceShorthand &&
+        (passContentProperties[i] === "white-space-collapse" ||
+          passContentProperties[i] === "text-wrap-mode")
+      ) {
+        continue;
+      }
       this.propagateProperty(
         context,
         container,
@@ -1940,7 +1968,7 @@ export const passContentProperties = [
   "text-decoration",
   "text-indent",
   "text-transform",
-  "white-space",
+  "white-space-collapse",
   "text-wrap-mode",
   "text-wrap-style",
   "word-spacing",

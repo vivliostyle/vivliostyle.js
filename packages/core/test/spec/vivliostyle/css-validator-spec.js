@@ -25,6 +25,7 @@ import * as adapt_csstok from "../../../src/vivliostyle/css-tokenizer";
 import * as adapt_cssvalid from "../../../src/vivliostyle/css-validator";
 import * as adapt_task from "../../../src/vivliostyle/task";
 import * as vivliostyle_logging from "../../../src/vivliostyle/logging";
+import * as Vtree from "../../../src/vivliostyle/vtree";
 
 describe("css-validator", function () {
   function cascadeParserHandler(validatorSet) {
@@ -59,6 +60,260 @@ describe("css-validator", function () {
       return adapt_task.newResult(true);
     });
   }
+
+  describe("white-space-trim property (Issue #2396)", function () {
+    it("accepts the discard keywords", function (done) {
+      parseCascade(
+        "div { white-space-trim: discard-before discard-after; }",
+        done,
+        function (cascade) {
+          const style = cascade.tags.get("div").style;
+          expect(style["white-space-trim"]?.value.toString()).toBe(
+            "discard-before discard-after",
+          );
+        },
+      );
+    });
+
+    it("accepts keywords case-insensitively", function (done) {
+      parseCascade(
+        "div { WHITE-SPACE-TRIM: DISCARD-BEFORE DISCARD-AFTER; }",
+        done,
+        function (cascade) {
+          const style = cascade.tags.get("div").style;
+          expect(style["white-space-trim"]?.value.toString()).toBe(
+            "discard-before discard-after",
+          );
+        },
+      );
+    });
+
+    it("is reset by a white-space declaration", function (done) {
+      parseCascade(
+        "div { white-space-trim: discard-before; white-space: pre; }",
+        done,
+        function (cascade) {
+          const style = cascade.tags.get("div").style;
+          expect(style["white-space"]).toBeUndefined();
+          expect(style["white-space-collapse"]?.value.toString()).toBe(
+            "preserve",
+          );
+          expect(style["text-wrap-mode"]?.value.toString()).toBe("nowrap");
+          expect(style["white-space-trim"]?.value.toString()).toBe("none");
+        },
+      );
+    });
+
+    it("can be declared after a white-space declaration", function (done) {
+      parseCascade(
+        "div { white-space: pre; white-space-trim: discard-inner; }",
+        done,
+        function (cascade) {
+          const style = cascade.tags.get("div").style;
+          expect(style["white-space-collapse"]?.value.toString()).toBe(
+            "preserve",
+          );
+          expect(style["text-wrap-mode"]?.value.toString()).toBe("nowrap");
+          expect(style["white-space-trim"]?.value.toString()).toBe(
+            "discard-inner",
+          );
+        },
+      );
+    });
+  });
+
+  describe("legacy white-space fallback", function () {
+    it("maps longhand combinations to legacy keywords", function () {
+      expect(Vtree.legacyWhiteSpaceValue("collapse", "wrap")).toBe("normal");
+      expect(Vtree.legacyWhiteSpaceValue("collapse", "nowrap")).toBe("nowrap");
+      expect(Vtree.legacyWhiteSpaceValue("preserve", "wrap")).toBe("pre-wrap");
+      expect(Vtree.legacyWhiteSpaceValue("preserve", "nowrap")).toBe("pre");
+      expect(Vtree.legacyWhiteSpaceValue("preserve-breaks", "wrap")).toBe(
+        "pre-line",
+      );
+      expect(Vtree.legacyWhiteSpaceValue("break-spaces", "wrap")).toBe(
+        "break-spaces",
+      );
+    });
+
+    it("returns null for combinations without a legacy keyword", function () {
+      expect(
+        Vtree.legacyWhiteSpaceValue("preserve-breaks", "nowrap"),
+      ).toBeNull();
+      expect(Vtree.legacyWhiteSpaceValue("preserve-spaces", "wrap")).toBeNull();
+      expect(Vtree.legacyWhiteSpaceValue("discard", "wrap")).toBeNull();
+      expect(Vtree.legacyWhiteSpaceValue("break-spaces", "nowrap")).toBeNull();
+    });
+
+    it("passes through a shared CSS-wide keyword", function () {
+      expect(Vtree.legacyWhiteSpaceValue("inherit", "inherit")).toBe("inherit");
+      expect(Vtree.legacyWhiteSpaceValue("initial", "initial")).toBe("initial");
+      expect(Vtree.legacyWhiteSpaceValue("unset", "unset")).toBe("unset");
+    });
+
+    it("accepts keywords case-insensitively", function () {
+      expect(Vtree.legacyWhiteSpaceValue("PRESERVE", "NOWRAP")).toBe("pre");
+      expect(Vtree.legacyWhiteSpaceValue("Collapse", "Wrap")).toBe("normal");
+      expect(Vtree.legacyWhiteSpaceValue("INHERIT", "inherit")).toBe("inherit");
+      expect(Vtree.whitespaceFromPropertyValue("PRE-LINE")).toBe(
+        Vtree.Whitespace.NEWLINE,
+      );
+    });
+  });
+
+  describe("white-space-trim usage detection", function () {
+    function validate(validatorSet, name, text) {
+      const scope = new adapt_exprs.LexicalScope(null);
+      validatorSet.validatePropertyAndHandleShorthand(
+        name,
+        adapt_cssparse.parseValue(
+          scope,
+          new adapt_csstok.Tokenizer(text, null),
+          "",
+        ),
+        false,
+        scope,
+        {
+          simpleProperty() {},
+          invalidPropertyValue() {},
+          unknownProperty() {},
+        },
+      );
+    }
+
+    it("does not flag ordinary white-space declarations", function () {
+      const validatorSet = adapt_cssvalid.baseValidatorSet();
+      validate(validatorSet, "white-space", "pre");
+      validate(validatorSet, "white-space-trim", "none");
+      expect(validatorSet.whiteSpaceTrimUsed).toBe(false);
+    });
+
+    it("flags trim declarations and shorthand trim components", function () {
+      const validatorSet = adapt_cssvalid.baseValidatorSet();
+      validate(validatorSet, "white-space", "normal");
+      expect(validatorSet.whiteSpaceTrimUsed).toBe(false);
+      validate(validatorSet, "white-space-trim", "DISCARD-BEFORE");
+      expect(validatorSet.whiteSpaceTrimUsed).toBe(true);
+    });
+
+    it("flags a shorthand with trim components", function () {
+      const validatorSet = adapt_cssvalid.baseValidatorSet();
+      validate(validatorSet, "white-space", "PRESERVE NOWRAP DISCARD-BEFORE");
+      expect(validatorSet.whiteSpaceTrimUsed).toBe(true);
+    });
+
+    it("defers white-space declarations that use var()", function () {
+      const validatorSet = adapt_cssvalid.baseValidatorSet();
+      validate(validatorSet, "white-space", "var(--ws)");
+      expect(validatorSet.whiteSpaceTrimUsed).toBe(false);
+      expect(validatorSet.whiteSpaceTrimDeferred).toBe(true);
+
+      const trimValidatorSet = adapt_cssvalid.baseValidatorSet();
+      validate(trimValidatorSet, "white-space-trim", "var(--trim)");
+      expect(trimValidatorSet.whiteSpaceTrimUsed).toBe(true);
+    });
+  });
+
+  describe("white-space shorthand (CSS Text 4)", function () {
+    function expectLonghands(cssText, expected, done) {
+      parseCascade(cssText, done, function (cascade) {
+        const style = cascade.tags.get("div").style;
+        expect(style["white-space"]).toBeUndefined();
+        expect(style["white-space-collapse"]?.value.toString()).toBe(
+          expected.collapse,
+        );
+        expect(style["text-wrap-mode"]?.value.toString()).toBe(expected.wrap);
+        expect(style["white-space-trim"]?.value.toString()).toBe(expected.trim);
+      });
+    }
+
+    it("maps normal", function (done) {
+      expectLonghands(
+        "div { white-space: normal; }",
+        { collapse: "collapse", wrap: "wrap", trim: "none" },
+        done,
+      );
+    });
+
+    it("maps pre", function (done) {
+      expectLonghands(
+        "div { white-space: pre; }",
+        { collapse: "preserve", wrap: "nowrap", trim: "none" },
+        done,
+      );
+    });
+
+    it("maps pre-wrap", function (done) {
+      expectLonghands(
+        "div { white-space: pre-wrap; }",
+        { collapse: "preserve", wrap: "wrap", trim: "none" },
+        done,
+      );
+    });
+
+    it("maps pre-line", function (done) {
+      expectLonghands(
+        "div { white-space: pre-line; }",
+        { collapse: "preserve-breaks", wrap: "wrap", trim: "none" },
+        done,
+      );
+    });
+
+    it("maps nowrap", function (done) {
+      expectLonghands(
+        "div { white-space: nowrap; }",
+        { collapse: "collapse", wrap: "nowrap", trim: "none" },
+        done,
+      );
+    });
+
+    it("maps break-spaces", function (done) {
+      expectLonghands(
+        "div { white-space: break-spaces; }",
+        { collapse: "break-spaces", wrap: "wrap", trim: "none" },
+        done,
+      );
+    });
+
+    it("accepts longhand components in any order", function (done) {
+      expectLonghands(
+        "div { white-space: preserve nowrap discard-before; }",
+        { collapse: "preserve", wrap: "nowrap", trim: "discard-before" },
+        done,
+      );
+    });
+
+    it("accepts legacy keywords and property names case-insensitively", function (done) {
+      expectLonghands(
+        "div { WHITE-SPACE: PRE-WRAP; }",
+        { collapse: "preserve", wrap: "wrap", trim: "none" },
+        done,
+      );
+    });
+
+    it("accepts longhand components case-insensitively", function (done) {
+      expectLonghands(
+        "div { white-space: PRESERVE NOWRAP DISCARD-BEFORE; }",
+        { collapse: "preserve", wrap: "nowrap", trim: "discard-before" },
+        done,
+      );
+    });
+
+    it("can be overridden by a later longhand declaration", function (done) {
+      parseCascade(
+        "div { white-space: pre; white-space-collapse: collapse; }",
+        done,
+        function (cascade) {
+          const style = cascade.tags.get("div").style;
+          expect(style["white-space-collapse"]?.value.toString()).toBe(
+            "collapse",
+          );
+          expect(style["text-wrap-mode"]?.value.toString()).toBe("nowrap");
+          expect(style["white-space-trim"]?.value.toString()).toBe("none");
+        },
+      );
+    });
+  });
 
   describe("ic length unit (Issue #2197)", function () {
     it("expands an ic margin into all four longhands", function (done) {
@@ -389,7 +644,11 @@ describe("css-validator", function () {
         validatorSet.getShorthand("background-position", "var(--pos)"),
       ).toBeNull();
       expect(validatorSet.getShorthand("overflow", "var(--ov)")).toBeNull();
-      expect(validatorSet.getShorthand("white-space", "var(--ws)")).toBeNull();
+      // white-space is modeled as an explicit shorthand, so it is never
+      // discovered through the browser's shorthand expansion.
+      expect(
+        validatorSet.getShorthand("white-space", "var(--ws)"),
+      ).not.toBeNull();
       expect(validatorSet.expandBrowserShorthand).not.toHaveBeenCalled();
     });
 

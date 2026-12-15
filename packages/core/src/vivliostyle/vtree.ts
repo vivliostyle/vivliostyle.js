@@ -298,7 +298,7 @@ export type Whitespace = Vtree.Whitespace; // eslint-disable-line no-redeclare
 export function whitespaceFromPropertyValue(
   whitespace: string,
 ): Whitespace | null {
-  switch (whitespace) {
+  switch (whitespace.trim().toLowerCase()) {
     case "normal":
     case "nowrap":
       return Whitespace.IGNORE;
@@ -311,6 +311,76 @@ export function whitespaceFromPropertyValue(
     default:
       return null;
   }
+}
+
+/**
+ * Resolves Whitespace value from a value of 'white-space-collapse' property.
+ * @param collapse The value of 'white-space-collapse' property
+ */
+export function whitespaceFromCollapseValue(
+  collapse: string,
+): Whitespace | null {
+  switch (collapse.trim().toLowerCase()) {
+    case "collapse":
+    case "discard":
+      return Whitespace.IGNORE;
+    case "preserve-breaks":
+      return Whitespace.NEWLINE;
+    case "preserve":
+    case "preserve-spaces":
+    case "break-spaces":
+      return Whitespace.PRESERVE;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Resolves a legacy `white-space` shorthand keyword from the values of its
+ * `white-space-collapse` and `text-wrap-mode` longhands. Returns null when the
+ * combination has no legacy keyword (for example, `preserve-breaks nowrap`).
+ */
+export function legacyWhiteSpaceValue(
+  collapseValue: string,
+  wrapValue: string,
+): string | null {
+  const collapse = collapseValue.trim().toLowerCase();
+  const wrap = wrapValue.trim().toLowerCase();
+  if (
+    collapse === wrap &&
+    /^(initial|inherit|unset|revert|revert-layer|revert-rule)$/.test(collapse)
+  ) {
+    return collapse;
+  }
+  switch (collapse) {
+    case "collapse":
+      if (wrap === "wrap") {
+        return "normal";
+      }
+      if (wrap === "nowrap") {
+        return "nowrap";
+      }
+      break;
+    case "preserve":
+      if (wrap === "wrap") {
+        return "pre-wrap";
+      }
+      if (wrap === "nowrap") {
+        return "pre";
+      }
+      break;
+    case "preserve-breaks":
+      if (wrap === "wrap") {
+        return "pre-line";
+      }
+      break;
+    case "break-spaces":
+      if (wrap === "wrap") {
+        return "break-spaces";
+      }
+      break;
+  }
+  return null;
 }
 
 export function canIgnore(node: Node | null, whitespace?: Whitespace): boolean {
@@ -682,6 +752,12 @@ export class NodeContext implements Vtree.NodeContext {
   blockBorderSpacing: number = 0;
   flexContainer: boolean = false;
   whitespace: Whitespace;
+  /**
+   * Resolved white-space-trim keywords for this element, or null when none.
+   * This property is not inherited; it is used only to resolve an explicit
+   * `inherit` on descendants.
+   */
+  whiteSpaceTrim: string | null = null;
   hyphenateCharacter: string | null;
   breakWord: boolean;
   establishesBFC: boolean = false;
@@ -785,6 +861,7 @@ export class NodeContext implements Vtree.NodeContext {
     this.columnSpan = null;
     this.flexContainer = false;
     this.whitespace = this.parent ? this.parent.whitespace : Whitespace.IGNORE;
+    this.whiteSpaceTrim = null;
     this.hyphenateCharacter = this.parent
       ? this.parent.hyphenateCharacter
       : null;
@@ -837,6 +914,7 @@ export class NodeContext implements Vtree.NodeContext {
     np.containingBlockForAbsolute = this.containingBlockForAbsolute;
     np.flexContainer = this.flexContainer;
     np.whitespace = this.whitespace;
+    np.whiteSpaceTrim = this.whiteSpaceTrim;
     np.hyphenateCharacter = this.hyphenateCharacter;
     np.breakWord = this.breakWord;
     np.breakBefore = this.breakBefore;

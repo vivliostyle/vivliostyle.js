@@ -505,6 +505,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [text-align-last](https://www.w3.org/TR/css-text-3/#text-align-last-property)
   - 注: CSS Text 3 では `text-align` プロパティはショートハンドですが、Vivliostyle では引き続き CSS 2.1 で定義されたスタンドアロンのプロパティとして扱っています。
 - [white-space](https://www.w3.org/TR/css-text-3/#white-space-property)
+  - CSS Text 4 では `white-space` は `white-space-collapse`、`text-wrap-mode`、`white-space-trim` のショートハンドであり、そのように展開されます。
 - [word-break](https://www.w3.org/TR/css-text-3/#word-break-property)
 
 ### [CSS Text 4](https://www.w3.org/TR/css-text-4/)
@@ -521,6 +522,8 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [text-spacing](https://www.w3.org/TR/css-text-4/#text-spacing-property)
   - 値: `normal | none | auto | [<autospace> || <spacing-trim>]`
   - 注: `text-autospace` と `text-spacing-trim` プロパティをまとめて設定するショートハンドプロパティです。[PR #1142](https://github.com/vivliostyle/vivliostyle.js/pull/1142) を参照
+- [white-space-trim](https://www.w3.org/TR/css-text-4/#white-space-trim)
+  - 値 `none | discard-before || discard-after || discard-inner` をサポートします。[Issue #2396](https://github.com/vivliostyle/vivliostyle.js/issues/2396) を参照
 
 ### [CSS Text Decoration 3](https://www.w3.org/TR/css-text-decor-3/)
 

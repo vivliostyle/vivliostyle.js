@@ -48,6 +48,7 @@ import * as Task from "./task";
 import * as TaskUtil from "./task-util";
 import * as Urls from "./urls";
 import * as Vtree from "./vtree";
+import * as WhiteSpaceTrim from "./white-space-trim";
 import * as Layout from "./layout";
 import { XmlDoc } from "./types";
 
@@ -357,6 +358,19 @@ export class ViewFactory
     super();
     this.document = viewport.document;
     this.exprContentListener = styler.counterListener.getExprContentListener();
+    if (!styler.validatorSet.whiteSpaceTrimUsed) {
+      const inlineUsage = WhiteSpaceTrim.getInlineWhiteSpaceTrimUsage(
+        xmldoc?.document,
+      );
+      if (inlineUsage === "used") {
+        // Also catch trim values in inline style attributes up front, so view
+        // generation can skip all trimming work when the document does not
+        // use white-space-trim.
+        styler.validatorSet.whiteSpaceTrimUsed = true;
+      } else if (inlineUsage === "deferred") {
+        styler.validatorSet.whiteSpaceTrimDeferred = true;
+      }
+    }
   }
 
   /** @override */
@@ -2426,14 +2440,20 @@ export class ViewFactory
           this.context,
         );
       }
-      const whitespace = computedStyle["white-space"];
-      if (whitespace) {
-        const whitespaceValue = Vtree.whitespaceFromPropertyValue(
-          whitespace.toString(),
+      const whiteSpaceCollapse = computedStyle["white-space-collapse"];
+      if (whiteSpaceCollapse) {
+        const whitespaceValue = Vtree.whitespaceFromCollapseValue(
+          whiteSpaceCollapse.toString(),
         );
         if (whitespaceValue !== null) {
           nodeContext.whitespace = whitespaceValue;
         }
+      }
+      if (this.whiteSpaceTrimUsed) {
+        nodeContext.whiteSpaceTrim = WhiteSpaceTrim.resolveWhiteSpaceTrim(
+          computedStyle["white-space-trim"],
+          nodeContext.parent?.whiteSpaceTrim,
+        );
       }
       const hyphenateCharacter = computedStyle["hyphenate-character"];
       if (hyphenateCharacter && hyphenateCharacter instanceof Css.Str) {
@@ -3002,7 +3022,11 @@ export class ViewFactory
         }
 
         this.preprocessElementStyle(nodeContext, computedStyle);
-        this.applyComputedStyles(result, computedStyle);
+        this.applyComputedStyles(
+          result,
+          computedStyle,
+          nodeContext.whiteSpaceTrim,
+        );
         RubyEmphasis.registerViewContext(result, nodeContext, position);
         if (computedStyle["ruby-position"]) {
           result.setAttribute(
@@ -3493,6 +3517,21 @@ export class ViewFactory
     return null;
   }
 
+  /**
+   * Whether the document declares white-space-trim values that need the
+   * per-node trimming work in ViewFactory.
+   */
+  private get whiteSpaceTrimUsed(): boolean {
+    return !!this.styler?.validatorSet?.whiteSpaceTrimUsed;
+  }
+
+  private get whiteSpaceTrimRecordsNeeded(): boolean {
+    return (
+      this.whiteSpaceTrimUsed ||
+      !!this.styler?.validatorSet?.whiteSpaceTrimDeferred
+    );
+  }
+
   private createTextNodeView(
     nodeContext: Vtree.NodeContext,
   ): Task.Result<boolean> {
@@ -3503,6 +3542,16 @@ export class ViewFactory
         offsetInNode,
       );
       this.viewNode = document.createTextNode(textContent);
+      if (this.whiteSpaceTrimRecordsNeeded) {
+        WhiteSpaceTrim.registerViewText(
+          this.styler,
+          this.viewNode,
+          nodeContext.sourceNode,
+          preprocessedTextContent,
+          nodeContext.whitespace,
+          offsetInNode,
+        );
+      }
       frame.finish(true);
     });
     return frame.result();
@@ -3536,6 +3585,24 @@ export class ViewFactory
         );
       })
       .then(() => {
+        if (
+          this.whiteSpaceTrimUsed &&
+          (nodeContext.sourceNode.nodeType === 3 ||
+            nodeContext.sourceNode.nodeType === 4)
+        ) {
+          const parentViewNode = nodeContext.parent?.viewNode;
+          const viewParent =
+            parentViewNode?.nodeType === 1
+              ? (parentViewNode as Element)
+              : this.viewRoot;
+          textContent = WhiteSpaceTrim.trimProcessedText(
+            this.styler,
+            nodeContext.sourceNode,
+            nodeContext,
+            textContent,
+            viewParent,
+          );
+        }
         const preprocessedTextContent = Diff.diffChars(originl, textContent);
         nodeContext.preprocessedTextContent = preprocessedTextContent;
         frame.finish(preprocessedTextContent);
@@ -3599,6 +3666,16 @@ export class ViewFactory
             Break.setBoxBreakFlag(parent, "text-start");
           }
           parent.appendChild(this.viewNode);
+          if (this.viewNode.nodeType === 1) {
+            const viewElement = this.viewNode as Element;
+            if (this.whiteSpaceTrimUsed) {
+              WhiteSpaceTrim.setViewElementFragmentIndex(
+                viewElement,
+                nodeContext.fragmentIndex,
+              );
+              WhiteSpaceTrim.trimBeforeElement(viewElement);
+            }
+          }
           if (isPseudo(this.viewNode, "first-line")) {
             this.applyFirstLineMetricsToBlock(
               this.viewNode as HTMLElement,
@@ -3926,6 +4003,14 @@ export class ViewFactory
       preprocessedTextContent,
     );
     if (!nextPosition || nextPosition.after) {
+      if (
+        nextPosition?.after &&
+        nextPosition.sourceNode.nodeType === 1 &&
+        nextPosition.viewNode?.nodeType === 1 &&
+        this.whiteSpaceTrimUsed
+      ) {
+        WhiteSpaceTrim.trimAfterElement(nextPosition.viewNode as Element);
+      }
       return Task.newResult<Vtree.NodeContext | null>(nextPosition);
     }
     this.syncTextNodePageTypeBoundary(nextPosition);
@@ -4039,7 +4124,16 @@ export class ViewFactory
   applyComputedStyles(
     target: Element,
     computedStyle: { [key: string]: Css.Val },
+    resolvedWhiteSpaceTrim?: string | null,
   ) {
+    if (this.whiteSpaceTrimUsed) {
+      WhiteSpaceTrim.registerViewElement(
+        target,
+        computedStyle,
+        this.nodeContext?.fragmentIndex ?? 1,
+        resolvedWhiteSpaceTrim,
+      );
+    }
     const bg = computedStyle["background-image"];
     if (bg) {
       this.addImageFetchers(bg);
@@ -4079,6 +4173,39 @@ export class ViewFactory
       this.sourceNode?.parentElement === null &&
       !!this.viewRoot?.parentElement;
 
+    // If the resolved longhands have a legacy white-space keyword, pass that
+    // shorthand to the browser instead of the longhands. Older browsers that
+    // do not support the CSS Text 4 longhands understand the shorthand, and
+    // the final computed style is the same where the longhands are supported.
+    // The longhands are skipped below when the shorthand is set. Combinations
+    // without a legacy keyword are passed as longhands.
+    const whiteSpaceCollapse = computedStyle["white-space-collapse"];
+    const textWrapMode = computedStyle["text-wrap-mode"];
+    const whiteSpaceShorthand =
+      whiteSpaceCollapse && textWrapMode
+        ? Vtree.legacyWhiteSpaceValue(
+            whiteSpaceCollapse.toString(),
+            textWrapMode.toString(),
+          )
+        : null;
+    if (whiteSpaceShorthand) {
+      if (isRoot && this.page.pageAreaElement) {
+        Base.setCSSProperty(
+          // the page area element is always nested in bleed box and container
+          this.page.pageAreaElement.parentElement!.parentElement!,
+          "white-space",
+          whiteSpaceShorthand,
+        );
+        Base.setCSSProperty(
+          this.viewport.layoutBox,
+          "white-space",
+          whiteSpaceShorthand,
+        );
+      } else {
+        Base.setCSSProperty(target, "white-space", whiteSpaceShorthand);
+      }
+    }
+
     const propList = Object.keys(computedStyle);
     propList.sort(Css.processingOrderFn);
     let fontSize: Css.Val | undefined;
@@ -4088,6 +4215,12 @@ export class ViewFactory
     let ownFontSizeAdjusted: boolean | null = null;
 
     for (const propName of propList) {
+      if (
+        whiteSpaceShorthand &&
+        (propName === "white-space-collapse" || propName === "text-wrap-mode")
+      ) {
+        continue;
+      }
       if (propertiesNotPassedToDOM[propName]) {
         continue;
       }
@@ -4909,7 +5042,16 @@ export class ViewFactory
       );
       delete computedStyle["content"];
     }
-    this.applyComputedStyles(target, computedStyle);
+    this.applyComputedStyles(
+      target,
+      computedStyle,
+      this.whiteSpaceTrimUsed
+        ? WhiteSpaceTrim.resolveWhiteSpaceTrim(
+            computedStyle["white-space-trim"],
+            nodeContext.whiteSpaceTrim,
+          )
+        : undefined,
+    );
   }
 
   /** @override */
@@ -5038,7 +5180,13 @@ export class ViewFactory
     this.computedStyleParentFontSizeOverride = inheritedMetrics.fontSize;
     this.computedStyleParentLineHeightOverride = inheritedMetrics.lineHeight;
     try {
-      this.applyComputedStyles(target, computedStyle);
+      const footnoteWhiteSpaceTrim = this.whiteSpaceTrimUsed
+        ? WhiteSpaceTrim.resolveWhiteSpaceTrim(
+            computedStyle["white-space-trim"],
+            null,
+          )
+        : undefined;
+      this.applyComputedStyles(target, computedStyle, footnoteWhiteSpaceTrim);
       const targetMetrics = this.getComputedFontMetrics(
         target,
         inheritedMetrics,
@@ -5116,7 +5264,19 @@ export class ViewFactory
           }
         }
         delete childComputedStyle["content"];
-        this.applyComputedStyles(span, childComputedStyle);
+        this.applyComputedStyles(
+          span,
+          childComputedStyle,
+          this.whiteSpaceTrimUsed
+            ? WhiteSpaceTrim.resolveWhiteSpaceTrim(
+                childComputedStyle["white-space-trim"],
+                footnoteWhiteSpaceTrim,
+              )
+            : undefined,
+        );
+        if (this.whiteSpaceTrimUsed) {
+          WhiteSpaceTrim.trimGeneratedContent(span);
+        }
       }
     } finally {
       this.computedStyleParentFontSizeOverride = prevFontSizeOverride;
@@ -5520,6 +5680,7 @@ export const propertiesNotPassedToDOM = {
   "footnote-policy": true,
   "margin-break": true,
   page: true,
+  "white-space-trim": true,
 };
 
 /**

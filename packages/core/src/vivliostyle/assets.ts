@@ -363,7 +363,9 @@ text-transform = capitalize | uppercase | lowercase | none;
 top = APLENGTH;
 vertical-align = baseline | sub | super | top | text-top | middle | bottom | text-bottom | PLENGTH;
 visibility = visible | hidden | collapse;
-white-space = normal | pre | nowrap | pre-wrap | pre-line | break-spaces;
+text-wrap-mode = wrap | nowrap;
+white-space-collapse = collapse | discard | preserve | preserve-breaks | preserve-spaces | break-spaces;
+white-space-trim = none | [ discard-before || discard-after || discard-inner ];
 widows = POS_INT;
 width = PAPLENGTH | MIN_MAX_FIT_CONTENT;
 word-spacing = normal | LENGTH_OR_NUM;
@@ -745,6 +747,9 @@ text-autospace: normal;
 text-emphasis-color: currentColor;
 text-emphasis-style: none;
 text-spacing-trim: normal;
+text-wrap-mode: wrap;
+white-space-collapse: collapse;
+white-space-trim: none;
 text-stroke-color: currentColor;
 text-stroke-width: 0;
 marker-start: none;
@@ -805,6 +810,7 @@ marker = INSETS marker-start marker-mid marker-end;
 [webkit]text-stroke = text-stroke-width text-stroke-color;
 text-decoration = text-decoration-line text-decoration-color text-decoration-style text-decoration-thickness;
 text-spacing = TEXT_SPACING text-autospace text-spacing-trim;
+white-space = WHITESPACE white-space-collapse text-wrap-mode white-space-trim;
 
 /* css-logical */
 margin-block = INSETS margin-block-start margin-block-end;

@@ -505,6 +505,7 @@ See also: [At-rules in CSS Fonts 3](#css-fonts-3)
 - [text-align-last](https://www.w3.org/TR/css-text-3/#text-align-last-property)
   - Note: While `text-align` property is a shorthand in CSS Text 3, Vivliostyle treats `text-align` for now as an independent property (defined in CSS 2.1) rather than a shorthand.
 - [white-space](https://www.w3.org/TR/css-text-3/#white-space-property)
+  - In CSS Text 4, `white-space` is a shorthand for `white-space-collapse`, `text-wrap-mode`, and `white-space-trim`; the shorthand is expanded accordingly.
 - [word-break](https://www.w3.org/TR/css-text-3/#word-break-property)
 
 ### [CSS Text 4](https://www.w3.org/TR/css-text-4/)
@@ -521,6 +522,8 @@ See also: [At-rules in CSS Fonts 3](#css-fonts-3)
 - [text-spacing](https://www.w3.org/TR/css-text-4/#text-spacing-property)
   - Values: `normal | none | auto | [<autospace> || <spacing-trim>]`
   - Note: This is a shorthand property that sets the `text-autospace` and `text-spacing-trim` properties. See [PR #1142](https://github.com/vivliostyle/vivliostyle.js/pull/1142)
+- [white-space-trim](https://www.w3.org/TR/css-text-4/#white-space-trim)
+  - Supports `none | discard-before || discard-after || discard-inner`. See [Issue #2396](https://github.com/vivliostyle/vivliostyle.js/issues/2396)
 
 ### [CSS Text Decoration 3](https://www.w3.org/TR/css-text-decor-3/)
 

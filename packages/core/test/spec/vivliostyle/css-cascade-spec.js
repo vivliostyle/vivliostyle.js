@@ -3357,6 +3357,33 @@ describe("css-cascade", function () {
       }
     });
 
+    it("unsets all longhands when a var-substituted shorthand is invalid", function () {
+      var element = document.createElement("div");
+      var validatorSet = adapt_cssvalid.baseValidatorSet();
+      var style = {
+        "--ws": new adapt_csscasc.CascadeValue(parseValue("bogus"), 1),
+        "white-space-trim": new adapt_csscasc.CascadeValue(
+          parseValue("discard-before"),
+          1,
+        ),
+        "white-space": new adapt_csscasc.CascadeValue(
+          parseValue("var(--ws)"),
+          2,
+        ),
+      };
+
+      applyVarFilter(style, element, null, validatorSet);
+
+      expect(style["white-space"]).toBeUndefined();
+      for (const name of [
+        "white-space-collapse",
+        "text-wrap-mode",
+        "white-space-trim",
+      ]) {
+        expect(style[name].value).withContext(name).toBe(adapt_css.ident.unset);
+      }
+    });
+
     it("treats unresolved var() in ordinary properties as unset", function () {
       var element = document.createElement("div");
       var style = {
