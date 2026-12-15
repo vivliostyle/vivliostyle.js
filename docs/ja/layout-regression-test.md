@@ -301,6 +301,11 @@ yarn test:layout-regression \
 
 ## 人手によるトリアージ作業
 
+> エージェント向けの一連の手順は `triage-layout-regression` スキル
+> （`.agents/skills/triage-layout-regression/SKILL.md`）を参照してください。
+> 新しいテストの `approvedViewer` の扱い、作業用トリアージファイルの整理、
+> 検証、永続ファイルのコミットまでを説明しています。
+
 実行後、トリアージテンプレートが生成されます:
 
 - `artifacts/layout-regression/triage.yaml`
@@ -335,6 +340,11 @@ yarn test:layout-regression \
   `reftest-diff` モードでは、`actual` 側がすでに PASS していて
   `improvement` と判定されたエントリは、トリアージ不要のため
   `triage.yaml` には出力されません。
+  新しいテストや意図的な修正では、期待される描画を含む PR プレビューを
+  `approvedViewer` に設定し、マージ後の変更がデプロイされた時点で実際の
+  canary と一致することを確認してください。マージされた PR で追加された
+  テストは、通常 PR プレビューを `approvedViewer` にして `expected` として
+  記録します。
 5. サマリーを確認:
    ```bash
    yarn test:layout-regression:triage
@@ -345,12 +355,18 @@ yarn test:layout-regression \
 
 `triage.yaml` のトリアージ決定は再実行時に自動で引き継がれます（既存の `decision`/`notes` は保持）。
 
+保存する前に、作業用の `triage.yaml` に以前のローカル実行から引き継がれた
+無関係なエントリが含まれていないか確認してください。特に、リリース後に
+コミット済みファイルがリセットされた場合は、現在の比較に含まれない古い
+エントリを復活させないでください。現在のトリアージ作業に属するエントリと、
+コミット済みファイルですでに有効なエントリだけを残します。
+
 決定をリポジトリに永続化するには（CI実行やブランチをまたいで有効）:
 
 ```bash
 yarn test:layout-regression:triage:save
 git add scripts/layout-regression-triage.yaml
-git commit -m "chore: update layout regression triage"
+git commit -m "chore: update layout regression triage for #<PR> [skip ci]"
 ```
 
 `scripts/layout-regression-triage.yaml` はリポジトリにコミットされており、ローカルに `triage.yaml` がない場合の引き継ぎ元として使われます。

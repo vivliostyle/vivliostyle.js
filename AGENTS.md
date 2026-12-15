@@ -157,7 +157,11 @@ yarn test:layout-regression --limit 1                     # smoke check
 ```
 
 - Results: `artifacts/layout-regression/report.md`, `diff/*.png`
-- Triage: `yarn test:layout-regression:triage --show-pending`
+- Triage:
+  - `yarn test:layout-regression:triage --show-pending` — list pending entries
+  - `yarn test:layout-regression:triage:save` — persist decisions to `scripts/layout-regression-triage.yaml`
+  - `yarn test:layout-regression:triage:check` — release gate
+  - For the end-to-end workflow (new-test `approvedViewer`, pruning stale working entries, committing the triage file, and post-merge cleanup), use the `triage-layout-regression` skill (`.agents/skills/triage-layout-regression/SKILL.md`).
 
 ### Layout Performance
 
@@ -188,6 +192,7 @@ node packages/core/test/cross-reference-fuzz/iterate.mjs 780   # fixed point or 
 ## Common Pitfalls
 
 - `yarn test:core` transpiles TypeScript on the fly. The viewer/react builds and the layout regression/performance tools consume built bundles, so run `yarn build` (or `yarn dev` / `yarn dev:react` for the target package) before those checks.
+- A squash-merged PR branch is not an ancestor of `master`, so `git branch -d` refuses even though the PR is merged. After confirming the PR is merged and `git diff --stat master..<branch>` is empty, delete it with `git branch -D <branch>` and run `git fetch --prune`.
 - Node ≥20 required
 - Root tsconfig.json is empty—each package has its own
 
