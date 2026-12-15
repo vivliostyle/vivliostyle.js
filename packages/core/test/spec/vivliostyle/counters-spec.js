@@ -655,6 +655,18 @@ describe("counter(pages) after the last page (Issue #2310)", function () {
     return store;
   }
 
+  it("retains full-width when replacing the total in a margin box", function () {
+    const contentContainer = document.createElement("div");
+    const viewport = { root: contentContainer, contentContainer };
+    const store = createStore();
+    const first = createPage(contentContainer);
+    Counters.markFullWidthCounter(first.node);
+    const second = createPage(contentContainer);
+    store.finishLastPage(viewport);
+    expect(first.node.textContent).toBe("２");
+    expect(second.node.textContent).toBe("2");
+  });
+
   it("writes the number of pages into a page laid out after the last page", function () {
     const contentContainer = document.createElement("div");
     const viewport = { root: contentContainer, contentContainer };

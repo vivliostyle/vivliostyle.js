@@ -430,6 +430,15 @@ export function setBreakInsertedText(
   }
 }
 
+// Preserve the text before width conversion for target-text(), including
+// when the spacing polyfill splits it or a page break truncates it.
+export const untransformedText = new WeakMap<Text, string>();
+
+// Width conversion preserves UTF-16 offsets, including after truncation.
+export function getUntransformedText(node: Text): string {
+  return untransformedText.get(node)?.slice(0, node.length) ?? node.data;
+}
+
 /**
  * The source text of a view text node, without the text written at a break
  * (Issue #2329).
@@ -437,10 +446,13 @@ export function setBreakInsertedText(
 export function getSourceText(textNode: Text): string {
   const data = textNode.data;
   const record = breakInsertedTexts.get(textNode);
+  const original = getUntransformedText(textNode);
   if (!record || !data.endsWith(record.inserted)) {
-    return data;
+    return original;
   }
-  return data.slice(0, data.length - record.inserted.length) + record.replaced;
+  return (
+    original.slice(0, data.length - record.inserted.length) + record.replaced
+  );
 }
 
 export class Flow {

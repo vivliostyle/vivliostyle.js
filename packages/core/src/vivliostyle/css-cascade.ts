@@ -147,6 +147,7 @@ export const inheritedProps = {
 
 export const polyfilledInheritedProps = [
   "image-resolution",
+  "text-transform",
   "orphans",
   "widows",
 ];
@@ -6782,6 +6783,19 @@ export class CascadeInstance {
       }
       if (value !== cascVal.value) {
         // all variables substituted
+        if (name === "text-transform" && !Css.isDefaultingValue(value)) {
+          // Reject the whole combination if e.g. full-size-kana is unsupported.
+          // A substituted list can be nested, so validate its flat form.
+          const text = value.toString();
+          const flat = CssParser.parseValue(
+            this.scope,
+            new CssTokenizer.Tokenizer(text, null),
+            "",
+          );
+          value =
+            flat?.visit(this.validatorSet.validators.get(name)) ??
+            (CSS.supports(name, text) ? value : Css.ident.unset);
+        }
         if (
           CssValidator.isEngineEvaluatedLengthProperty(name) &&
           CssValidator.containsBrowserViewportUnit(value)

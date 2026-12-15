@@ -21,6 +21,7 @@
 import * as Asserts from "./asserts";
 import * as Base from "./base";
 import * as Break from "./break";
+import * as Counters from "./counters";
 import * as Css from "./css";
 import * as CssCascade from "./css-cascade";
 import * as CssPage from "./css-page";
@@ -46,6 +47,8 @@ import * as Scripts from "./scripts";
 import * as SemanticFootnote from "./semantic-footnote";
 import * as Task from "./task";
 import * as TaskUtil from "./task-util";
+import * as TextPolyfill from "./text-polyfill";
+import * as TextTransform from "./text-transform";
 import * as Urls from "./urls";
 import * as Vtree from "./vtree";
 import * as WhiteSpaceTrim from "./white-space-trim";
@@ -1828,7 +1831,7 @@ export class ViewFactory
           } else {
             props[name] = value;
           }
-          if (!["widows", "orphans"].includes(name)) {
+          if (!["widows", "orphans", "text-transform"].includes(name)) {
             // Note: widows and orphans are polyfilled for page and
             // root multi-column, but they should be left to the browser
             // for multi-column boxes inside body. (Issue #1182)
@@ -2499,7 +2502,9 @@ export class ViewFactory
       const whiteSpaceCollapse = computedStyle["white-space-collapse"];
       if (whiteSpaceCollapse) {
         const whitespaceValue = Vtree.whitespaceFromCollapseValue(
-          whiteSpaceCollapse.toString(),
+          whiteSpaceCollapse === Css.ident.initial
+            ? "collapse"
+            : whiteSpaceCollapse.toString(),
         );
         if (whitespaceValue !== null) {
           nodeContext.whitespace = whitespaceValue;
@@ -3089,6 +3094,14 @@ export class ViewFactory
           nodeContext,
           firstTime,
         );
+        if (
+          result.localName === "span" &&
+          TextTransform.isFullWidth(
+            nodeContext.inheritedProps["text-transform"],
+          )
+        ) {
+          Counters.markFullWidthCounter(result);
+        }
         RubyEmphasis.registerViewContext(result, nodeContext, position);
         if (computedStyle["ruby-position"]) {
           result.setAttribute(
@@ -3603,7 +3616,20 @@ export class ViewFactory
       const textContent = Diff.restoreNewText(preprocessedTextContent).slice(
         offsetInNode,
       );
-      this.viewNode = document.createTextNode(textContent);
+      const textNode = document.createTextNode(textContent);
+      if (
+        TextTransform.isFullWidth(nodeContext.inheritedProps["text-transform"])
+      ) {
+        const transformed = TextTransform.toFullWidth(
+          textContent,
+          nodeContext.whitespace === Vtree.Whitespace.PRESERVE,
+        );
+        if (transformed !== textContent) {
+          Vtree.untransformedText.set(textNode, textContent);
+          textNode.data = transformed;
+        }
+      }
+      this.viewNode = textNode;
       if (this.whiteSpaceTrimRecordsNeeded) {
         WhiteSpaceTrim.registerViewText(
           this.styler,
@@ -3665,6 +3691,11 @@ export class ViewFactory
             viewParent,
           );
         }
+        textContent = TextTransform.prepareCase(
+          textContent,
+          nodeContext.inheritedProps["text-transform"],
+          nodeContext.parent?.lang,
+        );
         const preprocessedTextContent = Diff.diffChars(originl, textContent);
         nodeContext.preprocessedTextContent = preprocessedTextContent;
         frame.finish(preprocessedTextContent);
@@ -4434,6 +4465,9 @@ export class ViewFactory
       let value = computedStyle[propName];
       if (!value || (value === Css.empty && !Css.isCustomPropName(propName))) {
         continue;
+      }
+      if (propName === "text-transform") {
+        value = TextTransform.browserValue(value);
       }
       value = value.visit(
         new CssProp.UrlTransformVisitor(
@@ -5490,6 +5524,17 @@ export class ViewFactory
         );
         if (this.whiteSpaceTrimUsed) {
           WhiteSpaceTrim.trimGeneratedContent(span);
+        }
+        const transform =
+          childComputedStyle["text-transform"] ??
+          computedStyle["text-transform"];
+        if (TextTransform.isFullWidth(transform)) {
+          span.querySelectorAll("span").forEach(Counters.markFullWidthCounter);
+          TextPolyfill.transformGeneratedContent(
+            span,
+            transform,
+            Base.getLangAttribute(this.xmldoc.root),
+          );
         }
       }
     } finally {

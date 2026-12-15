@@ -170,6 +170,19 @@ describe("layout", function () {
   });
 
   describe("BlockLayoutProcessor#clearOverflownViewNodes", function () {
+    it("clears text after a break at a full-width space (Issue #2393)", function () {
+      const line = document.createElement("p");
+      line.innerHTML = "Ａ<viv-ts-space>  </viv-ts-space>Ｂ";
+      const space = line.querySelector("viv-ts-space");
+      adapt_layoutprocessor.blockLayoutProcessor.clearOverflownViewNodes(
+        null,
+        null,
+        { viewNode: space.firstChild },
+        false,
+      );
+      expect(line.textContent).toBe("Ａ  ");
+    });
+
     function layOutFloat(floatSide) {
       const parent = document.createElement("section");
       const floatElement = document.createElement("figure");

@@ -24,9 +24,32 @@ import * as CssCascade from "./css-cascade";
 import * as CssProp from "./css-prop";
 import * as CssStyler from "./css-styler";
 import * as Exprs from "./exprs";
+import * as TextTransform from "./text-transform";
 import * as Vgen from "./vgen";
 import * as Vtree from "./vtree";
 import { Layout } from "./types";
+
+// These generated spans can be updated after layout, including in clones
+// of running elements. Retain the width transform when replacing the text.
+const fullWidthAttribute = "data-viv-full-width";
+
+export function markFullWidthCounter(element: Element): void {
+  if (
+    element.hasAttribute(PAGES_COUNTER_ATTR) ||
+    element.hasAttribute(PAGE_COUNTER_ATTR) ||
+    element.hasAttribute(NAMED_STRING_PAGE_COUNTER_ATTR) ||
+    element.hasAttribute(TARGET_COUNTER_ATTR) ||
+    element.hasAttribute(TARGET_TEXT_ATTR)
+  ) {
+    element.setAttribute(fullWidthAttribute, "");
+  }
+}
+
+function viewValue(node: Element, value: string): string {
+  return node.hasAttribute(fullWidthAttribute)
+    ? TextTransform.toFullWidth(value, false)
+    : value;
+}
 
 /**
  * Clone counter values.
@@ -1473,7 +1496,7 @@ export class CounterStore {
       if (expr?.transformedId) {
         const arr = this.getTargetCounterValues(expr.transformedId, expr.name);
         if (arr) {
-          node.textContent = expr.format(arr.at(-1));
+          node.textContent = viewValue(node, expr.format(arr.at(-1)));
         }
         this.saveReferenceOfCurrentPage(expr.transformedId, !!arr);
       }
@@ -1489,7 +1512,7 @@ export class CounterStore {
           expr.pseudoElement,
         );
         if (text !== null) {
-          node.textContent = text;
+          node.textContent = viewValue(node, text);
         }
         this.saveReferenceOfCurrentPage(expr.transformedId, text !== null);
       }
@@ -2409,8 +2432,10 @@ export class CounterStore {
       const nodes = page.container.querySelectorAll(`[${attrName}]`);
       for (const node of nodes) {
         const resolved = resolveValue(node.getAttribute(attrName));
-        if (resolved && node.textContent !== resolved.value) {
-          node.textContent = resolved.value;
+        if (!resolved) continue;
+        const value = viewValue(node, resolved.value);
+        if (node.textContent !== value) {
+          node.textContent = value;
           changedPages.add(page);
           changedTargetIds?.add(resolved.id);
         }
@@ -2495,7 +2520,7 @@ export class CounterStore {
         );
         const values = counters?.[entry.counterName];
         if (values) {
-          node.textContent = entry.format(values);
+          node.textContent = viewValue(node, entry.format(values));
         }
       }
 
@@ -2516,7 +2541,7 @@ export class CounterStore {
         const counterName = str?.replace(/^page-counters?-/, "");
         const counterValues = counters[counterName];
         if (counterValues) {
-          node.textContent = counterExpr.format(counterValues);
+          node.textContent = viewValue(node, counterExpr.format(counterValues));
         }
       }
     }
@@ -2772,7 +2797,7 @@ export class CounterStore {
       const counterName = str?.replace(/^page-counters?-/, "");
       const counterValues = this.currentPageCounters[counterName];
       if (counterValues) {
-        node.textContent = counterExpr.format(counterValues);
+        node.textContent = viewValue(node, counterExpr.format(counterValues));
       }
     }
     const targetNodes = runningElem.querySelectorAll(
@@ -2852,7 +2877,10 @@ export class CounterStore {
       const key = node.getAttribute(PAGES_COUNTER_ATTR);
       const i = this.pagesCounterExprs.findIndex((o) => o.expr.key === key);
       Asserts.assert(i >= 0);
-      node.textContent = this.pagesCounterExprs[i].format([pages]);
+      node.textContent = viewValue(
+        node,
+        this.pagesCounterExprs[i].format([pages]),
+      );
     }
 
     const runningNodes = root.querySelectorAll(
@@ -2865,7 +2893,7 @@ export class CounterStore {
       if (expr && expr.transformedId) {
         const arr = this.getTargetCounterValues(expr.transformedId, expr.name);
         if (arr) {
-          node.textContent = expr.format(arr.at(-1));
+          node.textContent = viewValue(node, expr.format(arr.at(-1)));
         }
       }
     }
@@ -2880,7 +2908,10 @@ export class CounterStore {
       if (expr && expr.transformedId) {
         const text = this.pageTextById[expr.transformedId];
         if (text) {
-          node.textContent = this.getTargetTextValue(text, expr.pseudoElement);
+          node.textContent = viewValue(
+            node,
+            this.getTargetTextValue(text, expr.pseudoElement),
+          );
         }
       }
     }

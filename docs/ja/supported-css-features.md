@@ -505,6 +505,9 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [tab-size](https://www.w3.org/TR/css-text-3/#tab-size-property)
 - [text-align-last](https://www.w3.org/TR/css-text-3/#text-align-last-property)
   - 注: CSS Text 3 では `text-align` プロパティはショートハンドですが、Vivliostyle では引き続き CSS 2.1 で定義されたスタンドアロンのプロパティとして扱っています。
+- [text-transform](https://www.w3.org/TR/css-text-3/#text-transform-property)
+  - `full-width` は `uppercase`、`lowercase`、`capitalize` のいずれかと併用できます。`text-spacing-trim` と `text-autospace` は、変換後の文字を最初から全角で記述した場合と同じように処理します。 [Issue #2393](https://github.com/vivliostyle/vivliostyle.js/issues/2393)
+  - `full-size-kana` に対応するブラウザーでは、`full-width` と併用できます。非対応のブラウザーでは、`full-size-kana` を含む宣言全体が無効になります。
 - [white-space](https://www.w3.org/TR/css-text-3/#white-space-property)
   - CSS Text 4 では `white-space` は `white-space-collapse`、`text-wrap-mode`、`white-space-trim` のショートハンドであり、そのように展開されます。
 - [word-break](https://www.w3.org/TR/css-text-3/#word-break-property)

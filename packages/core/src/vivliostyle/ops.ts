@@ -55,6 +55,7 @@ import * as Scripts from "./scripts";
 import * as Task from "./task";
 import * as TaskUtil from "./task-util";
 import * as TextPolyfill from "./text-polyfill";
+import * as TextTransform from "./text-transform";
 import * as Vgen from "./vgen";
 import * as Vtree from "./vtree";
 import * as WhiteSpaceTrim from "./white-space-trim";
@@ -2897,6 +2898,12 @@ export class StyleInstance
           );
           WhiteSpaceTrim.trimGeneratedContent(innerContainer);
         }
+        const transform = boxInstance.getProp(this, "text-transform");
+        if (TextTransform.isFullWidth(transform)) {
+          innerContainer
+            .querySelectorAll("span")
+            .forEach(Counters.markFullWidthCounter);
+        }
         // text-spacing & hanging-punctuation on margin boxes
         TextPolyfill.processGeneratedContent(
           innerContainer,
@@ -2905,6 +2912,7 @@ export class StyleInstance
           boxInstance.getProp(this, "hanging-punctuation"),
           this.lang,
           boxInstance.vertical,
+          transform,
         );
       }
     } else if (boxInstance.suppressEmptyBoxGeneration) {

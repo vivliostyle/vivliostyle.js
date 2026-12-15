@@ -995,6 +995,10 @@ module.exports = [
     category: "Text spacing",
     files: [
       {
+        file: "text-spacing/text-transform-full-width.html",
+        title: "text-transform: full-width (Issue #2393)",
+      },
+      {
         file: "text-spacing/text-spacing-ja.html",
         title: "Text Spacing (Japanese, PR #814)",
       },

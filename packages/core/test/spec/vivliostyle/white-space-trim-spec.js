@@ -17,6 +17,7 @@
 
 import * as Css from "../../../src/vivliostyle/css";
 import * as Diff from "../../../src/vivliostyle/diff";
+import * as TextTransform from "../../../src/vivliostyle/text-transform";
 import * as WhiteSpaceTrim from "../../../src/vivliostyle/white-space-trim";
 import * as Vtree from "../../../src/vivliostyle/vtree";
 
@@ -303,6 +304,20 @@ describe("white-space-trim", function () {
     );
     WhiteSpaceTrim.trimAfterElement(span);
     expect(viewNode.data).toBe("b");
+  });
+
+  it("discards converted spaces but preserves literal U+3000 under full-width (Issue #2393)", function () {
+    const span = document.createElement("span");
+    registerElement(span, "inline", "discard-inner");
+    container.appendChild(span);
+    const original = "a b\u3000  ";
+    const node = addText(span, original, Vtree.Whitespace.PRESERVE, {});
+    Vtree.untransformedText.set(node, original);
+    node.data = TextTransform.toFullWidth(original, true);
+
+    WhiteSpaceTrim.trimAfterElement(span);
+    expect(node.data).toBe("ａ　ｂ　");
+    expect(Vtree.getSourceText(node)).toBe("a b\u3000");
   });
 
   it("trims the white space before an inline box with discard-before", function () {

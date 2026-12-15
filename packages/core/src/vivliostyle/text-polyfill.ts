@@ -26,6 +26,7 @@ import * as NativeTextSpacing from "./native-text-spacing";
 import * as Plugin from "./plugin";
 import * as PseudoElement from "./pseudo-element";
 import * as RangeClientRects from "./range-client-rects";
+import * as TextTransform from "./text-transform";
 import * as Vtree from "./vtree";
 
 type PropertyValue = string | number | Css.Val | undefined;
@@ -1710,6 +1711,7 @@ function splitTextNode(node: Text, offsets: number[]): Text[] {
   }
   const data = node.data;
   const nodes = [node];
+  const original = Vtree.untransformedText.get(node);
   // Build the following text nodes off-tree instead of repeatedly splitting
   // the original node.
   const fragment = node.ownerDocument.createDocumentFragment();
@@ -1717,6 +1719,12 @@ function splitTextNode(node: Text, offsets: number[]): Text[] {
     const sibling = node.ownerDocument.createTextNode(
       data.slice(offset, offsets[i + 1]),
     );
+    if (original) {
+      Vtree.untransformedText.set(
+        sibling,
+        original.slice(offset, offsets[i + 1]),
+      );
+    }
     fragment.appendChild(sibling);
     nodes.push(sibling);
   });
@@ -1784,6 +1792,68 @@ function getLookaheadLimit(textNode: Text, vertical: boolean): number {
   return low;
 }
 
+// Give only the spaces that survive the browser's white-space processing
+// a full advance. Replacing them with U+3000 before layout would prevent
+// collapsing across inline boundaries and trimming at line edges.
+function wrapCollapsibleSpaces(
+  node: Text,
+  whitespace: Vtree.Whitespace,
+  split: (offsets: number[]) => Text[],
+  limit = node.length,
+): void {
+  if (
+    TextTransform.nativeFullWidth ||
+    whitespace === Vtree.Whitespace.PRESERVE ||
+    node.parentElement.localName === "viv-ts-space"
+  ) {
+    return;
+  }
+  const pattern =
+    whitespace === Vtree.Whitespace.NEWLINE ? /[ \t]+/g : /[ \t\r\n\f]+/g;
+  const offsets: number[] = [];
+  for (const match of node.data.matchAll(pattern)) {
+    if (match.index >= limit) break;
+    offsets.push(match.index, match.index + match[0].length);
+  }
+  if (!offsets.length) {
+    return;
+  }
+  const nodes = split(offsets.filter((i) => i > 0 && i < node.length));
+  for (let i = offsets[0] === 0 ? 0 : 1; i < nodes.length; i += 2) {
+    const space = node.ownerDocument.createElement("viv-ts-space");
+    nodes[i].before(space);
+    space.appendChild(nodes[i]);
+  }
+}
+
+/** Page margins and @footnote::before bypass normal text node creation. */
+export function transformGeneratedContent(
+  element: Element,
+  textTransform: Css.Val,
+  lang: string | null,
+): void {
+  const whitespace = Vtree.whitespaceFromPropertyValue(
+    getComputedStyle(element).whiteSpace,
+  );
+  const walker = element.ownerDocument.createTreeWalker(
+    element,
+    NodeFilter.SHOW_TEXT,
+  );
+  const nodes: Text[] = [];
+  while (walker.nextNode()) {
+    nodes.push(walker.currentNode as Text);
+  }
+  for (const node of nodes) {
+    node.data = TextTransform.toFullWidth(
+      TextTransform.prepareCase(node.data, textTransform, lang),
+      whitespace === Vtree.Whitespace.PRESERVE,
+    );
+    wrapCollapsibleSpaces(node, whitespace, (offsets) =>
+      splitTextNode(node, offsets),
+    );
+  }
+}
+
 export class TextSpacingPolyfill {
   getPolyfilledInheritedProps() {
     return ["hanging-punctuation", "text-autospace", "text-spacing-trim"];
@@ -1796,7 +1866,11 @@ export class TextSpacingPolyfill {
     hangingPunctuationVal: Css.Val,
     lang: string | null,
     vertical: boolean,
+    textTransform?: Css.Val,
   ): void {
+    if (TextTransform.isFullWidth(textTransform)) {
+      transformGeneratedContent(element, textTransform, lang);
+    }
     const spacing = resolveSpacing(
       element,
       autospaceVal,
@@ -2049,18 +2123,35 @@ export class TextSpacingPolyfill {
     // Find the block containers before resolveSpacing() sets the styles, so
     // that reading the computed styles does not recalculate them each time.
     const textCheckPoints = new Map<HTMLElement, Vtree.TextNodeContext>();
-    for (const p of checkPoints) {
-      const textP = asTextCheckPoint(p);
+    const fullWidthSpaces: {
+      index: number;
+      point: Vtree.TextNodeContext;
+      limit: number;
+    }[] = [];
+    for (let index = 0; index < checkPoints.length; index++) {
+      const textP = asTextCheckPoint(checkPoints[index]);
       const element = textP?.viewNode.parentElement;
       if (
         !element ||
-        textCheckPoints.has(element) ||
         element.namespaceURI !== Base.NS.XHTML ||
         element.localName === "viv-ts-inner" ||
         element.dataset?.["mathTypeset"] === "true"
       ) {
         continue;
       }
+      if (
+        !TextTransform.nativeFullWidth &&
+        TextTransform.isFullWidth(textP.inheritedProps["text-transform"]) &&
+        textP.whitespace !== Vtree.Whitespace.PRESERVE &&
+        /[ \t\r\n\f]/.test(textP.viewNode.data)
+      ) {
+        fullWidthSpaces.push({
+          index,
+          point: textP,
+          limit: getLookaheadLimit(textP.viewNode, textP.vertical),
+        });
+      }
+      if (textCheckPoints.has(element)) continue;
       textCheckPoints.set(element, textP);
       blockContainers.set(
         element,
@@ -2226,6 +2317,16 @@ export class TextSpacingPolyfill {
       }
       return points;
     };
+
+    // Split from the end so that the recorded check point indices stay valid.
+    for (const { index, point, limit } of fullWidthSpaces.reverse()) {
+      wrapCollapsibleSpaces(
+        point.viewNode,
+        point.whitespace,
+        (offsets) => splitAt(index, offsets).map((p) => p.viewNode as Text),
+        limit,
+      );
+    }
 
     // Split the text nodes where the polyfill needs character boundaries.
     // All the offsets are found before splitting, which changes the layout.
@@ -3366,6 +3467,7 @@ export function processGeneratedContent(
   hangingPunctuation: Css.Val,
   lang: string | null,
   vertical: boolean,
+  textTransform?: Css.Val,
 ): void {
   textPolyfill.processGeneratedContent(
     element,
@@ -3374,5 +3476,6 @@ export function processGeneratedContent(
     hangingPunctuation,
     lang,
     vertical,
+    textTransform,
   );
 }

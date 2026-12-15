@@ -1,0 +1,121 @@
+/**
+ * Copyright 2026 Vivliostyle Foundation
+ *
+ * Vivliostyle.js is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Vivliostyle.js is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with Vivliostyle.js.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ * @fileoverview CSS Text full-width transformation.
+ */
+import * as Base from "./base";
+import * as Css from "./css";
+
+export function isFullWidth(
+  value: Css.Val | string | number | undefined,
+): boolean {
+  return !!value && /(?:^| )full-width(?: |$)/i.test(value.toString());
+}
+
+// WebKit transforms spaces before white-space collapsing (Issue #2393).
+export const nativeFullWidth =
+  Base.browserType !== "webkit" &&
+  typeof CSS !== "undefined" &&
+  CSS.supports("text-transform", "full-width");
+
+export function browserValue(value: Css.Val): Css.Val {
+  if (nativeFullWidth || !isFullWidth(value)) {
+    return value;
+  }
+  // Keep the case transform, resetting any inherited transform if needed.
+  const remaining = value
+    .toString()
+    .toLowerCase()
+    .split(" ")
+    .filter((v) => v !== "full-width");
+  return remaining.length
+    ? new Css.SpaceList(remaining.map(Css.getName))
+    : Css.ident.none;
+}
+
+/**
+ * The browser can case-map fullwidth Latin letters directly. Handle cases
+ * that instead produce narrow Latin letters (including expansions like
+ * ß -> SS) before mapping widths. Do this during text preprocessing so
+ * pagination accounts for changes in length.
+ */
+export function prepareCase(
+  text: string,
+  value: Css.Val | string | number | undefined,
+  lang: string | null,
+): string {
+  if (!isFullWidth(value)) return text;
+  const transform = value.toString().toLowerCase();
+  const turkic = /^(tr|az)(-|$)/i.test(lang);
+  if (transform.includes("lowercase")) {
+    if (turkic) text = text.replace(/I/g, "ı").replace(/İ/g, "i");
+    return text.replace(/[İK]/g, (ch) => ch.toLowerCase());
+  }
+  const capitalize = transform.includes("capitalize");
+  if (!capitalize && !transform.includes("uppercase")) return text;
+  return text.replace(/[ißıŉſǰẖ-ẚﬀ-ﬆ]/g, (ch, offset) => {
+    if (ch === "i" && !turkic) return ch;
+    if (capitalize && offset && /[\p{L}\p{N}\p{M}]/u.test(text[offset - 1]))
+      return ch;
+    const upper = turkic && ch === "i" ? "İ" : ch.toUpperCase();
+    return capitalize ? upper[0] + upper.slice(1).toLowerCase() : upper;
+  });
+}
+
+// Unicode <wide> and <narrow> decomposition mappings outside ASCII.
+// Use only the width mapping, not NFKC, which would also change other
+// characters (e.g. the compatibility jamo) and compose kana with dakuten.
+const wideForms = new Map<string, string>();
+function addRange(start: number, forms: string): void {
+  for (const form of forms) {
+    wideForms.set(String.fromCharCode(start++), form);
+  }
+}
+addRange(
+  0xff61,
+  "。「」、・ヲァィゥェォャュョッーアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン\u3099\u309a",
+);
+addRange(
+  0xffa0,
+  "\u3164ㄱㄲㄳㄴㄵㄶㄷㄸㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅃㅄㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ",
+);
+addRange(0xffc2, "ㅏㅐㅑㅒㅓㅔ");
+addRange(0xffca, "ㅕㅖㅗㅘㅙㅚ");
+addRange(0xffd2, "ㅛㅜㅝㅞㅟㅠ");
+addRange(0xffda, "ㅡㅢㅣ");
+addRange(0xffe8, "│←↑→↓■○");
+for (const [i, char] of Array.from("¢£¬¯¦¥₩").entries()) {
+  wideForms.set(char, String.fromCharCode(0xffe0 + i));
+}
+wideForms.set("⦅", "｟");
+wideForms.set("⦆", "｠");
+
+/**
+ * Transform the view, leaving the source and its UTF-16 offsets intact.
+ * Even with native support the spacing polyfill must see the transformed
+ * letters, digits and punctuation before deciding where to split the text.
+ */
+export function toFullWidth(text: string, preserveSpaces: boolean): string {
+  return text.replace(/[ -~¢£¬¯¦¥₩⦅⦆\uff61-\uffee]/g, (ch) => {
+    if (ch === " ") {
+      return preserveSpaces ? "\u3000" : ch;
+    }
+    const code = ch.charCodeAt(0);
+    return code <= 0x7e
+      ? String.fromCharCode(code + 0xfee0)
+      : (wideForms.get(ch) ?? ch);
+  });
+}
