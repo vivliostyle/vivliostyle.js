@@ -33,7 +33,12 @@ describe("white-space-trim", function () {
   });
 
   function registerElement(element, display, trimValue, fragmentIndex = 1) {
-    const computedStyle = { display: Css.getName(display) };
+    const displayValue = display.includes(" ")
+      ? new Css.SpaceList(
+          display.split(/\s+/).map((keyword) => Css.getName(keyword)),
+        )
+      : Css.getName(display);
+    const computedStyle = { display: displayValue };
     if (trimValue) {
       computedStyle["white-space-trim"] = Css.getName(trimValue);
     }
@@ -65,6 +70,107 @@ describe("white-space-trim", function () {
       parent,
     );
   }
+
+  it("validates resolved trim values and resolves inherit", function () {
+    const space = (...keywords) =>
+      new Css.SpaceList(keywords.map((keyword) => Css.getName(keyword)));
+    expect(
+      WhiteSpaceTrim.resolveWhiteSpaceTrim(Css.getName("discard-before"), null),
+    ).toBe("discard-before");
+    expect(
+      WhiteSpaceTrim.resolveWhiteSpaceTrim(
+        space("discard-before", "discard-after"),
+        null,
+      ),
+    ).toBe("discard-before discard-after");
+    expect(
+      WhiteSpaceTrim.resolveWhiteSpaceTrim(
+        new Css.SpaceList([
+          Css.getName("discard-before"),
+          space("discard-after"),
+        ]),
+        null,
+      ),
+    ).toBe("discard-before discard-after");
+    expect(
+      WhiteSpaceTrim.resolveWhiteSpaceTrim(
+        Css.getName("inherit"),
+        "discard-before",
+      ),
+    ).toBe("discard-before");
+    expect(
+      WhiteSpaceTrim.resolveWhiteSpaceTrim(Css.getName("inherit"), null),
+    ).toBeNull();
+    expect(
+      WhiteSpaceTrim.resolveWhiteSpaceTrim(
+        Css.getName("initial"),
+        "discard-before",
+      ),
+    ).toBeNull();
+    expect(
+      WhiteSpaceTrim.resolveWhiteSpaceTrim(Css.getName("none"), null),
+    ).toBeNull();
+    expect(
+      WhiteSpaceTrim.resolveWhiteSpaceTrim(
+        space("discard-before", "none"),
+        null,
+      ),
+    ).toBeNull();
+    expect(
+      WhiteSpaceTrim.resolveWhiteSpaceTrim(
+        space("discard-before", "discard-before"),
+        null,
+      ),
+    ).toBeNull();
+    expect(
+      WhiteSpaceTrim.resolveWhiteSpaceTrim(
+        space("discard-before", "unknown"),
+        null,
+      ),
+    ).toBeNull();
+  });
+
+  it("normalizes equivalent multi-keyword display values", function () {
+    const trimmed = (display) => {
+      const host = document.createElement("div");
+      container.appendChild(host);
+      const scope = {};
+      const textNode = addText(host, "a ", Vtree.Whitespace.IGNORE, scope);
+      const span = document.createElement("span");
+      registerElement(span, display, "discard-before");
+      host.appendChild(span);
+      WhiteSpaceTrim.trimBeforeElement(span);
+      const result = textNode.data;
+      host.remove();
+      return result;
+    };
+
+    expect(trimmed("inline flow")).toBe("a");
+    expect(trimmed("block flow")).toBe("a");
+    expect(trimmed("inline flow-root")).toBe("a");
+    expect(trimmed("list-item block flow")).toBe("a");
+    expect(trimmed("list-item inline flow")).toBe("a");
+    expect(trimmed("flow")).toBe("a");
+    expect(trimmed("inline flex")).toBe("a ");
+    expect(trimmed("flex")).toBe("a ");
+    expect(trimmed("block ruby")).toBe("a ");
+  });
+
+  it("uses an already-resolved inherited trim value", function () {
+    const scope = {};
+    const textNode = addText(container, "a ", Vtree.Whitespace.IGNORE, scope);
+    const span = document.createElement("span");
+    WhiteSpaceTrim.registerViewElement(
+      span,
+      { display: Css.getName("inline") },
+      1,
+      "discard-before",
+    );
+    container.appendChild(span);
+
+    WhiteSpaceTrim.trimBeforeElement(span);
+    expect(textNode.data).toBe("a");
+  });
 
   it("detects potential trim declarations in inline style attributes", function () {
     const helper = (styleText) => {

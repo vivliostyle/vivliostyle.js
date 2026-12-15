@@ -1395,6 +1395,11 @@ export namespace Vtree {
     blockBorderSpacing: number;
     flexContainer: boolean;
     whitespace: Whitespace;
+    /**
+     * Resolved white-space-trim keywords for this element, or null when none.
+     * Used to resolve an explicit `inherit` on descendants.
+     */
+    whiteSpaceTrim?: string | null;
     hyphenateCharacter: string | null;
     breakWord: boolean;
     establishesBFC: boolean;

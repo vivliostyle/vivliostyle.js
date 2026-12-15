@@ -29,6 +29,14 @@ pre.trim-inner {
 .ib { display: inline-block; }
 .iflex { display: inline-flex; }
 .var-trim { --t: discard-before; white-space: var(--t); background: #ddeeff; }
+.invalid-var { --t: discard-before none; white-space-trim: var(--t); background: #ddeeff; }
+.invalid-var-duplicate { --t: discard-before discard-before; white-space-trim: var(--t); background: #ddeeff; }
+.invalid-var-unknown { --t: discard-before unknown; white-space-trim: var(--t); background: #ddeeff; }
+.inherit-trim { white-space-trim: inherit; background: #ddeeff; }
+.inherit-ws { white-space: inherit; background: #ddeeff; }
+.inline-flow { display: inline flow; white-space-trim: discard-before; background: #ddeeff; }
+.inline-flow-root { display: inline flow-root; white-space-trim: discard-before; background: #ddeeff; }
+.ws-trim-before { white-space: discard-before; background: #ddeeff; }
 </style>
 </head>
 <body>
@@ -59,5 +67,13 @@ preformatted
 consectetur adipisicing elit.</p>
 <p>16. inline style discard-before: a <span style="white-space-trim: discard-before; background: #ddeeff">b</span> (expect "ab")</p>
 <p>17. trim from var() in white-space: a <span class="var-trim">b</span> (expect "ab")</p>
+<p>18. invalid var() trim: a <span class="invalid-var">b</span> (expect "a b")</p>
+<p>19. duplicate keywords in var() trim: a <span class="invalid-var-duplicate">b</span> (expect "a b")</p>
+<p>20. unknown keyword in var() trim: a <span class="invalid-var-unknown">b</span> (expect "a b")</p>
+<p>21. inherited white-space-trim: <span class="trim-before">a <b class="inherit-trim">b</b></span> (expect "ab")</p>
+<p>22. inherited trim via white-space shorthand: <span class="trim-before">a <b class="inherit-ws">b</b></span> (expect "ab")</p>
+<p>23. equivalent inline flow display: a <span class="inline-flow">b</span> (expect "ab")</p>
+<p>24. equivalent inline flow-root display: a <span class="inline-flow-root">b</span> (expect "ab")</p>
+<p>25. inherited trim from white-space shorthand: <span class="ws-trim-before">a <b class="inherit-trim">b</b></span> (expect "ab")</p>
 </body>
 </html>

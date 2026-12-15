@@ -752,6 +752,12 @@ export class NodeContext implements Vtree.NodeContext {
   blockBorderSpacing: number = 0;
   flexContainer: boolean = false;
   whitespace: Whitespace;
+  /**
+   * Resolved white-space-trim keywords for this element, or null when none.
+   * This property is not inherited; it is used only to resolve an explicit
+   * `inherit` on descendants.
+   */
+  whiteSpaceTrim: string | null = null;
   hyphenateCharacter: string | null;
   breakWord: boolean;
   establishesBFC: boolean = false;
@@ -855,6 +861,7 @@ export class NodeContext implements Vtree.NodeContext {
     this.columnSpan = null;
     this.flexContainer = false;
     this.whitespace = this.parent ? this.parent.whitespace : Whitespace.IGNORE;
+    this.whiteSpaceTrim = null;
     this.hyphenateCharacter = this.parent
       ? this.parent.hyphenateCharacter
       : null;
@@ -907,6 +914,7 @@ export class NodeContext implements Vtree.NodeContext {
     np.containingBlockForAbsolute = this.containingBlockForAbsolute;
     np.flexContainer = this.flexContainer;
     np.whitespace = this.whitespace;
+    np.whiteSpaceTrim = this.whiteSpaceTrim;
     np.hyphenateCharacter = this.hyphenateCharacter;
     np.breakWord = this.breakWord;
     np.breakBefore = this.breakBefore;

@@ -2449,6 +2449,12 @@ export class ViewFactory
           nodeContext.whitespace = whitespaceValue;
         }
       }
+      if (this.whiteSpaceTrimUsed) {
+        nodeContext.whiteSpaceTrim = WhiteSpaceTrim.resolveWhiteSpaceTrim(
+          computedStyle["white-space-trim"],
+          nodeContext.parent?.whiteSpaceTrim,
+        );
+      }
       const hyphenateCharacter = computedStyle["hyphenate-character"];
       if (hyphenateCharacter && hyphenateCharacter instanceof Css.Str) {
         nodeContext.hyphenateCharacter = hyphenateCharacter.str;
@@ -3016,7 +3022,11 @@ export class ViewFactory
         }
 
         this.preprocessElementStyle(nodeContext, computedStyle);
-        this.applyComputedStyles(result, computedStyle);
+        this.applyComputedStyles(
+          result,
+          computedStyle,
+          nodeContext.whiteSpaceTrim,
+        );
         RubyEmphasis.registerViewContext(result, nodeContext, position);
         if (computedStyle["ruby-position"]) {
           result.setAttribute(
@@ -4114,12 +4124,14 @@ export class ViewFactory
   applyComputedStyles(
     target: Element,
     computedStyle: { [key: string]: Css.Val },
+    resolvedWhiteSpaceTrim?: string | null,
   ) {
     if (this.whiteSpaceTrimUsed) {
       WhiteSpaceTrim.registerViewElement(
         target,
         computedStyle,
         this.nodeContext?.fragmentIndex ?? 1,
+        resolvedWhiteSpaceTrim,
       );
     }
     const bg = computedStyle["background-image"];
@@ -5030,7 +5042,16 @@ export class ViewFactory
       );
       delete computedStyle["content"];
     }
-    this.applyComputedStyles(target, computedStyle);
+    this.applyComputedStyles(
+      target,
+      computedStyle,
+      this.whiteSpaceTrimUsed
+        ? WhiteSpaceTrim.resolveWhiteSpaceTrim(
+            computedStyle["white-space-trim"],
+            nodeContext.whiteSpaceTrim,
+          )
+        : undefined,
+    );
   }
 
   /** @override */
@@ -5159,7 +5180,13 @@ export class ViewFactory
     this.computedStyleParentFontSizeOverride = inheritedMetrics.fontSize;
     this.computedStyleParentLineHeightOverride = inheritedMetrics.lineHeight;
     try {
-      this.applyComputedStyles(target, computedStyle);
+      const footnoteWhiteSpaceTrim = this.whiteSpaceTrimUsed
+        ? WhiteSpaceTrim.resolveWhiteSpaceTrim(
+            computedStyle["white-space-trim"],
+            null,
+          )
+        : undefined;
+      this.applyComputedStyles(target, computedStyle, footnoteWhiteSpaceTrim);
       const targetMetrics = this.getComputedFontMetrics(
         target,
         inheritedMetrics,
@@ -5237,7 +5264,16 @@ export class ViewFactory
           }
         }
         delete childComputedStyle["content"];
-        this.applyComputedStyles(span, childComputedStyle);
+        this.applyComputedStyles(
+          span,
+          childComputedStyle,
+          this.whiteSpaceTrimUsed
+            ? WhiteSpaceTrim.resolveWhiteSpaceTrim(
+                childComputedStyle["white-space-trim"],
+                footnoteWhiteSpaceTrim,
+              )
+            : undefined,
+        );
       }
     } finally {
       this.computedStyleParentFontSizeOverride = prevFontSizeOverride;

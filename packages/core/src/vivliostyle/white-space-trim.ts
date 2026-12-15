@@ -72,25 +72,93 @@ function isReplacedElement(element: Element): boolean {
   return !!replacedTags[element.localName];
 }
 
-function hasKeyword(value: Css.Val | null | undefined, name: string): boolean {
-  if (!value) {
-    return false;
-  }
+function collectTrimTokens(value: Css.Val, tokens: Css.Ident[]): boolean {
   if (value instanceof Css.Ident) {
-    return value.name.toLowerCase() === name;
+    tokens.push(value);
+    return true;
   }
   if (value instanceof Css.SpaceList) {
-    return value.values.some((v) => hasKeyword(v, name));
+    if (!value.values.length) {
+      return false;
+    }
+    return value.values.every((child) => collectTrimTokens(child, tokens));
   }
   return false;
 }
 
-function parseTrimValue(value: Css.Val | null | undefined): TrimKeywords {
-  return {
-    before: hasKeyword(value, "discard-before"),
-    after: hasKeyword(value, "discard-after"),
-    inner: hasKeyword(value, "discard-inner"),
-  };
+function parseValidTrimValue(
+  value: Css.Val | null | undefined,
+): TrimKeywords | null {
+  if (!value) {
+    return null;
+  }
+  const tokens: Css.Ident[] = [];
+  if (!collectTrimTokens(value, tokens) || !tokens.length) {
+    return null;
+  }
+  if (tokens.length === 1 && tokens[0].name.toLowerCase() === "none") {
+    return { before: false, after: false, inner: false };
+  }
+  const trim = { before: false, after: false, inner: false };
+  for (const token of tokens) {
+    switch (token.name.toLowerCase()) {
+      case "discard-before":
+        if (trim.before) {
+          return null;
+        }
+        trim.before = true;
+        break;
+      case "discard-after":
+        if (trim.after) {
+          return null;
+        }
+        trim.after = true;
+        break;
+      case "discard-inner":
+        if (trim.inner) {
+          return null;
+        }
+        trim.inner = true;
+        break;
+      default:
+        return null;
+    }
+  }
+  return trim;
+}
+
+/**
+ * Validate a computed `white-space-trim` value and resolve `inherit`. Returns
+ * the canonical keyword list, or null for `none` / invalid values. Since the
+ * property is not inherited, `unset` and invalid values resolve to `none`.
+ */
+export function resolveWhiteSpaceTrim(
+  value: Css.Val | null | undefined,
+  inherited: string | null | undefined,
+): string | null {
+  if (!value) {
+    return null;
+  }
+  if (Css.isDefaultingValue(value)) {
+    return value.toString().trim().toLowerCase() === "inherit"
+      ? (inherited ?? null)
+      : null;
+  }
+  const trim = parseValidTrimValue(value);
+  if (!trim) {
+    return null;
+  }
+  const keywords: string[] = [];
+  if (trim.before) {
+    keywords.push("discard-before");
+  }
+  if (trim.after) {
+    keywords.push("discard-after");
+  }
+  if (trim.inner) {
+    keywords.push("discard-inner");
+  }
+  return keywords.length ? keywords.join(" ") : null;
 }
 
 function parseTrimString(value: string): TrimKeywords {
@@ -172,12 +240,69 @@ function getDisplayValue(
   return window ? window.getComputedStyle(element).display : "";
 }
 
+const DISPLAY_COMPONENT_KEYWORDS = new Set([
+  "inline",
+  "block",
+  "run-in",
+  "flow",
+  "flow-root",
+  "flex",
+  "grid",
+  "table",
+  "ruby",
+  "list-item",
+]);
+
+/**
+ * Normalize a multi-keyword `display` value to the equivalent legacy display
+ * keyword used by the classifier below. Unknown combinations are returned
+ * unchanged so that they are not treated as block containers.
+ */
+function normalizeDisplayForTrim(display: string): string {
+  const lower = display.trim().toLowerCase();
+  const tokens = lower.split(/\s+/).filter(Boolean);
+  if (tokens.length <= 1) {
+    return tokens[0] === "flow" ? "block" : (tokens[0] ?? "");
+  }
+  if (!tokens.every((token) => DISPLAY_COMPONENT_KEYWORDS.has(token))) {
+    return lower;
+  }
+  const inline = tokens.includes("inline");
+  const listItem = tokens.includes("list-item");
+  if (tokens.includes("run-in")) {
+    return "run-in";
+  }
+  if (tokens.includes("ruby")) {
+    return inline ? "ruby" : "block-ruby";
+  }
+  if (tokens.includes("flex")) {
+    return inline ? "inline-flex" : "flex";
+  }
+  if (tokens.includes("grid")) {
+    return inline ? "inline-grid" : "grid";
+  }
+  if (tokens.includes("table")) {
+    return inline ? "inline-table" : "table";
+  }
+  if (tokens.includes("flow-root")) {
+    return inline ? "inline-block" : "flow-root";
+  }
+  if (tokens.includes("flow") || listItem) {
+    if (inline) {
+      return "inline";
+    }
+    return listItem ? "list-item" : "block";
+  }
+  return lower;
+}
+
 function computeElementInfo(
   element: Element,
   display: string,
   trim: TrimKeywords,
   fragmentIndex: number,
 ): ElementInfo {
+  display = normalizeDisplayForTrim(display);
   const replaced = isReplacedElement(element);
   let kind: BoxKind;
   if (display === "none") {
@@ -277,11 +402,16 @@ export function registerViewElement(
   element: Element,
   computedStyle: { [key: string]: Css.Val },
   fragmentIndex = 1,
+  resolvedTrim?: string | null,
 ): void {
+  const trim =
+    resolvedTrim !== undefined
+      ? resolvedTrim
+      : resolveWhiteSpaceTrim(computedStyle["white-space-trim"], null);
   const info = computeElementInfo(
     element,
     getDisplayValue(element, computedStyle),
-    parseTrimValue(computedStyle["white-space-trim"]),
+    parseTrimString(trim ?? ""),
     fragmentIndex,
   );
   elementInfos.set(element, info);
