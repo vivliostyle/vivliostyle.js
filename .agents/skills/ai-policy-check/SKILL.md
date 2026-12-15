@@ -9,7 +9,7 @@ For commits and pull requests that contain AI-generated changes (see `AI_POLICY.
 the repository root):
 
 - **Commit**: the message ends with `Assisted-by: AGENT_NAME:MODEL_VERSION`, naming the
-  exact model used, e.g. `Assisted-by: GitHub Copilot Chat:gpt-5.6-luna`. No
+  exact model used, e.g. `Assisted-by: Claude Code:claude-opus-5-5`. No
   `Co-authored-by:` trailer naming an AI.
 - **PR body**: contains the same `Assisted-by:` line, and a short description of the
   human/AI division of labor inside a `<details><summary>How the AI was used</summary>`

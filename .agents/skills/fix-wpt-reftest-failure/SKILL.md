@@ -39,9 +39,8 @@ This skill is specific to Vivliostyle.js and its WPT workflow. It assumes the re
 
 ### 2. Start or Reuse the Dev Server
 
-- Run `yarn dev` from the repo root using `run_in_terminal` in async mode so that the dev server output can be checked later with `get_terminal_output`.
-- If the output says the dev server is already running at `http://localhost:3300/core/test/files/`, reuse it.
-- Keep the dev server running throughout the edit and verification loop.
+- Run `yarn dev` from the repo root in the background. `yarn dev` reports a server that is already running and exits without starting another one; the running URL is also recorded in `packages/viewer/.cache/dev-server.json`.
+- Keep the dev server running throughout the edit and verification loop, and keep its output available so you can see the rebuild messages.
 
 ### 3. Run the Narrowest Reftest Command
 
@@ -68,12 +67,12 @@ yarn test:reftest-diff --actual-viewer dev --baseline-viewer <viewer-spec> --out
   - `test` URL
   - `reference render` URL
   - in `reftest-diff`, whether baseline and actual disagree in a way that points to a regression, improvement, or long-standing failure
-- If needed, inspect `report.html`, `report.json`, and the generated screenshots under `actual/`, `baseline/`, `test/`, `reference/`, and `diff/`.
+- If needed, inspect `report.html`, `report.json`, and the generated screenshots. The screenshot directories depend on the mode (`test/`, `reference/`, and `diff/` for `reftest`; `actual/`, `baseline/`, `diff/`, and the `*-reference*` directories for `reftest-diff`); see "Output" in `docs/layout-regression-test.md`.
 
 ### 5. Inspect the Rendered Difference
 
-- Open the `test` URL from the report in the VS Code integrated browser.
-- Open the `reference render` URL separately and compare them page by page.
+- Inspect the screenshots the run already wrote, using your image-viewing tool. They are usually enough to identify the difference and require no browser.
+- To inspect the live pages, open the `test` URL and the `reference render` URL from the report in the browser tooling available in your environment (see "Visual Testing" in AGENTS.md). A browser integration is not required; Playwright is installed in the repo. Compare them page by page.
 - For multi-page cases:
   - use `ArrowDown` and `ArrowUp` to move between pages
   - use `Home` and `End` to jump to the first and last page
@@ -98,7 +97,7 @@ yarn test:reftest-diff --actual-viewer dev --baseline-viewer <viewer-spec> --out
 - Search the nearest controlling implementation in `packages/core/src/vivliostyle/`.
 - Form one falsifiable local hypothesis for why the chosen case fails.
 - Identify one cheap validation that can disconfirm that hypothesis.
-- Prefer nearby owning code, adjacent tests, or related repo memory entries over broad exploration.
+- Prefer nearby owning code, adjacent tests, or related issues and commits over broad exploration.
 - Use the existing `resolve-issue` skill as a model for the edit and verification loop, but keep the WPT report and reference-side analysis central.
 
 ### 8. Implement the Smallest Plausible Fix
@@ -110,7 +109,7 @@ yarn test:reftest-diff --actual-viewer dev --baseline-viewer <viewer-spec> --out
 ### 9. Validate Immediately
 
 - Rerun the same narrow `yarn test:reftest` or `yarn test:reftest-diff` command right after the first substantive edit.
-- **Stale build check**: After editing core source, wait for the full rebuild chain before running reftest. Use `get_terminal_output` on the dev server terminal to confirm the output shows: (1) `[watch] build finished` (core esbuild), then (2) `created lib/js/vivliostyle-viewer-dev.js` (viewer rollup re-bundles core). The reftest loads the viewer bundle, so the rollup step must complete. If reftest results are identical to the pre-edit baseline, suspect a stale build before abandoning the hypothesis.
+- **Stale build check**: After editing core source, wait for the full rebuild chain before running reftest. The dev server output shows `[watch] build finished` (core esbuild) and then `created lib/js/vivliostyle-viewer-dev.js` (viewer rollup re-bundles core); you can also check that the viewer bundle's modification time is newer than your edit. The reftest loads the viewer bundle, so the rollup step must complete. If reftest results are identical to the pre-edit baseline, suspect a stale build before abandoning the hypothesis.
 - If it still fails but the output changed in a way that supports the current hypothesis, repair the same slice and rerun the same command.
 - If it fails in a way that falsifies the hypothesis, step one hop to the code that more directly controls the behavior and repeat.
 - Once the representative case passes, rerun any sibling WPT files that likely share the same root cause.
@@ -120,7 +119,7 @@ yarn test:reftest-diff --actual-viewer dev --baseline-viewer <viewer-spec> --out
 - If the grouped issue was caused by one bug, verify the related cases in that cluster.
 - If remaining failures look unrelated, stop after the current root cause is fixed and note that the remaining cases need separate sessions.
 - Run at least one additional focused compatibility or regression check when appropriate.
-- Record the root cause and fix summary in repo memory if the finding is reusable.
+- If the finding is reusable, summarize the root cause and fix in the issue or pull request so it is available to the next contributor.
 
 ## Completion Criteria
 

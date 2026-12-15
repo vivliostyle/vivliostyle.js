@@ -38,7 +38,7 @@ yarn build-dev  # build a development version of both Core and Viewer.
 yarn dev        # start watching source files and open browser.
 ```
 
-With `yarn dev`, a web server starts ([Browsersync](https://browsersync.io/) with live-reload enabled), and Google Chrome should automatically open. If no browser opens, open <http://localhost:3300/core/test/files/>. On saving any source file, the browser automatically reloads.
+With `yarn dev`, a web server starts ([Browsersync](https://browsersync.io/) with live-reload enabled), and the default browser should automatically open. If no browser opens, open <http://localhost:3300/core/test/files/>. On saving any source file, the browser automatically reloads.
 
 ### Viewer and test files
 
