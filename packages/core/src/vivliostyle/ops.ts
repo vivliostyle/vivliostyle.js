@@ -2900,9 +2900,7 @@ export class StyleInstance
         }
         const transform = boxInstance.getProp(this, "text-transform");
         if (TextTransform.isFullWidth(transform)) {
-          innerContainer
-            .querySelectorAll("span")
-            .forEach(Counters.markFullWidthCounter);
+          Counters.markGeneratedCounters(innerContainer, transform, this.lang);
         }
         // text-spacing & hanging-punctuation on margin boxes
         TextPolyfill.processGeneratedContent(

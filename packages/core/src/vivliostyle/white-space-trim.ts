@@ -663,6 +663,7 @@ function trimViewTextData(viewNode: Text, start: number, end: number): void {
       original.slice(0, start) + original.slice(end),
     );
   }
+  Vtree.caseSources.get(viewNode)?.splice(start, end - start);
   viewNode.data = newData;
   const record = viewTextRecords.get(viewNode);
   if (!record) {
@@ -674,6 +675,7 @@ function trimViewTextData(viewNode: Text, start: number, end: number): void {
     processed.slice(record.processedStart + end);
   const state = getSourceTrimState(record.scope, record.sourceNode);
   const removedStart = record.processedStart + start;
+  Vtree.caseSources.get(record.changes)?.splice(removedStart, end - start);
   const removedEnd = record.processedStart + end;
   if (removedStart === 0) {
     state.leading += end - start;

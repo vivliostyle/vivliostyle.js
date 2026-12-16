@@ -232,6 +232,29 @@ function applyWebKitMarkerFallback(computedStyle: {
   return false;
 }
 
+function textTransformForNode(context: Vtree.NodeContext) {
+  const parent = context.sourceNode.parentElement?.localName;
+  return parent === "style" || parent === "script"
+    ? undefined
+    : context.inheritedProps["text-transform"];
+}
+
+function precedingInlineText(context: Vtree.NodeContext): string {
+  for (let current = context; current; current = current.parent) {
+    for (
+      let prev = current.sourceNode.previousSibling;
+      prev;
+      prev = prev.previousSibling
+    ) {
+      if (prev.nodeType === 8) continue;
+      if (prev.nodeName.toLowerCase() === "br") return "";
+      if (prev.textContent) return prev.textContent;
+    }
+    if (!current.parent?.inline) break;
+  }
+  return "";
+}
+
 export type CustomRenderer = (
   p1: Element,
   p2: Element,
@@ -2190,6 +2213,17 @@ export class ViewFactory
         this.context,
       );
       footnoteDisplay = semanticFootnoteStyle.footnoteDisplay;
+      const markerTransform = computedStyle["--viv-marker-text-transform"];
+      const marker = computedStyle["--viv-marker-content"];
+      if (marker && TextTransform.isFullWidth(markerTransform)) {
+        computedStyle["--viv-marker-content"] = TextTransform.transformMarker(
+          marker,
+          markerTransform,
+          nodeContext.lang,
+        );
+        computedStyle["--viv-marker-text-transform"] =
+          TextTransform.browserValue(markerTransform);
+      }
 
       const floatSideName =
         floatSide instanceof Css.SpaceList ||
@@ -3100,7 +3134,12 @@ export class ViewFactory
             nodeContext.inheritedProps["text-transform"],
           )
         ) {
-          Counters.markFullWidthCounter(result);
+          Counters.markFullWidthCounter(
+            result,
+            nodeContext.inheritedProps["text-transform"].toString(),
+            nodeContext.lang,
+            nodeContext.whitespace,
+          );
         }
         RubyEmphasis.registerViewContext(result, nodeContext, position);
         if (computedStyle["ruby-position"]) {
@@ -3617,9 +3656,7 @@ export class ViewFactory
         offsetInNode,
       );
       const textNode = document.createTextNode(textContent);
-      if (
-        TextTransform.isFullWidth(nodeContext.inheritedProps["text-transform"])
-      ) {
+      if (TextTransform.isFullWidth(textTransformForNode(nodeContext))) {
         const transformed = TextTransform.toFullWidth(
           textContent,
           nodeContext.whitespace === Vtree.Whitespace.PRESERVE,
@@ -3629,6 +3666,8 @@ export class ViewFactory
           textNode.data = transformed;
         }
       }
+      const source = Vtree.caseSources.get(preprocessedTextContent);
+      if (source) Vtree.caseSources.set(textNode, source.slice(offsetInNode));
       this.viewNode = textNode;
       if (this.whiteSpaceTrimRecordsNeeded) {
         WhiteSpaceTrim.registerViewText(
@@ -3691,12 +3730,17 @@ export class ViewFactory
             viewParent,
           );
         }
+        const mapping: { source?: string[] } = {};
         textContent = TextTransform.prepareCase(
           textContent,
-          nodeContext.inheritedProps["text-transform"],
+          textTransformForNode(nodeContext),
           nodeContext.parent?.lang,
+          () => precedingInlineText(nodeContext),
+          mapping,
         );
         const preprocessedTextContent = Diff.diffChars(originl, textContent);
+        if (mapping.source)
+          Vtree.caseSources.set(preprocessedTextContent, mapping.source);
         nodeContext.preprocessedTextContent = preprocessedTextContent;
         frame.finish(preprocessedTextContent);
       });
@@ -5525,11 +5569,19 @@ export class ViewFactory
         if (this.whiteSpaceTrimUsed) {
           WhiteSpaceTrim.trimGeneratedContent(span);
         }
+        const childTransform = childComputedStyle["text-transform"];
         const transform =
-          childComputedStyle["text-transform"] ??
-          computedStyle["text-transform"];
+          !childTransform ||
+          childTransform === Css.ident.inherit ||
+          childTransform === Css.ident.unset
+            ? computedStyle["text-transform"]
+            : childTransform;
         if (TextTransform.isFullWidth(transform)) {
-          span.querySelectorAll("span").forEach(Counters.markFullWidthCounter);
+          Counters.markGeneratedCounters(
+            span,
+            transform,
+            Base.getLangAttribute(this.xmldoc.root),
+          );
           TextPolyfill.transformGeneratedContent(
             span,
             transform,
@@ -5932,6 +5984,7 @@ export class ViewFactory
   ): boolean {
     return (
       nodePosition1.offsetInNode === nodePosition2.offsetInNode &&
+      nodePosition1.processedOffset === nodePosition2.processedOffset &&
       nodePosition1.after == nodePosition2.after &&
       nodePosition1.steps.length === nodePosition2.steps.length &&
       nodePosition1.steps.every((step1, i) => {

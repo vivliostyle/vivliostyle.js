@@ -17,9 +17,11 @@
 
 import { VivliostylePolyfillCss } from "../../../src/vivliostyle/assets";
 import * as Css from "../../../src/vivliostyle/css";
-import { TextNodeBreaker } from "../../../src/vivliostyle/layout";
+import * as Counters from "../../../src/vivliostyle/counters";
+import { Column, TextNodeBreaker } from "../../../src/vivliostyle/layout";
 import * as NativeTextSpacing from "../../../src/vivliostyle/native-text-spacing";
 import {
+  transformGeneratedContent,
   TextSpacingPolyfill,
   splitCheckPoint,
 } from "../../../src/vivliostyle/text-polyfill";
@@ -545,6 +547,91 @@ describe("text-polyfill", function () {
         );
       expect(convert("uppercase")).toBe("ＳＳ ＦＦＩ");
       expect(convert("capitalize")).toBe("Ｓｓ Ｆｆｉ");
+    });
+
+    it("preserves source and resume offsets inside a case expansion", function (done) {
+      element.textContent = "aßz";
+      const { points } = createCheckPoints({
+        "text-transform": "uppercase full-width",
+      });
+      const point = points[0].modify();
+      const factory = Object.create(ViewFactory.prototype);
+      Task.start(() => {
+        factory.createTextNodeView(point).then(() => {
+          point.viewNode = factory.viewNode;
+          expect(point.viewNode.data).toBe("ａＳＳｚ");
+          expect(Vtree.getSourceText(point.viewNode)).toBe("aßz");
+          for (const offset of [1, 2, 3]) {
+            point.offsetInNode = offset;
+            expect(
+              Column.prototype.calculateOffsetInNodeForNodeContext(
+                point.toNodePosition(),
+              ),
+            ).toBe(offset);
+          }
+          done();
+        });
+        return Task.newResult(true);
+      });
+    });
+
+    it("uses inline context for capitalization and maps Turkic combining dots", function () {
+      expect(
+        TextTransform.prepareCase(
+          "ß",
+          "capitalize full-width",
+          "de",
+          () => "a",
+        ),
+      ).toBe("ß");
+      for (const lang of ["tr", "az"]) {
+        expect(
+          TextTransform.prepareCase(
+            "I\u0307 I İ",
+            "lowercase full-width",
+            lang,
+          ),
+        ).toBe("i ı i");
+      }
+    });
+
+    it("keeps running subtrees intact and reapplies case and whitespace on updates", function () {
+      element.innerHTML =
+        'A<span data-viv-running-clone><span data-vivliostyle-target-text="x">Header</span></span><span data-vivliostyle-target-text="y"></span>';
+      const transform = new Css.SpaceList([
+        Css.getName("uppercase"),
+        Css.getName("full-width"),
+      ]);
+      Counters.markGeneratedCounters(element, transform, "de");
+      transformGeneratedContent(element, transform, "de");
+      expect(element.textContent).toBe("ＡHeader");
+      Counters.updateGeneratedText(element.querySelector("span span"), "Next");
+      const counter = element.lastElementChild;
+      counter.style.whiteSpace = "pre";
+      Counters.updateGeneratedText(counter, "ß A");
+      expect(element.textContent).toBe("ＡNextＳＳ　Ａ");
+      element.querySelector("[data-viv-running-clone]").appendChild(counter);
+      counter.style.whiteSpace = "normal";
+      counter.style.wordSpacing = "10px";
+      Counters.updateGeneratedText(counter, "ß B");
+      expect(counter.textContent).toBe("ＳＳ Ｂ");
+      if (!TextTransform.nativeFullWidth) {
+        expect(
+          counter.querySelector("viv-ts-space").style.wordSpacing,
+        ).toContain("10px");
+      }
+    });
+
+    it("converts marker strings without modifying URLs", function () {
+      const url = new Css.URL("icon.png");
+      const content = new Css.SpaceList([url, new Css.Str("A1.")]);
+      const result = TextTransform.transformMarker(
+        content,
+        Css.getName("full-width"),
+        "ja",
+      );
+      expect(result.values[0]).toBe(url);
+      expect(result.values[1].str).toBe("Ａ１．");
     });
 
     it("uses the transformed view for trimming and autospace, keeping source positions", function (done) {

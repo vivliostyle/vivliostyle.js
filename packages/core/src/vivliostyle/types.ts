@@ -1236,6 +1236,8 @@ export namespace Vtree {
   };
 
   export type NodePosition = {
+    // Exact position inside a case expansion, which has no source boundary.
+    processedOffset?: number;
     steps: [...NodePositionStep[], RootNodePositionStep];
     offsetInNode: number;
     after: boolean;

@@ -1725,6 +1725,9 @@ function splitTextNode(node: Text, offsets: number[]): Text[] {
         original.slice(offset, offsets[i + 1]),
       );
     }
+    const source = Vtree.caseSources.get(node);
+    if (source)
+      Vtree.caseSources.set(sibling, source.slice(offset, offsets[i + 1]));
     fragment.appendChild(sibling);
     nodes.push(sibling);
   });
@@ -1818,26 +1821,48 @@ function wrapCollapsibleSpaces(
   if (!offsets.length) {
     return;
   }
+  const wordSpacing = getComputedStyle(node.parentElement).wordSpacing;
   const nodes = split(offsets.filter((i) => i > 0 && i < node.length));
   for (let i = offsets[0] === 0 ? 0 : 1; i < nodes.length; i += 2) {
     const space = node.ownerDocument.createElement("viv-ts-space");
+    if (wordSpacing && wordSpacing !== "normal" && wordSpacing !== "0px") {
+      space.style.wordSpacing = `calc(0.5em + ${wordSpacing})`;
+    }
     nodes[i].before(space);
     space.appendChild(nodes[i]);
   }
 }
 
+export function generatedWhitespace(element: Element): Vtree.Whitespace {
+  const style = getComputedStyle(element);
+  return (
+    Vtree.whitespaceFromCollapseValue(style.whiteSpaceCollapse || "") ??
+    Vtree.whitespaceFromPropertyValue(style.whiteSpace) ??
+    Vtree.Whitespace.IGNORE
+  );
+}
+
 /** Page margins and @footnote::before bypass normal text node creation. */
 export function transformGeneratedContent(
   element: Element,
-  textTransform: Css.Val,
+  textTransform: Css.Val | string,
   lang: string | null,
+  whitespace = generatedWhitespace(element),
 ): void {
-  const whitespace = Vtree.whitespaceFromPropertyValue(
-    getComputedStyle(element).whiteSpace,
-  );
   const walker = element.ownerDocument.createTreeWalker(
     element,
-    NodeFilter.SHOW_TEXT,
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    {
+      acceptNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
+        // Skip embedded clones, but still allow updating a counter within one.
+        return (node as Element).matches(
+          "[data-viv-running-clone],style,script",
+        )
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_SKIP;
+      },
+    },
   );
   const nodes: Text[] = [];
   while (walker.nextNode()) {
@@ -2141,6 +2166,7 @@ export class TextSpacingPolyfill {
       }
       if (
         !TextTransform.nativeFullWidth &&
+        !["style", "script"].includes(element.localName) &&
         TextTransform.isFullWidth(textP.inheritedProps["text-transform"]) &&
         textP.whitespace !== Vtree.Whitespace.PRESERVE &&
         /[ \t\r\n\f]/.test(textP.viewNode.data)

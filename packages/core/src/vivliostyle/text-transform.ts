@@ -56,23 +56,58 @@ export function prepareCase(
   text: string,
   value: Css.Val | string | number | undefined,
   lang: string | null,
+  previous?: () => string,
+  mapping?: { source?: string[] },
 ): string {
   if (!isFullWidth(value)) return text;
   const transform = value.toString().toLowerCase();
   const turkic = /^(tr|az)(-|$)/i.test(lang);
+  let copied = 0;
+  function map(ch: string, offset: number, result: string): string {
+    if (mapping && ch !== result) {
+      const source = (mapping.source ??= []);
+      while (copied < offset) source.push(text[copied++]);
+      source.push(ch);
+      for (let i = 1; i < result.length; i++) source.push("");
+      copied += ch.length;
+    }
+    return result;
+  }
+  function finish(result: string): string {
+    if (mapping?.source) {
+      while (copied < text.length) mapping.source.push(text[copied++]);
+    }
+    return result;
+  }
   if (transform.includes("lowercase")) {
-    if (turkic) text = text.replace(/I/g, "ı").replace(/İ/g, "i");
-    return text.replace(/[İK]/g, (ch) => ch.toLowerCase());
+    return finish(
+      text.replace(turkic ? /I\p{M}*|[İK]/gu : /[İK]/g, (ch, offset) =>
+        map(ch, offset, turkic ? ch.toLocaleLowerCase("tr") : ch.toLowerCase()),
+      ),
+    );
   }
   const capitalize = transform.includes("capitalize");
   if (!capitalize && !transform.includes("uppercase")) return text;
-  return text.replace(/[ißıŉſǰẖ-ẚﬀ-ﬆ]/g, (ch, offset) => {
-    if (ch === "i" && !turkic) return ch;
-    if (capitalize && offset && /[\p{L}\p{N}\p{M}]/u.test(text[offset - 1]))
-      return ch;
-    const upper = turkic && ch === "i" ? "İ" : ch.toUpperCase();
-    return capitalize ? upper[0] + upper.slice(1).toLowerCase() : upper;
-  });
+  return finish(
+    text.replace(/[ißıŉſǰẖ-ẚﬀ-ﬆ]/g, (ch, offset) => {
+      if (ch === "i" && !turkic) return ch;
+      if (
+        capitalize &&
+        /[\p{L}\p{N}\p{M}]$/u.test(
+          offset
+            ? text.slice(Math.max(0, offset - 2), offset)
+            : (previous?.() ?? ""),
+        )
+      )
+        return ch;
+      const upper = turkic && ch === "i" ? "İ" : ch.toUpperCase();
+      return map(
+        ch,
+        offset,
+        capitalize ? upper[0] + upper.slice(1).toLowerCase() : upper,
+      );
+    }),
+  );
 }
 
 // Unicode <wide> and <narrow> decomposition mappings outside ASCII.
@@ -118,4 +153,22 @@ export function toFullWidth(text: string, preserveSpaces: boolean): string {
       ? String.fromCharCode(code + 0xfee0)
       : (wideForms.get(ch) ?? ch);
   });
+}
+
+// Native markers have no view text nodes. Convert just their strings
+// before WebKit derives its list-style-type fallback.
+export function transformMarker(
+  content: Css.Val,
+  transform: Css.Val,
+  lang: string | null,
+): Css.Val {
+  if (content instanceof Css.SpaceList) {
+    return new Css.SpaceList(
+      content.values.map((item) => transformMarker(item, transform, lang)),
+    );
+  }
+  if (!(content instanceof Css.Str)) return content;
+  return new Css.Str(
+    toFullWidth(prepareCase(content.str, transform, lang), true),
+  );
 }

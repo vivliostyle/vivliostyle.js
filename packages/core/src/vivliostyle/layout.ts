@@ -731,6 +731,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   calculateOffsetInNodeForNodeContext(position: Vtree.NodePosition): number {
+    if (position.processedOffset != null) return position.processedOffset;
     return position.preprocessedTextContent
       ? Diff.resolveNewIndex(
           position.preprocessedTextContent,

@@ -432,6 +432,10 @@ export function setBreakInsertedText(
 
 // Preserve the text before width conversion for target-text(), including
 // when the spacing polyfill splits it or a page break truncates it.
+// Only nodes with special case mappings need this extra map. Each view
+// code unit carries its source string (empty for expansion continuations).
+export const caseSources = new WeakMap<Diff.Change[] | Text, string[]>();
+
 export const untransformedText = new WeakMap<Text, string>();
 
 // Width conversion preserves UTF-16 offsets, including after truncation.
@@ -446,13 +450,14 @@ export function getUntransformedText(node: Text): string {
 export function getSourceText(textNode: Text): string {
   const data = textNode.data;
   const record = breakInsertedTexts.get(textNode);
+  const source = caseSources.get(textNode);
   const original = getUntransformedText(textNode);
+  const prefix = (end: number) =>
+    source ? source.slice(0, end).join("") : original.slice(0, end);
   if (!record || !data.endsWith(record.inserted)) {
-    return original;
+    return source ? prefix(data.length) : original;
   }
-  return (
-    original.slice(0, data.length - record.inserted.length) + record.replaced
-  );
+  return prefix(data.length - record.inserted.length) + record.replaced;
 }
 
 export class Flow {
@@ -569,6 +574,7 @@ export function isSameNodePosition(
   }
   if (
     np1.offsetInNode !== np2.offsetInNode ||
+    np1.processedOffset !== np2.processedOffset ||
     np1.after !== np2.after ||
     np1.steps.length !== np2.steps.length
   ) {
@@ -1040,6 +1046,10 @@ export class NodeContext implements Vtree.NodeContext {
     return {
       steps: [...steps, toRootNodePositionStep(nc)],
       offsetInNode: actualOffsetInNode,
+      ...(this.preprocessedTextContent &&
+      caseSources.has(this.preprocessedTextContent)
+        ? { processedOffset: this.offsetInNode }
+        : {}),
       after: this.after,
       preprocessedTextContent: this.preprocessedTextContent,
     };
