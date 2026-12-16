@@ -122,6 +122,58 @@ describe("css-validator", function () {
     });
   });
 
+  describe("wrap-before and wrap-after properties (Issue #2397)", function () {
+    it("accepts the keywords", function (done) {
+      parseCascade(
+        "div { wrap-before: avoid-line; wrap-after: line; }" +
+          "span { wrap-before: avoid; wrap-after: auto; }" +
+          "p { wrap-before: avoid-flex; wrap-after: flex; }",
+        done,
+        function (cascade) {
+          const style = (tag) => cascade.tags.get(tag).style;
+          expect(style("div")["wrap-before"]?.value.toString()).toBe(
+            "avoid-line",
+          );
+          expect(style("div")["wrap-after"]?.value.toString()).toBe("line");
+          expect(style("span")["wrap-before"]?.value.toString()).toBe("avoid");
+          expect(style("span")["wrap-after"]?.value.toString()).toBe("auto");
+          expect(style("p")["wrap-before"]?.value.toString()).toBe(
+            "avoid-flex",
+          );
+          expect(style("p")["wrap-after"]?.value.toString()).toBe("flex");
+        },
+      );
+    });
+
+    it("accepts keywords case-insensitively", function (done) {
+      parseCascade(
+        "div { WRAP-BEFORE: AVOID-LINE; Wrap-After: Line; }",
+        done,
+        function (cascade) {
+          const style = cascade.tags.get("div").style;
+          expect(style["wrap-before"]?.value.toString().toLowerCase()).toBe(
+            "avoid-line",
+          );
+          expect(style["wrap-after"]?.value.toString().toLowerCase()).toBe(
+            "line",
+          );
+        },
+      );
+    });
+
+    it("rejects invalid values", function (done) {
+      parseCascade(
+        "div { wrap-before: always; wrap-after: avoid line; }",
+        done,
+        function (cascade) {
+          const style = cascade.tags.get("div").style;
+          expect(style["wrap-before"]).toBeUndefined();
+          expect(style["wrap-after"]).toBeUndefined();
+        },
+      );
+    });
+  });
+
   describe("legacy white-space fallback", function () {
     it("maps longhand combinations to legacy keywords", function () {
       expect(Vtree.legacyWhiteSpaceValue("collapse", "wrap")).toBe("normal");

@@ -369,6 +369,8 @@ white-space-trim = none | [ discard-before || discard-after || discard-inner ];
 widows = POS_INT;
 width = PAPLENGTH | MIN_MAX_FIT_CONTENT;
 word-spacing = normal | LENGTH_OR_NUM;
+wrap-after = auto | avoid | avoid-line | avoid-flex | line | flex;
+wrap-before = auto | avoid | avoid-line | avoid-flex | line | flex;
 z-index = auto | INT;
 
 [epub,moz,webkit]hyphens = auto | manual | none;
@@ -750,6 +752,8 @@ text-spacing-trim: normal;
 text-wrap-mode: wrap;
 white-space-collapse: collapse;
 white-space-trim: none;
+wrap-after: auto;
+wrap-before: auto;
 text-stroke-color: currentColor;
 text-stroke-width: 0;
 marker-start: none;
@@ -1667,6 +1671,22 @@ span[data-viv-leader] {
 [data-viv-text-align-start] * {
   text-align: start !important;
   text-align-last: auto !important;
+}
+
+/* wrap-before/wrap-after (see ViewFactory.applyWrapBeforeAfter()) */
+[data-viv-wrap-before="avoid"]::before,
+[data-viv-wrap-after="avoid"]:not([data-viv-box-break~="inline-end"])::after {
+  /* U+2060 WORD JOINER */
+  content: "\\2060";
+  letter-spacing: normal;
+  word-spacing: normal;
+}
+/* An empty block forces a line break, but makes no empty line at the start
+   of a line, e.g., after another forced line break */
+[data-viv-wrap-before="line"]::before,
+[data-viv-wrap-after="line"]:not([data-viv-box-break~="inline-end"])::after {
+  content: "";
+  display: block;
 }
 
 /* ::marker */

@@ -524,6 +524,11 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
   - 注: `text-autospace` と `text-spacing-trim` プロパティをまとめて設定するショートハンドプロパティです。[PR #1142](https://github.com/vivliostyle/vivliostyle.js/pull/1142) を参照
 - [white-space-trim](https://www.w3.org/TR/css-text-4/#white-space-trim)
   - 値 `none | discard-before || discard-after || discard-inner` をサポートします。[Issue #2396](https://github.com/vivliostyle/vivliostyle.js/issues/2396) を参照
+- [wrap-before, wrap-after](https://www.w3.org/TR/css-text-4/#wrap-before)
+  - 値: `auto | avoid | avoid-line | avoid-flex | line | flex`
+  - ブラウザがこれらのプロパティをサポートしていない場合、アトミックでないインラインボックス（`display: inline`、`avoid` と `avoid-line` は `display: ruby` も）の `avoid`、`avoid-line`、`line` を Vivliostyle 独自の実装で処理します。`avoid` と `avoid-line` はボックスの先頭または末尾に U+2060 WORD JOINER を入れ、`line` はボックスの前または後で強制改行します（行頭では空行を作りません）。`avoid-flex` と `flex` はブラウザに任せます。[Issue #2397](https://github.com/vivliostyle/vivliostyle.js/issues/2397) を参照
+  - たとえば `::footnote-call { wrap-before: avoid-line; }` で、脚注合印が行頭に来ないようにできます。
+  - WORD JOINER と同様に、改行を避ける境界には `text-autospace` が適用されません。また、ブラウザはスペースの後では WORD JOINER の前でも改行するため、ボックスに隣接するスペースでは改行することがあります。`inherit` キーワードは `auto` として扱います。
 
 ### [CSS Text Decoration 3](https://www.w3.org/TR/css-text-decor-3/)
 

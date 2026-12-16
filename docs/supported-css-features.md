@@ -524,6 +524,11 @@ See also: [At-rules in CSS Fonts 3](#css-fonts-3)
   - Note: This is a shorthand property that sets the `text-autospace` and `text-spacing-trim` properties. See [PR #1142](https://github.com/vivliostyle/vivliostyle.js/pull/1142)
 - [white-space-trim](https://www.w3.org/TR/css-text-4/#white-space-trim)
   - Supports `none | discard-before || discard-after || discard-inner`. See [Issue #2396](https://github.com/vivliostyle/vivliostyle.js/issues/2396)
+- [wrap-before, wrap-after](https://www.w3.org/TR/css-text-4/#wrap-before)
+  - Values: `auto | avoid | avoid-line | avoid-flex | line | flex`
+  - Where the browser does not support these properties, Vivliostyle's own implementation processes `avoid`, `avoid-line` and `line` on inline boxes that are not atomic (`display: inline`, and for `avoid` and `avoid-line` also `display: ruby`): `avoid` and `avoid-line` put U+2060 WORD JOINER at the start or end of the box, and `line` forces a line break before or after the box, which makes no empty line at the start of a line. `avoid-flex` and `flex` are left to the browser. See [Issue #2397](https://github.com/vivliostyle/vivliostyle.js/issues/2397)
+  - For example, `::footnote-call { wrap-before: avoid-line; }` keeps footnote calls from starting a line.
+  - As with a word joiner, `text-autospace` does not apply at the boundary where the line break is avoided, and the line may still break at white space next to the box, since browsers break after a space even before a word joiner. The `inherit` keyword is treated as `auto`.
 
 ### [CSS Text Decoration 3](https://www.w3.org/TR/css-text-decor-3/)
 
