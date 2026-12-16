@@ -1053,6 +1053,18 @@ function hasWbrBetween(node: Node, nextNode: Node): boolean {
 }
 
 /**
+ * Check if the element is a ruby annotation or annotation container, whose
+ * text forms a separate text stream from its base and the surrounding text.
+ */
+function isRubyAnnotationElement(element: Element): boolean {
+  const display = (element as HTMLElement).style?.display ?? "";
+  return (
+    /^(ruby-text|ruby-text-container)$/.test(display) ||
+    ((element.localName === "rt" || element.localName === "rtc") && !display)
+  );
+}
+
+/**
  * Check if U+2060 WORD JOINER polyfilled for `wrap-after: avoid` or
  * `wrap-before: avoid` (or `avoid-line`) is at the boundary between the node
  * and the following node: at the end of an element that contains the node and
@@ -1077,9 +1089,18 @@ function hasWordJoinerBetween(node: Node, nextNode: Node): boolean {
   }
   // The elements after the node in document order, up to the following node:
   // the ones that contain the following node start between the nodes, and
-  // the others are wholly between them
+  // the others are wholly between them. A ruby annotation between them is in
+  // another text stream (e.g., between the ruby base and the text after the
+  // ruby), so its word joiners are not between them.
   const document = node.ownerDocument;
-  const walker = document?.createTreeWalker(document, NodeFilter.SHOW_ELEMENT);
+  const walker = document?.createTreeWalker(
+    document,
+    NodeFilter.SHOW_ELEMENT,
+    (n) =>
+      isRubyAnnotationElement(n as Element) && !n.contains(nextNode)
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_ACCEPT,
+  );
   if (!walker) {
     return false;
   }
@@ -2302,12 +2323,9 @@ export class TextSpacingPolyfill {
       }
       let annotation = rubyAnnotations.get(element);
       if (annotation === undefined) {
-        annotation =
-          /^(ruby-text|ruby-text-container)$/.test(element.style.display) ||
-          ((element.localName === "rt" || element.localName === "rtc") &&
-            !element.style.display)
-            ? element
-            : rubyAnnotation(element);
+        annotation = isRubyAnnotationElement(element)
+          ? element
+          : rubyAnnotation(element);
         rubyAnnotations.set(element, annotation);
       }
       return annotation;
