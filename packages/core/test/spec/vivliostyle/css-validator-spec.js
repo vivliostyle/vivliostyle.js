@@ -126,8 +126,7 @@ describe("css-validator", function () {
     it("accepts the keywords", function (done) {
       parseCascade(
         "div { wrap-before: avoid-line; wrap-after: line; }" +
-          "span { wrap-before: avoid; wrap-after: auto; }" +
-          "p { wrap-before: avoid-flex; wrap-after: flex; }",
+          "span { wrap-before: avoid; wrap-after: auto; }",
         done,
         function (cascade) {
           const style = (tag) => cascade.tags.get(tag).style;
@@ -137,10 +136,24 @@ describe("css-validator", function () {
           expect(style("div")["wrap-after"]?.value.toString()).toBe("line");
           expect(style("span")["wrap-before"]?.value.toString()).toBe("avoid");
           expect(style("span")["wrap-after"]?.value.toString()).toBe("auto");
-          expect(style("p")["wrap-before"]?.value.toString()).toBe(
-            "avoid-flex",
+        },
+      );
+    });
+
+    it("accepts avoid-flex and flex only if the browser supports them", function (done) {
+      parseCascade(
+        "p { wrap-before: avoid-flex; wrap-after: flex; }",
+        done,
+        function (cascade) {
+          const style = cascade.tags.get("p").style;
+          expect(style["wrap-before"]?.value.toString()).toBe(
+            CSS.supports("wrap-before", "avoid-flex")
+              ? "avoid-flex"
+              : undefined,
           );
-          expect(style("p")["wrap-after"]?.value.toString()).toBe("flex");
+          expect(style["wrap-after"]?.value.toString()).toBe(
+            CSS.supports("wrap-after", "flex") ? "flex" : undefined,
+          );
         },
       );
     });

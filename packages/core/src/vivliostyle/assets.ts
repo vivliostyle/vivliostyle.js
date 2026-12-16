@@ -369,8 +369,10 @@ white-space-trim = none | [ discard-before || discard-after || discard-inner ];
 widows = POS_INT;
 width = PAPLENGTH | MIN_MAX_FIT_CONTENT;
 word-spacing = normal | LENGTH_OR_NUM;
-wrap-after = auto | avoid | avoid-line | avoid-flex | line | flex;
-wrap-before = auto | avoid | avoid-line | avoid-flex | line | flex;
+/* avoid-flex and flex, which are not polyfilled, are valid only if the browser
+   supports them (see ViewFactory.applyWrapBeforeAfter()) */
+wrap-after = auto | avoid | avoid-line | line;
+wrap-before = auto | avoid | avoid-line | line;
 z-index = auto | INT;
 
 [epub,moz,webkit]hyphens = auto | manual | none;

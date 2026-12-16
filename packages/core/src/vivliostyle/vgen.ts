@@ -5191,6 +5191,13 @@ export class ViewFactory
       arr.push(container);
       container = parent;
     }
+    for (const pn of arr) {
+      if (pn.viewNode?.nodeType === 1 && !(pn === nodeContext && after)) {
+        // The box is split and continues in the view rebuilt below, which
+        // gets the `wrap-after` (see applyWrapBeforeAfter())
+        (pn.viewNode as Element).removeAttribute("data-viv-wrap-after");
+      }
+    }
     let shadowSibling = container.shadowSibling;
     let i = arr.length - 1;
     let rebuilt: Vtree.NodeContext | null = null;
