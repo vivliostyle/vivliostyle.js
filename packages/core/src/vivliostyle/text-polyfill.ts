@@ -1056,30 +1056,46 @@ function hasWbrBetween(node: Node, nextNode: Node): boolean {
  * Check if U+2060 WORD JOINER polyfilled for `wrap-after: avoid` or
  * `wrap-before: avoid` (or `avoid-line`) is at the boundary between the node
  * and the following node: at the end of an element that contains the node and
- * not the following node, or at the start of an element that contains the
- * following node and not the node (see ViewFactory.applyWrapBeforeAfter()).
- * The word joiner is generated content, so it is not in the text.
+ * not the following node, at the start of an element that contains the
+ * following node and not the node, or in an element between them, e.g., an
+ * empty inline (see ViewFactory.applyWrapBeforeAfter()). The word joiner is
+ * generated content, so it is not in the text.
  */
 function hasWordJoinerBetween(node: Node, nextNode: Node): boolean {
+  const hasJoinerAtEnd = (elem: Element): boolean =>
+    elem.getAttribute?.("data-viv-wrap-after") === "avoid" &&
+    // Not on the fragments before the last (see VivliostylePolyfillCss)
+    !Break.getBoxBreakFlags(elem).includes("inline-end");
   for (
     let n: Node | null = node;
     n && !n.contains(nextNode);
     n = n.parentNode
   ) {
-    if (
-      (n as Element).getAttribute?.("data-viv-wrap-after") === "avoid" &&
-      // Not on the fragments before the last (see VivliostylePolyfillCss)
-      !Break.getBoxBreakFlags(n as Element).includes("inline-end")
-    ) {
+    if (hasJoinerAtEnd(n as Element)) {
       return true;
     }
   }
+  // The elements after the node in document order, up to the following node:
+  // the ones that contain the following node start between the nodes, and
+  // the others are wholly between them
+  const document = node.ownerDocument;
+  const walker = document?.createTreeWalker(document, NodeFilter.SHOW_ELEMENT);
+  if (!walker) {
+    return false;
+  }
+  walker.currentNode = node;
   for (
-    let n: Node | null = nextNode;
-    n && !n.contains(node);
-    n = n.parentNode
+    let n = walker.nextNode() as Element | null;
+    n && n.compareDocumentPosition(nextNode) & Node.DOCUMENT_POSITION_FOLLOWING;
+    n = walker.nextNode() as Element | null
   ) {
-    if ((n as Element).getAttribute?.("data-viv-wrap-before") === "avoid") {
+    if (node.contains(n)) {
+      continue;
+    }
+    if (
+      n.getAttribute("data-viv-wrap-before") === "avoid" ||
+      (!n.contains(nextNode) && hasJoinerAtEnd(n))
+    ) {
       return true;
     }
   }
@@ -2054,13 +2070,15 @@ export class TextSpacingPolyfill {
       }
       const prevP = prevTextP;
       prevTextP = textP;
-      const element1 = prevP?.viewNode.parentElement;
+      if (!prevP) {
+        continue;
+      }
+      const element1 = prevP.viewNode.parentElement;
       const element2 = textP.viewNode.parentElement;
       const spacing1 = spacings.get(element1);
       const spacing2 = spacings.get(element2);
       const blockContainer = blockContainers.get(element2);
       if (
-        element1 === element2 ||
         !spacing1 ||
         !spacing2 ||
         blockContainers.get(element1) !== blockContainer
@@ -2071,26 +2089,33 @@ export class TextSpacingPolyfill {
       const text2 = textP.viewNode.data;
       const char1 = text1.match(/.\p{M}*$/su)?.[0][0] ?? "";
       const char2 = text2[0] ?? "";
-      // The browser may not trim punctuation adjacent to one from another
-      // font, and does not trim it across the word joiner polyfilled for
-      // wrap-before or wrap-after (e.g., `。` before a footnote call starting
-      // with `（`)
+      // The browser does not trim adjacent punctuation across the word joiner
+      // polyfilled for wrap-before or wrap-after (e.g., `。` before a footnote
+      // call starting with `（`), even between the text in the same element
+      // (e.g., with an empty inline between them), and may not trim
+      // punctuation adjacent to one from another font. The language
+      // classifies the first punctuation (e.g., `。` is middle punctuation in
+      // Traditional Chinese).
       if (
         spacing1.nativeTrim &&
         spacing2.nativeTrim &&
         !fallbackBlockContainers.has(blockContainer) &&
-        ((NativeTextSpacing.isTrimmedPair(char1, char2, spacing2.lang) &&
+        ((NativeTextSpacing.isTrimmedPair(char1, char2, spacing1.lang) &&
           hasWordJoinerBetween(prevP.viewNode, textP.viewNode)) ||
-          !NativeTextSpacing.supportsTrimPair(
-            element1,
-            char1,
-            element2,
-            char2,
-            spacing2.lang,
-            textP.vertical,
-          ))
+          (element1 !== element2 &&
+            !NativeTextSpacing.supportsTrimPair(
+              element1,
+              char1,
+              element2,
+              char2,
+              spacing2.lang,
+              textP.vertical,
+            )))
       ) {
         fallbackBlockContainers.add(blockContainer);
+      }
+      if (element1 === element2) {
+        continue;
       }
       // The native text-autospace may insert the spacing at an element
       // boundary even if it is disabled on the innermost element containing

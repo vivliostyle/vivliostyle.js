@@ -135,6 +135,9 @@ p {
 <p id="f1">あいう。<span class="wb-avoid">「えお」</span>かき（wrap-before: avoid: 「。「」を詰める）</p>
 <p id="f2">あいう<span class="wa-avoid">「えお」</span>。かき（wrap-after: avoid: 「」。」を詰める）</p>
 <p id="f3" style="text-spacing-trim: space-all">あいう。<span class="wb-avoid">「えお」</span>かき（space-all: 詰めない）</p>
+<p id="f4">あいう。<span lang="zh-Hant" class="wb-avoid">」</span>かき（日本語の「。」の後の繁体字中国語の「」」: 「。」」を詰める）</p>
+<p id="f5">あいう。<span class="wb-avoid"></span>「えお」かき（同じ要素のテキストの間の空のインライン: 「。「」を詰める）</p>
+<p id="f6"><span>あいう。</span><span class="wa-avoid"></span><i>「えお」</i>かき（異なる要素のテキストの間の空のインライン: 「。「」を詰める）</p>
 </section>
 </body>
 </html>
