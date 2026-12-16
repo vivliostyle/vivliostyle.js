@@ -39,6 +39,7 @@ export function markFullWidthCounter(
   transform = "full-width",
   lang?: string | null,
   whitespace?: Vtree.Whitespace,
+  spacing?: string,
 ): void {
   if (
     element.hasAttribute(PAGES_COUNTER_ATTR) ||
@@ -48,6 +49,7 @@ export function markFullWidthCounter(
     element.hasAttribute(TARGET_TEXT_ATTR)
   ) {
     element.setAttribute(fullWidthAttribute, transform);
+    if (spacing) element.setAttribute("data-viv-generated-spacing", spacing);
     if (lang) element.setAttribute("data-viv-transform-lang", lang);
     if (whitespace != null)
       element.setAttribute("data-viv-transform-space", String(whitespace));
@@ -58,10 +60,17 @@ export function markGeneratedCounters(
   container: Element,
   transform: Css.Val,
   lang: string | null,
+  spacing?: string,
 ): void {
   for (const span of container.querySelectorAll("span")) {
     if (!span.closest("[data-viv-running-clone]"))
-      markFullWidthCounter(span, transform.toString(), lang);
+      markFullWidthCounter(
+        span,
+        transform.toString(),
+        lang,
+        undefined,
+        spacing,
+      );
   }
 }
 
@@ -79,7 +88,12 @@ export function updateGeneratedText(node: Element, value: string): boolean {
         : null;
   const expected = transform
     ? TextTransform.toFullWidth(
-        TextTransform.prepareCase(value, transform, lang),
+        TextTransform.prepareCase(
+          value,
+          transform,
+          lang,
+          () => TextPolyfill.inlineNeighbor(node, true)?.data ?? "",
+        ),
         whitespace === Vtree.Whitespace.PRESERVE,
       )
     : value;
@@ -87,6 +101,8 @@ export function updateGeneratedText(node: Element, value: string): boolean {
   node.textContent = value;
   if (transform)
     TextPolyfill.transformGeneratedContent(node, transform, lang, whitespace);
+  if (transform)
+    TextPolyfill.refreshGeneratedSpacing(node as HTMLElement, lang);
   return true;
 }
 
@@ -158,9 +174,9 @@ function extractPseudoElementText(
     // (via computedStyle in vgen.ts), so element.style is sufficient.
     // Avoid getComputedStyle here as it can cause unwanted style computation
     // side effects on unrelated elements (e.g., canvas image-orientation).
-    const markerContent = (element as HTMLElement).style?.getPropertyValue(
-      "--viv-marker-content",
-    );
+    const markerContent =
+      (element as HTMLElement).style?.getPropertyValue("--viv-marker-source") ||
+      (element as HTMLElement).style?.getPropertyValue("--viv-marker-content");
     if (markerContent) {
       // Extract only string components from the CSS content value.
       // e.g., url(icon.png) "1. " → "1. " (url() tokens are ignored)

@@ -2900,7 +2900,17 @@ export class StyleInstance
         }
         const transform = boxInstance.getProp(this, "text-transform");
         if (TextTransform.isFullWidth(transform)) {
-          Counters.markGeneratedCounters(innerContainer, transform, this.lang);
+          Counters.markGeneratedCounters(
+            innerContainer,
+            transform,
+            this.lang,
+            JSON.stringify([
+              boxInstance.getProp(this, "text-autospace")?.toString(),
+              boxInstance.getProp(this, "text-spacing-trim")?.toString(),
+              boxInstance.getProp(this, "hanging-punctuation")?.toString(),
+              boxInstance.vertical,
+            ]),
+          );
         }
         // text-spacing & hanging-punctuation on margin boxes
         TextPolyfill.processGeneratedContent(

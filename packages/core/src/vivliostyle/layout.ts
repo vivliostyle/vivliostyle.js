@@ -779,6 +779,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           }
         }
         if (firstLetterLength > 0) {
+          const source = VtreeImpl.caseSources.get(viewNode);
+          while (source?.[firstLetterLength] === "") firstLetterLength++;
           const viewText = viewNode.textContent ?? "";
           viewNode.textContent = viewText.slice(0, firstLetterLength);
         }

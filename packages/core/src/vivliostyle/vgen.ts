@@ -240,19 +240,13 @@ function textTransformForNode(context: Vtree.NodeContext) {
 }
 
 function precedingInlineText(context: Vtree.NodeContext): string {
-  for (let current = context; current; current = current.parent) {
-    for (
-      let prev = current.sourceNode.previousSibling;
-      prev;
-      prev = prev.previousSibling
-    ) {
-      if (prev.nodeType === 8) continue;
-      if (prev.nodeName.toLowerCase() === "br") return "";
-      if (prev.textContent) return prev.textContent;
-    }
-    if (!current.parent?.inline) break;
-  }
-  return "";
+  const parent = context.parent?.viewNode;
+  if (!parent) return "";
+  const last = parent.lastChild;
+  if (last) return TextPolyfill.inlineNeighbor(last, true, true)?.data ?? "";
+  return context.parent.inline
+    ? (TextPolyfill.inlineNeighbor(parent, true)?.data ?? "")
+    : "";
 }
 
 export type CustomRenderer = (
@@ -2213,16 +2207,22 @@ export class ViewFactory
         this.context,
       );
       footnoteDisplay = semanticFootnoteStyle.footnoteDisplay;
-      const markerTransform = computedStyle["--viv-marker-text-transform"];
+      const explicitMarkerTransform =
+        computedStyle["--viv-marker-text-transform"];
+      const markerTransform =
+        explicitMarkerTransform ?? nodeContext.inheritedProps["text-transform"];
       const marker = computedStyle["--viv-marker-content"];
       if (marker && TextTransform.isFullWidth(markerTransform)) {
+        computedStyle["--viv-marker-source"] = marker;
         computedStyle["--viv-marker-content"] = TextTransform.transformMarker(
           marker,
           markerTransform,
           nodeContext.lang,
+          computedStyle["--viv-marker-white-space"]?.toString(),
         );
-        computedStyle["--viv-marker-text-transform"] =
-          TextTransform.browserValue(markerTransform);
+        if (explicitMarkerTransform)
+          computedStyle["--viv-marker-text-transform"] =
+            TextTransform.browserValue(explicitMarkerTransform);
       }
 
       const floatSideName =
@@ -3139,7 +3139,31 @@ export class ViewFactory
             nodeContext.inheritedProps["text-transform"].toString(),
             nodeContext.lang,
             nodeContext.whitespace,
+            JSON.stringify([
+              nodeContext.inheritedProps["text-autospace"]?.toString(),
+              nodeContext.inheritedProps["text-spacing-trim"]?.toString(),
+              nodeContext.inheritedProps["hanging-punctuation"]?.toString(),
+              nodeContext.vertical,
+            ]),
           );
+        }
+        // Text input values are painted by the browser without a text node.
+        if (result.localName === "input" && !TextTransform.nativeFullWidth) {
+          const input = result as HTMLInputElement;
+          const transform = nodeContext.inheritedProps["text-transform"];
+          if (
+            TextTransform.isFullWidth(transform) &&
+            /^(text|search|tel|button|submit|reset)$/.test(input.type)
+          ) {
+            const convert = (value: string) =>
+              TextTransform.toFullWidth(
+                TextTransform.prepareCase(value, transform, nodeContext.lang),
+                true,
+              );
+            if (input.value) input.value = convert(input.value);
+            if (input.placeholder)
+              input.placeholder = convert(input.placeholder);
+          }
         }
         RubyEmphasis.registerViewContext(result, nodeContext, position);
         if (computedStyle["ruby-position"]) {
@@ -3803,6 +3827,17 @@ export class ViewFactory
             Break.setBoxBreakFlag(parent, "text-start");
           }
           parent.appendChild(this.viewNode);
+          if (
+            parent.namespaceURI === Base.NS.SVG &&
+            this.viewNode.nodeType === 3 &&
+            ["text", "tspan", "textPath"].includes(parent.localName) &&
+            !TextTransform.nativeFullWidth &&
+            nodeContext.whitespace !== Vtree.Whitespace.PRESERVE &&
+            TextTransform.isFullWidth(textTransformForNode(nodeContext)) &&
+            /[ \t\n]/.test(this.viewNode.textContent)
+          ) {
+            TextPolyfill.widenSvgSpaces(this.viewNode as Text);
+          }
           if (this.viewNode.nodeType === 1) {
             const viewElement = this.viewNode as Element;
             if (this.whiteSpaceTrimUsed) {
@@ -5356,6 +5391,13 @@ export class ViewFactory
         parent.removeChild(nodeContext.viewNode);
       }
     }
+    // The rebuilt text outside ::first-letter/::first-line may have a
+    // different case mapping. Resume at the corresponding source boundary.
+    const source =
+      nodeContext.preprocessedTextContent &&
+      Vtree.caseSources.get(nodeContext.preprocessedTextContent);
+    if (source && !after)
+      offsetInNode = source.slice(0, offsetInNode).join("").length;
     const boxOffset = nodeContext.boxOffset + nodeOffset;
 
     // arr collects the chain strictly below its container, innermost first

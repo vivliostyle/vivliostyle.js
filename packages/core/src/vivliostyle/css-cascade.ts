@@ -37,6 +37,7 @@ import * as Matchers from "./matchers";
 import * as Plugin from "./plugin";
 import * as RangeClientRects from "./range-client-rects";
 import * as SemanticFootnote from "./semantic-footnote";
+import * as TextTransform from "./text-transform";
 import * as Vtree from "./vtree";
 import { CssCascade, CssStyler, Layout } from "./types";
 import { TokenType } from "./css-tokenizer";
@@ -4911,7 +4912,14 @@ const postLayoutBlockLeader: Plugin.PostLayoutBlockHook = (
     const leaderElem = c.viewNode as HTMLElement;
     const pseudoName = pseudoElem.getAttribute("data-adapt-pseudo");
     // written together with data-viv-leader by the leader content listener
-    const leader = leaderElem.getAttribute("data-viv-leader-value")!;
+    const pattern = leaderElem.getAttribute("data-viv-leader-value")!;
+    const transform = c.inheritedProps?.["text-transform"];
+    const leader = TextTransform.isFullWidth(transform)
+      ? TextTransform.toFullWidth(
+          TextTransform.prepareCase(pattern, transform, c.lang),
+          true,
+        )
+      : pattern;
     const { writingMode, direction, marginInlineEnd } =
       column.clientLayout.getElementComputedStyle(pseudoElem);
 

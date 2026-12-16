@@ -61,6 +61,7 @@ export function prepareCase(
 ): string {
   if (!isFullWidth(value)) return text;
   const transform = value.toString().toLowerCase();
+  const lithuanian = /^lt(-|$)/i.test(lang);
   const turkic = /^(tr|az)(-|$)/i.test(lang);
   let copied = 0;
   function map(ch: string, offset: number, result: string): string {
@@ -81,8 +82,22 @@ export function prepareCase(
   }
   if (transform.includes("lowercase")) {
     return finish(
-      text.replace(turkic ? /I\p{M}*|[İK]/gu : /[İK]/g, (ch, offset) =>
-        map(ch, offset, turkic ? ch.toLocaleLowerCase("tr") : ch.toLowerCase()),
+      text.replace(
+        lithuanian
+          ? /[IJĮÌÍĨ]\p{M}*|[İK]/gu
+          : turkic
+            ? /I\p{M}*|[İK]/gu
+            : /[İK]/g,
+        (ch, offset) =>
+          map(
+            ch,
+            offset,
+            lithuanian
+              ? ch.toLocaleLowerCase("lt")
+              : turkic
+                ? ch.toLocaleLowerCase("tr")
+                : ch.toLowerCase(),
+          ),
       ),
     );
   }
@@ -104,7 +119,9 @@ export function prepareCase(
       return map(
         ch,
         offset,
-        capitalize ? upper[0] + upper.slice(1).toLowerCase() : upper,
+        capitalize && ch !== "ŉ"
+          ? upper[0] + upper.slice(1).toLowerCase()
+          : upper,
       );
     }),
   );
@@ -159,16 +176,26 @@ export function toFullWidth(text: string, preserveSpaces: boolean): string {
 // before WebKit derives its list-style-type fallback.
 export function transformMarker(
   content: Css.Val,
-  transform: Css.Val,
+  transform: Css.Val | string | number,
   lang: string | null,
+  whitespace = "pre",
 ): Css.Val {
   if (content instanceof Css.SpaceList) {
+    const items: Css.Val[] = [];
+    for (const item of content.values) {
+      const last = items.at(-1);
+      if (item instanceof Css.Str && last instanceof Css.Str) {
+        items[items.length - 1] = new Css.Str(last.str + item.str);
+      } else items.push(item);
+    }
     return new Css.SpaceList(
-      content.values.map((item) => transformMarker(item, transform, lang)),
+      items.map((item) => transformMarker(item, transform, lang, whitespace)),
     );
   }
   if (!(content instanceof Css.Str)) return content;
-  return new Css.Str(
-    toFullWidth(prepareCase(content.str, transform, lang), true),
-  );
+  let text = content.str;
+  if (whitespace === "normal" || whitespace === "nowrap")
+    text = text.replace(/[ \t\n\r]+/g, " ");
+  if (whitespace === "pre-line") text = text.replace(/[ \t]+/g, " ");
+  return new Css.Str(toFullWidth(prepareCase(text, transform, lang), true));
 }

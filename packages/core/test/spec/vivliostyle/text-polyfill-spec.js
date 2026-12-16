@@ -634,6 +634,51 @@ describe("text-polyfill", function () {
       expect(result.values[1].str).toBe("Ａ１．");
     });
 
+    it("preserves Lithuanian dots and titlecases ŉ", function () {
+      expect(
+        TextTransform.prepareCase("I\u0301", "lowercase full-width", "lt"),
+      ).toBe("i\u0307\u0301");
+      expect(
+        TextTransform.prepareCase("ŉ", "capitalize full-width", "nl"),
+      ).toBe("ʼN");
+    });
+
+    it("combines adjacent marker strings before case and whitespace processing", function () {
+      const marker = new Css.SpaceList([new Css.Str("a"), new Css.Str("ß  B")]);
+      const result = TextTransform.transformMarker(
+        marker,
+        "capitalize full-width",
+        "de",
+        "normal",
+      );
+      expect(result.values[0].str).toBe("ａß　Ｂ");
+      expect(marker.values[1].str).toBe("ß  B");
+    });
+
+    it("retains word boundaries and source text when updating generated content", function () {
+      element.innerHTML = 'a<span data-vivliostyle-target-text="t">ß</span>';
+      const mode = new Css.SpaceList([
+        Css.getName("capitalize"),
+        Css.getName("full-width"),
+      ]);
+      Counters.markGeneratedCounters(
+        element,
+        mode,
+        "de",
+        JSON.stringify(["none", "trim-all", "force-end", false]),
+      );
+      transformGeneratedContent(element, mode, "de");
+      const span = element.lastElementChild;
+      expect(span.textContent).toBe("ß");
+      Counters.updateGeneratedText(span, "ß (ß)");
+      expect(span.textContent).toBe("ß （Ｓｓ）");
+      const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
+      let original = "";
+      while (walker.nextNode())
+        original += Vtree.getSourceText(walker.currentNode);
+      expect(original).toBe("ß (ß)");
+    });
+
     it("uses the transformed view for trimming and autospace, keeping source positions", function (done) {
       const source = "漢A1字(ｶﾞ､)次";
       element.textContent = source;
