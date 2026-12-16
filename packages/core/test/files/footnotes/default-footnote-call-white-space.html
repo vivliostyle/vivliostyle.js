@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!-- Test case for the UA default `white-space-trim: discard-before` and
+     `wrap-before: avoid-line` on footnote calls and noterefs -->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Default white-space-trim and wrap-before on footnote calls</title>
+<style>
+@page {
+  size: 148mm 105mm;
+  margin: 8mm;
+}
+body {
+  font-size: 12px;
+  line-height: 1.5;
+}
+h2 {
+  font-size: 1em;
+  margin: 0 0 0.25em;
+}
+section + section {
+  break-before: page;
+}
+p {
+  margin: 0 0 0.25em;
+  outline: 1px dotted gray;
+}
+.narrow {
+  width: 20em;
+}
+.footnote {
+  float: footnote;
+}
+.paren .footnote::footnote-call {
+  content: "（" counter(footnote) "）";
+  vertical-align: baseline;
+  font-size: inherit;
+}
+/* Opt out of the UA defaults */
+.none .footnote::footnote-call,
+.none a[role="doc-noteref"] {
+  white-space-trim: none;
+  wrap-before: auto;
+}
+</style>
+</head>
+<body>
+<section>
+<h2>1. float: footnote</h2>
+<p lang="en">1a. Lorem ipsum dolor sit amet
+<span class="footnote">Footnote 1a.</span>
+consectetur. (no space before the call)</p>
+<p lang="en" class="none">1b. Lorem ipsum dolor sit amet
+<span class="footnote">Footnote 1b.</span>
+consectetur. (white-space-trim: none: space before the call)</p>
+<p class="narrow">あいうえおかきくけこさしすせそたちつてと<span class="footnote">脚注1c</span>なにぬねの（1c: 「と」と合印が次行へ）</p>
+<p class="narrow none">あいうえおかきくけこさしすせそたちつてと<span class="footnote">脚注1d</span>なにぬねの（1d: wrap-before: auto: 合印が行頭）</p>
+<p class="paren">テスト。<span class="footnote">脚注1e</span>後続（1e: 「。（」を詰める）</p>
+</section>
+
+<section>
+<h2>2. DPUB/EPUB noterefs</h2>
+<p lang="en">2a. Lorem ipsum dolor sit amet <a href="#fn2a" role="doc-noteref">1</a> consectetur. (no space before the noteref)</p>
+<p lang="en">2b. Lorem ipsum dolor sit amet
+<a href="#fn2b" role="doc-noteref"><sup>2</sup></a> consectetur. (a &gt; sup: no space)</p>
+<p lang="en">2c. Lorem ipsum dolor sit amet <sup><a href="#fn2c" role="doc-noteref">3</a></sup> consectetur. (sup &gt; a: no space)</p>
+<p lang="en">2d. Lorem ipsum dolor sit amet <a href="#fn2d" epub:type="noteref">4</a> consectetur. (epub:type: no space)</p>
+<p lang="en" class="none">2e. Lorem ipsum dolor sit amet <a href="#fn2e" role="doc-noteref">5</a> consectetur. (white-space-trim: none: space before the noteref)</p>
+<p lang="en">2f. Lorem ipsum dolor sit amet <a href="#en1" role="doc-noteref">[1]</a> consectetur. (noteref to an endnote: no space)</p>
+<p class="narrow">あいうえおかきくけこさしすせそたちつてと<a href="#fn2g" role="doc-noteref"><sup>6</sup></a>なにぬねの（2g: 「と」と合印が次行へ）</p>
+<p class="narrow none">あいうえおかきくけこさしすせそたちつてと<a href="#fn2h" role="doc-noteref"><sup>7</sup></a>なにぬねの（2h: wrap-before: auto: 合印が行頭）</p>
+<aside id="fn2a" role="doc-footnote">Footnote 2a.</aside>
+<aside id="fn2b" role="doc-footnote">Footnote 2b.</aside>
+<aside id="fn2c" role="doc-footnote">Footnote 2c.</aside>
+<aside id="fn2d" epub:type="footnote">Footnote 2d.</aside>
+<aside id="fn2e" role="doc-footnote">Footnote 2e.</aside>
+<aside id="fn2g" role="doc-footnote">脚注2g</aside>
+<aside id="fn2h" role="doc-footnote">脚注2h</aside>
+<ol role="doc-endnotes">
+<li id="en1" role="doc-endnote">Endnote 1.</li>
+</ol>
+</section>
+</body>
+</html>
