@@ -2043,6 +2043,19 @@ export class ViewFactory
       computedStyle["display"] = Css.ident.flow_root;
     }
     styler.processContent(element, computedStyle, nodeContext);
+    if (
+      PseudoElement.getPseudoName(element) === "footnote-call" &&
+      !Vtree.nonTrivialContent(computedStyle["content"])
+    ) {
+      // A footnote call with `content: none` is not generated, as with
+      // ::before and ::after, though its empty view is kept as the anchor of
+      // the footnote. It must not remove the white space before it or join
+      // the text around it (e.g., by the UA default white-space-trim and
+      // wrap-before).
+      delete computedStyle["white-space-trim"];
+      delete computedStyle["wrap-before"];
+      delete computedStyle["wrap-after"];
+    }
     this.transferPolyfilledInheritedProps(nodeContext, computedStyle);
     this.inheritLangAttribute(nodeContext);
     if (computedStyle["direction"]) {

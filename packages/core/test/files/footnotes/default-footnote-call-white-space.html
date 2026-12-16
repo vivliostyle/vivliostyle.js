@@ -7,7 +7,7 @@
 <title>Default white-space-trim and wrap-before on footnote calls</title>
 <style>
 @page {
-  size: 148mm 105mm;
+  size: 148mm 120mm;
   margin: 8mm;
 }
 body {
@@ -36,6 +36,9 @@ p {
   vertical-align: baseline;
   font-size: inherit;
 }
+.no-call .footnote::footnote-call {
+  content: none;
+}
 /* Opt out of the UA defaults */
 .none .footnote::footnote-call,
 .none a[role="doc-noteref"] {
@@ -56,6 +59,7 @@ consectetur. (white-space-trim: none: space before the call)</p>
 <p class="narrow">あいうえおかきくけこさしすせそたちつてと<span class="footnote">脚注1c</span>なにぬねの（1c: 「と」と合印が次行へ）</p>
 <p class="narrow none">あいうえおかきくけこさしすせそたちつてと<span class="footnote">脚注1d</span>なにぬねの（1d: wrap-before: auto: 合印が行頭）</p>
 <p class="paren">テスト。<span class="footnote">脚注1e</span>後続（1e: 「。（」を詰める）</p>
+<p lang="en" class="no-call">1f. Hello <span class="footnote">Footnote 1f.</span>world (content: none: no call, and the space is kept)</p>
 </section>
 
 <section>
