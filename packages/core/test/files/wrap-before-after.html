@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!-- Test case for Issue #2397: wrap-before and wrap-after properties -->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>wrap-before/wrap-after</title>
+<style>
+@page {
+  size: 148mm 105mm;
+  margin: 8mm;
+}
+body {
+  font-size: 12px;
+  line-height: 1.5;
+}
+h2 {
+  font-size: 1em;
+  margin: 0 0 0.25em;
+}
+h2:not(:first-child) {
+  margin-top: 0.75em;
+}
+section {
+  break-before: page;
+}
+p {
+  width: 20em;
+  margin: 0 0 0.25em;
+  outline: 1px dotted gray;
+}
+.footnote {
+  float: footnote;
+}
+.avoid .footnote::footnote-call {
+  wrap-before: avoid-line;
+}
+.wb-avoid {
+  wrap-before: avoid;
+  color: green;
+}
+.wa-avoid {
+  wrap-after: avoid;
+  color: green;
+}
+.wb-line {
+  wrap-before: line;
+  color: blue;
+}
+.wa-line {
+  wrap-after: line;
+  color: blue;
+}
+.vertical {
+  writing-mode: vertical-rl;
+  height: 20em;
+}
+.vertical p {
+  width: auto;
+  height: 20em;
+  margin: 0 0 0 0.25em;
+}
+.fragment p {
+  width: auto;
+  text-align: justify;
+}
+</style>
+</head>
+<body>
+<section>
+<h2>1. ::footnote-call { wrap-before: auto | avoid-line }</h2>
+<p id="a1">あいうえおかきくけこさしすせそたちつてと<span class="footnote">脚注</span>なにぬねの（auto: 合印が行頭）</p>
+<p id="a2" class="avoid">あいうえおかきくけこさしすせそたちつてと<span class="footnote">脚注</span>なにぬねの（avoid-line: 「と」と合印が次行へ）</p>
+<p id="a3">あいうえおかきくけこさしすせそたちつて」<span class="footnote">脚注</span>なにぬねの（auto）</p>
+<p id="a4" class="avoid">あいうえおかきくけこさしすせそたちつて」<span class="footnote">脚注</span>なにぬねの（avoid-line）</p>
+<p id="a5" class="avoid" style="hanging-punctuation: allow-end">あいうえおかきくけこさしすせそたちつて。<span class="footnote">脚注</span>なにぬねの（avoid-line, hanging-punctuation: allow-end）</p>
+</section>
+
+<section>
+<h2>2. wrap-before: avoid / wrap-after: avoid</h2>
+<p id="b1">あいうえおかきくけこさしすせそたちつてと<span>ＡＢＣ</span>なにぬねの（auto）</p>
+<p id="b2">あいうえおかきくけこさしすせそたちつてと<span class="wb-avoid">ＡＢＣ</span>なにぬねの（wrap-before: avoid）</p>
+<p id="b3">あいうえおかきくけこさしすせそたちつて<span>漢</span>なにぬねの（auto）</p>
+<p id="b4">あいうえおかきくけこさしすせそたちつて<span class="wa-avoid">漢</span>なにぬねの（wrap-after: avoid）</p>
+<p id="b5">あいうえおかきくけこさしすせそたちつてと<ruby>漢<rt>かん</rt></ruby>なにぬねの（ruby, auto）</p>
+<p id="b6">あいうえおかきくけこさしすせそたちつてと<ruby class="wb-avoid">漢<rt>かん</rt></ruby>なにぬねの（ruby, wrap-before: avoid）</p>
+
+<h2>3. wrap-before: line / wrap-after: line</h2>
+<p id="c1">あいう<span class="wb-line">えお</span>かき（wrap-before: line）</p>
+<p id="c2"><span class="wb-line">えお</span>かき（first in the block: no empty line）</p>
+<p id="c3">あいう<br><span class="wb-line">えお</span>かき（after br: no empty line）</p>
+<p id="c4">あいう<span class="wa-line">えお</span><span class="wb-line">かき</span>くけ（wrap-after + wrap-before: one line break）</p>
+<p id="c5">あいう<span class="wa-line">えお（last in the block: no empty line）</span></p>
+<p id="c6" style="text-spacing-trim: space-first">あいう<span class="wb-line">「えお」</span>かき（space-first: 「 after the forced line break is not trimmed）</p>
+</section>
+
+<section class="vertical">
+<h2>4. Vertical</h2>
+<p id="d1">あいうえおかきくけこさしすせそたちつてと<span class="footnote">脚注</span>なにぬねの（auto）</p>
+<p id="d2" class="avoid">あいうえおかきくけこさしすせそたちつてと<span class="footnote">脚注</span>なにぬねの（avoid-line）</p>
+<p id="d3">あいう<span class="wb-line">えお</span>かき<span class="wa-line">くけ</span>こさ（line）</p>
+</section>
+
+<section class="fragment">
+<h2>5. Fragmented inline boxes</h2>
+<p id="e1">あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。<span class="wb-line wa-line">この行から始まる span は、次のページに続く。この span の前と後で強制改行される。次のページの続きの前に余分な改行がなく、このページの最後の行は両端揃えされる。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。</span>この行は span の後の強制改行から始まる。</p>
+</section>
+
+<section class="fragment">
+<h2>6. Fragmented paragraph starting with wrap-before: line (text-indent: 2em)</h2>
+<p id="e2" style="text-indent: 2em"><span class="wb-line">この段落は wrap-before: line の span から始まり、次のページに続く。1 行目は字下げされる。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。</span></p>
+</section>
+</body>
+</html>

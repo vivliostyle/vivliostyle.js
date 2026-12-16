@@ -18,6 +18,7 @@
  */
 import * as Asserts from "./asserts";
 import * as Base from "./base";
+import * as Break from "./break";
 import * as Css from "./css";
 import * as Display from "./display";
 import * as LayoutHelper from "./layout-helper";
@@ -1052,6 +1053,52 @@ function hasWbrBetween(node: Node, nextNode: Node): boolean {
 }
 
 /**
+ * Check if U+2060 WORD JOINER polyfilled for `wrap-after: avoid` or
+ * `wrap-before: avoid` (or `avoid-line`) is at the boundary between the node
+ * and the following node: at the end of an element that contains the node and
+ * not the following node, or at the start of an element that contains the
+ * following node and not the node (see ViewFactory.applyWrapBeforeAfter()).
+ * The word joiner is generated content, so it is not in the text.
+ */
+function hasWordJoinerBetween(node: Node, nextNode: Node): boolean {
+  for (
+    let n: Node | null = node;
+    n && !n.contains(nextNode);
+    n = n.parentNode
+  ) {
+    if (
+      (n as Element).getAttribute?.("data-viv-wrap-after") === "avoid" &&
+      // Not on the fragments before the last (see VivliostylePolyfillCss)
+      !Break.getBoxBreakFlags(n as Element).includes("inline-end")
+    ) {
+      return true;
+    }
+  }
+  for (
+    let n: Node | null = nextNode;
+    n && !n.contains(node);
+    n = n.parentNode
+  ) {
+    if ((n as Element).getAttribute?.("data-viv-wrap-before") === "avoid") {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Check if a forced line break polyfilled for `wrap-before: line` is at the
+ * start of the element (`atEnd` false), or one for `wrap-after: line` at the
+ * end (`atEnd` true) (see ViewFactory.applyWrapBeforeAfter()).
+ */
+function hasForcedLineBreakAtEdge(elem: Element, atEnd: boolean): boolean {
+  return atEnd
+    ? elem.getAttribute("data-viv-wrap-after") === "line" &&
+        !Break.getBoxBreakFlags(elem).includes("inline-end")
+    : elem.getAttribute("data-viv-wrap-before") === "line";
+}
+
+/**
  * Get the rect of the characters from the offset to the end offset in the
  * text node, or undefined if they are not rendered (e.g., white space
  * collapsed at the end of a line).
@@ -1899,7 +1946,10 @@ export class TextSpacingPolyfill {
         prevNode = prevNode.lastChild
       ) {
         if (prevNode.nodeType === Node.ELEMENT_NODE) {
-          if ((prevNode as Element).localName === "br") {
+          if (
+            (prevNode as Element).localName === "br" ||
+            hasForcedLineBreakAtEdge(prevNode as Element, true)
+          ) {
             return true;
           }
           const display = (prevNode as HTMLElement).style?.display;
@@ -2321,7 +2371,12 @@ export class TextSpacingPolyfill {
             prevP: Vtree.NodeContext,
           ): boolean {
             if (prevP.viewNode?.nodeType === Node.ELEMENT_NODE) {
-              return (prevP.viewNode as Element).localName === "br";
+              // The element starts (`after` false) or ends (`after` true)
+              // before the text
+              return (
+                (prevP.viewNode as Element).localName === "br" ||
+                hasForcedLineBreakAtEdge(prevP.viewNode as Element, prevP.after)
+              );
             }
             if (prevP.viewNode?.nodeType === Node.TEXT_NODE) {
               const prevTextNode = prevP.viewNode as Text;
@@ -2345,7 +2400,12 @@ export class TextSpacingPolyfill {
             nextP: Vtree.NodeContext,
           ): boolean {
             if (nextP.viewNode?.nodeType === Node.ELEMENT_NODE) {
-              return (nextP.viewNode as Element).localName === "br";
+              // The element starts (`after` false) or ends (`after` true)
+              // after the text
+              return (
+                (nextP.viewNode as Element).localName === "br" ||
+                hasForcedLineBreakAtEdge(nextP.viewNode as Element, nextP.after)
+              );
             }
             if (nextP.viewNode?.nodeType === Node.TEXT_NODE) {
               const nextTextNode = nextP.viewNode as Text;
@@ -3070,7 +3130,8 @@ export class TextSpacingPolyfill {
             !isLastInBlock &&
             !isLastBeforeForcedLineBreak &&
             nextText &&
-            NO_BREAK_AFTER_SPACE_PATTERN.test(nextText.textContent) &&
+            (NO_BREAK_AFTER_SPACE_PATTERN.test(nextText.textContent) ||
+              hasWordJoinerBetween(outerElem, nextText)) &&
             !hasWbrBetween(outerElem, nextText) &&
             document.defaultView.getComputedStyle(outerElem).lineBreak !==
               "anywhere"
@@ -3142,7 +3203,12 @@ export class TextSpacingPolyfill {
           checkUpright(adjacentNode.parentElement)) ||
         (isAfter
           ? checkNonZeroMarginBorderPadding(textNode, adjacentNode)
-          : checkNonZeroMarginBorderPadding(adjacentNode, textNode))
+          : checkNonZeroMarginBorderPadding(adjacentNode, textNode)) ||
+        // Browsers do not apply text-autospace across a word joiner, and the
+        // spacing inserted here would let the line break after its space
+        (isAfter
+          ? hasWordJoinerBetween(textNode, adjacentNode)
+          : hasWordJoinerBetween(adjacentNode, textNode))
       ) {
         return false;
       }

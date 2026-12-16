@@ -20,6 +20,10 @@ module.exports = [
         title: "CSS white-space-trim (Issue #2396)",
       },
       {
+        file: "wrap-before-after.html",
+        title: "CSS wrap-before and wrap-after (Issue #2397)",
+      },
+      {
         file: "justification_vertical.html",
         title: "Justification (vertical writing-mode, PR #352)",
       },
