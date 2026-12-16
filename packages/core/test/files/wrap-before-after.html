@@ -50,6 +50,16 @@ p {
   wrap-after: line;
   color: blue;
 }
+.empty-box {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  background: #ccc;
+}
+.empty-padding {
+  padding-inline-start: 1em;
+  background: #ccc;
+}
 .vertical {
   writing-mode: vertical-rl;
   height: 20em;
@@ -91,6 +101,13 @@ p {
 <p id="c4">あいう<span class="wa-line">えお</span><span class="wb-line">かき</span>くけ（wrap-after + wrap-before: one line break）</p>
 <p id="c5">あいう<span class="wa-line">えお（last in the block: no empty line）</span></p>
 <p id="c6" style="text-spacing-trim: space-first">あいう<span class="wb-line">「えお」</span>かき（space-first: 「 after the forced line break is not trimmed）</p>
+</section>
+
+<section>
+<h2>3b. wrap-before: line after empty inline boxes</h2>
+<p id="c7"><span class="empty-box"></span><span class="wb-line">えお</span>かき（after an empty inline-block: line break）</p>
+<p id="c8"><span class="empty-padding"></span><span class="wb-line">えお</span>かき（after an empty span with padding: line break）</p>
+<p id="c9" style="text-indent: 2em"><span id="c9-mark"></span><span class="wb-line">えお</span>かき（after an empty span with an ID: no line break, indented）</p>
 </section>
 
 <section class="vertical">

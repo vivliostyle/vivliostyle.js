@@ -340,16 +340,6 @@ const atomicInlineTags = new Set([
   "wbr",
 ]);
 
-/**
- * Check if the view node has content that makes a line: text that is not
- * collapsible white space, or an element with content or an atomic inline.
- */
-function makesLineContent(node: Node, whitespace?: Vtree.Whitespace): boolean {
-  return node.nodeType === 1
-    ? node.hasChildNodes() || atomicInlineTags.has((node as Element).localName)
-    : !Vtree.canIgnore(node, whitespace);
-}
-
 export class ViewFactory
   extends Base.SimpleEventTarget
   implements Vtree.LayoutContext
@@ -4247,7 +4237,7 @@ export class ViewFactory
     let node = nc?.viewNode?.lastChild ?? null;
     while (nc) {
       for (; node; node = node.previousSibling) {
-        if (makesLineContent(node, nc.whitespace)) {
+        if (this.makesLineContent(node, nc.whitespace)) {
           return false;
         }
       }
@@ -4260,6 +4250,62 @@ export class ViewFactory
       nc = nc.parent;
     }
     return true;
+  }
+
+  /**
+   * Check if the view node is in-flow content that makes a line (a line box
+   * with nothing of it is treated as zero-height): text that is not
+   * collapsible white space, an atomic inline, such as an image or an
+   * inline-block, even if empty, or an inline box with such content or with
+   * non-zero inline-start or inline-end margin, border or padding. The
+   * anchor element inserted for an element with an ID is absolutely
+   * positioned, so it makes no line.
+   */
+  private makesLineContent(node: Node, whitespace: Vtree.Whitespace): boolean {
+    if (node.nodeType !== 1) {
+      return !Vtree.canIgnore(node, whitespace);
+    }
+    const style = this.viewport.window.getComputedStyle(node as Element);
+    if (style.display === "none") {
+      return false;
+    }
+    if (style.display !== "contents") {
+      // `display: contents` generates no box, so float and position do not
+      // apply to it
+      if (
+        style.float !== "none" ||
+        style.position === "absolute" ||
+        style.position === "fixed"
+      ) {
+        return false;
+      }
+      if (
+        style.display !== "inline" ||
+        atomicInlineTags.has((node as Element).localName)
+      ) {
+        return true;
+      }
+    }
+    if (
+      style.display === "inline" &&
+      [
+        style.marginInlineStart,
+        style.marginInlineEnd,
+        style.borderInlineStartWidth,
+        style.borderInlineEndWidth,
+        style.paddingInlineStart,
+        style.paddingInlineEnd,
+      ].some((value) => parseFloat(value) !== 0)
+    ) {
+      return true;
+    }
+    const childWhitespace =
+      Vtree.whitespaceFromCollapseValue(style.whiteSpaceCollapse || "") ??
+      Vtree.whitespaceFromPropertyValue(style.whiteSpace) ??
+      whitespace;
+    return Array.from(node.childNodes).some((child) =>
+      this.makesLineContent(child, childWhitespace),
+    );
   }
 
   applyComputedStyles(
