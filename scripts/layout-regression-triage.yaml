@@ -15,3 +15,25 @@
   diffPages:
     - 1
     - 2
+- id: "0008"
+  category: General
+  title: "CSS wrap-before and wrap-after (Issue #2397)"
+  file: wrap-before-after.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2401 (Issue #2397), with cases added by PR #2402; stable does not support wrap-before/wrap-after"
+  approvedViewer: https://vivliostyle-git-fix-wrap-before-line-content-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/wrap-before-after.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/wrap-before-after.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
