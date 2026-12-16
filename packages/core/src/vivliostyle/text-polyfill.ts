@@ -2069,20 +2069,26 @@ export class TextSpacingPolyfill {
       }
       const text1 = prevP.viewNode.data;
       const text2 = textP.viewNode.data;
+      const char1 = text1.match(/.\p{M}*$/su)?.[0][0] ?? "";
+      const char2 = text2[0] ?? "";
       // The browser may not trim punctuation adjacent to one from another
-      // font
+      // font, and does not trim it across the word joiner polyfilled for
+      // wrap-before or wrap-after (e.g., `。` before a footnote call starting
+      // with `（`)
       if (
         spacing1.nativeTrim &&
         spacing2.nativeTrim &&
         !fallbackBlockContainers.has(blockContainer) &&
-        !NativeTextSpacing.supportsTrimPair(
-          element1,
-          text1.match(/.\p{M}*$/su)?.[0][0] ?? "",
-          element2,
-          text2[0] ?? "",
-          spacing2.lang,
-          textP.vertical,
-        )
+        ((NativeTextSpacing.isTrimmedPair(char1, char2, spacing2.lang) &&
+          hasWordJoinerBetween(prevP.viewNode, textP.viewNode)) ||
+          !NativeTextSpacing.supportsTrimPair(
+            element1,
+            char1,
+            element2,
+            char2,
+            spacing2.lang,
+            textP.vertical,
+          ))
       ) {
         fallbackBlockContainers.add(blockContainer);
       }
