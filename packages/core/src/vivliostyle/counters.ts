@@ -97,13 +97,19 @@ export function updateGeneratedText(node: Element, value: string): boolean {
         whitespace === Vtree.Whitespace.PRESERVE,
       )
     : value;
-  if (node.textContent === expected) return false;
-  node.textContent = value;
-  if (transform)
+  const changed = node.textContent !== expected;
+  if (!changed && (!transform || getSourceTextContent(node) === value))
+    return false;
+  if (transform) {
+    // Chromium may reuse the old Text node for textContent assignments,
+    // retaining stale entries in the source and case maps.
+    node.replaceChildren(value);
     TextPolyfill.transformGeneratedContent(node, transform, lang, whitespace);
-  if (transform)
     TextPolyfill.refreshGeneratedSpacing(node as HTMLElement, lang);
-  return true;
+  } else {
+    node.textContent = value;
+  }
+  return changed;
 }
 
 /**

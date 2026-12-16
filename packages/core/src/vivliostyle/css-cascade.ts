@@ -4965,6 +4965,15 @@ const postLayoutBlockLeader: Plugin.PostLayoutBlockHook = (
       } else {
         leaderElem.textContent = leaderStr;
       }
+      const text = leaderElem.firstChild as Text | null;
+      if (leader !== pattern && text) {
+        // As without the transform, target-text() extracts every repetition,
+        // each mapped back to the source pattern.
+        Vtree.untransformedText.set(
+          text,
+          text.data.split(leader).join(pattern),
+        );
+      }
       refragmentColumns();
     }
 
@@ -6529,6 +6538,17 @@ export class CascadeInstance {
           continue;
         }
         val = prop.evaluate(this.context, propName);
+        if (
+          propName === "text-transform" &&
+          (val === Css.ident.inherit || val === Css.ident.unset)
+        ) {
+          val = this.resolvePseudoelementInheritedPropertyValue(
+            pseudoProps,
+            propName,
+            element,
+            elementStyle,
+          );
+        }
       }
       if (val && !Css.isDefaultingValue(val)) {
         elementStyle[`--viv-marker-${propName}`] = new CascadeValue(val, 0);

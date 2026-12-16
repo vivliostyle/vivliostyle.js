@@ -234,7 +234,10 @@ function applyWebKitMarkerFallback(computedStyle: {
 
 function textTransformForNode(context: Vtree.NodeContext) {
   const parent = context.sourceNode.parentElement?.localName;
-  return parent === "style" || parent === "script"
+  return parent === "style" ||
+    parent === "script" ||
+    parent === "textarea" ||
+    parent === "option"
     ? undefined
     : context.inheritedProps["text-transform"];
 }
@@ -2207,10 +2210,9 @@ export class ViewFactory
         this.context,
       );
       footnoteDisplay = semanticFootnoteStyle.footnoteDisplay;
-      const explicitMarkerTransform =
-        computedStyle["--viv-marker-text-transform"];
-      const markerTransform =
-        explicitMarkerTransform ?? nodeContext.inheritedProps["text-transform"];
+      // The UA ::marker rule resets text-transform. Explicit inheritance
+      // is resolved when the marker properties are extracted.
+      const markerTransform = computedStyle["--viv-marker-text-transform"];
       const marker = computedStyle["--viv-marker-content"];
       if (marker && TextTransform.isFullWidth(markerTransform)) {
         computedStyle["--viv-marker-source"] = marker;
@@ -2220,9 +2222,8 @@ export class ViewFactory
           nodeContext.lang,
           computedStyle["--viv-marker-white-space"]?.toString(),
         );
-        if (explicitMarkerTransform)
-          computedStyle["--viv-marker-text-transform"] =
-            TextTransform.browserValue(explicitMarkerTransform);
+        computedStyle["--viv-marker-text-transform"] =
+          TextTransform.browserValue(markerTransform);
       }
 
       const floatSideName =
@@ -3147,22 +3148,36 @@ export class ViewFactory
             ]),
           );
         }
-        // Text input values are painted by the browser without a text node.
-        if (result.localName === "input" && !TextTransform.nativeFullWidth) {
-          const input = result as HTMLInputElement;
-          const transform = nodeContext.inheritedProps["text-transform"];
-          if (
-            TextTransform.isFullWidth(transform) &&
-            /^(text|search|tel|button|submit|reset)$/.test(input.type)
-          ) {
-            const convert = (value: string) =>
-              TextTransform.toFullWidth(
-                TextTransform.prepareCase(value, transform, nodeContext.lang),
-                true,
-              );
-            if (input.value) input.value = convert(input.value);
-            if (input.placeholder)
-              input.placeholder = convert(input.placeholder);
+        // Preserve successful control values, validation and editing. Native
+        // controls paint their own text, including placeholders. Prefer CSS
+        // transformation, then the font's OpenType full-width forms (fwid).
+        // Button contents are text nodes, which the polyfill transforms; the
+        // native transform on top would widen its collapsed spaces in WebKit.
+        if (
+          ["input", "textarea", "select", "option"].includes(result.localName)
+        ) {
+          const specified = computedStyle["text-transform"];
+          const transform =
+            specified === Css.ident.inherit || specified === Css.ident.unset
+              ? nodeContext.inheritedProps["text-transform"]
+              : specified;
+          if (TextTransform.isFullWidth(transform)) {
+            const style = (result as HTMLElement).style;
+            if (CSS.supports("text-transform", transform.toString())) {
+              style.textTransform = transform.toString();
+            } else {
+              const otherFeatures = style.fontVariantEastAsian
+                .split(/\s+/)
+                .filter((feature) =>
+                  /^(jis78|jis83|jis90|jis04|simplified|traditional|ruby)$/.test(
+                    feature,
+                  ),
+                );
+              style.fontVariantEastAsian = [
+                ...otherFeatures,
+                "full-width",
+              ].join(" ");
+            }
           }
         }
         RubyEmphasis.registerViewContext(result, nodeContext, position);
@@ -3675,7 +3690,16 @@ export class ViewFactory
   ): Task.Result<boolean> {
     const frame: Task.Frame<boolean> = Task.newFrame("createTextNodeView");
     this.preprocessTextContent(nodeContext).then((preprocessedTextContent) => {
-      const offsetInNode = this.offsetInNode || 0;
+      let offsetInNode = this.offsetInNode || 0;
+      const sourceOffset = nodeContext.pluginProps["peeledSourceOffset"];
+      if (typeof sourceOffset === "number") {
+        const mapping = Vtree.caseSources.get(preprocessedTextContent);
+        offsetInNode = mapping
+          ? Vtree.processedCaseOffset(mapping, sourceOffset)
+          : sourceOffset;
+        this.offsetInNode = nodeContext.offsetInNode = offsetInNode;
+        delete nodeContext.pluginProps["peeledSourceOffset"];
+      }
       const textContent = Diff.restoreNewText(preprocessedTextContent).slice(
         offsetInNode,
       );
@@ -5396,8 +5420,9 @@ export class ViewFactory
     const source =
       nodeContext.preprocessedTextContent &&
       Vtree.caseSources.get(nodeContext.preprocessedTextContent);
-    if (source && !after)
-      offsetInNode = source.slice(0, offsetInNode).join("").length;
+    const sourceOffset = source
+      ? source.slice(0, offsetInNode).join("").length
+      : offsetInNode;
     const boxOffset = nodeContext.boxOffset + nodeOffset;
 
     // arr collects the chain strictly below its container, innermost first
@@ -5436,6 +5461,16 @@ export class ViewFactory
             parentContext && Vtree.blockContainerForChildrenOf(parentContext);
           if (i == 0) {
             child.offsetInNode = offsetInNode;
+            if (
+              !after &&
+              pn.sourceNode.nodeType === 3 &&
+              (source ||
+                TextTransform.isFullWidth(
+                  child.inheritedProps["text-transform"],
+                ))
+            ) {
+              child.pluginProps["peeledSourceOffset"] = sourceOffset;
+            }
             child.after = after;
           }
           child.shadowType = pn.shadowType;

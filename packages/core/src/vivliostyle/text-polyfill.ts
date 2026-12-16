@@ -2265,7 +2265,9 @@ export class TextSpacingPolyfill {
       }
       if (
         !TextTransform.nativeFullWidth &&
-        !["style", "script"].includes(element.localName) &&
+        !["style", "script", "textarea", "option"].includes(
+          element.localName,
+        ) &&
         TextTransform.isFullWidth(textP.inheritedProps["text-transform"]) &&
         textP.whitespace !== Vtree.Whitespace.PRESERVE &&
         /[ \t\r\n\f]/.test(textP.viewNode.data)
@@ -3620,8 +3622,11 @@ export function refreshGeneratedSpacing(
   const data = element.getAttribute("data-viv-generated-spacing");
   if (!data) return;
   const [auto, trim, hang, vertical] = JSON.parse(data);
-  const keywords = (s: string) =>
-    s ? new Css.SpaceList(s.split(" ").map(Css.getName)) : undefined;
+  const keywords = (s: string) => {
+    if (!s) return undefined;
+    const values = s.split(" ").map(Css.getName);
+    return values.length === 1 ? values[0] : new Css.SpaceList(values);
+  };
   textPolyfill.processGeneratedContent(
     element,
     keywords(auto),

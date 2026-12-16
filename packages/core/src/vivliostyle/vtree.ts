@@ -436,6 +436,22 @@ export function setBreakInsertedText(
 // code unit carries its source string (empty for expansion continuations).
 export const caseSources = new WeakMap<Diff.Change[] | Text, string[]>();
 
+/** Translate a source boundary into the rebuilt run, including all
+ * continuation code units of the last consumed character. */
+export function processedCaseOffset(
+  mapping: string[],
+  sourceOffset: number,
+): number {
+  let processed = 0;
+  while (
+    processed < mapping.length &&
+    (sourceOffset > 0 || !mapping[processed])
+  ) {
+    sourceOffset -= mapping[processed++].length;
+  }
+  return processed;
+}
+
 export const untransformedText = new WeakMap<Text, string>();
 
 // Width conversion preserves UTF-16 offsets, including after truncation.

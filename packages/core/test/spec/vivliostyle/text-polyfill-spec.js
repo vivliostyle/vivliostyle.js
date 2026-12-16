@@ -561,6 +561,9 @@ describe("text-polyfill", function () {
           point.viewNode = factory.viewNode;
           expect(point.viewNode.data).toBe("ａＳＳｚ");
           expect(Vtree.getSourceText(point.viewNode)).toBe("aßz");
+          const mapping = Vtree.caseSources.get(point.preprocessedTextContent);
+          expect(Vtree.processedCaseOffset(mapping, 2)).toBe(3);
+          expect(Vtree.processedCaseOffset(["ß", "", "x"], 1)).toBe(2);
           for (const offset of [1, 2, 3]) {
             point.offsetInNode = offset;
             expect(
@@ -569,6 +572,24 @@ describe("text-polyfill", function () {
               ),
             ).toBe(offset);
           }
+          done();
+        });
+        return Task.newResult(true);
+      });
+    });
+
+    it("resumes after the expanded first letter when rebuilding with inherited uppercase", function (done) {
+      element.textContent = "ßx";
+      const { points } = createCheckPoints({
+        "text-transform": "uppercase full-width",
+      });
+      const point = points[0].modify();
+      point.pluginProps["peeledSourceOffset"] = 1;
+      const factory = Object.create(ViewFactory.prototype);
+      Task.start(() => {
+        factory.createTextNodeView(point).then(() => {
+          expect(factory.viewNode.data).toBe("ｘ");
+          expect(point.offsetInNode).toBe(2);
           done();
         });
         return Task.newResult(true);
@@ -677,6 +698,40 @@ describe("text-polyfill", function () {
       while (walker.nextNode())
         original += Vtree.getSourceText(walker.currentNode);
       expect(original).toBe("ß (ß)");
+    });
+
+    it("refreshes source text even when the rendered width mapping is unchanged", function () {
+      const span = document.createElement("span");
+      element.appendChild(span);
+      span.setAttribute("data-vivliostyle-target-text", "t");
+      Counters.markFullWidthCounter(span);
+      Counters.updateGeneratedText(span, "A");
+      expect(Vtree.getSourceText(span.firstChild)).toBe("A");
+      expect(Counters.updateGeneratedText(span, "Ａ")).toBe(false);
+      expect(Vtree.getSourceText(span.firstChild)).toBe("Ａ");
+    });
+
+    it("keeps singleton spacing keywords as identifiers on late updates", function () {
+      const span = document.createElement("span");
+      element.appendChild(span);
+      span.setAttribute("data-vivliostyle-target-text", "t");
+      Counters.markFullWidthCounter(
+        span,
+        "full-width",
+        "ja",
+        undefined,
+        JSON.stringify(["normal", "auto", "allow-end last", false]),
+      );
+      const spy = spyOn(
+        TextSpacingPolyfill.prototype,
+        "processGeneratedContent",
+      );
+      Counters.updateGeneratedText(span, "A");
+      const [, auto, trim, hang] = spy.calls.mostRecent().args;
+      expect(auto).toBe(Css.getName("normal"));
+      expect(trim).toBe(Css.getName("auto"));
+      expect(hang instanceof Css.SpaceList).toBe(true);
+      expect(hang.toString()).toBe("allow-end last");
     });
 
     it("uses the transformed view for trimming and autospace, keeping source positions", function (done) {
