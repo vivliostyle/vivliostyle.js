@@ -121,6 +121,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [`::footnote-marker` 擬似要素](https://www.w3.org/TR/css-gcpm-3/#the-footnote-marker)
   - [`list-style-position: outside`](https://www.w3.org/TR/css-gcpm-3/#footnote-marker-property) をサポートし、リストマーカーのようにマーカーを脚注本文の外側に配置できます。[PR #1706](https://github.com/vivliostyle/vivliostyle.js/pull/1706) を参照
   - `role="doc-noteref"` / `role="doc-footnote"` または `epub:type="noteref"` / `epub:type="footnote"` で識別されるセマンティック脚注にも対応します。[PR #1887](https://github.com/vivliostyle/vivliostyle.js/pull/1887) を参照
+  - `::footnote-call` と脚注参照（`role="doc-noteref"` または `epub:type="noteref"`。`<sup>` を伴うものも含む）のデフォルトスタイルには [`white-space-trim: discard-before`](#css-text-4) と [`wrap-before: avoid-line`](#css-text-4) が含まれます。これにより、脚注合印の前の空白は除去され、脚注合印は行頭に来ません。空白を残す場合や合印の前での改行を許す場合は、`white-space-trim: none` または `wrap-before: auto` を指定してください。
 
 #### サポートされていないセレクタ
 
@@ -527,8 +528,8 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [wrap-before, wrap-after](https://www.w3.org/TR/css-text-4/#wrap-before)
   - 値: `auto | avoid | avoid-line | avoid-flex | line | flex`
   - ブラウザがこれらのプロパティをサポートしていない場合、アトミックでないインラインボックス（`display: inline`、`avoid` と `avoid-line` は `display: ruby` も）の `avoid`、`avoid-line`、`line` を Vivliostyle 独自の実装で処理します。`avoid` と `avoid-line` はボックスの先頭または末尾に U+2060 WORD JOINER を入れ、`line` はボックスの前または後で強制改行します（行頭では空行を作りません）。`avoid-flex` と `flex` はブラウザがサポートしている場合のみ有効で、ブラウザに任せます。[Issue #2397](https://github.com/vivliostyle/vivliostyle.js/issues/2397) を参照
-  - たとえば `::footnote-call { wrap-before: avoid-line; }` で、脚注合印が行頭に来ないようにできます。
-  - WORD JOINER と同様に、改行を避ける境界には `text-autospace` が適用されません。また、ブラウザはスペースの後では WORD JOINER の前でも改行するため、ボックスに隣接するスペースでは改行することがあります。`inherit` キーワードは `auto` として扱います。
+  - たとえば `::footnote-call { wrap-before: avoid-line; }` で、脚注合印が行頭に来ないようにできます。これは脚注合印のデフォルトスタイルに含まれています（[`::footnote-call`](#css-generated-content-for-paged-media-gcpm-3) を参照）。
+  - WORD JOINER と同様に、改行を避ける境界には `text-autospace` が適用されませんが、隣接する約物は `text-spacing-trim` で詰められます。また、ブラウザはスペースの後では WORD JOINER の前でも改行するため、ボックスに隣接するスペースでは改行することがあります。`inherit` キーワードは `auto` として扱います。
   - `line` の強制改行はボックスの内側に入るため、ボックスの行頭側（`wrap-before`）または行末側（`wrap-after`）のマージン、ボーダー、パディングは改行の反対側に残り、ブロックの先頭または末尾ではそれだけで 1 行になります。
 
 ### [CSS Text Decoration 3](https://www.w3.org/TR/css-text-decor-3/)
