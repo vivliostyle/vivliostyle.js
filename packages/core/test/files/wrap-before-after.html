@@ -31,6 +31,9 @@ p {
 .footnote {
   float: footnote;
 }
+.auto .footnote::footnote-call {
+  wrap-before: auto;
+}
 .avoid .footnote::footnote-call {
   wrap-before: avoid-line;
 }
@@ -78,9 +81,9 @@ p {
 <body>
 <section>
 <h2>1. ::footnote-call { wrap-before: auto | avoid-line }</h2>
-<p id="a1">あいうえおかきくけこさしすせそたちつてと<span class="footnote">脚注</span>なにぬねの（auto: 合印が行頭）</p>
+<p id="a1" class="auto">あいうえおかきくけこさしすせそたちつてと<span class="footnote">脚注</span>なにぬねの（auto: 合印が行頭）</p>
 <p id="a2" class="avoid">あいうえおかきくけこさしすせそたちつてと<span class="footnote">脚注</span>なにぬねの（avoid-line: 「と」と合印が次行へ）</p>
-<p id="a3">あいうえおかきくけこさしすせそたちつて」<span class="footnote">脚注</span>なにぬねの（auto）</p>
+<p id="a3" class="auto">あいうえおかきくけこさしすせそたちつて」<span class="footnote">脚注</span>なにぬねの（auto）</p>
 <p id="a4" class="avoid">あいうえおかきくけこさしすせそたちつて」<span class="footnote">脚注</span>なにぬねの（avoid-line）</p>
 <p id="a5" class="avoid" style="hanging-punctuation: allow-end">あいうえおかきくけこさしすせそたちつて。<span class="footnote">脚注</span>なにぬねの（avoid-line, hanging-punctuation: allow-end）</p>
 </section>
@@ -112,7 +115,7 @@ p {
 
 <section class="vertical">
 <h2>4. Vertical</h2>
-<p id="d1">あいうえおかきくけこさしすせそたちつてと<span class="footnote">脚注</span>なにぬねの（auto）</p>
+<p id="d1" class="auto">あいうえおかきくけこさしすせそたちつてと<span class="footnote">脚注</span>なにぬねの（auto）</p>
 <p id="d2" class="avoid">あいうえおかきくけこさしすせそたちつてと<span class="footnote">脚注</span>なにぬねの（avoid-line）</p>
 <p id="d3">あいう<span class="wb-line">えお</span>かき<span class="wa-line">くけ</span>こさ（line）</p>
 </section>
@@ -125,6 +128,17 @@ p {
 <section class="fragment">
 <h2>6. Fragmented paragraph starting with wrap-before: line (text-indent: 2em)</h2>
 <p id="e2" style="text-indent: 2em"><span class="wb-line">この段落は wrap-before: line の span から始まり、次のページに続く。1 行目は字下げされる。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん。</span></p>
+</section>
+
+<section>
+<h2>7. text-spacing-trim across the word joiner of avoid</h2>
+<p id="f1">あいう。<span class="wb-avoid">「えお」</span>かき（wrap-before: avoid: 「。「」を詰める）</p>
+<p id="f2">あいう<span class="wa-avoid">「えお」</span>。かき（wrap-after: avoid: 「」。」を詰める）</p>
+<p id="f3" style="text-spacing-trim: space-all">あいう。<span class="wb-avoid">「えお」</span>かき（space-all: 詰めない）</p>
+<p id="f4">あいう。<span lang="zh-Hant" class="wb-avoid">」</span>かき（日本語の「。」の後の繁体字中国語の「」」: 「。」」を詰める）</p>
+<p id="f5">あいう。<span class="wb-avoid"></span>「えお」かき（同じ要素のテキストの間の空のインライン: 「。「」を詰める）</p>
+<p id="f6"><span>あいう。</span><span class="wa-avoid"></span><i>「えお」</i>かき（異なる要素のテキストの間の空のインライン: 「。「」を詰める）</p>
+<p id="f7" style="text-autospace: normal"><ruby>漢<rt><span class="wb-avoid">かん</span></rt></ruby>Aかき（ルビ注記の wrap-before: avoid はルビの後に影響しない: 「漢」と「A」の間に text-autospace のスペース）</p>
 </section>
 </body>
 </html>

@@ -2521,6 +2521,11 @@ module.exports = [
         title: "Default ::footnote-call/::footnote-marker styles (Issue #1701)",
       },
       {
+        file: "footnotes/default-footnote-call-white-space.html",
+        title:
+          "Default white-space-trim and wrap-before on footnote calls (Issue #2396, #2397)",
+      },
+      {
         file: "footnotes/footnote-marker-outside-style.html",
         title:
           "::footnote-marker with list-style-position: outside (Issue #1702)",

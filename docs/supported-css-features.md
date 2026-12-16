@@ -121,6 +121,7 @@ See [PR #1889](https://github.com/vivliostyle/vivliostyle.js/pull/1889).
 - [`::footnote-marker` pseudo-element](https://www.w3.org/TR/css-gcpm-3/#the-footnote-marker)
   - Supports [`list-style-position: outside`](https://www.w3.org/TR/css-gcpm-3/#footnote-marker-property) for placing the marker outside the footnote body. See [PR #1706](https://github.com/vivliostyle/vivliostyle.js/pull/1706)
   - Both pseudo-elements are also supported for semantic footnotes identified by `role="doc-noteref"` / `role="doc-footnote"` or `epub:type="noteref"` / `epub:type="footnote"`. See [PR #1887](https://github.com/vivliostyle/vivliostyle.js/pull/1887)
+  - The default style of `::footnote-call` and of noterefs (`role="doc-noteref"` or `epub:type="noteref"`, also with `<sup>`) includes [`white-space-trim: discard-before`](#css-text-4) and [`wrap-before: avoid-line`](#css-text-4): the white space before a footnote call is removed, and a footnote call does not start a line. To keep the white space or allow a line break before it, set `white-space-trim: none` or `wrap-before: auto`.
 
 #### Not supported selectors
 
@@ -527,8 +528,8 @@ See also: [At-rules in CSS Fonts 3](#css-fonts-3)
 - [wrap-before, wrap-after](https://www.w3.org/TR/css-text-4/#wrap-before)
   - Values: `auto | avoid | avoid-line | avoid-flex | line | flex`
   - Where the browser does not support these properties, Vivliostyle's own implementation processes `avoid`, `avoid-line` and `line` on inline boxes that are not atomic (`display: inline`, and for `avoid` and `avoid-line` also `display: ruby`): `avoid` and `avoid-line` put U+2060 WORD JOINER at the start or end of the box, and `line` forces a line break before or after the box, which makes no empty line at the start of a line. `avoid-flex` and `flex` are valid only where the browser supports them, and are left to the browser. See [Issue #2397](https://github.com/vivliostyle/vivliostyle.js/issues/2397)
-  - For example, `::footnote-call { wrap-before: avoid-line; }` keeps footnote calls from starting a line.
-  - As with a word joiner, `text-autospace` does not apply at the boundary where the line break is avoided, and the line may still break at white space next to the box, since browsers break after a space even before a word joiner. The `inherit` keyword is treated as `auto`.
+  - For example, `::footnote-call { wrap-before: avoid-line; }` keeps footnote calls from starting a line. This is in the default style of footnote calls (see [`::footnote-call`](#css-generated-content-for-paged-media-gcpm-3)).
+  - As with a word joiner, `text-autospace` does not apply at the boundary where the line break is avoided, but adjacent punctuation is still trimmed by `text-spacing-trim`. The line may still break at white space next to the box, since browsers break after a space even before a word joiner. The `inherit` keyword is treated as `auto`.
   - The forced line break of `line` is inside the box, so the box's margin, border and padding at the inline start (for `wrap-before`) or inline end (for `wrap-after`) stay on the other side of the break, and make a line of their own at the start or end of a block.
 
 ### [CSS Text Decoration 3](https://www.w3.org/TR/css-text-decor-3/)

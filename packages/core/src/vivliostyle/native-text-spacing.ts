@@ -262,7 +262,7 @@ const PUNCTUATION_PAIR_PATTERN = new RegExp(
  * Check if the pair of adjacent punctuation is trimmed by `trim-adjacent`
  * (see TextSpacingPolyfill.processTextSpacing()).
  */
-function isTrimmedPair(
+export function isTrimmedPair(
   first: string,
   second: string,
   lang: string | null,

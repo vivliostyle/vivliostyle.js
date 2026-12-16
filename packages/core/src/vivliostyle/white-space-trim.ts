@@ -50,6 +50,32 @@ type ElementInfo = {
 
 const elementInfos = new WeakMap<Element, ElementInfo>();
 
+/**
+ * Whether `discard-after` or `discard-inner` applies to some element
+ * registered so far. Every element view is registered when it is created,
+ * before the text after it is processed, so until then the white space at the
+ * start of a text cannot be trimmed, and the checks are skipped without
+ * reading computed styles. This matters because the UA stylesheet sets
+ * `discard-before` on footnote calls and noterefs, which turns on the
+ * trimming work in every document.
+ */
+let discardAfterInUse = false;
+let discardInnerInUse = false;
+
+/**
+ * Whether the registered info of the element shows that the trim keyword does
+ * not apply to it. Resolving the browser's display value in getElementInfo()
+ * can only drop trim keywords, not add them, so the computed style read can be
+ * skipped then.
+ */
+function isTrimKeywordRegisteredOff(
+  element: Element,
+  keyword: keyof TrimKeywords,
+): boolean {
+  const info = elementInfos.get(element);
+  return !!info && !info.trim[keyword];
+}
+
 const NON_ATOMIC_INLINE_DISPLAY =
   /^(inline|ruby|ruby-base|ruby-text|ruby-base-container|ruby-text-container)$/;
 const BLOCK_CONTAINER_DISPLAY =
@@ -323,6 +349,10 @@ function computeElementInfo(
   const inlineBox = !replaced && NON_ATOMIC_INLINE_DISPLAY.test(display);
   const blockContainer = !replaced && BLOCK_CONTAINER_DISPLAY.test(display);
   const applies = inlineBox || blockContainer;
+  if (applies) {
+    discardAfterInUse ||= trim.after;
+    discardInnerInUse ||= trim.inner;
+  }
   return {
     kind,
     applies,
@@ -673,6 +703,9 @@ type Segment =
   { kind: "view"; node: Text } | { kind: "current"; length: number };
 
 function hasInnerTrimAncestor(viewParent: Element): boolean {
+  if (!discardInnerInUse) {
+    return false;
+  }
   let element: Element | null = viewParent;
   while (element) {
     const info = getElementInfo(element);
@@ -702,7 +735,9 @@ function trimLeadingWhiteSpace(
   const currentLead = leadingWhiteSpaceLength(currentText);
   const innerTrim = hasInnerTrimAncestor(viewParent);
   const canDiscardAfter =
-    currentLead > 0 && currentWhitespace !== Vtree.Whitespace.PRESERVE;
+    discardAfterInUse &&
+    currentLead > 0 &&
+    currentWhitespace !== Vtree.Whitespace.PRESERVE;
   if (!innerTrim && !canDiscardAfter) {
     return 0;
   }
@@ -1013,6 +1048,15 @@ export function trimProcessedText(
   text: string,
   viewParent: Element | null,
 ): string {
+  if (
+    !discardAfterInUse &&
+    !discardInnerInUse &&
+    !sourceTrimStates.get(scope)?.has(sourceNode)
+  ) {
+    // Nothing has been trimmed from this text yet, and nothing can be trimmed
+    // from its start, which only discard-after and discard-inner do.
+    return text;
+  }
   const state = getSourceTrimState(scope, sourceNode);
   const total = text.length;
   const start = Math.min(state.leading, total);
@@ -1038,6 +1082,9 @@ export function trimProcessedText(
  * `white-space-trim: discard-before`.
  */
 export function trimBeforeElement(element: Element): void {
+  if (isTrimKeywordRegisteredOff(element, "before")) {
+    return;
+  }
   const info = getElementInfo(element);
   if (
     !info.applies ||
@@ -1125,6 +1172,9 @@ export function trimBeforeElement(element: Element): void {
  * `white-space-trim: discard-inner`.
  */
 export function trimAfterElement(element: Element): void {
+  if (isTrimKeywordRegisteredOff(element, "inner")) {
+    return;
+  }
   const info = getElementInfo(element);
   if (!info.applies || !info.trim.inner) {
     return;

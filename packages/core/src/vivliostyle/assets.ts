@@ -1386,6 +1386,8 @@ m|math[display="block"] {
   font-size: 0.75em;
   vertical-align: super;
   line-height: 0;
+  white-space-trim: discard-before;
+  wrap-before: avoid-line;
 }
 
 /* EPUB/DPUB footnotes */
@@ -1396,6 +1398,15 @@ a[role="doc-noteref"]:not(sup > *, :has(> sup)) {
   font-size: 0.75em;
   vertical-align: super;
   line-height: 0;
+}
+
+/* All noterefs, including those in or around <sup>: the white space before
+   the <sup> is discarded, and the <sup> does not start a line. */
+a[epub|type="noteref"],
+a[epub\:type="noteref"],
+a[role="doc-noteref"] {
+  white-space-trim: discard-before;
+  wrap-before: avoid-line;
 }
 
 a[epub|type="noteref"][data-vivliostyle-footnote-first-ref],
