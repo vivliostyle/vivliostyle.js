@@ -340,6 +340,16 @@ const atomicInlineTags = new Set([
   "wbr",
 ]);
 
+/**
+ * Check if the view node has content that makes a line: text that is not
+ * collapsible white space, or an element with content or an atomic inline.
+ */
+function makesLineContent(node: Node, whitespace?: Vtree.Whitespace): boolean {
+  return node.nodeType === 1
+    ? node.hasChildNodes() || atomicInlineTags.has((node as Element).localName)
+    : !Vtree.canIgnore(node, whitespace);
+}
+
 export class ViewFactory
   extends Base.SimpleEventTarget
   implements Vtree.LayoutContext
@@ -4198,7 +4208,13 @@ export class ViewFactory
       const value = getPolyfilledWrapValue(computedStyle[name]);
       return isRuby && value === "line" ? null : value;
     };
-    const wrapBefore = firstTime ? getValue("wrap-before") : null;
+    let wrapBefore = firstTime ? getValue("wrap-before") : null;
+    if (wrapBefore === "line" && this.isAtBlockStart(nodeContext)) {
+      // A forced line break at the start of the block makes no line, and the
+      // empty block before the text would take the first line, losing its
+      // text-indent and ::first-line in Firefox and WebKit
+      wrapBefore = null;
+    }
     const wrapAfter = getValue("wrap-after");
     if (
       (!wrapBefore && !wrapAfter) ||
@@ -4219,6 +4235,31 @@ export class ViewFactory
     if (wrapAfter) {
       element.setAttribute("data-viv-wrap-after", wrapAfter);
     }
+  }
+
+  /**
+   * Check if nothing that makes a line is before the view of the node context
+   * in its block container, among the views generated so far (the view of the
+   * node context is not appended to its parent yet).
+   */
+  private isAtBlockStart(nodeContext: Vtree.NodeContext): boolean {
+    let nc = nodeContext.parent;
+    let node = nc?.viewNode?.lastChild ?? null;
+    while (nc) {
+      for (; node; node = node.previousSibling) {
+        if (makesLineContent(node, nc.whitespace)) {
+          return false;
+        }
+      }
+      if (
+        !/^(inline|inline flow|flow inline|contents)$/i.test(String(nc.display))
+      ) {
+        return true;
+      }
+      node = nc.viewNode?.previousSibling ?? null;
+      nc = nc.parent;
+    }
+    return true;
   }
 
   applyComputedStyles(
@@ -5686,27 +5727,6 @@ export class ViewFactory
     if (!forcedBreakElem) {
       // forced line break is not found
       return elem;
-    }
-
-    if (breaksBefore) {
-      let hasContentBefore = false;
-      for (
-        let prev = forcedBreakElem.previousSibling;
-        prev && !hasContentBefore;
-        prev = prev.previousSibling
-      ) {
-        hasContentBefore =
-          prev.nodeType === 1
-            ? prev.hasChildNodes() ||
-              atomicInlineTags.has((prev as Element).localName)
-            : !Vtree.canIgnore(prev);
-      }
-      if (!hasContentBefore) {
-        // The forced line break at the start makes no line (e.g., the
-        // anchor `<a data-adapt-spec>` is empty), and the anonymous block
-        // would lose the text-indent of the first line
-        return elem;
-      }
     }
 
     if (
