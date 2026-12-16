@@ -4266,19 +4266,25 @@ export class ViewFactory
       return !Vtree.canIgnore(node, whitespace);
     }
     const style = this.viewport.window.getComputedStyle(node as Element);
-    if (
-      style.display === "none" ||
-      style.float !== "none" ||
-      style.position === "absolute" ||
-      style.position === "fixed"
-    ) {
+    if (style.display === "none") {
       return false;
     }
-    if (
-      (style.display !== "inline" && style.display !== "contents") ||
-      atomicInlineTags.has((node as Element).localName)
-    ) {
-      return true;
+    if (style.display !== "contents") {
+      // `display: contents` generates no box, so float and position do not
+      // apply to it
+      if (
+        style.float !== "none" ||
+        style.position === "absolute" ||
+        style.position === "fixed"
+      ) {
+        return false;
+      }
+      if (
+        style.display !== "inline" ||
+        atomicInlineTags.has((node as Element).localName)
+      ) {
+        return true;
+      }
     }
     if (
       style.display === "inline" &&
@@ -4294,7 +4300,9 @@ export class ViewFactory
       return true;
     }
     const childWhitespace =
-      Vtree.whitespaceFromPropertyValue(style.whiteSpace) ?? whitespace;
+      Vtree.whitespaceFromCollapseValue(style.whiteSpaceCollapse || "") ??
+      Vtree.whitespaceFromPropertyValue(style.whiteSpace) ??
+      whitespace;
     return Array.from(node.childNodes).some((child) =>
       this.makesLineContent(child, childWhitespace),
     );
