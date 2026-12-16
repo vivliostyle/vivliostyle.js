@@ -21,8 +21,8 @@
   file: wrap-before-after.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2401 (Issue #2397), with cases added by PR #2402; stable does not support wrap-before/wrap-after"
-  approvedViewer: https://vivliostyle-git-fix-wrap-before-line-content-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2401 (Issue #2397), with cases added by PR #2402 and PR #2403; stable does not support wrap-before/wrap-after"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/wrap-before-after.html&zoom=1&spread=false
@@ -37,3 +37,317 @@
     - 5
     - 6
     - 7
+- id: "0093"
+  category: Fonts and relative units
+  title: "Font size declared in a footnote resolved against the source parent (PR #2176)"
+  file: font-size-in-footnote.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-size-in-footnote.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-size-in-footnote.html&zoom=1&spread=false
+  diffPages:
+    - 2
+- id: "0100"
+  category: Fonts and relative units
+  title: "Invalid font sizes from a var() substitution (PR #2176)"
+  file: invalid-var-font-size.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/invalid-var-font-size.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/invalid-var-font-size.html&zoom=1&spread=false
+  diffPages:
+    - 5
+    - 6
+- id: "0103"
+  category: Fonts and relative units
+  title: "CSS-wide keyword from a var() substitution (PR #2176)"
+  file: defaulting-keyword-from-var.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/defaulting-keyword-from-var.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/defaulting-keyword-from-var.html&zoom=1&spread=false
+  diffPages:
+    - 3
+- id: "0104"
+  category: Fonts and relative units
+  title: "Invalid font weight from a var() substitution (PR #2176)"
+  file: invalid-var-font-weight.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls, so calls separated only by white space run together"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/invalid-var-font-weight.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/invalid-var-font-weight.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0107"
+  category: Fonts and relative units
+  title: "Font weight from a math function (PR #2176)"
+  file: font-weight-math-function.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls, so calls separated only by white space run together"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-weight-math-function.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-weight-math-function.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+- id: "0108"
+  category: Fonts and relative units
+  title: "math font size keyword of a footnote (PR #2176)"
+  file: font-size-math-keyword.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-size-math-keyword.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-size-math-keyword.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 3
+- id: "0109"
+  category: Fonts and relative units
+  title: "Invalid line-height from a var() substitution (PR #2176)"
+  file: invalid-var-line-height.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/invalid-var-line-height.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/invalid-var-line-height.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0110"
+  category: Fonts and relative units
+  title: "Negative computed line-height (PR #2176)"
+  file: line-height-negative-calc.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls, so calls separated only by white space run together"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/line-height-negative-calc.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/line-height-negative-calc.html&zoom=1&spread=false
+  diffPages:
+    - 2
+- id: "0111"
+  category: Fonts and relative units
+  title: "font-size with a browser resolved unit (PR #2176)"
+  file: font-size-browser-unit.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-size-browser-unit.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-size-browser-unit.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0123"
+  category: CSS lengths and math functions
+  title: "calc() with dimensional cancellation (PR #2182)"
+  file: calc-number-division.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls, so calls separated only by white space run together"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/calc-number-division.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/calc-number-division.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0169"
+  category: Cross-references
+  title: "Cross-reference relayout of a publication stabilizes (Issue #2327)"
+  file: target-counter-publication-stabilize/publication.json
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-publication-stabilize/publication.json&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-counter-publication-stabilize/publication.json&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+- id: "0305"
+  category: Named strings
+  title: "Named string of a heading moved to the next page by a footnote (Issue #2315)"
+  file: named-strings/string-set-footnote-retry.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-strings/string-set-footnote-retry.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-strings/string-set-footnote-retry.html&zoom=1&spread=false
+  diffPages:
+    - 2
+- id: "0325"
+  category: Running elements
+  title: "string() and element() on a page with only deferred page floats and footnotes (Issue #2375)"
+  file: running-elements/running-values-float-only-page.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/running-values-float-only-page.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/running-values-float-only-page.html&zoom=1&spread=false
+  diffPages:
+    - 3
+    - 4
+- id: "0477"
+  category: Page floats
+  title: "Forced break and page floats (PR #324)"
+  file: page_floats/forced_break_and_page_floats.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/forced_break_and_page_floats.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/forced_break_and_page_floats.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 7
+    - 9
+    - 10
+    - 12
+    - 13
+    - 16
+    - 19
+- id: "0506"
+  category: Footnotes
+  title: "Footnote in footnote (Issue #1352)"
+  file: footnotes/footnote-in-footnote.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-footnote.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-footnote.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0507"
+  category: Footnotes
+  title: "Footnotes and page floats (PR #343)"
+  file: footnotes/footnotes_and_page_floats.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnotes_and_page_floats.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnotes_and_page_floats.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 4
+    - 6
+- id: "0526"
+  category: Footnotes
+  title: "Footnote and page counter-reset (Issue #421)"
+  file: footnotes/footnote-page-counter-reset.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-page-counter-reset.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-page-counter-reset.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+- id: "0554"
+  category: Footnotes
+  title: "Default white-space-trim and wrap-before on footnote calls (Issue #2396, #2397)"
+  file: footnotes/default-footnote-call-white-space.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2403 (Issue #2396, #2397)"
+  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/default-footnote-call-white-space.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/default-footnote-call-white-space.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
