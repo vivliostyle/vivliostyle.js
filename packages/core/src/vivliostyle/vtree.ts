@@ -436,11 +436,25 @@ export function setBreakInsertedText(
 // code unit carries its source string (empty for expansion continuations).
 export const caseSources = new WeakMap<Diff.Change[] | Text, string[]>();
 
+/** Split a processed offset into the source offset of the character it falls
+ * in and the code units of that character's expansion before it. */
+export function sourceCaseOffset(
+  mapping: string[],
+  processedOffset: number,
+): [number, number] {
+  let start = processedOffset;
+  while (start > 0 && mapping[start] === "") start--;
+  return [mapping.slice(0, start).join("").length, processedOffset - start];
+}
+
 /** Translate a source boundary into the rebuilt run, including all
- * continuation code units of the last consumed character. */
+ * continuation code units of the last consumed character, then move into
+ * the expansion of the next character by `partial` code units if it still
+ * has as many. */
 export function processedCaseOffset(
   mapping: string[],
   sourceOffset: number,
+  partial = 0,
 ): number {
   let processed = 0;
   while (
@@ -449,6 +463,7 @@ export function processedCaseOffset(
   ) {
     sourceOffset -= mapping[processed++].length;
   }
+  while (partial-- > 0 && mapping[processed + 1] === "") processed++;
   return processed;
 }
 

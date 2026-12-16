@@ -564,6 +564,12 @@ describe("text-polyfill", function () {
           const mapping = Vtree.caseSources.get(point.preprocessedTextContent);
           expect(Vtree.processedCaseOffset(mapping, 2)).toBe(3);
           expect(Vtree.processedCaseOffset(["ß", "", "x"], 1)).toBe(2);
+          // A line break inside the expansion resumes inside it
+          expect(Vtree.sourceCaseOffset(mapping, 2)).toEqual([1, 1]);
+          expect(Vtree.sourceCaseOffset(mapping, 3)).toEqual([2, 0]);
+          expect(Vtree.processedCaseOffset(mapping, 1, 1)).toBe(2);
+          // ... unless the rebuilt run does not expand the character
+          expect(Vtree.processedCaseOffset(["a", "ß", "z"], 1, 1)).toBe(1);
           for (const offset of [1, 2, 3]) {
             point.offsetInNode = offset;
             expect(
@@ -584,11 +590,43 @@ describe("text-polyfill", function () {
         "text-transform": "uppercase full-width",
       });
       const point = points[0].modify();
-      point.pluginProps["peeledSourceOffset"] = 1;
+      point.pluginProps["peeledSourceOffset"] = [1, 0];
       const factory = Object.create(ViewFactory.prototype);
       Task.start(() => {
         factory.createTextNodeView(point).then(() => {
           expect(factory.viewNode.data).toBe("ｘ");
+          expect(point.offsetInNode).toBe(2);
+          done();
+        });
+        return Task.newResult(true);
+      });
+    });
+
+    it("widens whitespace-only runs between inline content but not between flex items", function () {
+      if (TextTransform.nativeFullWidth) {
+        pending("native full-width");
+      }
+      const props = { "text-transform": "full-width" };
+      layout("a<span>b</span> <span>c</span>", props);
+      expect(element.querySelectorAll("viv-ts-space").length).toBe(1);
+      element.style.display = "flex";
+      layout("\n<span>a</span> <span>b</span>\n", props);
+      expect(element.querySelector("viv-ts-space")).toBeNull();
+      expect(element.children.length).toBe(2);
+    });
+
+    it("resumes inside an expansion broken across the first line", function (done) {
+      element.textContent = "Aßx";
+      const { points } = createCheckPoints({
+        "text-transform": "uppercase full-width",
+      });
+      const point = points[0].modify();
+      // ::first-line ended after "ＡＳ", the first half of "ß"
+      point.pluginProps["peeledSourceOffset"] = [1, 1];
+      const factory = Object.create(ViewFactory.prototype);
+      Task.start(() => {
+        factory.createTextNodeView(point).then(() => {
+          expect(factory.viewNode.data).toBe("Ｓｘ");
           expect(point.offsetInNode).toBe(2);
           done();
         });

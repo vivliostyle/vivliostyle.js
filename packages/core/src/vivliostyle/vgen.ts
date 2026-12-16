@@ -3148,38 +3148,6 @@ export class ViewFactory
             ]),
           );
         }
-        // Preserve successful control values, validation and editing. Native
-        // controls paint their own text, including placeholders. Prefer CSS
-        // transformation, then the font's OpenType full-width forms (fwid).
-        // Button contents are text nodes, which the polyfill transforms; the
-        // native transform on top would widen its collapsed spaces in WebKit.
-        if (
-          ["input", "textarea", "select", "option"].includes(result.localName)
-        ) {
-          const specified = computedStyle["text-transform"];
-          const transform =
-            specified === Css.ident.inherit || specified === Css.ident.unset
-              ? nodeContext.inheritedProps["text-transform"]
-              : specified;
-          if (TextTransform.isFullWidth(transform)) {
-            const style = (result as HTMLElement).style;
-            if (CSS.supports("text-transform", transform.toString())) {
-              style.textTransform = transform.toString();
-            } else {
-              const otherFeatures = style.fontVariantEastAsian
-                .split(/\s+/)
-                .filter((feature) =>
-                  /^(jis78|jis83|jis90|jis04|simplified|traditional|ruby)$/.test(
-                    feature,
-                  ),
-                );
-              style.fontVariantEastAsian = [
-                ...otherFeatures,
-                "full-width",
-              ].join(" ");
-            }
-          }
-        }
         RubyEmphasis.registerViewContext(result, nodeContext, position);
         if (computedStyle["ruby-position"]) {
           result.setAttribute(
@@ -3691,11 +3659,12 @@ export class ViewFactory
     const frame: Task.Frame<boolean> = Task.newFrame("createTextNodeView");
     this.preprocessTextContent(nodeContext).then((preprocessedTextContent) => {
       let offsetInNode = this.offsetInNode || 0;
-      const sourceOffset = nodeContext.pluginProps["peeledSourceOffset"];
-      if (typeof sourceOffset === "number") {
+      const peeled = nodeContext.pluginProps["peeledSourceOffset"];
+      if (Array.isArray(peeled)) {
+        const [sourceOffset, partial] = peeled as [number, number];
         const mapping = Vtree.caseSources.get(preprocessedTextContent);
         offsetInNode = mapping
-          ? Vtree.processedCaseOffset(mapping, sourceOffset)
+          ? Vtree.processedCaseOffset(mapping, sourceOffset, partial)
           : sourceOffset;
         this.offsetInNode = nodeContext.offsetInNode = offsetInNode;
         delete nodeContext.pluginProps["peeledSourceOffset"];
@@ -5416,13 +5385,14 @@ export class ViewFactory
       }
     }
     // The rebuilt text outside ::first-letter/::first-line may have a
-    // different case mapping. Resume at the corresponding source boundary.
+    // different case mapping. Resume at the corresponding source boundary,
+    // within the expansion of a character if a line breaks inside it.
     const source =
       nodeContext.preprocessedTextContent &&
       Vtree.caseSources.get(nodeContext.preprocessedTextContent);
     const sourceOffset = source
-      ? source.slice(0, offsetInNode).join("").length
-      : offsetInNode;
+      ? Vtree.sourceCaseOffset(source, offsetInNode)
+      : [offsetInNode, 0];
     const boxOffset = nodeContext.boxOffset + nodeOffset;
 
     // arr collects the chain strictly below its container, innermost first

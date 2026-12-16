@@ -1849,6 +1849,18 @@ function wrapCollapsibleSpaces(
   }
 }
 
+/**
+ * Whitespace-only text directly in a flex, grid or table container is not
+ * rendered, but an element wrapping it would be an item or a table cell.
+ */
+function hostsInlineContent(element: Element): boolean {
+  let display = "contents";
+  for (let e = element; e && display === "contents"; e = e.parentElement) {
+    display = getComputedStyle(e).display;
+  }
+  return !/flex|grid|table(?!-cell|-caption)/.test(display);
+}
+
 export function generatedWhitespace(element: Element): Vtree.Whitespace {
   const style = getComputedStyle(element);
   return (
@@ -2270,7 +2282,9 @@ export class TextSpacingPolyfill {
         ) &&
         TextTransform.isFullWidth(textP.inheritedProps["text-transform"]) &&
         textP.whitespace !== Vtree.Whitespace.PRESERVE &&
-        /[ \t\r\n\f]/.test(textP.viewNode.data)
+        /[ \t\r\n\f]/.test(textP.viewNode.data) &&
+        (/[^ \t\r\n\f]/.test(textP.viewNode.data) ||
+          hostsInlineContent(element))
       ) {
         fullWidthSpaces.push({
           index,

@@ -1209,6 +1209,7 @@ textarea,
 input,
 select {
   display: inline-block;
+  text-transform: none;
 }
 big {
   font-size: 1.17em;

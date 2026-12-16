@@ -4914,12 +4914,21 @@ const postLayoutBlockLeader: Plugin.PostLayoutBlockHook = (
     // written together with data-viv-leader by the leader content listener
     const pattern = leaderElem.getAttribute("data-viv-leader-value")!;
     const transform = c.inheritedProps?.["text-transform"];
+    const caseMapping: { source?: string[] } = {};
     const leader = TextTransform.isFullWidth(transform)
       ? TextTransform.toFullWidth(
-          TextTransform.prepareCase(pattern, transform, c.lang),
+          TextTransform.prepareCase(
+            pattern,
+            transform,
+            c.lang ?? c.parent?.lang,
+            undefined,
+            caseMapping,
+          ),
           true,
         )
       : pattern;
+    // The source of each code unit of the transformed pattern
+    const leaderSource = caseMapping.source ?? pattern.split("");
     const { writingMode, direction, marginInlineEnd } =
       column.clientLayout.getElementComputedStyle(pseudoElem);
 
@@ -4969,9 +4978,14 @@ const postLayoutBlockLeader: Plugin.PostLayoutBlockHook = (
       if (leader !== pattern && text) {
         // As without the transform, target-text() extracts every repetition,
         // each mapped back to the source pattern.
-        Vtree.untransformedText.set(
+        Vtree.caseSources.set(
           text,
-          text.data.split(leader).join(pattern),
+          text.data
+            .split(leader)
+            .flatMap((mark, i) => [
+              ...(i ? leaderSource : []),
+              ...mark.split(""),
+            ]),
         );
       }
       refragmentColumns();
