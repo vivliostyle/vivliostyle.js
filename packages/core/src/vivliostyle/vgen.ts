@@ -4190,7 +4190,10 @@ export class ViewFactory
     nodeContext: Vtree.NodeContext,
     firstTime: boolean,
   ): void {
-    const isRuby = nodeContext.display === "ruby";
+    // Two or more keywords, e.g., "inline flow", are kept as specified if the
+    // browser supports them
+    const display = String(nodeContext.display);
+    const isRuby = /^(ruby|inline ruby|ruby inline)$/i.test(display);
     const getValue = (name: string): string | null => {
       const value = getPolyfilledWrapValue(computedStyle[name]);
       return isRuby && value === "line" ? null : value;
@@ -4201,12 +4204,12 @@ export class ViewFactory
       (!wrapBefore && !wrapAfter) ||
       supportsWrapBeforeAfter() ||
       !nodeContext.inline ||
-      (nodeContext.display !== "inline" && !isRuby) ||
+      (!/^(inline|inline flow|flow inline)$/i.test(display) && !isRuby) ||
       Display.isAbsolutelyPositioned(computedStyle["position"]) ||
       element.namespaceURI !== Base.NS.XHTML ||
       atomicInlineTags.has(element.localName) ||
       // A flex or grid item is blockified
-      /(^|-)(flex|grid)$/.test(nodeContext.parent?.display ?? "")
+      /(^|[ -])(flex|grid)( |$)/i.test(String(nodeContext.parent?.display))
     ) {
       return;
     }
@@ -5598,30 +5601,26 @@ export class ViewFactory
         (display === "inline" || display === "contents") &&
         elem1.hasChildNodes()
       ) {
-        if (elem1.querySelector('[data-viv-wrap-before="line"]')) {
-          // forced line break by `wrap-before: line` is found at middle of
-          // nested inline
-          return null;
-        }
         const lastChild = elem1.lastElementChild;
-        if (
+        const isLastChildAtEnd =
           lastChild &&
           (!lastChild.nextSibling ||
             (lastChild.nextSibling === elem1.lastChild &&
-              Vtree.canIgnore(lastChild.nextSibling)))
-        ) {
-          const found = checkForcedLineBreakElem(lastChild);
-          if (found || found === null) {
-            return found;
-          }
-        }
+              Vtree.canIgnore(lastChild.nextSibling)));
         for (
-          let child = lastChild?.previousElementSibling;
+          let child = lastChild;
           child;
           child = child.previousElementSibling
         ) {
           const found = checkForcedLineBreakElem(child);
-          if (found || found === null) {
+          if (found && child === lastChild && isLastChildAtEnd) {
+            return true;
+          }
+          if (
+            found ||
+            found === null ||
+            child.getAttribute("data-viv-wrap-before") === "line"
+          ) {
             // forced line break is found at middle of nested inline
             return null;
           }

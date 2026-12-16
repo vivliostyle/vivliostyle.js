@@ -782,7 +782,13 @@ export class StyleInstance
       return false;
     }
 
-    if (Css.isCustomPropName(name)) {
+    if (
+      Css.isCustomPropName(name) ||
+      // `avoid-flex` and `flex` are not polyfilled (see
+      // ViewFactory.applyWrapBeforeAfter())
+      (/^wrap-(before|after)$/i.test(name) &&
+        /^\s*(avoid-)?flex\s*$/i.test(value))
+    ) {
       return typeof CSS !== "undefined" && CSS.supports(`(${name}:${value})`);
     }
 
