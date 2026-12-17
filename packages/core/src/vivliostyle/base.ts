@@ -360,6 +360,28 @@ export interface Comparable {
 }
 
 /**
+ * Raised to stop the pagination when the layout does not end, e.g. when the
+ * same page is laid out again and again, or when pages are added without
+ * laying out any more content. Such loops are bugs: the limits that detect
+ * them are far above the counts that the layout reaches otherwise.
+ */
+export class LayoutLoopError extends Error {
+  private located = false;
+
+  /**
+   * Add the page where the layout did not end to the message, unless it has
+   * been added.
+   * @param pageNumber One-based page number in the document.
+   */
+  locate(pageNumber: number, documentURL: string): void {
+    if (!this.located) {
+      this.located = true;
+      this.message += ` (page ${pageNumber} of ${documentURL})`;
+    }
+  }
+}
+
+/**
  * A priority queue.
  */
 export class PriorityQueue {

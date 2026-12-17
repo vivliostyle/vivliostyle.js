@@ -251,6 +251,7 @@ export class Style {
  */
 function collectFormattingContextStates(
   layoutPosition: Vtree.LayoutPosition,
+  nodePositions: Vtree.NodePosition[] = [],
 ): Map<Vtree.FormattingContext, any> {
   const states = new Map<Vtree.FormattingContext, any>();
   const collectFromStep = (step: Vtree.NodePositionStep): void => {
@@ -283,6 +284,11 @@ function collectFormattingContextStates(
     const flowPos = layoutPosition.flowPositions[name];
     for (const fcp of flowPos.positions) {
       collectFromChunkPosition(fcp.chunkPosition);
+    }
+  }
+  for (const nodePosition of nodePositions) {
+    for (const step of nodePosition.steps) {
+      collectFromStep(step);
     }
   }
   return states;
@@ -332,6 +338,27 @@ type OpenedPageBox = {
   removed: boolean;
 };
 
+/**
+ * The number of times the columns on a page are laid out again to place page
+ * floats before the relayouts are taken for an endless loop. The test files
+ * need at most 728, with many column floats and clearances in three columns.
+ */
+const MAX_COLUMN_RELAYOUTS = 10000;
+
+/**
+ * The number of times a page or a region on it is laid out again as a whole to
+ * place page floats before the relayouts are taken for an endless loop. The
+ * test files need at most 20.
+ */
+const MAX_REGION_RELAYOUTS = 1000;
+
+/**
+ * The number of pages in a row that lay out no more content before they are
+ * taken for an endless loop. The test files have at most one such page in a
+ * row, e.g. a blank page before a spread break.
+ */
+const MAX_PAGES_WITHOUT_PROGRESS = 100;
+
 //-------------------------------------------------------------------------------
 export class StyleInstance
   extends Exprs.Context
@@ -368,6 +395,19 @@ export class StyleInstance
   pageSheetHeight: number = 0;
   pageSheetWidth: number = 0;
   private invalidPageAreaOnCurrentPage: boolean = false;
+  private columnRelayoutCount: number = 0;
+  private regionRelayoutCount: number = 0;
+  private pageFloatContinuationsAtPageStart: PageFloats.PageFloatContinuation[] =
+    [];
+  private formattingContextStatesAtPageStart: Map<
+    Vtree.FormattingContext,
+    any
+  > | null = null;
+  /**
+   * The number of pages in a row that have laid out no more content, up to
+   * each page, indexed by page number.
+   */
+  private pagesWithoutProgress: number[] = [];
   private repeatedInvalidPageAreaLayoutPosition: Vtree.LayoutPosition | null =
     null;
   private semanticFootnoteFirstRefOffsets: Map<string, number> = new Map();
@@ -2421,6 +2461,7 @@ export class StyleInstance
               column.pageFloatLayoutContext.isInvalidated() &&
               !regionPageFloatLayoutContext.isInvalidated()
             ) {
+              this.countPageFloatRelayout(false);
               column.pageFloatLayoutContext.validate();
               this.currentLayoutPosition = this.restoreLayoutPosition(
                 positionAtColumnStart,
@@ -2686,6 +2727,7 @@ export class StyleInstance
             regionPageFloatLayoutContext.finish();
           }
           if (regionPageFloatLayoutContext.isInvalidated()) {
+            this.countPageFloatRelayout(true);
             columnIndex = 0;
             this.currentLayoutPosition = this.restoreLayoutPosition(
               positionAtContainerStart,
@@ -3400,6 +3442,93 @@ export class StyleInstance
     }
   }
 
+  /**
+   * Count a relayout on the current page to place page floats, and stop the
+   * pagination if the page has been laid out again too many times.
+   * @param wholeRegion Whether the page or a region on it, rather than a
+   *     column, is laid out again.
+   */
+  private countPageFloatRelayout(wholeRegion: boolean): void {
+    const count = wholeRegion
+      ? ++this.regionRelayoutCount
+      : ++this.columnRelayoutCount;
+    const max = wholeRegion ? MAX_REGION_RELAYOUTS : MAX_COLUMN_RELAYOUTS;
+    if (count > max) {
+      throw new Base.LayoutLoopError(
+        `Layout loop detected: the page was laid out again ${max} times to place page floats`,
+      );
+    }
+  }
+
+  /**
+   * The page floats and footnotes deferred from the last page laid out to the
+   * next page, with the positions where they continue.
+   */
+  private getPageFloatContinuationsDeferredToNextPage(): PageFloats.PageFloatContinuation[] {
+    const root = this.rootPageFloatLayoutContext;
+    return [
+      ...root.getPageFloatContinuationsDeferredToNext(),
+      ...root.getPageFloatContinuationsDeferredToNextInChildContexts(),
+    ];
+  }
+
+  /**
+   * Returns whether the formatting contexts at the end of the current page are
+   * in the states that they were in at its start, e.g. whether the broken
+   * cells of a table row continue on the next page where they continued on
+   * this page, in the flows or in the page floats deferred to the next page.
+   */
+  private hasSameFormattingContextStatesAsAtPageStart(
+    cp: Vtree.LayoutPosition,
+    continuations: PageFloats.PageFloatContinuation[],
+  ): boolean {
+    const startNodePositions = this.pageFloatContinuationsAtPageStart.map(
+      (c) => c.nodePosition,
+    );
+    const endNodePositions = continuations.map((c) => c.nodePosition);
+    const start = this.layoutPositionAtPageStart.clone();
+    start.formattingContextStates = this.formattingContextStatesAtPageStart;
+    const end = cp.clone();
+    end.formattingContextStates = collectFormattingContextStates(
+      cp,
+      endNodePositions,
+    );
+    return end.hasSameFormattingContextLayouts(
+      start,
+      endNodePositions,
+      startNodePositions,
+    );
+  }
+
+  /**
+   * Stop the pagination if too many pages in a row have laid out no more
+   * content: neither have the flows advanced on them, nor have the page floats
+   * deferred to the next page changed, nor have the boxes that continue at the
+   * same position advanced inside, e.g. a table row whose cells are broken at
+   * later positions.
+   */
+  private checkPageProgress(cp: Vtree.LayoutPosition): void {
+    const continuations = this.getPageFloatContinuationsDeferredToNextPage();
+    const continuationsAtPageStart = this.pageFloatContinuationsAtPageStart;
+    const progressed =
+      !this.hasSameFlowPositions(this.layoutPositionAtPageStart, cp) ||
+      continuations.length !== continuationsAtPageStart.length ||
+      continuations.some((c, i) => !c.equals(continuationsAtPageStart[i])) ||
+      !this.hasSameFormattingContextStatesAsAtPageStart(cp, continuations);
+    const count = progressed
+      ? 0
+      : (this.pagesWithoutProgress[cp.page - 1] ?? 0) + 1;
+    this.pagesWithoutProgress[cp.page] = count;
+    if (count >= MAX_PAGES_WITHOUT_PROGRESS) {
+      const error = new Base.LayoutLoopError(
+        `Layout loop detected: ${MAX_PAGES_WITHOUT_PROGRESS} pages in a row were added without laying out more content`,
+      );
+      // Locate the first of the pages.
+      error.locate(cp.page - count + 1, this.xmldoc.url);
+      throw error;
+    }
+  }
+
   layoutNextPage(
     page: Vtree.Page,
     cp?: Vtree.LayoutPosition | null,
@@ -3480,6 +3609,10 @@ export class StyleInstance
 
     this.clearScope(this.style.pageScope);
     this.layoutPositionAtPageStart = cp.clone();
+    this.columnRelayoutCount = 0;
+    this.regionRelayoutCount = 0;
+    this.pageFloatContinuationsAtPageStart =
+      this.getPageFloatContinuationsDeferredToNextPage();
     this.encounteredFlowChunks = [];
     this.encounteredFlowChunkCountAtPageStart = 0;
     // Save formatting context states at the beginning of page layout for
@@ -3489,6 +3622,12 @@ export class StyleInstance
     // across LayoutPosition.clone(). Modifications during layout persist unless
     // explicitly restored.
     const savedPageFCStates = collectFormattingContextStates(cp);
+    // Also those of the page floats deferred to this page, to tell whether
+    // they advance on it (only to check the page progress, not restored).
+    this.formattingContextStatesAtPageStart = collectFormattingContextStates(
+      cp,
+      this.pageFloatContinuationsAtPageStart.map((c) => c.nodePosition),
+    );
 
     // Resolve page size before page master selection.
     const cascadedPageStyle = isTocBox
@@ -3629,6 +3768,7 @@ export class StyleInstance
             attached.finish();
           }
           if (pageFloatLayoutContext.isInvalidated()) {
+            this.countPageFloatRelayout(true);
             this.currentLayoutPosition = this.restoreLayoutPosition(
               this.layoutPositionAtPageStart,
               this.encounteredFlowChunkCountAtPageStart,
@@ -3670,6 +3810,7 @@ export class StyleInstance
           this.processLinger();
           cp = this.currentLayoutPosition;
           this.checkRepeatedInvalidPageArea(cp);
+          this.checkPageProgress(cp);
           Object.keys(cp.flowPositions).forEach((flowName) => {
             const flowPosition = cp.flowPositions[flowName];
             const breakAfter = flowPosition.breakAfter;

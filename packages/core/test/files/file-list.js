@@ -2029,6 +2029,11 @@ module.exports = [
         title:
           "Page break at a ::before or ::after with display: table (Issue #2405)",
       },
+      {
+        file: "table/table-row-broken-across-many-pages.html",
+        title:
+          "Table row broken across more than 100 pages, in the flow and in a page float (PR #2407)",
+      },
     ],
   },
   {

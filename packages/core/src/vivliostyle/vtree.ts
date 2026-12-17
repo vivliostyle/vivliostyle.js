@@ -1391,17 +1391,25 @@ export class LayoutPosition {
    * formatting contexts at the positions are concerned, e.g. a table whose
    * column widths changed when its start was laid out again (Issue #2346), or
    * whose broken cells are broken at other positions (Issue #2354).
+   * @param nodePositions Other positions after which to compare the content
+   *     as well, e.g. those where page floats continue, with their states in
+   *     formattingContextStates too
+   * @param otherNodePositions The corresponding positions of the other
    */
-  hasSameFormattingContextLayouts(other: LayoutPosition): boolean {
+  hasSameFormattingContextLayouts(
+    other: LayoutPosition,
+    nodePositions: Vtree.NodePosition[] = [],
+    otherNodePositions: Vtree.NodePosition[] = [],
+  ): boolean {
     // The steps of a box and its descendants can share a formatting context,
     // e.g. those of a table, its row group and row: compare each pair once.
     const comparedPairs = new Map<FormattingContext, Set<FormattingContext>>();
     const isSameLayout = (
-      chunkPosition: Vtree.ChunkPosition,
-      otherChunkPosition: Vtree.ChunkPosition,
+      nodePosition: Vtree.NodePosition,
+      otherNodePosition: Vtree.NodePosition,
     ): boolean => {
-      const steps = chunkPosition.primary.steps;
-      const otherSteps = otherChunkPosition.primary.steps;
+      const steps = nodePosition.steps;
+      const otherSteps = otherNodePosition.steps;
       for (let j = 0; j < steps.length && j < otherSteps.length; j++) {
         const fc = steps[j].formattingContext;
         const otherFc = otherSteps[j].formattingContext;
@@ -1442,7 +1450,7 @@ export class LayoutPosition {
         for (let k = 0; k < nested.length; k++) {
           if (
             !nested[k].isSamePosition(otherNested[k]) ||
-            !isSameLayout(nested[k], otherNested[k])
+            !isSameLayout(nested[k].primary, otherNested[k].primary)
           ) {
             return false;
           }
@@ -1456,12 +1464,21 @@ export class LayoutPosition {
       for (let i = 0; i < positions.length && i < otherPositions.length; i++) {
         if (
           !isSameLayout(
-            positions[i].chunkPosition,
-            otherPositions[i].chunkPosition,
+            positions[i].chunkPosition.primary,
+            otherPositions[i].chunkPosition.primary,
           )
         ) {
           return false;
         }
+      }
+    }
+    for (
+      let i = 0;
+      i < nodePositions.length && i < otherNodePositions.length;
+      i++
+    ) {
+      if (!isSameLayout(nodePositions[i], otherNodePositions[i])) {
+        return false;
       }
     }
     return true;
