@@ -37,6 +37,7 @@ import * as Matchers from "./matchers";
 import * as Plugin from "./plugin";
 import * as RangeClientRects from "./range-client-rects";
 import * as SemanticFootnote from "./semantic-footnote";
+import * as TextTransform from "./text-transform";
 import * as Vtree from "./vtree";
 import { CssCascade, CssStyler, Layout } from "./types";
 import { TokenType } from "./css-tokenizer";
@@ -147,6 +148,7 @@ export const inheritedProps = {
 
 export const polyfilledInheritedProps = [
   "image-resolution",
+  "text-transform",
   "orphans",
   "widows",
 ];
@@ -4910,7 +4912,23 @@ const postLayoutBlockLeader: Plugin.PostLayoutBlockHook = (
     const leaderElem = c.viewNode as HTMLElement;
     const pseudoName = pseudoElem.getAttribute("data-adapt-pseudo");
     // written together with data-viv-leader by the leader content listener
-    const leader = leaderElem.getAttribute("data-viv-leader-value")!;
+    const pattern = leaderElem.getAttribute("data-viv-leader-value")!;
+    const transform = c.inheritedProps?.["text-transform"];
+    const caseMapping: { source?: string[] } = {};
+    const leader = TextTransform.isFullWidth(transform)
+      ? TextTransform.toFullWidth(
+          TextTransform.prepareCase(
+            pattern,
+            transform,
+            c.lang ?? c.parent?.lang,
+            undefined,
+            caseMapping,
+          ),
+          true,
+        )
+      : pattern;
+    // The source of each code unit of the transformed pattern
+    const leaderSource = caseMapping.source ?? pattern.split("");
     const { writingMode, direction, marginInlineEnd } =
       column.clientLayout.getElementComputedStyle(pseudoElem);
 
@@ -4955,6 +4973,20 @@ const postLayoutBlockLeader: Plugin.PostLayoutBlockHook = (
           (leaderStr.endsWith(RLM) ? "" : RLM);
       } else {
         leaderElem.textContent = leaderStr;
+      }
+      const text = leaderElem.firstChild as Text | null;
+      if (leader !== pattern && text) {
+        // As without the transform, target-text() extracts every repetition,
+        // each mapped back to the source pattern.
+        Vtree.caseSources.set(
+          text,
+          text.data
+            .split(leader)
+            .flatMap((mark, i) => [
+              ...(i ? leaderSource : []),
+              ...mark.split(""),
+            ]),
+        );
       }
       refragmentColumns();
     }
@@ -6520,6 +6552,17 @@ export class CascadeInstance {
           continue;
         }
         val = prop.evaluate(this.context, propName);
+        if (
+          propName === "text-transform" &&
+          (val === Css.ident.inherit || val === Css.ident.unset)
+        ) {
+          val = this.resolvePseudoelementInheritedPropertyValue(
+            pseudoProps,
+            propName,
+            element,
+            elementStyle,
+          );
+        }
       }
       if (val && !Css.isDefaultingValue(val)) {
         elementStyle[`--viv-marker-${propName}`] = new CascadeValue(val, 0);
@@ -6782,6 +6825,19 @@ export class CascadeInstance {
       }
       if (value !== cascVal.value) {
         // all variables substituted
+        if (name === "text-transform" && !Css.isDefaultingValue(value)) {
+          // Reject the whole combination if e.g. full-size-kana is unsupported.
+          // A substituted list can be nested, so validate its flat form.
+          const text = value.toString();
+          const flat = CssParser.parseValue(
+            this.scope,
+            new CssTokenizer.Tokenizer(text, null),
+            "",
+          );
+          value =
+            flat?.visit(this.validatorSet.validators.get(name)) ??
+            (CSS.supports(name, text) ? value : Css.ident.unset);
+        }
         if (
           CssValidator.isEngineEvaluatedLengthProperty(name) &&
           CssValidator.containsBrowserViewportUnit(value)

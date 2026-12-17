@@ -24,9 +24,93 @@ import * as CssCascade from "./css-cascade";
 import * as CssProp from "./css-prop";
 import * as CssStyler from "./css-styler";
 import * as Exprs from "./exprs";
+import * as TextPolyfill from "./text-polyfill";
+import * as TextTransform from "./text-transform";
 import * as Vgen from "./vgen";
 import * as Vtree from "./vtree";
 import { Layout } from "./types";
+
+// These generated spans can be updated after layout, including in clones
+// of running elements. Retain the width transform when replacing the text.
+const fullWidthAttribute = "data-viv-full-width";
+
+export function markFullWidthCounter(
+  element: Element,
+  transform = "full-width",
+  lang?: string | null,
+  whitespace?: Vtree.Whitespace,
+  spacing?: string,
+): void {
+  if (
+    element.hasAttribute(PAGES_COUNTER_ATTR) ||
+    element.hasAttribute(PAGE_COUNTER_ATTR) ||
+    element.hasAttribute(NAMED_STRING_PAGE_COUNTER_ATTR) ||
+    element.hasAttribute(TARGET_COUNTER_ATTR) ||
+    element.hasAttribute(TARGET_TEXT_ATTR)
+  ) {
+    element.setAttribute(fullWidthAttribute, transform);
+    if (spacing) element.setAttribute("data-viv-generated-spacing", spacing);
+    if (lang) element.setAttribute("data-viv-transform-lang", lang);
+    if (whitespace != null)
+      element.setAttribute("data-viv-transform-space", String(whitespace));
+  }
+}
+
+export function markGeneratedCounters(
+  container: Element,
+  transform: Css.Val,
+  lang: string | null,
+  spacing?: string,
+): void {
+  for (const span of container.querySelectorAll("span")) {
+    if (!span.closest("[data-viv-running-clone]"))
+      markFullWidthCounter(
+        span,
+        transform.toString(),
+        lang,
+        undefined,
+        spacing,
+      );
+  }
+}
+
+// Running elements may be cloned before insertion. Save their whitespace
+// mode when available and otherwise use the current computed style.
+export function updateGeneratedText(node: Element, value: string): boolean {
+  const transform = node.getAttribute(fullWidthAttribute);
+  const lang = node.getAttribute("data-viv-transform-lang");
+  const saved = node.getAttribute("data-viv-transform-space");
+  const whitespace =
+    saved != null
+      ? Number(saved)
+      : transform
+        ? TextPolyfill.generatedWhitespace(node)
+        : null;
+  const expected = transform
+    ? TextTransform.toFullWidth(
+        TextTransform.prepareCase(
+          value,
+          transform,
+          lang,
+          () => TextPolyfill.inlineNeighbor(node, true)?.data ?? "",
+        ),
+        whitespace === Vtree.Whitespace.PRESERVE,
+      )
+    : value;
+  const changed = node.textContent !== expected;
+  if (!changed && (!transform || getSourceTextContent(node) === value))
+    return false;
+  if (transform) {
+    // Chromium may reuse the old Text node for textContent assignments,
+    // retaining stale entries in the source and case maps.
+    node.replaceChildren(value);
+    TextPolyfill.transformGeneratedContent(node, transform, lang, whitespace);
+    TextPolyfill.refreshGeneratedSpacing(node as HTMLElement, lang);
+  } else {
+    node.textContent = value;
+  }
+  return changed;
+}
 
 /**
  * Clone counter values.
@@ -96,9 +180,9 @@ function extractPseudoElementText(
     // (via computedStyle in vgen.ts), so element.style is sufficient.
     // Avoid getComputedStyle here as it can cause unwanted style computation
     // side effects on unrelated elements (e.g., canvas image-orientation).
-    const markerContent = (element as HTMLElement).style?.getPropertyValue(
-      "--viv-marker-content",
-    );
+    const markerContent =
+      (element as HTMLElement).style?.getPropertyValue("--viv-marker-source") ||
+      (element as HTMLElement).style?.getPropertyValue("--viv-marker-content");
     if (markerContent) {
       // Extract only string components from the CSS content value.
       // e.g., url(icon.png) "1. " → "1. " (url() tokens are ignored)
@@ -1473,7 +1557,7 @@ export class CounterStore {
       if (expr?.transformedId) {
         const arr = this.getTargetCounterValues(expr.transformedId, expr.name);
         if (arr) {
-          node.textContent = expr.format(arr.at(-1));
+          updateGeneratedText(node, expr.format(arr.at(-1)));
         }
         this.saveReferenceOfCurrentPage(expr.transformedId, !!arr);
       }
@@ -1489,7 +1573,7 @@ export class CounterStore {
           expr.pseudoElement,
         );
         if (text !== null) {
-          node.textContent = text;
+          updateGeneratedText(node, text);
         }
         this.saveReferenceOfCurrentPage(expr.transformedId, text !== null);
       }
@@ -2409,8 +2493,8 @@ export class CounterStore {
       const nodes = page.container.querySelectorAll(`[${attrName}]`);
       for (const node of nodes) {
         const resolved = resolveValue(node.getAttribute(attrName));
-        if (resolved && node.textContent !== resolved.value) {
-          node.textContent = resolved.value;
+        if (!resolved) continue;
+        if (updateGeneratedText(node, resolved.value)) {
           changedPages.add(page);
           changedTargetIds?.add(resolved.id);
         }
@@ -2495,7 +2579,7 @@ export class CounterStore {
         );
         const values = counters?.[entry.counterName];
         if (values) {
-          node.textContent = entry.format(values);
+          updateGeneratedText(node, entry.format(values));
         }
       }
 
@@ -2516,7 +2600,7 @@ export class CounterStore {
         const counterName = str?.replace(/^page-counters?-/, "");
         const counterValues = counters[counterName];
         if (counterValues) {
-          node.textContent = counterExpr.format(counterValues);
+          updateGeneratedText(node, counterExpr.format(counterValues));
         }
       }
     }
@@ -2700,6 +2784,7 @@ export class CounterStore {
           return null;
         }
         const clonedElem = runningElem.cloneNode(true) as HTMLElement;
+        clonedElem.setAttribute("data-viv-running-clone", "");
         this.fixPageCounterInRunningElement(clonedElem);
         clonedElem.style.position = "";
         clonedElem.style.visibility = "";
@@ -2772,7 +2857,7 @@ export class CounterStore {
       const counterName = str?.replace(/^page-counters?-/, "");
       const counterValues = this.currentPageCounters[counterName];
       if (counterValues) {
-        node.textContent = counterExpr.format(counterValues);
+        updateGeneratedText(node, counterExpr.format(counterValues));
       }
     }
     const targetNodes = runningElem.querySelectorAll(
@@ -2852,7 +2937,7 @@ export class CounterStore {
       const key = node.getAttribute(PAGES_COUNTER_ATTR);
       const i = this.pagesCounterExprs.findIndex((o) => o.expr.key === key);
       Asserts.assert(i >= 0);
-      node.textContent = this.pagesCounterExprs[i].format([pages]);
+      updateGeneratedText(node, this.pagesCounterExprs[i].format([pages]));
     }
 
     const runningNodes = root.querySelectorAll(
@@ -2865,7 +2950,7 @@ export class CounterStore {
       if (expr && expr.transformedId) {
         const arr = this.getTargetCounterValues(expr.transformedId, expr.name);
         if (arr) {
-          node.textContent = expr.format(arr.at(-1));
+          updateGeneratedText(node, expr.format(arr.at(-1)));
         }
       }
     }
@@ -2880,7 +2965,10 @@ export class CounterStore {
       if (expr && expr.transformedId) {
         const text = this.pageTextById[expr.transformedId];
         if (text) {
-          node.textContent = this.getTargetTextValue(text, expr.pseudoElement);
+          updateGeneratedText(
+            node,
+            this.getTargetTextValue(text, expr.pseudoElement),
+          );
         }
       }
     }

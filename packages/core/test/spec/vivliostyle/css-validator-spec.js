@@ -380,6 +380,50 @@ describe("css-validator", function () {
     });
   });
 
+  it("accepts full-width alone or with one case transform (Issue #2393)", function (done) {
+    parseCascade(
+      `a { text-transform: full-width }
+       b { text-transform: uppercase full-width }
+       i { text-transform: full-width capitalize }
+       p { text-transform: lowercase; text-transform: full-width none }
+       s { text-transform: none; text-transform: uppercase full-width lowercase }`,
+      done,
+      function (cascade) {
+        const transform = (tag) =>
+          cascade.tags.get(tag).style["text-transform"].value.toString();
+        expect(transform("a")).toBe("full-width");
+        expect(transform("b")).toBe("uppercase full-width");
+        expect(transform("i")).toBe("full-width capitalize");
+        expect(transform("p")).toBe("lowercase");
+        expect(transform("s")).toBe("none");
+      },
+    );
+  });
+
+  it("accepts full-width with full-size-kana only when supported (Issue #2393)", function (done) {
+    const values = {
+      a: "full-width full-size-kana",
+      b: "full-size-kana full-width",
+      i: "uppercase full-size-kana full-width",
+    };
+    parseCascade(
+      Object.entries(values)
+        .map(
+          ([tag, value]) =>
+            `${tag} { text-transform: lowercase; text-transform: ${value} }`,
+        )
+        .join("\n"),
+      done,
+      function (cascade) {
+        for (const [tag, value] of Object.entries(values)) {
+          expect(cascade.tags.get(tag).style["text-transform"].value.toString())
+            .withContext(value)
+            .toBe(CSS.supports("text-transform", value) ? value : "lowercase");
+        }
+      },
+    );
+  });
+
   describe("ic length unit (Issue #2197)", function () {
     it("expands an ic margin into all four longhands", function (done) {
       parseCascade("span { margin: 0.125ic; }", done, function (cascade) {

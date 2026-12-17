@@ -3357,6 +3357,30 @@ describe("css-cascade", function () {
       }
     });
 
+    it("validates all text-transform keywords together after var() substitution (Issue #2393)", function () {
+      const validatorSet = adapt_cssvalid.baseValidatorSet();
+      for (const value of ["uppercase", "full-size-kana", "none"]) {
+        const style = {
+          "--mode": createCascadeValue(value),
+          "text-transform": createCascadeValue("full-width var(--mode)"),
+        };
+        applyVarFilter(
+          style,
+          document.createElement("div"),
+          null,
+          validatorSet,
+        );
+        const combined = "full-width " + value;
+        expect(style["text-transform"].value.toString())
+          .withContext(value)
+          .toBe(
+            value === "uppercase" || CSS.supports("text-transform", combined)
+              ? combined
+              : "unset",
+          );
+      }
+    });
+
     it("unsets all longhands when a var-substituted shorthand is invalid", function () {
       var element = document.createElement("div");
       var validatorSet = adapt_cssvalid.baseValidatorSet();

@@ -26,6 +26,7 @@ import * as NativeTextSpacing from "./native-text-spacing";
 import * as Plugin from "./plugin";
 import * as PseudoElement from "./pseudo-element";
 import * as RangeClientRects from "./range-client-rects";
+import * as TextTransform from "./text-transform";
 import * as Vtree from "./vtree";
 
 type PropertyValue = string | number | Css.Val | undefined;
@@ -1710,6 +1711,7 @@ function splitTextNode(node: Text, offsets: number[]): Text[] {
   }
   const data = node.data;
   const nodes = [node];
+  const original = Vtree.untransformedText.get(node);
   // Build the following text nodes off-tree instead of repeatedly splitting
   // the original node.
   const fragment = node.ownerDocument.createDocumentFragment();
@@ -1717,6 +1719,15 @@ function splitTextNode(node: Text, offsets: number[]): Text[] {
     const sibling = node.ownerDocument.createTextNode(
       data.slice(offset, offsets[i + 1]),
     );
+    if (original) {
+      Vtree.untransformedText.set(
+        sibling,
+        original.slice(offset, offsets[i + 1]),
+      );
+    }
+    const source = Vtree.caseSources.get(node);
+    if (source)
+      Vtree.caseSources.set(sibling, source.slice(offset, offsets[i + 1]));
     fragment.appendChild(sibling);
     nodes.push(sibling);
   });
@@ -1784,6 +1795,203 @@ function getLookaheadLimit(textNode: Text, vertical: boolean): number {
   return low;
 }
 
+// Give only the spaces that survive the browser's white-space processing
+// a full advance. Replacing them with U+3000 before layout would prevent
+// collapsing across inline boundaries and trimming at line edges.
+function wrapCollapsibleSpaces(
+  node: Text,
+  whitespace: Vtree.Whitespace,
+  split: (offsets: number[]) => Text[],
+  limit = node.length,
+  wordSpacing = getComputedStyle(node.parentElement).wordSpacing,
+): void {
+  if (
+    TextTransform.nativeFullWidth ||
+    whitespace === Vtree.Whitespace.PRESERVE ||
+    node.parentElement.localName === "viv-ts-space"
+  ) {
+    return;
+  }
+  const pattern =
+    whitespace === Vtree.Whitespace.NEWLINE ? /[ \t]+/g : /[ \t\r\n\f]+/g;
+  const offsets: number[] = [];
+  for (const match of node.data.matchAll(pattern)) {
+    if (match.index >= limit) break;
+    offsets.push(match.index, match.index + match[0].length);
+  }
+  if (!offsets.length) {
+    return;
+  }
+
+  const nodes = split(offsets.filter((i) => i > 0 && i < node.length));
+  for (let i = offsets[0] === 0 ? 0 : 1; i < nodes.length; i += 2) {
+    const svg = node.parentElement.namespaceURI === Base.NS.SVG;
+    const space = svg
+      ? (node.ownerDocument.createElementNS(
+          Base.NS.SVG,
+          "tspan",
+        ) as SVGTSpanElement)
+      : node.ownerDocument.createElement("viv-ts-space");
+    if (svg) {
+      space.style.fontFamily = '"-viv-ts-sp"';
+      // WebKit ignores word-spacing on SVG text. The space font has
+      // a half-em advance, so double its size for a one-em space.
+      space.style.fontSize = "2em";
+    } else if (
+      wordSpacing &&
+      wordSpacing !== "normal" &&
+      wordSpacing !== "0px"
+    ) {
+      space.style.wordSpacing = `calc(0.5em + ${wordSpacing})`;
+    }
+    nodes[i].before(space);
+    space.appendChild(nodes[i]);
+  }
+}
+
+/**
+ * Whitespace-only text is rendered only between inline content. Elsewhere,
+ * e.g., between blocks, table cells or flex items, an element wrapping it
+ * would be rendered as an item or a cell, or as content.
+ */
+function isBetweenInlineContent(node: Text): boolean {
+  const isInline = (n: Node | null) =>
+    n?.nodeType === 3 ||
+    (n?.nodeType === 1 &&
+      /^(inline|ruby|contents)/.test(getComputedStyle(n as Element).display));
+  return [true, false].every((before) => {
+    const sibling = (n: Node) => (before ? n.previousSibling : n.nextSibling);
+    let n: Node = node;
+    // Look through inline ancestors, e.g., a space alone in a span
+    while (!sibling(n) && isInline(n.parentElement)) n = n.parentElement!;
+    return isInline(sibling(n));
+  });
+}
+
+export function generatedWhitespace(element: Element): Vtree.Whitespace {
+  const style = getComputedStyle(element);
+  return (
+    Vtree.whitespaceFromCollapseValue(style.whiteSpaceCollapse || "") ??
+    Vtree.whitespaceFromPropertyValue(style.whiteSpace) ??
+    Vtree.Whitespace.IGNORE
+  );
+}
+
+// Walk the rendered inline tree, not hidden or detached source siblings.
+export function inlineNeighbor(
+  node: Node,
+  before: boolean,
+  includeSelf = false,
+): Text | null {
+  const sibling = (n: Node) => (before ? n.previousSibling : n.nextSibling);
+  const edge = (n: Node) => (before ? n.lastChild : n.firstChild);
+  let current: Node | null = node;
+  let descend = includeSelf;
+  while (current) {
+    if (descend) {
+      if (current.nodeType === 3 && current.textContent) return current as Text;
+      if (current.nodeType === 1) {
+        const el = current as HTMLElement;
+        const display = el.style?.display;
+        if (
+          el.localName === "br" ||
+          (display && !["inline", "contents", "none"].includes(display))
+        )
+          return null;
+        if (
+          display !== "none" &&
+          !["style", "script"].includes(el.localName) &&
+          edge(el)
+        ) {
+          current = edge(el);
+          continue;
+        }
+      }
+    }
+    const next = sibling(current);
+    if (next) {
+      current = next;
+      descend = true;
+      continue;
+    }
+    const parent: HTMLElement | null = current.parentElement;
+    if (
+      !parent ||
+      !["inline", "contents"].includes(
+        parent.style.display ||
+          (parent.localName === "span" || parent.localName.startsWith("viv-")
+            ? "inline"
+            : "block"),
+      )
+    )
+      return null;
+    current = parent;
+    descend = false;
+  }
+  return null;
+}
+
+export function widenSvgSpaces(node: Text): void {
+  wrapCollapsibleSpaces(node, Vtree.Whitespace.IGNORE, (offsets) =>
+    splitTextNode(node, offsets),
+  );
+}
+
+/** Page margins and @footnote::before bypass normal text node creation. */
+export function transformGeneratedContent(
+  element: Element,
+  textTransform: Css.Val | string,
+  lang: string | null,
+  whitespace = generatedWhitespace(element),
+): void {
+  const walker = element.ownerDocument.createTreeWalker(
+    element,
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    {
+      acceptNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
+        // Skip embedded clones, but still allow updating a counter within one.
+        return (node as Element).matches(
+          "[data-viv-running-clone],style,script",
+        )
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_SKIP;
+      },
+    },
+  );
+  const nodes: Text[] = [];
+  while (walker.nextNode()) {
+    nodes.push(walker.currentNode as Text);
+  }
+  const runs = nodes.map((node) => ({
+    node,
+    wordSpacing: getComputedStyle(node.parentElement).wordSpacing,
+  }));
+  for (const { node, wordSpacing } of runs) {
+    const mapping: { source?: string[] } = {};
+    const prepared = TextTransform.prepareCase(
+      node.data,
+      textTransform,
+      lang,
+      () => inlineNeighbor(node, true)?.data ?? "",
+      mapping,
+    );
+    if (mapping.source) Vtree.caseSources.set(node, mapping.source);
+    node.data = TextTransform.toFullWidth(
+      prepared,
+      whitespace === Vtree.Whitespace.PRESERVE,
+    );
+    if (prepared !== node.data) Vtree.untransformedText.set(node, prepared);
+    wrapCollapsibleSpaces(
+      node,
+      whitespace,
+      (offsets) => splitTextNode(node, offsets),
+      node.length,
+      wordSpacing,
+    );
+  }
+}
+
 export class TextSpacingPolyfill {
   getPolyfilledInheritedProps() {
     return ["hanging-punctuation", "text-autospace", "text-spacing-trim"];
@@ -1796,7 +2004,12 @@ export class TextSpacingPolyfill {
     hangingPunctuationVal: Css.Val,
     lang: string | null,
     vertical: boolean,
+    textTransform?: Css.Val,
+    refresh = false,
   ): void {
+    if (TextTransform.isFullWidth(textTransform)) {
+      transformGeneratedContent(element, textTransform, lang);
+    }
     const spacing = resolveSpacing(
       element,
       autospaceVal,
@@ -1811,6 +2024,8 @@ export class TextSpacingPolyfill {
       return;
     }
 
+    const before = refresh ? inlineNeighbor(element, true) : null;
+    const after = refresh ? inlineNeighbor(element, false) : null;
     const whiteSpaceSave = element.style.whiteSpace;
     if ((vertical ? element.offsetHeight : element.offsetWidth) === 0) {
       // Prevent wrong line wrapping
@@ -1845,9 +2060,9 @@ export class TextSpacingPolyfill {
             node,
             spacing,
             {
-              mayBeFirstInBlock: i === 0,
+              mayBeFirstInBlock: i === 0 && !before,
               mayBeContinued: false,
-              mayBeLastInBlock: i === textNodes.length - 1,
+              mayBeLastInBlock: i === textNodes.length - 1 && !after,
             },
             node.length,
           ),
@@ -1862,16 +2077,17 @@ export class TextSpacingPolyfill {
       element,
       NodeFilter.SHOW_TEXT,
     );
-    let prevNode: Text | null = null;
+    let prevNode: Text | null = before;
     let nextNode: Text | null = null;
     for (let node = walker.nextNode() as Text | null; node; node = nextNode) {
       nextNode = walker.nextNode() as Text | null;
+      const following = nextNode ?? after;
       const isFirstInBlock = !prevNode;
       const isFirstAfterForcedLineBreak =
         !prevNode || prevNode.textContent.endsWith("\n");
       const isLastBeforeForcedLineBreak =
-        !nextNode || nextNode.textContent.startsWith("\n");
-      const isLastInBlock = !nextNode;
+        !following || following.textContent.startsWith("\n");
+      const isLastInBlock = !following;
       this.processTextSpacing(
         node,
         isFirstInBlock || isFirstAfterForcedLineBreak,
@@ -1880,7 +2096,7 @@ export class TextSpacingPolyfill {
         isLastBeforeForcedLineBreak,
         isLastInBlock,
         prevNode,
-        nextNode,
+        following,
         spacing,
         () => spacing.autospace,
         vertical,
@@ -2049,18 +2265,42 @@ export class TextSpacingPolyfill {
     // Find the block containers before resolveSpacing() sets the styles, so
     // that reading the computed styles does not recalculate them each time.
     const textCheckPoints = new Map<HTMLElement, Vtree.TextNodeContext>();
-    for (const p of checkPoints) {
-      const textP = asTextCheckPoint(p);
+    const fullWidthSpaces: {
+      index: number;
+      point: Vtree.TextNodeContext;
+      limit: number;
+      wordSpacing: string;
+    }[] = [];
+    for (let index = 0; index < checkPoints.length; index++) {
+      const textP = asTextCheckPoint(checkPoints[index]);
       const element = textP?.viewNode.parentElement;
       if (
         !element ||
-        textCheckPoints.has(element) ||
         element.namespaceURI !== Base.NS.XHTML ||
         element.localName === "viv-ts-inner" ||
         element.dataset?.["mathTypeset"] === "true"
       ) {
         continue;
       }
+      if (
+        !TextTransform.nativeFullWidth &&
+        !["style", "script", "textarea", "option"].includes(
+          element.localName,
+        ) &&
+        TextTransform.isFullWidth(textP.inheritedProps["text-transform"]) &&
+        textP.whitespace !== Vtree.Whitespace.PRESERVE &&
+        /[ \t\r\n\f]/.test(textP.viewNode.data) &&
+        (/[^ \t\r\n\f]/.test(textP.viewNode.data) ||
+          isBetweenInlineContent(textP.viewNode))
+      ) {
+        fullWidthSpaces.push({
+          index,
+          point: textP,
+          limit: getLookaheadLimit(textP.viewNode, textP.vertical),
+          wordSpacing: getComputedStyle(element).wordSpacing,
+        });
+      }
+      if (textCheckPoints.has(element)) continue;
       textCheckPoints.set(element, textP);
       blockContainers.set(
         element,
@@ -2226,6 +2466,22 @@ export class TextSpacingPolyfill {
       }
       return points;
     };
+
+    // Split from the end so that the recorded check point indices stay valid.
+    for (const {
+      index,
+      point,
+      limit,
+      wordSpacing,
+    } of fullWidthSpaces.reverse()) {
+      wrapCollapsibleSpaces(
+        point.viewNode,
+        point.whitespace,
+        (offsets) => splitAt(index, offsets).map((p) => p.viewNode as Text),
+        limit,
+        wordSpacing,
+      );
+    }
 
     // Split the text nodes where the polyfill needs character boundaries.
     // All the offsets are found before splitting, which changes the layout.
@@ -3366,6 +3622,7 @@ export function processGeneratedContent(
   hangingPunctuation: Css.Val,
   lang: string | null,
   vertical: boolean,
+  textTransform?: Css.Val,
 ): void {
   textPolyfill.processGeneratedContent(
     element,
@@ -3374,5 +3631,31 @@ export function processGeneratedContent(
     hangingPunctuation,
     lang,
     vertical,
+    textTransform,
+  );
+}
+
+// Restore the spacing context after a late counter/target-text replacement.
+export function refreshGeneratedSpacing(
+  element: HTMLElement,
+  lang: string | null,
+): void {
+  const data = element.getAttribute("data-viv-generated-spacing");
+  if (!data) return;
+  const [auto, trim, hang, vertical] = JSON.parse(data);
+  const keywords = (s: string) => {
+    if (!s) return undefined;
+    const values = s.split(" ").map(Css.getName);
+    return values.length === 1 ? values[0] : new Css.SpaceList(values);
+  };
+  textPolyfill.processGeneratedContent(
+    element,
+    keywords(auto),
+    keywords(trim),
+    keywords(hang),
+    lang,
+    vertical,
+    undefined,
+    true,
   );
 }

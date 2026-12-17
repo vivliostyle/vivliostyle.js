@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- Test case for Issue #2393: text-transform: full-width -->
+<html lang="ja">
+  <meta charset="utf-8">
+  <title>text-transform: full-width</title>
+  <style>
+    @page {
+      size: 160mm 155mm;
+      margin: 15mm;
+      @top-center {
+        content: "(p." counter(page) "/" counter(pages) ")　（ｐ．１／１）";
+        text-transform: full-width;
+        text-spacing-trim: trim-all;
+      }
+    }
+    body { margin: 0; font: 18px/1.5 serif; }
+    p { margin: 0; }
+    .wide { text-transform: full-width; }
+    .keep { text-transform: none; }
+    .pre { white-space: pre-wrap; }
+    .inner { white-space: preserve nowrap discard-inner; }
+    .kana { text-transform: lowercase; text-transform: full-width full-size-kana; }
+    .kana-ref::before { content: "abｧｨｯｬぁっゃ"; }
+    @supports (text-transform: full-size-kana) {
+      .kana-ref::before { content: "ａＢアイツヤあつや"; }
+    }
+    .trim { text-spacing-trim: trim-all; text-autospace: normal; }
+    .trim .wide::before { content: "(JA)"; }
+    .vertical { writing-mode: vertical-rl; height: 11em; }
+  </style>
+  <!-- Each pair should match, including the spaces and punctuation. -->
+  <p class="wide">   Ab   <span>  12</span>   ｶﾞｯﾂ   </p>
+  <p>Ａｂ　１２　ガッツ</p>
+  <p class="wide pre">  A  B</p>
+  <p>　　Ａ　　Ｂ</p>
+  <p class="wide">A<span class="inner">  b c　  </span>D</p>
+  <p>Ａｂ　ｃ　Ｄ</p>
+  <p class="kana">aBｧｨｯｬぁっゃ</p>
+  <p class="kana-ref"></p>
+  <div class="trim">
+    <p class="wide">漢<span>A1</span>字(句､)(点｡)<span class="keep">abc</span>文</p>
+    <p>（ＪＡ）漢<span>Ａ１</span>字（句、）（点。）<span>abc</span>文</p>
+  </div>
+  <div class="vertical">
+    <p style="text-transform: uppercase full-width">abc 23日｢例｣</p>
+    <p>ＡＢＣ　２３日「例」</p>
+  </div>
+</html>

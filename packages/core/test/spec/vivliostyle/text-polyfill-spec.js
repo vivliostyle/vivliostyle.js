@@ -17,12 +17,17 @@
 
 import { VivliostylePolyfillCss } from "../../../src/vivliostyle/assets";
 import * as Css from "../../../src/vivliostyle/css";
-import { TextNodeBreaker } from "../../../src/vivliostyle/layout";
+import * as Counters from "../../../src/vivliostyle/counters";
+import { Column, TextNodeBreaker } from "../../../src/vivliostyle/layout";
 import * as NativeTextSpacing from "../../../src/vivliostyle/native-text-spacing";
 import {
+  transformGeneratedContent,
   TextSpacingPolyfill,
   splitCheckPoint,
 } from "../../../src/vivliostyle/text-polyfill";
+import * as Task from "../../../src/vivliostyle/task";
+import * as TextTransform from "../../../src/vivliostyle/text-transform";
+import { ViewFactory } from "../../../src/vivliostyle/vgen";
 import * as Vtree from "../../../src/vivliostyle/vtree";
 
 describe("text-polyfill", function () {
@@ -520,6 +525,347 @@ describe("text-polyfill", function () {
       );
       expect(element.childNodes.length).toBe(1);
       expect(element.style.getPropertyValue("text-autospace")).toBe("normal");
+    });
+  });
+
+  describe("text-transform: full-width (Issue #2393)", function () {
+    it("maps only width variants and keeps offsets through voiced kana", function () {
+      const text = "Az09!~ ｢ｶﾞﾊﾟ｣｡ ﾡￂ￩ ¥₩⦅⦆ ①㎝😀";
+      const result = TextTransform.toFullWidth(text, true);
+      expect(result).toBe(
+        "Ａｚ０９！～　「カ\u3099ハ\u309a」。　ㄱㅏ←　￥￦｟｠　①㎝😀",
+      );
+      expect(result.length).toBe(text.length);
+      expect(TextTransform.toFullWidth(" a  b\t\n", false)).toBe(" ａ  ｂ\t\n");
+    });
+
+    it("expands case mappings before converting widths", function () {
+      const convert = (mode) =>
+        TextTransform.toFullWidth(
+          TextTransform.prepareCase("ß ﬃ", "full-width " + mode, "de"),
+          false,
+        );
+      expect(convert("uppercase")).toBe("ＳＳ ＦＦＩ");
+      expect(convert("capitalize")).toBe("Ｓｓ Ｆｆｉ");
+    });
+
+    it("preserves source and resume offsets inside a case expansion", function (done) {
+      element.textContent = "aßz";
+      const { points } = createCheckPoints({
+        "text-transform": "uppercase full-width",
+      });
+      const point = points[0].modify();
+      const factory = Object.create(ViewFactory.prototype);
+      Task.start(() => {
+        factory.createTextNodeView(point).then(() => {
+          point.viewNode = factory.viewNode;
+          expect(point.viewNode.data).toBe("ａＳＳｚ");
+          expect(Vtree.getSourceText(point.viewNode)).toBe("aßz");
+          const mapping = Vtree.caseSources.get(point.preprocessedTextContent);
+          expect(Vtree.processedCaseOffset(mapping, 2)).toBe(3);
+          expect(Vtree.processedCaseOffset(["ß", "", "x"], 1)).toBe(2);
+          // A line break inside the expansion resumes inside it
+          expect(Vtree.sourceCaseOffset(mapping, 2)).toEqual([1, 1]);
+          expect(Vtree.sourceCaseOffset(mapping, 3)).toEqual([2, 0]);
+          expect(Vtree.processedCaseOffset(mapping, 1, 1)).toBe(2);
+          // ... unless the rebuilt run does not expand the character
+          expect(Vtree.processedCaseOffset(["a", "ß", "z"], 1, 1)).toBe(1);
+          for (const offset of [1, 2, 3]) {
+            point.offsetInNode = offset;
+            expect(
+              Column.prototype.calculateOffsetInNodeForNodeContext(
+                point.toNodePosition(),
+              ),
+            ).toBe(offset);
+          }
+          done();
+        });
+        return Task.newResult(true);
+      });
+    });
+
+    it("resumes after the expanded first letter when rebuilding with inherited uppercase", function (done) {
+      element.textContent = "ßx";
+      const { points } = createCheckPoints({
+        "text-transform": "uppercase full-width",
+      });
+      const point = points[0].modify();
+      point.pluginProps["peeledSourceOffset"] = [1, 0];
+      const factory = Object.create(ViewFactory.prototype);
+      Task.start(() => {
+        factory.createTextNodeView(point).then(() => {
+          expect(factory.viewNode.data).toBe("ｘ");
+          expect(point.offsetInNode).toBe(2);
+          done();
+        });
+        return Task.newResult(true);
+      });
+    });
+
+    it("widens whitespace-only runs between inline content but not between blocks or flex items", function () {
+      if (TextTransform.nativeFullWidth) {
+        pending("native full-width");
+      }
+      const props = { "text-transform": "full-width" };
+      layout("a<span>b</span> <span>c</span>", props);
+      expect(element.querySelectorAll("viv-ts-space").length).toBe(1);
+      layout("A<span> </span>B<em><span> </span></em>C", props);
+      expect(element.querySelectorAll("viv-ts-space").length).toBe(2);
+      layout(
+        '<span style="display: block">a</span> <span style="display: block">b</span>',
+        props,
+      );
+      expect(element.querySelector("viv-ts-space")).toBeNull();
+      element.style.display = "flex";
+      layout("\n<span>a</span> <span>b</span>\n", props);
+      expect(element.querySelector("viv-ts-space")).toBeNull();
+      expect(element.children.length).toBe(2);
+    });
+
+    it("resumes inside an expansion broken across the first line", function (done) {
+      element.textContent = "Aßx";
+      const { points } = createCheckPoints({
+        "text-transform": "uppercase full-width",
+      });
+      const point = points[0].modify();
+      // ::first-line ended after "ＡＳ", the first half of "ß"
+      point.pluginProps["peeledSourceOffset"] = [1, 1];
+      const factory = Object.create(ViewFactory.prototype);
+      Task.start(() => {
+        factory.createTextNodeView(point).then(() => {
+          expect(factory.viewNode.data).toBe("Ｓｘ");
+          expect(point.offsetInNode).toBe(2);
+          done();
+        });
+        return Task.newResult(true);
+      });
+    });
+
+    it("uses inline context for capitalization and maps Turkic combining dots", function () {
+      expect(
+        TextTransform.prepareCase(
+          "ß",
+          "capitalize full-width",
+          "de",
+          () => "a",
+        ),
+      ).toBe("ß");
+      for (const lang of ["tr", "az"]) {
+        expect(
+          TextTransform.prepareCase(
+            "I\u0307 I İ",
+            "lowercase full-width",
+            lang,
+          ),
+        ).toBe("i ı i");
+      }
+    });
+
+    it("keeps running subtrees intact and reapplies case and whitespace on updates", function () {
+      element.innerHTML =
+        'A<span data-viv-running-clone><span data-vivliostyle-target-text="x">Header</span></span><span data-vivliostyle-target-text="y"></span>';
+      const transform = new Css.SpaceList([
+        Css.getName("uppercase"),
+        Css.getName("full-width"),
+      ]);
+      Counters.markGeneratedCounters(element, transform, "de");
+      transformGeneratedContent(element, transform, "de");
+      expect(element.textContent).toBe("ＡHeader");
+      Counters.updateGeneratedText(element.querySelector("span span"), "Next");
+      const counter = element.lastElementChild;
+      counter.style.whiteSpace = "pre";
+      Counters.updateGeneratedText(counter, "ß A");
+      expect(element.textContent).toBe("ＡNextＳＳ　Ａ");
+      element.querySelector("[data-viv-running-clone]").appendChild(counter);
+      counter.style.whiteSpace = "normal";
+      counter.style.wordSpacing = "10px";
+      Counters.updateGeneratedText(counter, "ß B");
+      expect(counter.textContent).toBe("ＳＳ Ｂ");
+      if (!TextTransform.nativeFullWidth) {
+        expect(
+          counter.querySelector("viv-ts-space").style.wordSpacing,
+        ).toContain("10px");
+      }
+    });
+
+    it("converts marker strings without modifying URLs", function () {
+      const url = new Css.URL("icon.png");
+      const content = new Css.SpaceList([url, new Css.Str("A1.")]);
+      const result = TextTransform.transformMarker(
+        content,
+        Css.getName("full-width"),
+        "ja",
+      );
+      expect(result.values[0]).toBe(url);
+      expect(result.values[1].str).toBe("Ａ１．");
+    });
+
+    it("preserves Lithuanian dots and titlecases ŉ", function () {
+      expect(
+        TextTransform.prepareCase("I\u0301", "lowercase full-width", "lt"),
+      ).toBe("i\u0307\u0301");
+      expect(
+        TextTransform.prepareCase("ŉ", "capitalize full-width", "nl"),
+      ).toBe("ʼN");
+    });
+
+    it("combines adjacent marker strings before case and whitespace processing", function () {
+      const marker = new Css.SpaceList([new Css.Str("a"), new Css.Str("ß  B")]);
+      const result = TextTransform.transformMarker(
+        marker,
+        "capitalize full-width",
+        "de",
+        "normal",
+      );
+      expect(result.values[0].str).toBe("ａß　Ｂ");
+      expect(marker.values[1].str).toBe("ß  B");
+    });
+
+    it("retains word boundaries and source text when updating generated content", function () {
+      element.innerHTML = 'a<span data-vivliostyle-target-text="t">ß</span>';
+      const mode = new Css.SpaceList([
+        Css.getName("capitalize"),
+        Css.getName("full-width"),
+      ]);
+      Counters.markGeneratedCounters(
+        element,
+        mode,
+        "de",
+        JSON.stringify(["none", "trim-all", "force-end", false]),
+      );
+      transformGeneratedContent(element, mode, "de");
+      const span = element.lastElementChild;
+      expect(span.textContent).toBe("ß");
+      Counters.updateGeneratedText(span, "ß (ß)");
+      expect(span.textContent).toBe("ß （Ｓｓ）");
+      const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
+      let original = "";
+      while (walker.nextNode())
+        original += Vtree.getSourceText(walker.currentNode);
+      expect(original).toBe("ß (ß)");
+    });
+
+    it("refreshes source text even when the rendered width mapping is unchanged", function () {
+      const span = document.createElement("span");
+      element.appendChild(span);
+      span.setAttribute("data-vivliostyle-target-text", "t");
+      Counters.markFullWidthCounter(span);
+      Counters.updateGeneratedText(span, "A");
+      expect(Vtree.getSourceText(span.firstChild)).toBe("A");
+      expect(Counters.updateGeneratedText(span, "Ａ")).toBe(false);
+      expect(Vtree.getSourceText(span.firstChild)).toBe("Ａ");
+    });
+
+    it("keeps singleton spacing keywords as identifiers on late updates", function () {
+      const span = document.createElement("span");
+      element.appendChild(span);
+      span.setAttribute("data-vivliostyle-target-text", "t");
+      Counters.markFullWidthCounter(
+        span,
+        "full-width",
+        "ja",
+        undefined,
+        JSON.stringify(["normal", "auto", "allow-end last", false]),
+      );
+      const spy = spyOn(
+        TextSpacingPolyfill.prototype,
+        "processGeneratedContent",
+      );
+      Counters.updateGeneratedText(span, "A");
+      const [, auto, trim, hang] = spy.calls.mostRecent().args;
+      expect(auto).toBe(Css.getName("normal"));
+      expect(trim).toBe(Css.getName("auto"));
+      expect(hang instanceof Css.SpaceList).toBe(true);
+      expect(hang.toString()).toBe("allow-end last");
+    });
+
+    it("uses the transformed view for trimming and autospace, keeping source positions", function (done) {
+      const source = "漢A1字(ｶﾞ､)次";
+      element.textContent = source;
+      const { blockContext, points } = createCheckPoints({
+        "text-spacing-trim": "trim-all",
+        "text-autospace": "ideograph-alpha",
+      });
+      const factory = Object.create(ViewFactory.prototype);
+      factory.transferPolyfilledInheritedProps(blockContext, {
+        "text-transform": Css.getName("full-width"),
+      });
+      const point = new Vtree.NodeContext(
+        points[0].sourceNode,
+        blockContext,
+        1,
+      );
+      Task.start(() => {
+        factory.createTextNodeView(point).then(() => {
+          point.viewNode = factory.viewNode;
+          element.replaceChildren(point.viewNode);
+          const after = point.copy().modify();
+          after.after = true;
+          after.boxOffset += source.length;
+          const views = [point, after];
+          polyfill.postLayoutBlock(blockContext, views);
+          expect(element.textContent).toBe("漢Ａ１字（カ\u3099、）次");
+          expect(point.sourceNode.data).toBe(source);
+          expect(element.querySelector("viv-ts-open")?.textContent).toBe("（");
+          expect(element.querySelector("viv-ts-thin-sp")).toBeNull();
+          expect(
+            views
+              .filter((p) => !p.after)
+              .map((p) => Vtree.getSourceText(p.viewNode))
+              .join(""),
+          ).toBe(source);
+          expect(views.at(-1).offsetInNode + views.at(-1).viewNode.length).toBe(
+            source.length,
+          );
+          done();
+        });
+        return Task.newResult(true);
+      });
+    });
+
+    it("collapses spaces across spans but preserves pre-wrap in generated content", async function () {
+      const style = document.createElement("style");
+      style.textContent = VivliostylePolyfillCss;
+      document.head.appendChild(style);
+      try {
+        await document.fonts.load('16px "-viv-ts-sp"');
+        for (const mode of [
+          "normal",
+          "pre-line",
+          "nowrap",
+          "pre-wrap",
+          "pre",
+          "break-spaces",
+        ]) {
+          element.style.whiteSpace = mode;
+          element.style.textTransform = TextTransform.browserValue(
+            Css.getName("full-width"),
+          ).toString();
+          element.innerHTML = "  A <span>  B</span>  ";
+          polyfill.processGeneratedContent(
+            element,
+            Css.getName("no-autospace"),
+            Css.getName("space-all"),
+            Css.ident.none,
+            "ja",
+            false,
+            Css.getName("full-width"),
+          );
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const width = range.getBoundingClientRect().width;
+          const preserved =
+            Vtree.whitespaceFromPropertyValue(mode) ===
+            Vtree.Whitespace.PRESERVE;
+          element.textContent = preserved ? "　　Ａ　　　Ｂ　　" : "Ａ　Ｂ";
+          range.selectNodeContents(element);
+          expect(width)
+            .withContext(mode)
+            .toBeCloseTo(range.getBoundingClientRect().width, 0);
+        }
+      } finally {
+        style.remove();
+      }
     });
   });
 

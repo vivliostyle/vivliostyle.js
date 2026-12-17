@@ -654,6 +654,16 @@ function trimViewTextData(viewNode: Text, start: number, end: number): void {
   if (newData === data) {
     return;
   }
+  // A preserved space may already be displayed as U+3000. Keep the
+  // pre-transform text aligned for further trimming and target-text().
+  if (Vtree.untransformedText.has(viewNode)) {
+    const original = Vtree.getUntransformedText(viewNode);
+    Vtree.untransformedText.set(
+      viewNode,
+      original.slice(0, start) + original.slice(end),
+    );
+  }
+  Vtree.caseSources.get(viewNode)?.splice(start, end - start);
   viewNode.data = newData;
   const record = viewTextRecords.get(viewNode);
   if (!record) {
@@ -665,6 +675,7 @@ function trimViewTextData(viewNode: Text, start: number, end: number): void {
     processed.slice(record.processedStart + end);
   const state = getSourceTrimState(record.scope, record.sourceNode);
   const removedStart = record.processedStart + start;
+  Vtree.caseSources.get(record.changes)?.splice(removedStart, end - start);
   const removedEnd = record.processedStart + end;
   if (removedStart === 0) {
     state.leading += end - start;
@@ -809,7 +820,7 @@ function trimLeadingWhiteSpace(
       if (segment.kind === "view") {
         if (
           !isCollapsibleWhitespace(
-            segment.node.data,
+            Vtree.getUntransformedText(segment.node),
             getViewTextWhitespace(segment.node),
           )
         ) {
@@ -843,7 +854,7 @@ function trimLeadingWhiteSpace(
     while (node) {
       if (node.nodeType === 3) {
         const textNode = node as Text;
-        const data = textNode.data;
+        const data = Vtree.getUntransformedText(textNode);
         if (data.length === 0) {
           node = node.previousSibling;
           continue;
@@ -945,7 +956,7 @@ function trimInnerLeadingGeneratedContent(
     while (node) {
       if (node.nodeType === 3) {
         const textNode = node as Text;
-        const data = textNode.data;
+        const data = Vtree.getUntransformedText(textNode);
         if (data.length === 0) {
           node = node.nextSibling;
           continue;
@@ -1105,7 +1116,7 @@ export function trimBeforeElement(element: Element): void {
     while (node) {
       if (node.nodeType === 3) {
         const textNode = node as Text;
-        const data = textNode.data;
+        const data = Vtree.getUntransformedText(textNode);
         if (data.length === 0) {
           node = node.previousSibling;
           continue;
@@ -1190,7 +1201,7 @@ export function trimAfterElement(element: Element): void {
     while (node) {
       if (node.nodeType === 3) {
         const textNode = node as Text;
-        const data = textNode.data;
+        const data = Vtree.getUntransformedText(textNode);
         if (data.length === 0) {
           node = node.previousSibling;
           continue;

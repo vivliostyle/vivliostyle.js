@@ -21,6 +21,7 @@
 import * as Asserts from "./asserts";
 import * as Base from "./base";
 import * as Break from "./break";
+import * as Counters from "./counters";
 import * as Css from "./css";
 import * as CssCascade from "./css-cascade";
 import * as CssPage from "./css-page";
@@ -46,6 +47,8 @@ import * as Scripts from "./scripts";
 import * as SemanticFootnote from "./semantic-footnote";
 import * as Task from "./task";
 import * as TaskUtil from "./task-util";
+import * as TextPolyfill from "./text-polyfill";
+import * as TextTransform from "./text-transform";
 import * as Urls from "./urls";
 import * as Vtree from "./vtree";
 import * as WhiteSpaceTrim from "./white-space-trim";
@@ -227,6 +230,26 @@ function applyWebKitMarkerFallback(computedStyle: {
   }
 
   return false;
+}
+
+function textTransformForNode(context: Vtree.NodeContext) {
+  const parent = context.sourceNode.parentElement?.localName;
+  return parent === "style" ||
+    parent === "script" ||
+    parent === "textarea" ||
+    parent === "option"
+    ? undefined
+    : context.inheritedProps["text-transform"];
+}
+
+function precedingInlineText(context: Vtree.NodeContext): string {
+  const parent = context.parent?.viewNode;
+  if (!parent) return "";
+  const last = parent.lastChild;
+  if (last) return TextPolyfill.inlineNeighbor(last, true, true)?.data ?? "";
+  return context.parent.inline
+    ? (TextPolyfill.inlineNeighbor(parent, true)?.data ?? "")
+    : "";
 }
 
 export type CustomRenderer = (
@@ -1828,7 +1851,7 @@ export class ViewFactory
           } else {
             props[name] = value;
           }
-          if (!["widows", "orphans"].includes(name)) {
+          if (!["widows", "orphans", "text-transform"].includes(name)) {
             // Note: widows and orphans are polyfilled for page and
             // root multi-column, but they should be left to the browser
             // for multi-column boxes inside body. (Issue #1182)
@@ -2187,6 +2210,21 @@ export class ViewFactory
         this.context,
       );
       footnoteDisplay = semanticFootnoteStyle.footnoteDisplay;
+      // The UA ::marker rule resets text-transform. Explicit inheritance
+      // is resolved when the marker properties are extracted.
+      const markerTransform = computedStyle["--viv-marker-text-transform"];
+      const marker = computedStyle["--viv-marker-content"];
+      if (marker && TextTransform.isFullWidth(markerTransform)) {
+        computedStyle["--viv-marker-source"] = marker;
+        computedStyle["--viv-marker-content"] = TextTransform.transformMarker(
+          marker,
+          markerTransform,
+          nodeContext.lang,
+          computedStyle["--viv-marker-white-space"]?.toString(),
+        );
+        computedStyle["--viv-marker-text-transform"] =
+          TextTransform.browserValue(markerTransform);
+      }
 
       const floatSideName =
         floatSide instanceof Css.SpaceList ||
@@ -2499,7 +2537,9 @@ export class ViewFactory
       const whiteSpaceCollapse = computedStyle["white-space-collapse"];
       if (whiteSpaceCollapse) {
         const whitespaceValue = Vtree.whitespaceFromCollapseValue(
-          whiteSpaceCollapse.toString(),
+          whiteSpaceCollapse === Css.ident.initial
+            ? "collapse"
+            : whiteSpaceCollapse.toString(),
         );
         if (whitespaceValue !== null) {
           nodeContext.whitespace = whitespaceValue;
@@ -3089,6 +3129,25 @@ export class ViewFactory
           nodeContext,
           firstTime,
         );
+        if (
+          result.localName === "span" &&
+          TextTransform.isFullWidth(
+            nodeContext.inheritedProps["text-transform"],
+          )
+        ) {
+          Counters.markFullWidthCounter(
+            result,
+            nodeContext.inheritedProps["text-transform"].toString(),
+            nodeContext.lang,
+            nodeContext.whitespace,
+            JSON.stringify([
+              nodeContext.inheritedProps["text-autospace"]?.toString(),
+              nodeContext.inheritedProps["text-spacing-trim"]?.toString(),
+              nodeContext.inheritedProps["hanging-punctuation"]?.toString(),
+              nodeContext.vertical,
+            ]),
+          );
+        }
         RubyEmphasis.registerViewContext(result, nodeContext, position);
         if (computedStyle["ruby-position"]) {
           result.setAttribute(
@@ -3599,11 +3658,34 @@ export class ViewFactory
   ): Task.Result<boolean> {
     const frame: Task.Frame<boolean> = Task.newFrame("createTextNodeView");
     this.preprocessTextContent(nodeContext).then((preprocessedTextContent) => {
-      const offsetInNode = this.offsetInNode || 0;
+      let offsetInNode = this.offsetInNode || 0;
+      const peeled = nodeContext.pluginProps["peeledSourceOffset"];
+      if (Array.isArray(peeled)) {
+        const [sourceOffset, partial] = peeled as [number, number];
+        const mapping = Vtree.caseSources.get(preprocessedTextContent);
+        offsetInNode = mapping
+          ? Vtree.processedCaseOffset(mapping, sourceOffset, partial)
+          : sourceOffset;
+        this.offsetInNode = nodeContext.offsetInNode = offsetInNode;
+        delete nodeContext.pluginProps["peeledSourceOffset"];
+      }
       const textContent = Diff.restoreNewText(preprocessedTextContent).slice(
         offsetInNode,
       );
-      this.viewNode = document.createTextNode(textContent);
+      const textNode = document.createTextNode(textContent);
+      if (TextTransform.isFullWidth(textTransformForNode(nodeContext))) {
+        const transformed = TextTransform.toFullWidth(
+          textContent,
+          nodeContext.whitespace === Vtree.Whitespace.PRESERVE,
+        );
+        if (transformed !== textContent) {
+          Vtree.untransformedText.set(textNode, textContent);
+          textNode.data = transformed;
+        }
+      }
+      const source = Vtree.caseSources.get(preprocessedTextContent);
+      if (source) Vtree.caseSources.set(textNode, source.slice(offsetInNode));
+      this.viewNode = textNode;
       if (this.whiteSpaceTrimRecordsNeeded) {
         WhiteSpaceTrim.registerViewText(
           this.styler,
@@ -3665,7 +3747,17 @@ export class ViewFactory
             viewParent,
           );
         }
+        const mapping: { source?: string[] } = {};
+        textContent = TextTransform.prepareCase(
+          textContent,
+          textTransformForNode(nodeContext),
+          nodeContext.parent?.lang,
+          () => precedingInlineText(nodeContext),
+          mapping,
+        );
         const preprocessedTextContent = Diff.diffChars(originl, textContent);
+        if (mapping.source)
+          Vtree.caseSources.set(preprocessedTextContent, mapping.source);
         nodeContext.preprocessedTextContent = preprocessedTextContent;
         frame.finish(preprocessedTextContent);
       });
@@ -3728,6 +3820,17 @@ export class ViewFactory
             Break.setBoxBreakFlag(parent, "text-start");
           }
           parent.appendChild(this.viewNode);
+          if (
+            parent.namespaceURI === Base.NS.SVG &&
+            this.viewNode.nodeType === 3 &&
+            ["text", "tspan", "textPath"].includes(parent.localName) &&
+            !TextTransform.nativeFullWidth &&
+            nodeContext.whitespace !== Vtree.Whitespace.PRESERVE &&
+            TextTransform.isFullWidth(textTransformForNode(nodeContext)) &&
+            /[ \t\n]/.test(this.viewNode.textContent)
+          ) {
+            TextPolyfill.widenSvgSpaces(this.viewNode as Text);
+          }
           if (this.viewNode.nodeType === 1) {
             const viewElement = this.viewNode as Element;
             if (this.whiteSpaceTrimUsed) {
@@ -4434,6 +4537,9 @@ export class ViewFactory
       let value = computedStyle[propName];
       if (!value || (value === Css.empty && !Css.isCustomPropName(propName))) {
         continue;
+      }
+      if (propName === "text-transform") {
+        value = TextTransform.browserValue(value);
       }
       value = value.visit(
         new CssProp.UrlTransformVisitor(
@@ -5278,6 +5384,15 @@ export class ViewFactory
         parent.removeChild(nodeContext.viewNode);
       }
     }
+    // The rebuilt text outside ::first-letter/::first-line may have a
+    // different case mapping. Resume at the corresponding source boundary,
+    // within the expansion of a character if a line breaks inside it.
+    const source =
+      nodeContext.preprocessedTextContent &&
+      Vtree.caseSources.get(nodeContext.preprocessedTextContent);
+    const sourceOffset = source
+      ? Vtree.sourceCaseOffset(source, offsetInNode)
+      : [offsetInNode, 0];
     const boxOffset = nodeContext.boxOffset + nodeOffset;
 
     // arr collects the chain strictly below its container, innermost first
@@ -5316,6 +5431,16 @@ export class ViewFactory
             parentContext && Vtree.blockContainerForChildrenOf(parentContext);
           if (i == 0) {
             child.offsetInNode = offsetInNode;
+            if (
+              !after &&
+              pn.sourceNode.nodeType === 3 &&
+              (source ||
+                TextTransform.isFullWidth(
+                  child.inheritedProps["text-transform"],
+                ))
+            ) {
+              child.pluginProps["peeledSourceOffset"] = sourceOffset;
+            }
             child.after = after;
           }
           child.shadowType = pn.shadowType;
@@ -5490,6 +5615,25 @@ export class ViewFactory
         );
         if (this.whiteSpaceTrimUsed) {
           WhiteSpaceTrim.trimGeneratedContent(span);
+        }
+        const childTransform = childComputedStyle["text-transform"];
+        const transform =
+          !childTransform ||
+          childTransform === Css.ident.inherit ||
+          childTransform === Css.ident.unset
+            ? computedStyle["text-transform"]
+            : childTransform;
+        if (TextTransform.isFullWidth(transform)) {
+          Counters.markGeneratedCounters(
+            span,
+            transform,
+            Base.getLangAttribute(this.xmldoc.root),
+          );
+          TextPolyfill.transformGeneratedContent(
+            span,
+            transform,
+            Base.getLangAttribute(this.xmldoc.root),
+          );
         }
       }
     } finally {
@@ -5887,6 +6031,7 @@ export class ViewFactory
   ): boolean {
     return (
       nodePosition1.offsetInNode === nodePosition2.offsetInNode &&
+      nodePosition1.processedOffset === nodePosition2.processedOffset &&
       nodePosition1.after == nodePosition2.after &&
       nodePosition1.steps.length === nodePosition2.steps.length &&
       nodePosition1.steps.every((step1, i) => {

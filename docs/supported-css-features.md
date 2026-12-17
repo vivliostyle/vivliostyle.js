@@ -505,6 +505,9 @@ See also: [At-rules in CSS Fonts 3](#css-fonts-3)
 - [tab-size](https://www.w3.org/TR/css-text-3/#tab-size-property)
 - [text-align-last](https://www.w3.org/TR/css-text-3/#text-align-last-property)
   - Note: While `text-align` property is a shorthand in CSS Text 3, Vivliostyle treats `text-align` for now as an independent property (defined in CSS 2.1) rather than a shorthand.
+- [text-transform](https://www.w3.org/TR/css-text-3/#text-transform-property)
+  - `full-width` can be combined with `uppercase`, `lowercase` or `capitalize`. The transformed characters participate in `text-spacing-trim` and `text-autospace` as if written in fullwidth form. [Issue #2393](https://github.com/vivliostyle/vivliostyle.js/issues/2393)
+  - You can combine `full-width` with `full-size-kana` in browsers that support `full-size-kana`. In other browsers, the entire declaration containing `full-size-kana` is invalid.
 - [white-space](https://www.w3.org/TR/css-text-3/#white-space-property)
   - In CSS Text 4, `white-space` is a shorthand for `white-space-collapse`, `text-wrap-mode`, and `white-space-trim`; the shorthand is expanded accordingly.
 - [word-break](https://www.w3.org/TR/css-text-3/#word-break-property)

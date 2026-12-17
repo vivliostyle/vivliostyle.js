@@ -28,6 +28,7 @@ import * as Exprs from "./exprs";
 import * as Font from "./font";
 import * as LayoutHelper from "./layout-helper";
 import { StyleInstance } from "./ops";
+import * as TextTransform from "./text-transform";
 import { addImageFetchersToPage } from "./vgen";
 import * as Vtree from "./vtree";
 
@@ -1138,6 +1139,9 @@ export class PageBoxInstance<P extends PageBox = PageBox<any>> {
       }
       if (name === "font-family") {
         val = docFaces.filterFontFamily(val);
+      }
+      if (name === "text-transform") {
+        val = TextTransform.browserValue(val);
       }
       const bleedBoxParent = element.parentElement;
       if (

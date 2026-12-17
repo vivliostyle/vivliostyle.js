@@ -1305,6 +1305,9 @@ export function findOutermostSpecialInlineNodeContext(
 
 export function textSpacingWrapperOf(node: Element | Text): Element | null {
   const inner = node.parentElement;
+  if (inner?.localName === "viv-ts-space") {
+    return inner;
+  }
   return inner?.localName === "viv-ts-inner" ? inner.parentElement : null;
 }
 
