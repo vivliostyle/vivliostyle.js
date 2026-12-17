@@ -235,6 +235,71 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/text-transform-full-width.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0223"
+  category: Text spacing
+  title: "::marker text-spacing-trim (Issue #2394)"
+  file: text-spacing/marker-text-spacing.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2408 (Issue #2394); stable does not trim full-width ::marker text such as `１．　` by text-spacing-trim"
+  approvedViewer: https://vivliostyle-git-feat-text-combine-upright-digits-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/marker-text-spacing.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/marker-text-spacing.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0270"
+  category: Writing modes
+  title: "text-combine-upright: digits (Issue #2394)"
+  file: text-combine-upright/digits.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2408 (Issue #2394); stable does not support text-combine-upright: digits"
+  approvedViewer: https://vivliostyle-git-feat-text-combine-upright-digits-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-combine-upright/digits.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-combine-upright/digits.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0271"
+  category: Writing modes
+  title: "text-combine-upright: digits at page breaks (Issue #2394)"
+  file: text-combine-upright/digits-break.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2408 (Issue #2394, 6 pages); stable does not support text-combine-upright: digits"
+  approvedViewer: https://vivliostyle-git-feat-text-combine-upright-digits-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-combine-upright/digits-break.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-combine-upright/digits-break.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 4
+- id: "0272"
+  category: Writing modes
+  title: "text-combine-upright: digits on ::marker (Issue #2394)"
+  file: text-combine-upright/digits-marker.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2408 (Issue #2394); stable does not support text-combine-upright: digits on ::marker"
+  approvedViewer: https://vivliostyle-git-feat-text-combine-upright-digits-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-combine-upright/digits-marker.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-combine-upright/digits-marker.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0305"
   category: Named strings
   title: "Named string of a heading moved to the next page by a footnote (Issue #2315)"
