@@ -268,6 +268,25 @@
   diffPages:
     - 3
     - 4
+- id: "0439"
+  category: Table
+  title: "Page break at a ::before or ::after with display: table (Issue #2405)"
+  file: table/pseudo-element-table-page-break.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2406 (Issue #2405, 4 pages). Stable never finishes the layout (timeout): the page break before
+    a ::before or ::after with display: table and break-after: avoid made the layout retry forever.
+  approvedViewer: https://vivliostyle-git-fix-pseudo-element-table-retry-loop-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/pseudo-element-table-page-break.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/pseudo-element-table-page-break.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: TimeoutError
+  errorMessage: "Timeout (30000ms): waiting for viewer ready"
 - id: "0477"
   category: Page floats
   title: "Forced break and page floats (PR #324)"
