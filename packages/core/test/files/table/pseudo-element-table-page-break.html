@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page break at a pseudo-element with display: table (Issue #2405)</title>
+<!-- Test case for Issue #2405: pagination never completed when the page broke
+     at a ::before or ::after with display: table (e.g. a clearfix) -->
+<style>
+@page {
+  size: 120mm 80mm;
+  margin: 10mm;
+}
+html {
+  font-size: 12px;
+  line-height: 1.5;
+}
+section + section {
+  break-before: page;
+}
+.filler {
+  height: 150px;
+  background: #eee;
+}
+.filler p {
+  margin: 0;
+  padding: 0.5em;
+}
+.before-table::before,
+.after-table::after {
+  content: "";
+  display: table;
+  break-after: avoid;
+}
+.box {
+  height: 40px;
+  background: #9cf;
+}
+.tall {
+  height: 120px;
+  break-inside: avoid;
+  background: #fc9;
+}
+</style>
+</head>
+<body>
+<section>
+  <div class="filler">
+    <p>Test 1: <code>::before</code> with <code>display: table</code> and
+      <code>break-after: avoid</code>, followed by an unbreakable block that
+      does not fit.</p>
+    <p>Expected: pagination completes. The orange block moves to the next
+      page.</p>
+  </div>
+  <div class="before-table">
+    <div class="tall">Orange block</div>
+  </div>
+</section>
+<section>
+  <div class="filler">
+    <p>Test 2: <code>::after</code> with <code>display: table</code> and
+      <code>break-after: avoid</code>, followed by an unbreakable block that
+      does not fit.</p>
+    <p>Expected: pagination completes. The blue block stays on this page and
+      the orange block moves to the next page.</p>
+  </div>
+  <div class="after-table">
+    <div class="box">Blue block</div>
+  </div>
+  <div class="tall">Orange block</div>
+</section>
+</body>
+</html>

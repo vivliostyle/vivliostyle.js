@@ -28,6 +28,7 @@ import * as LayoutRetryers from "./layout-retryers";
 import * as LayoutUtil from "./layout-util";
 import * as PageFloats from "./page-floats";
 import * as Plugin from "./plugin";
+import * as PseudoElement from "./pseudo-element";
 import * as RepetitiveElementImpl from "./repetitive-element";
 import * as Task from "./task";
 import * as Vgen from "./vgen";
@@ -1665,28 +1666,67 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
 type TableLayoutOption = {
   calculateBreakPositionsInside: boolean;
 };
-const tableLayoutOptionCache: {
+type TableLayoutOptionCacheEntry = {
   root: Node;
+  pseudoElementOwner: Element | null;
   tableLayoutOption: TableLayoutOption;
-}[] = [];
+};
+const tableLayoutOptionCache: TableLayoutOptionCacheEntry[] = [];
 
-function getTableLayoutOption(
-  tableRootSourceNode: Node,
-): TableLayoutOption | null {
-  const i = tableLayoutOptionCache.findIndex(
-    (c) => c.root === tableRootSourceNode,
-  );
-  const pair = tableLayoutOptionCache[i];
-  return pair ? pair.tableLayoutOption : null;
+/**
+ * The element that owns the table root if the table root is a pseudo-element
+ * (e.g. `::before` with `display: table`), or null.
+ */
+function getPseudoElementOwner(
+  tableNodeContext: Vtree.NodeContext,
+): Element | null {
+  const { sourceNode, shadowContext } = tableNodeContext;
+  return shadowContext &&
+    sourceNode.nodeType === 1 &&
+    PseudoElement.getPseudoName(sourceNode as Element)
+    ? shadowContext.owner
+    : null;
 }
 
-function clearTableLayoutOptionCache(tableRootSourceNode: Node): void {
-  const i = tableLayoutOptionCache.findIndex(
-    (c) => c.root === tableRootSourceNode,
-  );
-  if (i >= 0) {
-    tableLayoutOptionCache.splice(i, 1);
+/**
+ * Whether the cache entry is for the table at the node context. A
+ * pseudo-element is created anew each time the element that owns it is laid
+ * out, so a table that is a pseudo-element is identified by that element and
+ * the pseudo-element name, as in ViewFactory.isSameNodePositionStep().
+ * Otherwise the option would never be found when the layout rejected by
+ * EntireTableLayoutConstraint is retried, and the same layout would be
+ * rejected and retried forever. (Issue #2405)
+ */
+function isSameTableRoot(
+  entry: TableLayoutOptionCacheEntry,
+  tableNodeContext: Vtree.NodeContext,
+): boolean {
+  if (entry.root === tableNodeContext.sourceNode) {
+    return true;
   }
+  const owner = getPseudoElementOwner(tableNodeContext);
+  return (
+    !!owner &&
+    owner === entry.pseudoElementOwner &&
+    PseudoElement.getPseudoName(entry.root as Element) ===
+      PseudoElement.getPseudoName(tableNodeContext.sourceNode as Element)
+  );
+}
+
+/**
+ * Returns the layout option for the table at the node context and removes it
+ * from the cache.
+ */
+function takeTableLayoutOption(
+  tableNodeContext: Vtree.NodeContext,
+): TableLayoutOption | null {
+  const i = tableLayoutOptionCache.findIndex((entry) =>
+    isSameTableRoot(entry, tableNodeContext),
+  );
+  if (i < 0) {
+    return null;
+  }
+  return tableLayoutOptionCache.splice(i, 1)[0].tableLayoutOption;
 }
 
 export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
@@ -1868,8 +1908,7 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
     formattingContext.writingMode = nodeContext.writingMode;
     formattingContext.vertical = nodeContext.vertical;
     formattingContext.initializeRepetitiveElements(nodeContext.writingMode);
-    const tableLayoutOption = getTableLayoutOption(nodeContext.sourceNode);
-    clearTableLayoutOptionCache(nodeContext.sourceNode);
+    const tableLayoutOption = takeTableLayoutOption(nodeContext);
     const frame = Task.newFrame<Vtree.NodeContext | null>(
       "TableLayoutProcessor.doInitialLayout",
     );
@@ -2556,6 +2595,7 @@ export class EntireTableLayoutConstraint
   ) {
     tableLayoutOptionCache.push({
       root: positionAfter.sourceNode,
+      pseudoElementOwner: getPseudoElementOwner(positionAfter),
       tableLayoutOption: {
         calculateBreakPositionsInside: true,
       } as TableLayoutOption,
