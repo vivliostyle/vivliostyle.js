@@ -1410,6 +1410,7 @@ describe("epub", function () {
     it("reuses the requested slot when a final-page rerender shrinks the spine", function (done) {
       adapt_task.start(function () {
         var view = Object.create(adapt_epub.OPFView.prototype);
+        view.pageRenderCounts = new WeakMap();
         var page = { spineIndex: 0, offset: 15, fetchers: [] };
         var stalePageReplaced = jasmine.createSpy("stalePageReplaced");
         var currentItem = {
@@ -1594,6 +1595,7 @@ describe("epub", function () {
     it("returns the surviving page and its position after a recursive rerender shrinks pagination", function (done) {
       adapt_task.start(function () {
         var view = Object.create(adapt_epub.OPFView.prototype);
+        view.pageRenderCounts = new WeakMap();
         var oldPage = { spineIndex: 0, offset: 100 };
         var survivingPage = { spineIndex: 0, offset: 100 };
         var viewItem = {
@@ -1666,6 +1668,7 @@ describe("epub", function () {
     it("defers final-page completion while a counter scope is still pushed", function (done) {
       adapt_task.start(function () {
         var view = Object.create(adapt_epub.OPFView.prototype);
+        view.pageRenderCounts = new WeakMap();
         var page = { spineIndex: 0, offset: 0, fetchers: [] };
         var removeLayoutStyle = jasmine.createSpy("removeLayoutStyle");
         var restorePageNumberContext = jasmine.createSpy(
@@ -2876,6 +2879,7 @@ describe("epub", function () {
 
     it("reports the initial render fraction against the whole publication, not just the first document", function (done) {
       var view = createFakeView([100, 100, 100]);
+      view.pageRenderCounts = new WeakMap();
       // renderSinglePage() dependencies, stubbed to isolate the collect + report
       view.counterStore = {
         finishPage: function () {},

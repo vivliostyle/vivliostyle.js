@@ -1193,7 +1193,18 @@ export abstract class ParentPageFloatLayoutContext
   }
 
   getFloatsDeferredToNextInChildContexts(): PageFloat[] {
-    let result: PageFloat[] = [];
+    return this.getPageFloatContinuationsDeferredToNextInChildContexts().map(
+      (c) => c.float,
+    );
+  }
+
+  /**
+   * Returns the page floats deferred to the next fragmentainer by the last
+   * child context of each flow and its descendants, with the positions where
+   * they continue.
+   */
+  getPageFloatContinuationsDeferredToNextInChildContexts(): PageFloatContinuation[] {
+    let result: PageFloatContinuation[] = [];
     const done: (string | null)[] = [];
     for (let i = this.state.children.length - 1; i >= 0; i--) {
       const child = this.state.children[i];
@@ -1201,10 +1212,10 @@ export abstract class ParentPageFloatLayoutContext
         continue;
       }
       done.push(child.flowName);
+      result = result.concat(child.state.floatsDeferredToNext);
       result = result.concat(
-        child.state.floatsDeferredToNext.map((c) => c.float),
+        child.getPageFloatContinuationsDeferredToNextInChildContexts(),
       );
-      result = result.concat(child.getFloatsDeferredToNextInChildContexts());
     }
     return result;
   }

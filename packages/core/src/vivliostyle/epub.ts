@@ -1654,6 +1654,14 @@ export type OPFViewItem = {
   pageCounterStarts: CssCascade.CounterValues[];
 };
 
+/**
+ * The number of times a page is laid out in a layout of its document, e.g.
+ * again when the values of the cross-references on it change, before the
+ * relayouts are taken for an endless loop. The test files need at most 16, and
+ * a publication of 120 documents with a table of contents 33.
+ */
+const MAX_PAGE_RENDERS = 1000;
+
 type DeferredReferencePage = {
   viewItem: OPFViewItem;
   page: Vtree.Page;
@@ -1663,6 +1671,11 @@ type DeferredReferencePage = {
 
 export class OPFView implements Vgen.CustomRendererFactory {
   spineItems: (OPFViewItem | null)[] = [];
+  /**
+   * The number of times each page of a layout of a document has been laid out,
+   * indexed by page index.
+   */
+  private pageRenderCounts: WeakMap<OPFViewItem, number[]> = new WeakMap();
   spineItemLoadingContinuations: (Task.Continuation<any>[] | null)[] = [];
   pref: Exprs.Preferences;
   clientLayout: Vgen.DefaultClientLayout;
@@ -3152,6 +3165,13 @@ export class OPFView implements Vgen.CustomRendererFactory {
       Task.newFrame("renderSinglePage");
 
     const pageIndexToRender = pos ? Math.max(pos.page, 0) : 0;
+    let renderCounts = this.pageRenderCounts.get(viewItem);
+    if (!renderCounts) {
+      renderCounts = [];
+      this.pageRenderCounts.set(viewItem, renderCounts);
+    }
+    const renderCount = (renderCounts[pageIndexToRender] ?? 0) + 1;
+    renderCounts[pageIndexToRender] = renderCount;
     const pageNumberContextDepth =
       viewItem.instance.getPageNumberContextDepth();
     // Issue #2013: preserve the current render slot's page number so
@@ -3164,8 +3184,20 @@ export class OPFView implements Vgen.CustomRendererFactory {
     // page-number context here before re-raising to the parent frame.
     frame.handler = (handlerFrame, err) => {
       restorePageNumberContext();
+      if (err instanceof Base.LayoutLoopError) {
+        err.locate(pageIndexToRender + 1, viewItem.item.src);
+      }
       handlerFrame.task.raise(err, handlerFrame.parent);
     };
+    if (renderCount > MAX_PAGE_RENDERS) {
+      frame.task.raise(
+        new Base.LayoutLoopError(
+          `Layout loop detected: the page was laid out ${MAX_PAGE_RENDERS} times`,
+        ),
+        frame,
+      );
+      return frame.result();
+    }
     const inCounterResolveScopeAtStart = this.isInCounterResolveScope();
     const oldPage = this.preparePageCountersForRender(
       viewItem,
