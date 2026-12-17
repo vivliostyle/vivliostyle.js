@@ -1459,11 +1459,17 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     boxes.forEach((box, i) => {
       const parentBox = boxes[i - 1];
       // The block-end margins of the content after the box do not collapse
-      // through the block-end border or padding of its parent box.
+      // through the block-end border or padding of its parent box, or out of
+      // a parent box establishing a block formatting context.
+      const parentStyle =
+        parentBox && this.clientLayout.getElementComputedStyle(parentBox);
       const keepsMargins =
-        !!parentBox &&
-        getEndDecoration(this.clientLayout.getElementComputedStyle(parentBox)) >
-          0;
+        !!parentStyle &&
+        (getEndDecoration(parentStyle) > 0 ||
+          parentStyle.display === "flow-root" ||
+          [parentStyle.overflowX, parentStyle.overflowY].some(
+            (overflow) => !/^(visible|clip)$/.test(overflow),
+          ));
       const boxEnd = getBlockEnd(box);
       let contentEnd = boxEnd;
       // The content after the box in its parent box, also in the wrappers

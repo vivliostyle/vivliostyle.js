@@ -63,6 +63,9 @@
       .fixed {
         block-size: 30mm;
       }
+      .flow-root {
+        display: flow-root;
+      }
     </style>
   </head>
   <body>
@@ -222,8 +225,29 @@
       </div>
     </div>
 
-    <!-- Pages 19-20: a box with box-decoration-break: clone keeping its
-         specified block size. Page 19: the crimson box stays 30mm tall, and
+    <!-- Pages 19-20: content after the broken box in a box with
+         display: flow-root. Page 19: the "(continued)" line and its 5mm
+         margin are at the bottom of the page, and the lightblue box fills
+         the page down to them. -->
+    <div class="box case continued flow-root">
+      <div class="inner">
+        <p>
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+          tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim
+          veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
+          commodo consequat.
+        </p>
+        <p>
+          Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+          dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
+          proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+        </p>
+        <div class="tall"></div>
+      </div>
+    </div>
+
+    <!-- Pages 21-22: a box with box-decoration-break: clone keeping its
+         specified block size. Page 21: the crimson box stays 30mm tall, and
          the lightblue box in it fills the page to its bottom. -->
     <div class="box clone case fixed">
       <div class="inner">
