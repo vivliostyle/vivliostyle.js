@@ -46,6 +46,15 @@
       .footnote {
         float: footnote;
       }
+      .contents {
+        display: contents;
+      }
+      .percentage {
+        block-size: 50%;
+      }
+      .limited {
+        max-block-size: 20mm;
+      }
     </style>
   </head>
   <body>
@@ -98,6 +107,63 @@
         >, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut
         labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
         exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+      </p>
+      <p>
+        Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+        dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
+        proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+      </p>
+      <div class="tall"></div>
+    </div>
+    <!-- Pages 9-10: the box in a `display: contents` wrapper. Page 9: the
+         lightgray box fills the page to its bottom. -->
+    <div class="case">
+      <section class="contents">
+        <div class="box">
+          <p>
+            Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+            tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim
+            veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
+            commodo consequat.
+          </p>
+          <p>
+            Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+            dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
+            proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+          </p>
+          <div class="tall"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Pages 11-12: a percentage block size in an auto-height parent, which
+         behaves as auto. Page 11: the lightgray box fills the page to its
+         bottom. -->
+    <div class="case">
+      <div class="box percentage">
+        <p>
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+          tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim
+          veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
+          commodo consequat.
+        </p>
+        <p>
+          Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+          dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
+          proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+        </p>
+        <div class="tall"></div>
+      </div>
+    </div>
+
+    <!-- Pages 13-14: a maximum block size. Page 13: the lightgray box stays
+         20mm tall, and its content overflows it. -->
+    <div class="box case limited">
+      <p>
+        Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+        tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim
+        veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
+        commodo consequat.
       </p>
       <p>
         Duis aute irure dolor in reprehenderit in voluptate velit esse cillum

@@ -1364,6 +1364,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         break;
       }
       const style = this.clientLayout.getElementComputedStyle(box);
+      if (style.display === "contents") {
+        // A boxless wrapper: its children are in the same flow.
+        parent = box;
+        continue;
+      }
       if (
         !/^(block|flow-root|list-item)$/.test(style.display) ||
         style.float !== "none" ||
@@ -1398,22 +1403,27 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // the ancestors are not, with `box-decoration-break: clone`.
     const targetEnds: number[] = [];
     let trailingExtent = 0;
-    for (const box of boxes) {
+    boxes.forEach((box, i) => {
       const boxEnd = getBlockEnd(box);
       let contentEnd = boxEnd;
-      for (let sibling = box.nextElementSibling; sibling;) {
-        const style = this.clientLayout.getElementComputedStyle(sibling);
-        if (
-          !/^(none|contents)$/.test(style.display) &&
-          style.float === "none" &&
-          !/^(absolute|fixed)$/.test(style.position)
-        ) {
-          const siblingEnd = getBlockEnd(sibling);
-          if (dir * siblingEnd > dir * contentEnd) {
-            contentEnd = siblingEnd;
+      // The content after the box in its parent box, also in the boxless
+      // wrappers between them.
+      const parentBox = boxes[i - 1] ?? this.element;
+      for (let e: Element = box; e !== parentBox; e = e.parentElement) {
+        for (let sibling = e.nextElementSibling; sibling;) {
+          const style = this.clientLayout.getElementComputedStyle(sibling);
+          if (
+            !/^(none|contents)$/.test(style.display) &&
+            style.float === "none" &&
+            !/^(absolute|fixed)$/.test(style.position)
+          ) {
+            const siblingEnd = getBlockEnd(sibling);
+            if (dir * siblingEnd > dir * contentEnd) {
+              contentEnd = siblingEnd;
+            }
           }
+          sibling = sibling.nextElementSibling;
         }
-        sibling = sibling.nextElementSibling;
       }
       trailingExtent += dir * (contentEnd - boxEnd);
       targetEnds.push(columnEnd - dir * trailingExtent);
@@ -1421,23 +1431,46 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       trailingExtent +=
         (parseFloat(style.getPropertyValue(`border-${side}-width`)) || 0) +
         (parseFloat(style.getPropertyValue(`padding-${side}`)) || 0);
-    }
+    });
     boxes.forEach((box, i) => {
       // A box keeping its specified block size ends within the column, as
-      // adjustFragmentedBlockSize() unset the size of one going beyond it.
-      // Its content overflows it, and only the boxes there fill the column.
+      // adjustFragmentedBlockSize() unset the size of one going beyond it,
+      // and so does a box stopped by its maximum block size. Its content
+      // overflows it, and only the boxes there fill the column. A percentage
+      // that does not resolve behaves as auto.
       const specifiedSize = Base.getCSSProperty(box, sizeProp);
-      if (specifiedSize && specifiedSize !== "auto") {
+      if (
+        specifiedSize &&
+        specifiedSize !== "auto" &&
+        !(
+          specifiedSize.includes("%") &&
+          !LayoutHelper.isPercentageBlockSizeDefinite(
+            box,
+            sizeProp,
+            this.element,
+          )
+        )
+      ) {
         return;
       }
       const extent = dir * (targetEnds[i] - getBlockEnd(box));
-      if (extent > 0.5) {
-        const size = parseFloat(
-          this.clientLayout
-            .getElementComputedStyle(box)
-            .getPropertyValue(sizeProp),
-        );
-        Base.setCSSProperty(box, `min-${sizeProp}`, `${size + extent}px`);
+      if (extent <= 0.5) {
+        return;
+      }
+      const style = this.clientLayout.getElementComputedStyle(box);
+      const size = parseFloat(style.getPropertyValue(sizeProp));
+      let newSize = size + extent;
+      const maxSize = style.getPropertyValue(`max-${sizeProp}`);
+      if (maxSize !== "none") {
+        // A maximum other than a length, e.g. a percentage, is not resolved
+        // here, and the box is not extended.
+        if (!maxSize.endsWith("px")) {
+          return;
+        }
+        newSize = Math.min(newSize, parseFloat(maxSize));
+      }
+      if (newSize > size + 0.5) {
+        Base.setCSSProperty(box, `min-${sizeProp}`, `${newSize}px`);
       }
     });
   }
