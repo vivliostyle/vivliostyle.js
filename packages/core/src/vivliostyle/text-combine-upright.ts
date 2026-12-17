@@ -25,6 +25,13 @@ import * as Css from "./css";
 export const TCY_ELEMENT = "viv-tcy";
 
 /**
+ * The digits just before a view text node in its source text, when the text
+ * node is resumed after a break in a run of digits, which is then not
+ * combined (see TextSpacingPolyfill.postLayoutBlock())
+ */
+export const precedingDigits = new WeakMap<Text, string>();
+
+/**
  * The maximum number of digits combined by the value, or 0 if the value is
  * not `digits`.
  */

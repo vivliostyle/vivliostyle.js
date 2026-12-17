@@ -1242,6 +1242,10 @@ module.exports = [
         title: "text-combine-upright: digits (Issue #2394)",
       },
       {
+        file: "text-combine-upright/digits-break.html",
+        title: "text-combine-upright: digits at page breaks (Issue #2394)",
+      },
+      {
         file: "text-combine-upright/digits-marker.html",
         title: "text-combine-upright: digits on ::marker (Issue #2394)",
       },

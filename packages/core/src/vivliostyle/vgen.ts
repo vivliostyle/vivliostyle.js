@@ -213,12 +213,20 @@ const movedMarkerHosts = new WeakMap<Element, Element>();
  * The first child node of the element that is an element or text that is
  * not white space.
  */
-function firstContentChild(element: Element): Node | null {
+function firstContentChild(
+  element: Element,
+  styler: CssStyler.AbstractStyler,
+): Node | null {
   for (let child = element.firstChild; child; child = child.nextSibling) {
-    if (
-      child.nodeType === Node.ELEMENT_NODE ||
-      (child.nodeType === Node.TEXT_NODE && !Vtree.canIgnore(child))
-    ) {
+    if (child.nodeType === Node.ELEMENT_NODE) {
+      const display = CssCascade.getProp(
+        styler.getStyle(child as Element, false),
+        "display",
+      )?.value;
+      if (display !== Css.ident.none) {
+        return child;
+      }
+    } else if (child.nodeType === Node.TEXT_NODE && !Vtree.canIgnore(child)) {
       return child;
     }
   }
@@ -299,7 +307,7 @@ function markerElementTarget(
         ? target
         : null;
     }
-    const child = firstContentChild(target);
+    const child = firstContentChild(target, styler);
     if (child?.nodeType !== Node.ELEMENT_NODE) {
       break;
     }
@@ -342,7 +350,9 @@ function markerElementTarget(
     targetPseudos = CssCascade.getStyleMap(style, "_pseudos");
   }
   // An empty block has no line for the marker
-  return target === element || firstContentChild(target) ? target : null;
+  return target === element || firstContentChild(target, styler)
+    ? target
+    : null;
 }
 
 // Inherited properties that the browser's style of ::marker generated as an
@@ -374,14 +384,19 @@ function inheritMovedMarkerStyle(
   computedStyle: { [key: string]: Css.Val },
 ): void {
   const document = marker.ownerDocument;
-  const fontSize = marker.style.getPropertyValue("font-size");
+  // The probes carry the marker's own values relative to the parent's, e.g.,
+  // a percentage or `bolder`
+  const relativeProps = ["font-size", "font-weight"];
   const probes = [listItem, parent].map((container) => {
     const probe = document.createElementNS(
       Base.NS.XHTML,
       "span",
     ) as HTMLElement;
-    if (fontSize) {
-      probe.style.setProperty("font-size", fontSize);
+    for (const name of relativeProps) {
+      const value = marker.style.getPropertyValue(name);
+      if (value) {
+        probe.style.setProperty(name, value);
+      }
     }
     container.appendChild(probe);
     return probe;
@@ -395,9 +410,9 @@ function inheritMovedMarkerStyle(
     !(value instanceof Css.Ident && /^(inherit|unset)$/i.test(value.name));
   for (const name in CssCascade.inheritedProps) {
     if (
-      // The font size of the probe in the list item is the marker's own font
-      // size resolved against the list item, e.g., a percentage
-      name !== "font-size" &&
+      // The probe in the list item has the marker's own value resolved
+      // against the list item
+      !relativeProps.includes(name) &&
       (isOwn(computedStyle[name]) ||
         // The polyfilled ones are not in the computed style
         isOwn(CssCascade.getProp(ownStyle, name)?.value) ||
@@ -4027,24 +4042,33 @@ export class ViewFactory
         this.offsetInNode = nodeContext.offsetInNode = offsetInNode;
         delete nodeContext.pluginProps["peeledSourceOffset"];
       }
-      const textContent = Diff.restoreNewText(preprocessedTextContent).slice(
-        offsetInNode,
-      );
+      const fullText = Diff.restoreNewText(preprocessedTextContent);
+      const textContent = fullText.slice(offsetInNode);
       const textNode = document.createTextNode(textContent);
+      // `text-combine-upright: digits` in vertical HTML text (not SVG)
+      const combinedDigits =
+        TextCombineUpright.isVerticalTypographicMode(nodeContext.writingMode) &&
+        (nodeContext.parent?.viewNode as Element | undefined)?.namespaceURI ===
+          Base.NS.XHTML
+          ? TextCombineUpright.digitsLimit(
+              nodeContext.inheritedProps["text-combine-upright"],
+            )
+          : 0;
+      // The run of digits broken before this text continues in it
+      const preceding =
+        combinedDigits && /[0-9]+$/.exec(fullText.slice(0, offsetInNode));
+      if (preceding) {
+        TextCombineUpright.precedingDigits.set(textNode, preceding[0]);
+      }
       if (TextTransform.isFullWidth(textTransformForNode(nodeContext))) {
+        // Whether a run of digits is combined depends on the whole run, which
+        // may start before this text (width conversion preserves the
+        // offsets)
         const transformed = TextTransform.toFullWidth(
-          textContent,
+          preceding ? fullText : textContent,
           nodeContext.whitespace === Vtree.Whitespace.PRESERVE,
-          TextCombineUpright.isVerticalTypographicMode(
-            nodeContext.writingMode,
-          ) &&
-            (nodeContext.parent?.viewNode as Element | undefined)
-              ?.namespaceURI === Base.NS.XHTML
-            ? TextCombineUpright.digitsLimit(
-                nodeContext.inheritedProps["text-combine-upright"],
-              )
-            : 0,
-        );
+          combinedDigits,
+        ).slice(preceding ? offsetInNode : 0);
         if (transformed !== textContent) {
           Vtree.untransformedText.set(textNode, textContent);
           textNode.data = transformed;

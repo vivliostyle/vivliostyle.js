@@ -2332,6 +2332,10 @@ export class TextSpacingPolyfill {
     // The digits of the adjacent text before `text-transform: full-width`,
     // which keeps the digits to be combined
     const adjacentDigitsText = (node: Text, before: boolean): string => {
+      const preceding = before && TextCombineUpright.precedingDigits.get(node);
+      if (preceding) {
+        return preceding;
+      }
       const neighbor = inlineNeighbor(node, before);
       return neighbor && digitsTexts.has(neighbor)
         ? Vtree.getUntransformedText(neighbor)

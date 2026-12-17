@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- Test case for Issue #2394: text-combine-upright: digits at page breaks -->
+<html lang="ja">
+  <meta charset="utf-8">
+  <title>text-combine-upright: digits at page breaks</title>
+  <style>
+    @page { size: 80px 120px; margin: 10px; }
+    html { writing-mode: vertical-rl; }
+    body { margin: 0; font: 20px/30px serif; text-combine-upright: digits; }
+    p { margin: 0; }
+    .break-all { word-break: break-all; }
+    .wide { text-transform: full-width; }
+  </style>
+  <!-- Page 1 ends with the combined "12", and "乙ひふへほ" is on page 2
+       only. -->
+  <p>あいうえおかきくけ12乙ひふへほ</p>
+  <!-- "２０１０" broken across pages is not combined. -->
+  <p class="break-all wide">あいうえおかきく2010年ひふへほ</p>
+  <!-- "1234" broken across pages is not combined: the digits at the start
+       of the next page are not upright. -->
+  <p class="break-all">あいうえおかきく1234年ひふへほ</p>
+</html>

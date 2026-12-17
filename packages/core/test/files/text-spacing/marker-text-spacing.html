@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <title>::marker text-spacing-trim</title>
   <style>
-    @page { size: 160mm 260mm; margin: 10mm; }
+    @page { size: 160mm 280mm; margin: 10mm; }
     body { margin: 0; font: 20px/1.5 serif; }
     ol { margin: 0 0 0 4em; padding: 0; }
     li::marker { color: red; }
@@ -18,6 +18,7 @@
     .marker-small li::marker { font-size: 0.8em; }
     .marker-percent li::marker { font-size: 80%; }
     .marker-inherit li::marker { color: inherit; }
+    .marker-bolder li::marker { font-weight: bolder; }
     p { margin: 0; }
     .not-list-item::marker { content: "１．　"; }
     .before-block li::before { content: "li::before: display: block"; display: block; }
@@ -42,10 +43,12 @@
   <ol class="marker-wide"><li><p style="margin-left: 1em; text-indent: 1em">p: margin-left, text-indent</p></li></ol>
   <ol class="marker-wide"><li><div><p style="padding-left: 1em">div p: padding-left</p></div></li></ol>
   <ol class="marker-wide"><li><span style="display: block">span: display: block</span></li></ol>
+  <ol class="marker-wide"><li><span style="display: none">hidden</span><p>span: display: none, p</p></li></ol>
   <!-- The marker in the block inherits from the list item, not from the
        block: bold, as large as the text of the list item -->
   <ol class="marker-wide"><li style="font: bold 24px/1.5 sans-serif"><p style="font: 16px/1.5 serif">p: font</p></li></ol>
   <ol class="marker-wide marker-inherit"><li style="color: green"><p style="color: blue">::marker: color: inherit (green)</p></li></ol>
+  <ol class="marker-wide marker-bolder"><li><p style="font-weight: bold">::marker: bolder, p: bold (bold)</p></li></ol>
   <!-- The relative font size of the marker in the block is relative to the
        font size of the list item, as below -->
   <ol class="marker-wide marker-small"><li style="font-size: 24px"><p style="font-size: 16px">::marker: 0.8em, p: 16px</p></li></ol>

@@ -21,6 +21,7 @@ import * as CssLogicalUtil from "./css-logical-util";
 import * as Display from "./display";
 import * as RangeClientRects from "./range-client-rects";
 import * as RubyEmphasis from "./ruby-emphasis";
+import * as TextCombineUpright from "./text-combine-upright";
 import * as VtreeImpl from "./vtree";
 import { Layout, Vtree } from "./types";
 
@@ -1305,7 +1306,10 @@ export function findOutermostSpecialInlineNodeContext(
 
 export function textSpacingWrapperOf(node: Element | Text): Element | null {
   const inner = node.parentElement;
-  if (inner?.localName === "viv-ts-space") {
+  if (
+    inner?.localName === "viv-ts-space" ||
+    inner?.localName === TextCombineUpright.TCY_ELEMENT
+  ) {
     return inner;
   }
   return inner?.localName === "viv-ts-inner" ? inner.parentElement : null;
