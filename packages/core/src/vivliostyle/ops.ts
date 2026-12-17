@@ -393,6 +393,10 @@ export class StyleInstance
   private regionRelayoutCount: number = 0;
   private pageFloatContinuationsAtPageStart: PageFloats.PageFloatContinuation[] =
     [];
+  private formattingContextStatesAtPageStart: Map<
+    Vtree.FormattingContext,
+    any
+  > | null = null;
   /**
    * The number of pages in a row that have laid out no more content, up to
    * each page, indexed by page number.
@@ -3463,9 +3467,27 @@ export class StyleInstance
   }
 
   /**
+   * Returns whether the formatting contexts at the end of the current page are
+   * in the states that they were in at its start, e.g. whether the broken
+   * cells of a table row continue on the next page where they continued on
+   * this page.
+   */
+  private hasSameFormattingContextStatesAsAtPageStart(
+    cp: Vtree.LayoutPosition,
+  ): boolean {
+    const start = this.layoutPositionAtPageStart.clone();
+    start.formattingContextStates = this.formattingContextStatesAtPageStart;
+    const end = cp.clone();
+    end.formattingContextStates = collectFormattingContextStates(cp);
+    return end.hasSameFormattingContextLayouts(start);
+  }
+
+  /**
    * Stop the pagination if too many pages in a row have laid out no more
-   * content: neither have the flows advanced on them nor have the page floats
-   * deferred to the next page changed.
+   * content: neither have the flows advanced on them, nor have the page floats
+   * deferred to the next page changed, nor have the boxes that continue at the
+   * same position advanced inside, e.g. a table row whose cells are broken at
+   * later positions.
    */
   private checkPageProgress(cp: Vtree.LayoutPosition): void {
     const continuations = this.getPageFloatContinuationsDeferredToNextPage();
@@ -3473,7 +3495,8 @@ export class StyleInstance
     const progressed =
       !this.hasSameFlowPositions(this.layoutPositionAtPageStart, cp) ||
       continuations.length !== continuationsAtPageStart.length ||
-      continuations.some((c, i) => !c.equals(continuationsAtPageStart[i]));
+      continuations.some((c, i) => !c.equals(continuationsAtPageStart[i])) ||
+      !this.hasSameFormattingContextStatesAsAtPageStart(cp);
     const count = progressed
       ? 0
       : (this.pagesWithoutProgress[cp.page - 1] ?? 0) + 1;
@@ -3581,6 +3604,7 @@ export class StyleInstance
     // across LayoutPosition.clone(). Modifications during layout persist unless
     // explicitly restored.
     const savedPageFCStates = collectFormattingContextStates(cp);
+    this.formattingContextStatesAtPageStart = savedPageFCStates;
 
     // Resolve page size before page master selection.
     const cascadedPageStyle = isTocBox
