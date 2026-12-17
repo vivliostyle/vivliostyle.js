@@ -602,13 +602,18 @@ describe("text-polyfill", function () {
       });
     });
 
-    it("widens whitespace-only runs between inline content but not between flex items", function () {
+    it("widens whitespace-only runs between inline content but not between blocks or flex items", function () {
       if (TextTransform.nativeFullWidth) {
         pending("native full-width");
       }
       const props = { "text-transform": "full-width" };
       layout("a<span>b</span> <span>c</span>", props);
       expect(element.querySelectorAll("viv-ts-space").length).toBe(1);
+      layout(
+        '<span style="display: block">a</span> <span style="display: block">b</span>',
+        props,
+      );
+      expect(element.querySelector("viv-ts-space")).toBeNull();
       element.style.display = "flex";
       layout("\n<span>a</span> <span>b</span>\n", props);
       expect(element.querySelector("viv-ts-space")).toBeNull();

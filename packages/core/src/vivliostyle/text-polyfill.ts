@@ -1850,15 +1850,19 @@ function wrapCollapsibleSpaces(
 }
 
 /**
- * Whitespace-only text directly in a flex, grid or table container is not
- * rendered, but an element wrapping it would be an item or a table cell.
+ * Whitespace-only text is rendered only between inline content. Elsewhere,
+ * e.g., between blocks, table cells or flex items, an element wrapping it
+ * would be rendered as an item or a cell, or as content.
  */
-function hostsInlineContent(element: Element): boolean {
-  let display = "contents";
-  for (let e = element; e && display === "contents"; e = e.parentElement) {
-    display = getComputedStyle(e).display;
-  }
-  return !/flex|grid|table(?!-cell|-caption)/.test(display);
+function isBetweenInlineContent(node: Text): boolean {
+  return [node.previousSibling, node.nextSibling].every(
+    (sibling) =>
+      sibling?.nodeType === 3 ||
+      (sibling?.nodeType === 1 &&
+        /^(inline|ruby|contents)/.test(
+          getComputedStyle(sibling as Element).display,
+        )),
+  );
 }
 
 export function generatedWhitespace(element: Element): Vtree.Whitespace {
@@ -2284,7 +2288,7 @@ export class TextSpacingPolyfill {
         textP.whitespace !== Vtree.Whitespace.PRESERVE &&
         /[ \t\r\n\f]/.test(textP.viewNode.data) &&
         (/[^ \t\r\n\f]/.test(textP.viewNode.data) ||
-          hostsInlineContent(element))
+          isBetweenInlineContent(textP.viewNode))
       ) {
         fullWidthSpaces.push({
           index,
