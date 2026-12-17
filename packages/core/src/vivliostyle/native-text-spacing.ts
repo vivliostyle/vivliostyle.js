@@ -246,6 +246,32 @@ export function autospacesAfterRubyOutside(document: Document): boolean {
   return result;
 }
 
+/**
+ * Normalize the language for the CJK-specific text spacing: Traditional and
+ * Simplified Chinese classify some punctuation differently (see
+ * isTrimmedPair()).
+ */
+export function normalizeLang(lang: string | null | undefined): string | null {
+  if (lang) {
+    // Normalize CJK lang
+    lang = lang.toLowerCase();
+    if (/^zh\b.*-(hant|tw|hk)\b/.test(lang)) {
+      return "zh-hant";
+    }
+    if (/^zh\b/.test(lang)) {
+      return "zh-hans";
+    }
+    if (/^ja\b/.test(lang)) {
+      return "ja";
+    }
+    if (/^ko\b/.test(lang)) {
+      return "ko";
+    }
+    return lang;
+  }
+  return null;
+}
+
 const OPENING = "‘“〝（［｛｟\u2329〈《「『【〔〖〘〚";
 const CLOSING_BRACKETS = "’”〞〟）］｝｠\u232A〉》」』】〕〗〙〛";
 const MIDDLE = "\u00B7\u2027\u30FB\u3000：；、。，．";
@@ -284,6 +310,19 @@ export function isTrimmedPair(
     (isClosing(first) &&
       (CLOSING_BRACKETS.includes(second) || MIDDLE.includes(second)))
   );
+}
+
+/**
+ * Check if the text has a pair of adjacent punctuation trimmed by
+ * `trim-adjacent` (see isTrimmedPair()).
+ */
+export function hasTrimmedPair(text: string, lang: string | null): boolean {
+  for (let i = 1; i < text.length; i++) {
+    if (isTrimmedPair(text[i - 1], text[i], lang)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**

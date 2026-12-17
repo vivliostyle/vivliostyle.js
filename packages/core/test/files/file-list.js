@@ -999,6 +999,10 @@ module.exports = [
         title: "text-transform: full-width (Issue #2393)",
       },
       {
+        file: "text-spacing/marker-text-spacing.html",
+        title: "::marker text-spacing-trim (Issue #2394)",
+      },
+      {
         file: "text-spacing/text-spacing-ja.html",
         title: "Text Spacing (Japanese, PR #814)",
       },
@@ -1233,6 +1237,18 @@ module.exports = [
   {
     category: "Writing modes",
     files: [
+      {
+        file: "text-combine-upright/digits.html",
+        title: "text-combine-upright: digits (Issue #2394)",
+      },
+      {
+        file: "text-combine-upright/digits-break.html",
+        title: "text-combine-upright: digits at page breaks (Issue #2394)",
+      },
+      {
+        file: "text-combine-upright/digits-marker.html",
+        title: "text-combine-upright: digits on ::marker (Issue #2394)",
+      },
       {
         file: "writing-mode/orthogonal-inline-block-and-layout-items.html",
         title: "Orthogonal inline blocks and nested layout items (PR #2240)",

@@ -579,7 +579,7 @@ text-overflow = [clip | ellipsis | STRING]{1,2};
 
 /* CSS Writing Modes */
 [epub,webkit]text-combine = none | horizontal;
-text-combine-upright = none | all; /* relaxed */
+text-combine-upright = none | all | [ digits POS_INT? ]; /* relaxed */
 [epub,webkit]text-orientation = mixed | upright | sideways-right | sideways-left | sideways | use-glyph-orientation /* the following values are kept for backward-compatibility */ | vertical-right | rotate-right | rotate-left | rotate-normal | auto;
 unicode-bidi = normal | embed | isolate | bidi-override | isolate-override | plaintext;
 [epub,webkit]writing-mode = horizontal-tb | vertical-rl | vertical-lr | sideways-rl | sideways-lr | lr-tb | rl-tb | tb-rl | lr | rl | tb;
@@ -1662,6 +1662,11 @@ viv-ts-close[data-viv-ts-trim-all][data-viv-ts-middle].viv-hang-end:not(.viv-han
 viv-ts-open.viv-hang-first > viv-ts-inner {
   margin-inline-start: calc(-1 * var(--viv-ts-shift));
 }
+/* text-combine-upright: digits (see TextCombineUpright) */
+viv-tcy {
+  text-combine-upright: all;
+  text-transform: none;
+}
 viv-ts-thin-sp::after {
   text-transform: none;
   content: " ";
@@ -1720,6 +1725,21 @@ span[data-viv-leader] {
   font-variant-numeric: tabular-nums;
   white-space: pre;
   text-transform: none;
+}
+/* ::marker generated as an element (see
+   CascadeInstance.processMarkerElementProps()) */
+[data-adapt-pseudo="marker"] {
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+  text-indent: 0;
+  user-select: none;
+}
+[data-adapt-pseudo="marker"]._viv-marker-outside {
+  inline-size: 0;
+  justify-content: flex-end;
+}
+[data-adapt-pseudo="marker"] > ._viv-marker-outside-content {
+  flex: none;
 }
 /* ::footnote-marker inherits --viv-marker-content from the footnote element */
 .-vivliostyle-footnote-content::marker {

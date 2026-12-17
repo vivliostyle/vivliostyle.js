@@ -34,9 +34,11 @@ import * as Exprs from "./exprs";
 import * as LayoutHelper from "./layout-helper";
 import * as Logging from "./logging";
 import * as Matchers from "./matchers";
+import * as NativeTextSpacing from "./native-text-spacing";
 import * as Plugin from "./plugin";
 import * as RangeClientRects from "./range-client-rects";
 import * as SemanticFootnote from "./semantic-footnote";
+import * as TextCombineUpright from "./text-combine-upright";
 import * as TextTransform from "./text-transform";
 import * as Vtree from "./vtree";
 import { CssCascade, CssStyler, Layout } from "./types";
@@ -148,6 +150,7 @@ export const inheritedProps = {
 
 export const polyfilledInheritedProps = [
   "image-resolution",
+  "text-combine-upright",
   "text-transform",
   "orphans",
   "widows",
@@ -6305,15 +6308,22 @@ export class CascadeInstance {
 
             if (pseudoName === "marker") {
               // Extract ::marker properties into CSS custom properties on the
-              // parent element, then remove the pseudo-element so the browser's
-              // native ::marker is used instead.
+              // parent element for the browser's native ::marker.
               this.processMarkerPseudoelementProps(
                 pseudoProps,
                 element,
                 baseStyle,
               );
-              // Delete the pseudo to prevent fake element generation
-              pseudos = this.dropPseudoelement(baseStyle, pseudos, pseudoName);
+              if (
+                !this.processMarkerElementProps(pseudoProps, element, baseStyle)
+              ) {
+                // Delete the pseudo to prevent fake element generation
+                pseudos = this.dropPseudoelement(
+                  baseStyle,
+                  pseudos,
+                  pseudoName,
+                );
+              }
             } else if (pseudoName === "footnote-marker") {
               // For ::footnote-marker, use native ::marker only when
               // list-style-position: outside. When inside (default), use
@@ -6463,6 +6473,156 @@ export class CascadeInstance {
     element: Element,
     elementStyle: ElementStyle,
   ): void {
+    this.resolveMarkerContent(pseudoProps, element, elementStyle);
+
+    // Now extract the resolved content to CSS custom property
+    const contentCasc = pseudoProps["content"] as CascadeValue;
+    if (contentCasc) {
+      const contentVal = contentCasc.value;
+      if (Vtree.nonTrivialContent(contentVal)) {
+        // Resolve any Css.Expr nodes (e.g., from counter()) to strings
+        const resolvedContent = this.resolveMarkerContentVal(contentVal);
+        elementStyle["--viv-marker-content"] = new CascadeValue(
+          resolvedContent,
+          0,
+        );
+      }
+    }
+    this.extractMarkerProps(pseudoProps, element, elementStyle);
+  }
+
+  /**
+   * Prepare ::marker to be generated as an element, in addition to the native
+   * ::marker (see processMarkerPseudoelementProps()), if its text needs a
+   * polyfill that cannot apply to the native one (Issue #2394):
+   * `text-combine-upright: digits` in vertical text, or `text-spacing-trim`
+   * for adjacent punctuation, e.g., `１．\u3000` from
+   * `text-transform: full-width`, which only Chromium supports natively, and
+   * only if the list item has its own text. Which of them is used is decided
+   * when the view of the list item is generated, by where the marker can be
+   * put (see ViewFactory.placeMarkerElement()). An outside marker is an
+   * inline-flex box of zero inline size at the start of the first line, which
+   * its content overflows on the start side (see
+   * PseudoelementStyler.processContent()).
+   * @returns true if the marker may be generated as an element
+   */
+  private processMarkerElementProps(
+    pseudoProps: ElementStyle,
+    element: Element,
+    elementStyle: ElementStyle,
+  ): boolean {
+    // ::marker is generated only for a list item, and the outside marker
+    // element only for a block-level one
+    const display = (elementStyle["display"] as CascadeValue)?.value;
+    if (!Display.isListItem(display) || Display.isInlineLevel(display)) {
+      return false;
+    }
+    const digits =
+      TextCombineUpright.isVerticalTypographicMode(
+        this.getInheritedPropertyValue(
+          "writing-mode",
+          element,
+          elementStyle,
+        )?.toString(),
+      ) &&
+      !!TextCombineUpright.digitsLimit(
+        this.resolvePseudoelementInheritedPropertyValue(
+          pseudoProps,
+          "text-combine-upright",
+          element,
+          elementStyle,
+        ),
+      );
+    const spacingTrim = this.resolvePseudoelementInheritedPropertyValue(
+      pseudoProps,
+      "text-spacing-trim",
+      element,
+      elementStyle,
+    )?.toString();
+    if (!digits && spacingTrim === "space-all") {
+      return false;
+    }
+    // The content resolved for the native ::marker. Only a text marker, not
+    // an image
+    const content = (elementStyle["--viv-marker-content"] as CascadeValue)
+      ?.value;
+    if (!content) {
+      return false;
+    }
+    const items = content instanceof Css.SpaceList ? content.values : [content];
+    if (!items.every((item) => item instanceof Css.Str)) {
+      return false;
+    }
+    if (!digits) {
+      let text = items.map((item) => (item as Css.Str).str).join("");
+      let transform = (pseudoProps["text-transform"] as CascadeValue)?.evaluate(
+        this.context,
+        "text-transform",
+      );
+      if (transform === Css.ident.inherit || transform === Css.ident.unset) {
+        transform = this.resolvePseudoelementInheritedPropertyValue(
+          pseudoProps,
+          "text-transform",
+          element,
+          elementStyle,
+        );
+      }
+      if (TextTransform.isFullWidth(transform)) {
+        text = TextTransform.toFullWidth(text, true);
+      }
+      if (
+        !NativeTextSpacing.hasTrimmedPair(
+          text,
+          NativeTextSpacing.normalizeLang(this.lang),
+        )
+      ) {
+        return false;
+      }
+    }
+    pseudoProps["content"] = new CascadeValue(content, 0);
+    // The UA style of ::marker (CSS Lists 3 § 3.1.1)
+    pseudoProps["text-transform"] ??= new CascadeValue(Css.ident.none, 0);
+    if (
+      !pseudoProps["white-space-collapse"] &&
+      !pseudoProps["text-wrap-mode"]
+    ) {
+      pseudoProps["white-space-collapse"] = new CascadeValue(
+        Css.getName("preserve"),
+        0,
+      );
+      pseudoProps["text-wrap-mode"] = new CascadeValue(
+        Css.getName("nowrap"),
+        0,
+      );
+    }
+    // As with the native marker, its punctuation neither trimmed nor hung at
+    // its edges, e.g., the suffix "、" of cjk-decimal
+    if (spacingTrim && spacingTrim !== "space-all") {
+      pseudoProps["text-spacing-trim"] = new CascadeValue(Css.ident.normal, 0);
+    }
+    pseudoProps["hanging-punctuation"] = new CascadeValue(Css.ident.none, 0);
+    const listStylePosition =
+      this.getInheritedPropertyValue(
+        "list-style-position",
+        element,
+        elementStyle,
+      ) ?? Css.ident.outside;
+    pseudoProps["list-style-position"] = new CascadeValue(listStylePosition, 0);
+    if (listStylePosition === Css.ident.outside) {
+      pseudoProps["display"] = new CascadeValue(Css.getName("inline-flex"), 0);
+    }
+    return true;
+  }
+
+  /**
+   * Resolve the ::marker content from list-style-type/list-style-image if it
+   * is not explicitly set.
+   */
+  private resolveMarkerContent(
+    pseudoProps: ElementStyle,
+    element: Element,
+    elementStyle: ElementStyle,
+  ): void {
     const isListItem = Display.isListItem(
       (elementStyle["display"] as CascadeValue)?.value,
     );
@@ -6526,21 +6686,17 @@ export class CascadeInstance {
         }
       }
     }
+  }
 
-    // Now extract the resolved content to CSS custom property
-    const contentCasc = pseudoProps["content"] as CascadeValue;
-    if (contentCasc) {
-      const contentVal = contentCasc.value;
-      if (Vtree.nonTrivialContent(contentVal)) {
-        // Resolve any Css.Expr nodes (e.g., from counter()) to strings
-        const resolvedContent = this.resolveMarkerContentVal(contentVal);
-        elementStyle["--viv-marker-content"] = new CascadeValue(
-          resolvedContent,
-          0,
-        );
-      }
-    }
-
+  /**
+   * Extract the ::marker properties into CSS custom properties (--viv-marker-*)
+   * on the list item for the native ::marker.
+   */
+  private extractMarkerProps(
+    pseudoProps: ElementStyle,
+    element: Element,
+    elementStyle: ElementStyle,
+  ): void {
     // Extract allowed ::marker properties to CSS custom properties
     for (const propName of CascadeInstance.markerAllowedProps) {
       let val: Css.Val | null;
