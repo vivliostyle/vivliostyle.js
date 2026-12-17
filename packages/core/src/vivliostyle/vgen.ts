@@ -6125,6 +6125,7 @@ export class ViewFactory
   processFragmentedBlockEdge(
     nodeContext: Vtree.NodeContext,
     column: Layout.Column,
+    forcedBreak = false,
   ) {
     const nodeContext1 =
       !nodeContext.inline && nodeContext.after
@@ -6180,7 +6181,7 @@ export class ViewFactory
         }
         this.adjustFragmentedBlockSize(elem, nc, column);
         if (!blockNestCount++) {
-          if (nc !== nodeContext1) {
+          if (nc !== nodeContext1 && !forcedBreak) {
             const { textAlign } = this.viewport.window.getComputedStyle(elem);
             if (textAlign === "justify" && !isBeforeBlock) {
               // Workaround for the problem that text-align-last:justify is

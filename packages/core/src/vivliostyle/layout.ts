@@ -5301,6 +5301,17 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       const target = leadingEdgeContexts[0] || current;
       nodeContext = target;
       target.viewNode.remove();
+      // The boxes that contain the break are fragmented at their block-end
+      // edge, as at an unforced break, e.g. no block-end border and padding
+      // with `box-decoration-break: slice`. doFinishBreak() skips
+      // finishBreak() when pageBreakType is set. (Issue #2392)
+      if (target.parent) {
+        this.layoutContext.processFragmentedBlockEdge(
+          target.parent,
+          this,
+          true,
+        );
+      }
       this.pageBreakType = breakAtTheEdge;
     };
 

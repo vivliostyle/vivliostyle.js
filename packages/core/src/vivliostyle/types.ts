@@ -1165,10 +1165,14 @@ export namespace Vtree {
     ): Task.Result<NodeContext>;
     /**
      * Process a block-end edge of a fragmented block.
+     * @param forcedBreak The edge is at a forced break, which is between
+     *     block-level boxes: the line before it ends its block and is not
+     *     treated as a line continuing after the break.
      */
     processFragmentedBlockEdge(
       nodeContext: NodeContext,
       column: Layout.Column,
+      forcedBreak?: boolean,
     ): void;
     convertLengthToPx(
       numeric: Css.Numeric,

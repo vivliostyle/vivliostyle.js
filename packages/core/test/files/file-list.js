@@ -1801,6 +1801,11 @@ module.exports = [
         title: "box-decoration-break (PR #250)",
       },
       {
+        file: "forced-break-box-decoration.html",
+        title:
+          "Box decorations of a box fragment before a forced break (Issue #2392)",
+      },
+      {
         file: "flowchunk_overflow_bug.html",
         title: "Flowchunk overflow bug (PR #361)",
       },
