@@ -251,6 +251,7 @@ export class Style {
  */
 function collectFormattingContextStates(
   layoutPosition: Vtree.LayoutPosition,
+  nodePositions: Vtree.NodePosition[] = [],
 ): Map<Vtree.FormattingContext, any> {
   const states = new Map<Vtree.FormattingContext, any>();
   const collectFromStep = (step: Vtree.NodePositionStep): void => {
@@ -283,6 +284,11 @@ function collectFormattingContextStates(
     const flowPos = layoutPosition.flowPositions[name];
     for (const fcp of flowPos.positions) {
       collectFromChunkPosition(fcp.chunkPosition);
+    }
+  }
+  for (const nodePosition of nodePositions) {
+    for (const step of nodePosition.steps) {
+      collectFromStep(step);
     }
   }
   return states;
@@ -3470,16 +3476,28 @@ export class StyleInstance
    * Returns whether the formatting contexts at the end of the current page are
    * in the states that they were in at its start, e.g. whether the broken
    * cells of a table row continue on the next page where they continued on
-   * this page.
+   * this page, in the flows or in the page floats deferred to the next page.
    */
   private hasSameFormattingContextStatesAsAtPageStart(
     cp: Vtree.LayoutPosition,
+    continuations: PageFloats.PageFloatContinuation[],
   ): boolean {
+    const startNodePositions = this.pageFloatContinuationsAtPageStart.map(
+      (c) => c.nodePosition,
+    );
+    const endNodePositions = continuations.map((c) => c.nodePosition);
     const start = this.layoutPositionAtPageStart.clone();
     start.formattingContextStates = this.formattingContextStatesAtPageStart;
     const end = cp.clone();
-    end.formattingContextStates = collectFormattingContextStates(cp);
-    return end.hasSameFormattingContextLayouts(start);
+    end.formattingContextStates = collectFormattingContextStates(
+      cp,
+      endNodePositions,
+    );
+    return end.hasSameFormattingContextLayouts(
+      start,
+      endNodePositions,
+      startNodePositions,
+    );
   }
 
   /**
@@ -3496,7 +3514,7 @@ export class StyleInstance
       !this.hasSameFlowPositions(this.layoutPositionAtPageStart, cp) ||
       continuations.length !== continuationsAtPageStart.length ||
       continuations.some((c, i) => !c.equals(continuationsAtPageStart[i])) ||
-      !this.hasSameFormattingContextStatesAsAtPageStart(cp);
+      !this.hasSameFormattingContextStatesAsAtPageStart(cp, continuations);
     const count = progressed
       ? 0
       : (this.pagesWithoutProgress[cp.page - 1] ?? 0) + 1;
@@ -3604,7 +3622,12 @@ export class StyleInstance
     // across LayoutPosition.clone(). Modifications during layout persist unless
     // explicitly restored.
     const savedPageFCStates = collectFormattingContextStates(cp);
-    this.formattingContextStatesAtPageStart = savedPageFCStates;
+    // Also those of the page floats deferred to this page, to tell whether
+    // they advance on it (only to check the page progress, not restored).
+    this.formattingContextStatesAtPageStart = collectFormattingContextStates(
+      cp,
+      this.pageFloatContinuationsAtPageStart.map((c) => c.nodePosition),
+    );
 
     // Resolve page size before page master selection.
     const cascadedPageStyle = isTocBox
