@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!-- Test case for Issue #2392: Box fragment before a forced break keeps its block-end border and padding -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Box decorations at a forced break</title>
+    <style>
+      @page {
+        size: 150mm 100mm;
+        margin: 10mm;
+      }
+      p {
+        margin: 0;
+      }
+      .box {
+        border: 5mm solid gray;
+        padding: 5mm;
+        background-color: lightgray;
+      }
+      .inner {
+        border: 2mm solid steelblue;
+        padding: 2mm;
+        background-color: lightblue;
+      }
+      .case {
+        break-before: page;
+      }
+      .clone {
+        box-decoration-break: clone;
+      }
+      .inline {
+        border: 2px solid red;
+        padding: 0 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Pages 1-2: the case in the issue. Page 1: no border and padding below
+         the text. Page 2: no border and padding above the text. -->
+    <div class="box">
+      <p>Case 1: before the forced break (break-before).</p>
+      <p style="break-before: page">Case 1: after the forced break.</p>
+    </div>
+
+    <!-- Pages 3-4: break-after on the last child of the inner box, with two
+         nested boxes. Page 3: neither box has border and padding below the
+         text. Page 4: neither box has border and padding above the text. -->
+    <div class="box case">
+      <div class="inner">
+        <p style="break-after: page">Case 2: before the forced break (break-after).</p>
+        <p>Case 2: after the forced break.</p>
+      </div>
+    </div>
+
+    <!-- Pages 5-6: box-decoration-break: clone. Both fragments keep all their
+         borders and padding. -->
+    <div class="box case clone">
+      <p>Case 3 (clone): before the forced break.</p>
+      <p style="break-before: page">Case 3 (clone): after the forced break.</p>
+    </div>
+
+    <!-- Pages 7-8: a block inside an inline, with text-align: justify. Page 7:
+         the text before the forced break is the last line before a block, so
+         it is not justified; the red inline box has no border on its right.
+         Page 8: the red inline box has no border on the left of "after". -->
+    <div class="box case" style="text-align: justify">
+      <span class="inline">Case 4: before the forced break
+        <div style="break-before: page">Case 4: block after the forced break.</div>
+        after</span>
+    </div>
+  </body>
+</html>
