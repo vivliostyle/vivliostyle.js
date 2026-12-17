@@ -609,6 +609,8 @@ describe("text-polyfill", function () {
       const props = { "text-transform": "full-width" };
       layout("a<span>b</span> <span>c</span>", props);
       expect(element.querySelectorAll("viv-ts-space").length).toBe(1);
+      layout("A<span> </span>B<em><span> </span></em>C", props);
+      expect(element.querySelectorAll("viv-ts-space").length).toBe(2);
       layout(
         '<span style="display: block">a</span> <span style="display: block">b</span>',
         props,

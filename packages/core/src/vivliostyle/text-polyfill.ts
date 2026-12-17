@@ -1855,14 +1855,17 @@ function wrapCollapsibleSpaces(
  * would be rendered as an item or a cell, or as content.
  */
 function isBetweenInlineContent(node: Text): boolean {
-  return [node.previousSibling, node.nextSibling].every(
-    (sibling) =>
-      sibling?.nodeType === 3 ||
-      (sibling?.nodeType === 1 &&
-        /^(inline|ruby|contents)/.test(
-          getComputedStyle(sibling as Element).display,
-        )),
-  );
+  const isInline = (n: Node | null) =>
+    n?.nodeType === 3 ||
+    (n?.nodeType === 1 &&
+      /^(inline|ruby|contents)/.test(getComputedStyle(n as Element).display));
+  return [true, false].every((before) => {
+    const sibling = (n: Node) => (before ? n.previousSibling : n.nextSibling);
+    let n: Node = node;
+    // Look through inline ancestors, e.g., a space alone in a span
+    while (!sibling(n) && isInline(n.parentElement)) n = n.parentElement!;
+    return isInline(sibling(n));
+  });
 }
 
 export function generatedWhitespace(element: Element): Vtree.Whitespace {
