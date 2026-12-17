@@ -202,6 +202,57 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/calc-number-division.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0124"
+  category: CSS lengths and math functions
+  title: "viewport-percentage units (PR #507)"
+  file: viewport_unit.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2409 (Issue #2392): the block-end padding of `body` is removed in the fragments before forced breaks (`box-decoration-break: slice`)"
+  approvedViewer: https://vivliostyle-git-fix-forced-break-box-decoration-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/viewport_unit.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/viewport_unit.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+- id: "0125"
+  category: CSS lengths and math functions
+  title: "viewport-percentage units (vertical writing-mode, PR #507)"
+  file: viewport_unit_vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2409 (Issue #2392): the block-end padding of `body` is removed in the fragments before forced breaks (`box-decoration-break: slice`)"
+  approvedViewer: https://vivliostyle-git-fix-forced-break-box-decoration-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/viewport_unit_vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/viewport_unit_vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0127"
+  category: CSS lengths and math functions
+  title: "page viewport-percentage units with calc() (PR #507)"
+  file: page_viewport_unit.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2409 (Issue #2392): the block-end padding of `body` is removed in the fragments before forced breaks (`box-decoration-break: slice`)"
+  approvedViewer: https://vivliostyle-git-fix-forced-break-box-decoration-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_viewport_unit.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_viewport_unit.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
 - id: "0169"
   category: Cross-references
   title: "Cross-reference relayout of a publication stabilizes (Issue #2327)"
@@ -249,6 +300,40 @@
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/marker-text-spacing.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0259"
+  category: Named pages
+  title: "Named Pages (PR #714)"
+  file: named-pages/named-pages.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2409 (Issue #2392): the block-end border of `div.test` is removed in the fragments before forced (named page) breaks"
+  approvedViewer: https://vivliostyle-git-fix-forced-break-box-decoration-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-pages/named-pages.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-pages/named-pages.html&zoom=1&spread=false
+  diffPages:
+    - 3
+    - 4
+    - 6
+- id: "0265"
+  category: Named pages
+  title: "Named page propagation (Issue #1998)"
+  file: named-pages/page-name-propagation.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2409 (Issue #2392): the block-end border of the `.b` wrapper is removed in its fragment before the forced (named page) break"
+  approvedViewer: https://vivliostyle-git-fix-forced-break-box-decoration-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-pages/page-name-propagation.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-pages/page-name-propagation.html&zoom=1&spread=false
   diffPages:
     - 1
 - id: "0270"
@@ -333,6 +418,40 @@
   diffPages:
     - 3
     - 4
+- id: "0380"
+  category: Positioning and fragmentation
+  title: "Absolute positioned boxes not moved to next page (Issue #1869)"
+  file: abspos-page-break-test.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2409 (Issue #2392): the block-end border of `.chapter-body` is removed in its fragment before `break-before: page`"
+  approvedViewer: https://vivliostyle-git-fix-forced-break-box-decoration-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/abspos-page-break-test.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/abspos-page-break-test.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0388"
+  category: Positioning and fragmentation
+  title: "Box decorations of a box fragment before a forced break (Issue #2392)"
+  file: forced-break-box-decoration.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2409 (Issue #2392, 8 pages); stable keeps the block-end border and padding of box fragments before forced breaks"
+  approvedViewer: https://vivliostyle-git-fix-forced-break-box-decoration-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/forced-break-box-decoration.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/forced-break-box-decoration.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 3
+    - 7
 - id: "0439"
   category: Table
   title: "Page break at a ::before or ::after with display: table (Issue #2405)"
@@ -451,3 +570,19 @@
   diffPages:
     - 1
     - 2
+- id: "0591"
+  category: nth-fragment selectors
+  title: "matching multiple elements in the hierarchy (PR #342)"
+  file: nth-fragment/matching_multiple_elements_in_hierarchy.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2409 (Issue #2392): the block-end borders of the boxes are removed in their fragments before `break-after: column`"
+  approvedViewer: https://vivliostyle-git-fix-forced-break-box-decoration-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-fragment/matching_multiple_elements_in_hierarchy.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-fragment/matching_multiple_elements_in_hierarchy.html&zoom=1&spread=false
+  diffPages:
+    - 1
