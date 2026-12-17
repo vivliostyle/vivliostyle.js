@@ -18,6 +18,7 @@
  */
 import * as Base from "./base";
 import * as Css from "./css";
+import * as TextCombineUpright from "./text-combine-upright";
 
 export function isFullWidth(
   value: Css.Val | string | number | undefined,
@@ -160,8 +161,27 @@ wideForms.set("⦆", "｠");
  * Even with native support the spacing polyfill must see the transformed
  * letters, digits and punctuation before deciding where to split the text.
  */
-export function toFullWidth(text: string, preserveSpaces: boolean): string {
-  return text.replace(/[ -~¢£¬¯¦¥₩⦅⦆\uff61-\uffee]/g, (ch) => {
+export function toFullWidth(
+  text: string,
+  preserveSpaces: boolean,
+  combinedDigits = 0,
+): string {
+  // With `text-combine-upright: digits`, the runs of more than one digit
+  // that are combined keep their ASCII digits, while a lone digit is
+  // transformed (CSS Writing Modes 4 § 9.1.3.1).
+  const kept = new Set<number>();
+  for (const [start, end] of TextCombineUpright.findDigitRuns(
+    text,
+    combinedDigits,
+  )) {
+    if (end - start > 1) {
+      for (let i = start; i < end; i++) kept.add(i);
+    }
+  }
+  return text.replace(/[ -~¢£¬¯¦¥₩⦅⦆\uff61-\uffee]/g, (ch, offset) => {
+    if (kept.has(offset)) {
+      return ch;
+    }
     if (ch === " ") {
       return preserveSpaces ? "\u3000" : ch;
     }

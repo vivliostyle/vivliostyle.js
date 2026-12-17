@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- Test case for Issue #2394: text-combine-upright: digits on ::marker -->
+<html lang="ja">
+  <meta charset="utf-8">
+  <title>text-combine-upright: digits on ::marker</title>
+  <style>
+    @page { size: 230mm 120mm; margin: 10mm; }
+    html { writing-mode: vertical-rl; }
+    body { margin: 0; font: 18px/1.7 serif; }
+    ol { margin: 0 0 0 1em; padding-inline-start: 3em; height: 15em; }
+    li::marker { text-transform: full-width; }
+    .tcy li::marker { text-combine-upright: digits; }
+    .indent li { text-indent: 2em; }
+    .center li { text-align: center; }
+    .inside { list-style-position: inside; }
+    .trim-start { text-spacing-trim: trim-start; }
+    .hang { hanging-punctuation: first; }
+    p { margin: 0; }
+  </style>
+  <!-- The marker ends at the start edge of the content box: "10" is combined,
+       "9" is full-width, and "．　" is trimmed by text-spacing-trim. -->
+  <ol class="tcy" start="9"><li>九番目</li><li>十番目</li><li>十一番目</li></ol>
+  <!-- Without digits: "１０．　" -->
+  <ol start="9"><li>九番目</li><li>十番目</li><li>十一番目</li></ol>
+  <!-- text-indent and text-align do not move the outside marker. -->
+  <ol class="tcy indent" start="10"><li>字下げ</li><li>字下げ</li></ol>
+  <ol class="tcy center" start="10"><li>中央揃え</li><li>中央揃え</li></ol>
+  <ol class="tcy inside" start="10"><li>内側</li><li>内側</li></ol>
+  <!-- The text after the outside marker is at the start of the line: "「" is
+       trimmed by trim-start, and hangs with hanging-punctuation: first. -->
+  <ol class="tcy trim-start" start="10"><li>「括弧」</li></ol>
+  <ol class="tcy hang" start="10"><li>「括弧」</li></ol>
+  <!-- The outside marker of a list item starting with a block is in the
+       first line of the block, at the start edge of the content box of the
+       list item. -->
+  <ol class="tcy" start="10"><li><p style="text-indent: 1em">段落</p></li></ol>
+  <ol class="tcy" start="10"><li><div><p style="margin-top: 1em">入れ子</p></div></li></ol>
+</html>

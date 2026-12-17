@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- Test case for Issue #2394: text-combine-upright: digits -->
+<html lang="ja">
+  <meta charset="utf-8">
+  <title>text-combine-upright: digits</title>
+  <style>
+    @page { size: 150mm 110mm; margin: 10mm; }
+    html { writing-mode: vertical-rl; }
+    body { margin: 0; font: 20px/1.6 serif; }
+    p { margin: 0; }
+    .digits { text-combine-upright: digits; }
+    .digits4 { text-combine-upright: digits 4; }
+    .wide { text-transform: full-width; }
+    .all { text-combine-upright: all; }
+    .ref { color: #888; }
+  </style>
+  <!-- Each pair should match. -->
+  <p class="digits">2010年2月23日、第12章、100円</p>
+  <p class="ref">2010年<span class="all">2</span>月<span class="all">23</span>日、第<span class="all">12</span>章、100円</p>
+  <p class="digits wide">2010年2月23日、第12章、A4判</p>
+  <p class="ref">２０１０年２月<span class="all">23</span>日、第<span class="all">12</span>章、Ａ４判</p>
+  <p class="digits4">2010年2月23日、10000円</p>
+  <p class="ref"><span class="all">2010</span>年<span class="all">2</span>月<span class="all">23</span>日、10000円</p>
+  <p class="digits"><span>12</span>3、<span>12</span>月</p>
+  <p class="ref">123、<span class="all">12</span>月</p>
+  <p>12<span class="digits">34</span>、<span class="digits4">12<span>34</span></span></p>
+  <p class="ref">12<span class="all">34</span>、1234</p>
+  <p class="digits wide">第12<span>3</span>号、<span>12</span>3号</p>
+  <p class="ref">第１２３号、１２３号</p>
+  <!-- No effect in sideways writing modes -->
+  <p class="digits wide" style="writing-mode: sideways-rl">第12章</p>
+  <p class="ref" style="writing-mode: sideways-rl">第１２章</p>
+</html>

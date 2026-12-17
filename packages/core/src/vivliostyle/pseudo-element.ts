@@ -108,11 +108,15 @@ export class PseudoelementStyler implements PseudoElement.PseudoelementStyler {
     const pseudoName = getPseudoName(element);
     if (!this.contentProcessed[pseudoName]) {
       this.contentProcessed[pseudoName] = true;
+      let target = element;
+      if (pseudoName === "marker") {
+        target = processMarker(element, styles);
+      }
       const contentVal = styles["content"];
       if (Vtree.nonTrivialContent(contentVal)) {
         contentVal.visit(
           new Vtree.ContentPropertyHandler(
-            element,
+            target,
             this.context,
             contentVal,
             this.exprContentListener,
@@ -121,4 +125,30 @@ export class PseudoelementStyler implements PseudoElement.PseudoelementStyler {
       }
     }
   }
+}
+
+export const MARKER_OUTSIDE_CLASS = "_viv-marker-outside";
+export const MARKER_OUTSIDE_CONTENT_CLASS = "_viv-marker-outside-content";
+
+/**
+ * ::marker generated as an element (see
+ * CascadeInstance.processMarkerElementProps()). Return the element that
+ * receives the marker content. The content of an outside marker is wrapped
+ * in a single flex item of the zero-size inline-flex marker box, so that it
+ * overflows the box on the start side.
+ */
+function processMarker(
+  element: Element,
+  styles: { [key: string]: Css.Val },
+): Element {
+  const outside = styles["list-style-position"] === Css.ident.outside;
+  delete styles["list-style-position"];
+  if (!outside) {
+    return element;
+  }
+  element.classList.add(MARKER_OUTSIDE_CLASS);
+  const content = element.ownerDocument.createElementNS(Base.NS.XHTML, "span");
+  content.classList.add(MARKER_OUTSIDE_CONTENT_CLASS);
+  element.appendChild(content);
+  return content;
 }
