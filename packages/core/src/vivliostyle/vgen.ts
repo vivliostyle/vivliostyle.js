@@ -251,6 +251,9 @@ function markerElementTarget(
   element: Element,
   pseudos: CssCascade.ElementStyleMap,
   styler: CssStyler.AbstractStyler,
+  context: Exprs.Context,
+  writingMode: string,
+  direction: string,
 ): Element | null {
   // The inside marker before a block is in its own line, as the native one
   // is
@@ -279,27 +282,27 @@ function markerElementTarget(
       (!!flow && flow !== Css.ident.none)
     );
   };
-  // The outside marker before ::before of the list item is in the line of
-  // ::before, unless ::before is a block in the flow
-  const before = pseudos["before"];
-  if (
-    before &&
-    Vtree.nonTrivialContent(
-      (before["content"] as CssCascade.CascadeValue | undefined)?.value,
-    )
-  ) {
-    return Display.isInlineLevel(
-      value(before, "display") ?? Css.ident.inline,
-    ) || isOutOfFlow(before)
-      ? element
-      : null;
-  }
   let target = element;
-  for (
-    let child = firstContentChild(target);
-    child?.nodeType === Node.ELEMENT_NODE;
-    child = firstContentChild(target)
-  ) {
+  let targetPseudos: CssCascade.ElementStyleMap | undefined = pseudos;
+  for (;;) {
+    // The outside marker before ::before is in the line of ::before, unless
+    // ::before is a block
+    const before = targetPseudos?.["before"];
+    if (
+      before &&
+      Vtree.nonTrivialContent(
+        (before["content"] as CssCascade.CascadeValue | undefined)?.value,
+      ) &&
+      !isOutOfFlow(before)
+    ) {
+      return Display.isInlineLevel(value(before, "display") ?? Css.ident.inline)
+        ? target
+        : null;
+    }
+    const child = firstContentChild(target);
+    if (child?.nodeType !== Node.ELEMENT_NODE) {
+      break;
+    }
     const block = child as Element;
     const style = styler.getStyle(block, false);
     const display = value(style, "display") ?? Css.ident.inline;
@@ -322,7 +325,21 @@ function markerElementTarget(
       // A block whose content is not rendered as its children, e.g., SVG
       return null;
     }
+    const blockDirection = value(style, "direction");
+    if (
+      CssCascade.resolveWritingMode(
+        style as { [key: string]: CssCascade.CascadeValue },
+        context,
+        writingMode,
+      ) !== writingMode ||
+      (blockDirection && blockDirection.toString() !== direction)
+    ) {
+      // The lines of a block in another writing mode or direction do not
+      // start at the start edge of the list item
+      return null;
+    }
     target = block;
+    targetPseudos = CssCascade.getStyleMap(style, "_pseudos");
   }
   // An empty block has no line for the marker
   return target === element || firstContentChild(target) ? target : null;
@@ -372,12 +389,19 @@ function inheritMovedMarkerStyle(
   const [listItemStyle, parentStyle] = probes.map((probe) =>
     document.defaultView.getComputedStyle(probe),
   );
+  // `inherit` and `unset` inherit from the list item too
+  const isOwn = (value: Css.Val | undefined): boolean =>
+    !!value &&
+    !(value instanceof Css.Ident && /^(inherit|unset)$/i.test(value.name));
   for (const name in CssCascade.inheritedProps) {
     if (
-      computedStyle[name] ||
-      // The polyfilled ones are not in the computed style
-      CssCascade.getProp(ownStyle, name) ||
-      markerOwnInheritedProps.has(name)
+      // The font size of the probe in the list item is the marker's own font
+      // size resolved against the list item, e.g., a percentage
+      name !== "font-size" &&
+      (isOwn(computedStyle[name]) ||
+        // The polyfilled ones are not in the computed style
+        isOwn(CssCascade.getProp(ownStyle, name)?.value) ||
+        markerOwnInheritedProps.has(name))
     ) {
       continue;
     }
@@ -2142,6 +2166,7 @@ export class ViewFactory
    * @returns the cascaded style of the element with the ::marker to generate
    */
   private placeMarkerElement(
+    nodeContext: Vtree.NodeContext,
     element: Element,
     elementStyle: CssCascade.ElementStyle,
     computedStyle: { [key: string]: Css.Val },
@@ -2149,7 +2174,14 @@ export class ViewFactory
   ): CssCascade.ElementStyle {
     const pseudos = CssCascade.getStyleMap(elementStyle, "_pseudos");
     if (pseudos?.["marker"]) {
-      const target = markerElementTarget(element, pseudos, styler);
+      const target = markerElementTarget(
+        element,
+        pseudos,
+        styler,
+        this.context,
+        nodeContext.writingMode,
+        nodeContext.direction,
+      );
       if (target) {
         // No native marker
         computedStyle["list-style-type"] = Css.ident.none;
@@ -2441,6 +2473,7 @@ export class ViewFactory
     nodeContext.flexContainer =
       display === Css.ident.flex || isFixedSizeGridContainer;
     elementStyle = this.placeMarkerElement(
+      nodeContext,
       element,
       elementStyle,
       computedStyle,
@@ -4002,7 +4035,11 @@ export class ViewFactory
         const transformed = TextTransform.toFullWidth(
           textContent,
           nodeContext.whitespace === Vtree.Whitespace.PRESERVE,
-          TextCombineUpright.isVerticalTypographicMode(nodeContext.writingMode)
+          TextCombineUpright.isVerticalTypographicMode(
+            nodeContext.writingMode,
+          ) &&
+            (nodeContext.parent?.viewNode as Element | undefined)
+              ?.namespaceURI === Base.NS.XHTML
             ? TextCombineUpright.digitsLimit(
                 nodeContext.inheritedProps["text-combine-upright"],
               )

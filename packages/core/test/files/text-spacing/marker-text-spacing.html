@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <title>::marker text-spacing-trim</title>
   <style>
-    @page { size: 160mm 220mm; margin: 10mm; }
+    @page { size: 160mm 260mm; margin: 10mm; }
     body { margin: 0; font: 20px/1.5 serif; }
     ol { margin: 0 0 0 4em; padding: 0; }
     li::marker { color: red; }
@@ -16,9 +16,12 @@
     .trim-all { text-spacing-trim: trim-all; }
     .center li { text-align: center; }
     .marker-small li::marker { font-size: 0.8em; }
+    .marker-percent li::marker { font-size: 80%; }
+    .marker-inherit li::marker { color: inherit; }
     p { margin: 0; }
     .not-list-item::marker { content: "１．　"; }
     .before-block li::before { content: "li::before: display: block"; display: block; }
+    .p-before-block::before { content: "p::before: display: block"; display: block; }
   </style>
   <!-- li's text-transform does not apply to the marker (CSS Lists 3 § 3.1.1):
        "1. " -->
@@ -42,9 +45,11 @@
   <!-- The marker in the block inherits from the list item, not from the
        block: bold, as large as the text of the list item -->
   <ol class="marker-wide"><li style="font: bold 24px/1.5 sans-serif"><p style="font: 16px/1.5 serif">p: font</p></li></ol>
+  <ol class="marker-wide marker-inherit"><li style="color: green"><p style="color: blue">::marker: color: inherit (green)</p></li></ol>
   <!-- The relative font size of the marker in the block is relative to the
        font size of the list item, as below -->
   <ol class="marker-wide marker-small"><li style="font-size: 24px"><p style="font-size: 16px">::marker: 0.8em, p: 16px</p></li></ol>
+  <ol class="marker-wide marker-percent"><li style="font-size: 24px"><p style="font-size: 16px">::marker: 80%, p: 16px</p></li></ol>
   <!-- Not trimmed -->
   <ol class="marker-wide space-all"><li>space-all</li></ol>
   <ol class="marker-wide space-all"><li><p>space-all p</p></li></ol>
@@ -57,6 +62,7 @@
   <ol class="marker-wide"><li><p style="display: flex">p: display: flex</p></li></ol>
   <ol class="marker-wide"><li><svg style="display: block" width="120" height="30" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="30" fill="#ccc"/></svg></li></ol>
   <ol class="marker-wide before-block"><li>text</li></ol>
+  <ol class="marker-wide"><li><p class="p-before-block">text</p></li></ol>
   <!-- Not a list item: no marker -->
   <p class="not-list-item">p::marker (none)</p>
 </html>

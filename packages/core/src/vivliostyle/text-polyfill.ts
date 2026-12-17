@@ -2319,6 +2319,9 @@ export class TextSpacingPolyfill {
       const textP = getTextToProcess(p);
       if (
         textP &&
+        // Not SVG text, which cannot contain the HTML element of combined
+        // text
+        textP.viewNode.parentElement?.namespaceURI === Base.NS.XHTML &&
         TextCombineUpright.digitsLimit(
           textP.inheritedProps["text-combine-upright"],
         )
@@ -2337,7 +2340,7 @@ export class TextSpacingPolyfill {
     for (let index = checkPoints.length - 1; index >= 0; index--) {
       const textP = getTextToProcess(checkPoints[index]);
       if (
-        !textP ||
+        !digitsTexts.has(textP?.viewNode) ||
         !TextCombineUpright.isVerticalTypographicMode(textP.writingMode)
       ) {
         continue;
