@@ -1358,14 +1358,17 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     const boxes: HTMLElement[] = [];
     for (let parent: Element = this.element; ;) {
       const box = Array.from(parent.children)
-        .filter((child) => Break.getBoxBreakFlags(child).includes("block-end"))
+        .filter((child) => {
+          const flags = Break.getBoxBreakFlags(child);
+          return flags.includes("block-end") || flags.includes("inline-end");
+        })
         .at(-1) as HTMLElement | undefined;
       if (!box) {
         break;
       }
       const style = this.clientLayout.getElementComputedStyle(box);
-      if (style.display === "contents") {
-        // A boxless wrapper: its children are in the same flow.
+      if (/^(contents|inline)$/.test(style.display)) {
+        // A boxless or inline wrapper: the blocks in it are in the same flow.
         parent = box;
         continue;
       }
@@ -1397,47 +1400,24 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     const sizeProp = this.vertical ? "width" : "height";
     const getBlockEnd = (element: Element): number =>
       this.getAfterEdge(this.clientLayout.getElementClientRect(element));
-    // The block-end edge each box extends to, measured before extending any
-    // box. The block-end margins at the break are discarded
-    // (data-viv-margin-discard), and the block-end borders and paddings of
-    // the ancestors are not, with `box-decoration-break: clone`.
-    const targetEnds: number[] = [];
-    let trailingExtent = 0;
-    boxes.forEach((box, i) => {
-      const boxEnd = getBlockEnd(box);
-      let contentEnd = boxEnd;
-      // The content after the box in its parent box, also in the boxless
-      // wrappers between them.
-      const parentBox = boxes[i - 1] ?? this.element;
-      for (let e: Element = box; e !== parentBox; e = e.parentElement) {
-        for (let sibling = e.nextElementSibling; sibling;) {
-          const style = this.clientLayout.getElementComputedStyle(sibling);
-          if (
-            !/^(none|contents)$/.test(style.display) &&
-            style.float === "none" &&
-            !/^(absolute|fixed)$/.test(style.position)
-          ) {
-            const siblingEnd = getBlockEnd(sibling);
-            if (dir * siblingEnd > dir * contentEnd) {
-              contentEnd = siblingEnd;
-            }
-          }
-          sibling = sibling.nextElementSibling;
-        }
+    const getEndDecoration = (style: CSSStyleDeclaration): number =>
+      (parseFloat(style.getPropertyValue(`border-${side}-width`)) || 0) +
+      (parseFloat(style.getPropertyValue(`padding-${side}`)) || 0);
+
+    // Extends the box to the target block-end edge, and returns whether it
+    // reaches the edge.
+    const extendBox = (
+      box: HTMLElement,
+      style: CSSStyleDeclaration,
+      targetEnd: number,
+    ): boolean => {
+      const extent = dir * (targetEnd - getBlockEnd(box));
+      if (extent <= 0.5) {
+        return true;
       }
-      trailingExtent += dir * (contentEnd - boxEnd);
-      targetEnds.push(columnEnd - dir * trailingExtent);
-      const style = this.clientLayout.getElementComputedStyle(box);
-      trailingExtent +=
-        (parseFloat(style.getPropertyValue(`border-${side}-width`)) || 0) +
-        (parseFloat(style.getPropertyValue(`padding-${side}`)) || 0);
-    });
-    boxes.forEach((box, i) => {
       // A box keeping its specified block size ends within the column, as
-      // adjustFragmentedBlockSize() unset the size of one going beyond it,
-      // and so does a box stopped by its maximum block size. Its content
-      // overflows it, and only the boxes there fill the column. A percentage
-      // that does not resolve behaves as auto.
+      // adjustFragmentedBlockSize() unset the size of one going beyond it. A
+      // percentage that does not resolve behaves as auto.
       const specifiedSize = Base.getCSSProperty(box, sizeProp);
       if (
         specifiedSize &&
@@ -1451,26 +1431,77 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           )
         )
       ) {
-        return;
+        return false;
       }
-      const extent = dir * (targetEnds[i] - getBlockEnd(box));
-      if (extent <= 0.5) {
-        return;
-      }
-      const style = this.clientLayout.getElementComputedStyle(box);
-      const size = parseFloat(style.getPropertyValue(sizeProp));
-      let newSize = size + extent;
+      // A box stops at its maximum block size. A maximum other than a length,
+      // e.g. a percentage, is not resolved here, and the box is not extended.
       const maxSize = style.getPropertyValue(`max-${sizeProp}`);
-      if (maxSize !== "none") {
-        // A maximum other than a length, e.g. a percentage, is not resolved
-        // here, and the box is not extended.
-        if (!maxSize.endsWith("px")) {
-          return;
-        }
-        newSize = Math.min(newSize, parseFloat(maxSize));
+      if (maxSize !== "none" && !maxSize.endsWith("px")) {
+        return false;
       }
+      const size = parseFloat(style.getPropertyValue(sizeProp));
+      const newSize =
+        maxSize === "none"
+          ? size + extent
+          : Math.min(size + extent, parseFloat(maxSize));
       if (newSize > size + 0.5) {
         Base.setCSSProperty(box, `min-${sizeProp}`, `${newSize}px`);
+      }
+      return newSize > size + extent - 0.5;
+    };
+
+    // From the outermost box, extend each box to the end of the column, less
+    // the content after it in its ancestors and their block-end borders and
+    // paddings, which stay with `box-decoration-break: clone`. Extending a box
+    // moves the content after it, but not the boxes in it. The block-end
+    // margins at the break are discarded (data-viv-margin-discard).
+    let trailingExtent = 0;
+    boxes.forEach((box, i) => {
+      const parentBox = boxes[i - 1];
+      // The block-end margins of the content after the box do not collapse
+      // through the block-end border or padding of its parent box.
+      const keepsMargins =
+        !!parentBox &&
+        getEndDecoration(this.clientLayout.getElementComputedStyle(parentBox)) >
+          0;
+      const boxEnd = getBlockEnd(box);
+      let contentEnd = boxEnd;
+      // The content after the box in its parent box, also in the wrappers
+      // between them.
+      for (
+        let e: Element = box;
+        e !== (parentBox ?? this.element);
+        e = e.parentElement
+      ) {
+        for (let sibling = e.nextElementSibling; sibling;) {
+          const style = this.clientLayout.getElementComputedStyle(sibling);
+          if (
+            !/^(none|contents)$/.test(style.display) &&
+            style.float === "none" &&
+            !/^(absolute|fixed)$/.test(style.position)
+          ) {
+            const siblingEnd =
+              getBlockEnd(sibling) +
+              (keepsMargins
+                ? dir *
+                  (parseFloat(style.getPropertyValue(`margin-${side}`)) || 0)
+                : 0);
+            if (dir * siblingEnd > dir * contentEnd) {
+              contentEnd = siblingEnd;
+            }
+          }
+          sibling = sibling.nextElementSibling;
+        }
+      }
+      trailingExtent += dir * (contentEnd - boxEnd);
+      const style = this.clientLayout.getElementComputedStyle(box);
+      if (extendBox(box, style, columnEnd - dir * trailingExtent)) {
+        trailingExtent += getEndDecoration(style);
+      } else {
+        // The box ends within the column, and so do the content after it and
+        // its block-end border and padding. Its content overflows it, and the
+        // boxes there fill the column.
+        trailingExtent = 0;
       }
     });
   }
