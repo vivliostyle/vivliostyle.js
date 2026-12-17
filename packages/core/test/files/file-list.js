@@ -1806,6 +1806,21 @@ module.exports = [
           "Box decorations of a box fragment before a forced break (Issue #2392)",
       },
       {
+        file: "fragmented-box-fill.html",
+        title:
+          "Fragmented box fills the remaining fragmentainer extent (Issue #2391)",
+      },
+      {
+        file: "fragmented-box-fill-vertical.html",
+        title:
+          "Fragmented box fills the remaining fragmentainer extent, vertical-rl (Issue #2391)",
+      },
+      {
+        file: "fragmented-box-fill-columns.html",
+        title:
+          "Fragmented box fills the remaining fragmentainer extent, page columns (Issue #2391)",
+      },
+      {
         file: "flowchunk_overflow_bug.html",
         title: "Flowchunk overflow bug (PR #361)",
       },

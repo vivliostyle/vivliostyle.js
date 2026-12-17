@@ -1336,6 +1336,113 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * Extend the boxes fragmented at the block-end edge of this column to the
+   * end of the column, before footnotes and block-end page floats: "When a
+   * box breaks, its content box extends to fill any remaining fragmentainer
+   * extent (leaving room for any margins/borders/padding applied by
+   * box-decoration-break: clone)". Call this when the column size is final,
+   * i.e. after column balancing. (Issue #2391)
+   * https://drafts.csswg.org/css-break/#box-splitting
+   *
+   * Each box also leaves room for the content after it in its ancestors, e.g.
+   * repeated footers and ::after-if-continues pseudo-elements inserted at the
+   * break, so that the content stays at the end of the fragment.
+   */
+  fillFragmentedBoxes(): void {
+    if (this.pseudoParent || this.isFloat || this.isFootnote) {
+      return;
+    }
+    // The fragmented boxes from the outermost one, not including the boxes in
+    // a table, a multi-column element, a float or an orthogonal flow, which
+    // have their own fragmentation or are not fragmented by this column.
+    const boxes: HTMLElement[] = [];
+    for (let parent: Element = this.element; ;) {
+      const box = Array.from(parent.children)
+        .filter((child) => Break.getBoxBreakFlags(child).includes("block-end"))
+        .at(-1) as HTMLElement | undefined;
+      if (!box) {
+        break;
+      }
+      const style = this.clientLayout.getElementComputedStyle(box);
+      if (
+        !/^(block|flow-root|list-item)$/.test(style.display) ||
+        style.float !== "none" ||
+        /^(absolute|fixed)$/.test(style.position) ||
+        style.columnCount !== "auto" ||
+        style.columnWidth !== "auto" ||
+        CssLogicalUtil.isVertical(style.writingMode) !== this.vertical ||
+        CssLogicalUtil.isBlockReversed(style.writingMode) !==
+          this.getBoxDir() < 0
+      ) {
+        break;
+      }
+      boxes.push(box);
+      parent = box;
+    }
+    if (!boxes.length) {
+      return;
+    }
+    const dir = this.getBoxDir();
+    let columnEnd =
+      this.beforeEdge + dir * (this.vertical ? this.width : this.height);
+    if (dir * this.footnoteEdge < dir * columnEnd) {
+      columnEnd = this.footnoteEdge;
+    }
+    const side = CssLogicalUtil.toPhysical("block-end", this.writingMode);
+    const sizeProp = this.vertical ? "width" : "height";
+    const getBlockEnd = (element: Element): number =>
+      this.getAfterEdge(this.clientLayout.getElementClientRect(element));
+    // The block-end edge each box extends to, measured before extending any
+    // box. The block-end margins at the break are discarded
+    // (data-viv-margin-discard), and the block-end borders and paddings of
+    // the ancestors are not, with `box-decoration-break: clone`.
+    const targetEnds: number[] = [];
+    let trailingExtent = 0;
+    for (const box of boxes) {
+      const boxEnd = getBlockEnd(box);
+      let contentEnd = boxEnd;
+      for (let sibling = box.nextElementSibling; sibling;) {
+        const style = this.clientLayout.getElementComputedStyle(sibling);
+        if (
+          !/^(none|contents)$/.test(style.display) &&
+          style.float === "none" &&
+          !/^(absolute|fixed)$/.test(style.position)
+        ) {
+          const siblingEnd = getBlockEnd(sibling);
+          if (dir * siblingEnd > dir * contentEnd) {
+            contentEnd = siblingEnd;
+          }
+        }
+        sibling = sibling.nextElementSibling;
+      }
+      trailingExtent += dir * (contentEnd - boxEnd);
+      targetEnds.push(columnEnd - dir * trailingExtent);
+      const style = this.clientLayout.getElementComputedStyle(box);
+      trailingExtent +=
+        (parseFloat(style.getPropertyValue(`border-${side}-width`)) || 0) +
+        (parseFloat(style.getPropertyValue(`padding-${side}`)) || 0);
+    }
+    boxes.forEach((box, i) => {
+      // A box keeping its specified block size ends within the column, as
+      // adjustFragmentedBlockSize() unset the size of one going beyond it.
+      // Its content overflows it, and only the boxes there fill the column.
+      const specifiedSize = Base.getCSSProperty(box, sizeProp);
+      if (specifiedSize && specifiedSize !== "auto") {
+        return;
+      }
+      const extent = dir * (targetEnds[i] - getBlockEnd(box));
+      if (extent > 0.5) {
+        const size = parseFloat(
+          this.clientLayout
+            .getElementComputedStyle(box)
+            .getPropertyValue(sizeProp),
+        );
+        Base.setCSSProperty(box, `min-${sizeProp}`, `${size + extent}px`);
+      }
+    });
+  }
+
+  /**
    * Reduce the block size of the browser's column by the space of the
    * repeated elements (e.g. a table header continued from the previous page)
    * that are inserted when the column layout finishes, before the content at

@@ -3025,6 +3025,18 @@ export class StyleInstance
         if (!pagePageFloatLayoutContext.isInvalidated()) {
           const column = columns[0];
           Asserts.assert(column);
+          // The column sizes are final after column balancing. A box whose
+          // block size comes from its content (computedBlockSize) has no
+          // remaining extent to fill. (Issue #2391)
+          if (
+            !(boxInstance.vertical
+              ? boxInstance.isAutoWidth
+              : boxInstance.isAutoHeight)
+          ) {
+            for (const c of columns) {
+              c.fillFragmentedBoxes();
+            }
+          }
           if (column.element === boxContainer) {
             opened.container = column;
           }
