@@ -140,5 +140,13 @@ p {
 <p id="f6"><span>あいう。</span><span class="wa-avoid"></span><i>「えお」</i>かき（異なる要素のテキストの間の空のインライン: 「。「」を詰める）</p>
 <p id="f7" style="text-autospace: normal"><ruby>漢<rt><span class="wb-avoid">かん</span></rt></ruby>Aかき（ルビ注記の wrap-before: avoid はルビの後に影響しない: 「漢」と「A」の間に text-autospace のスペース）</p>
 </section>
+
+<section>
+<h2>8. text-autospace across the word joiner of avoid</h2>
+<p id="g1">あいう<span>ABC</span>えお（auto）</p>
+<p id="g2">あいう<span class="wb-avoid wa-avoid">ABC</span>えお（avoid: auto と同じく和欧文間スペースが入る）</p>
+<p id="g3">あいうえおかきくけこさしすせそたちつて<span>ABC</span>なにぬ（auto）</p>
+<p id="g4">あいうえおかきくけこさしすせそたちつて<span class="wb-avoid">ABC</span>なにぬ（wrap-before: avoid: 「て」と「ABC」が次行へ、間に和欧文間スペース）</p>
+</section>
 </body>
 </html>

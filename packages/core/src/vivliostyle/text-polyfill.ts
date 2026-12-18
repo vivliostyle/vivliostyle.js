@@ -3690,12 +3690,7 @@ export class TextSpacingPolyfill {
           checkUpright(adjacentNode.parentElement)) ||
         (isAfter
           ? checkNonZeroMarginBorderPadding(textNode, adjacentNode)
-          : checkNonZeroMarginBorderPadding(adjacentNode, textNode)) ||
-        // Browsers do not apply text-autospace across a word joiner, and the
-        // spacing inserted here would let the line break after its space
-        (isAfter
-          ? hasWordJoinerBetween(textNode, adjacentNode)
-          : hasWordJoinerBetween(adjacentNode, textNode))
+          : checkNonZeroMarginBorderPadding(adjacentNode, textNode))
       ) {
         return false;
       }
@@ -3752,9 +3747,19 @@ export class TextSpacingPolyfill {
         // Already inserted before the text node was split
         return false;
       }
+      // The word joiner polyfilled for wrap-before or wrap-after avoids the
+      // line break at the boundary, not the spacing. Browsers do not apply
+      // text-autospace across it, and break after a space even before it, so
+      // the spacing is a no-break space there (`viv-ts-nobreak`).
+      const noBreak = isAfter
+        ? hasWordJoinerBetween(textNode, adjacentNode)
+        : hasWordJoinerBetween(adjacentNode, textNode);
       const thinSp = document.createElement("viv-ts-thin-sp");
       if (rubySpacing === "block-overhang") {
-        thinSp.className = "viv-ts-zero";
+        thinSp.classList.add("viv-ts-zero");
+      }
+      if (noBreak) {
+        thinSp.classList.add("viv-ts-nobreak");
       }
       if (isAfter) {
         ref.after(thinSp);
@@ -3762,7 +3767,7 @@ export class TextSpacingPolyfill {
         // and a ruby whose base starts with a letter or numeral, but does at
         // <wbr> before the space. <wbr> after the space would stop the ruby
         // annotation from overhanging the preceding text further.
-        if (followingRuby) {
+        if (followingRuby && !noBreak) {
           thinSp.append(document.createElement("wbr"));
         }
       } else {
