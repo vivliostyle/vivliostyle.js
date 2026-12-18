@@ -21,8 +21,8 @@
   file: wrap-before-after.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2401 (Issue #2397), with cases added by PR #2402 and PR #2403; stable does not support wrap-before/wrap-after"
-  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2401 (Issue #2397), with cases added by PR #2402, PR #2403 and PR #2411; stable does not support wrap-before/wrap-after"
+  approvedViewer: https://vivliostyle-git-wrap-avoid-text-autospace-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/wrap-before-after.html&zoom=1&spread=false
@@ -559,8 +559,8 @@
   file: footnotes/default-footnote-call-white-space.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2403 (Issue #2396, #2397)"
-  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2403 (Issue #2396, #2397); PR #2411: the text-autospace spacing is kept before a footnote call after an ideograph"
+  approvedViewer: https://vivliostyle-git-wrap-avoid-text-autospace-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/default-footnote-call-white-space.html&zoom=1&spread=false
