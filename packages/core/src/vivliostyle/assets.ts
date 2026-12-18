@@ -1678,6 +1678,13 @@ viv-ts-thin-sp::after {
   text-orientation: mixed;
   visibility: hidden;
 }
+/* No line break after the spacing where the word joiner polyfilled for
+   wrap-before or wrap-after avoids it (see
+   TextSpacingPolyfill.processTextSpacing()) */
+viv-ts-thin-sp.viv-ts-nobreak::after {
+  /* U+00A0 NO-BREAK SPACE */
+  content: "\\a0";
+}
 /* Stops the native spacing and the ruby annotation overhang without spacing
    (see TextSpacingPolyfill.processTextSpacing()) */
 viv-ts-thin-sp.viv-ts-zero::after {
