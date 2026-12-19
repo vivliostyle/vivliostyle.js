@@ -1476,6 +1476,10 @@ module.exports = [
         title: "initial-letter property (PR #1617)",
       },
       {
+        file: "first-letter-text.html",
+        title: "::first-letter text: first letter, punctuation and white space",
+      },
+      {
         file: "env-doc-title.html",
         title: "env(doc-title) function (PR #1841)",
       },

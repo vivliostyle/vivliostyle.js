@@ -24,6 +24,7 @@ import * as CssCascade from "./css-cascade";
 import * as CssProp from "./css-prop";
 import * as CssStyler from "./css-styler";
 import * as Exprs from "./exprs";
+import * as FirstLetter from "./first-letter";
 import * as TextPolyfill from "./text-polyfill";
 import * as TextTransform from "./text-transform";
 import * as Vgen from "./vgen";
@@ -723,8 +724,7 @@ class CounterResolver implements CssCascade.CounterResolver {
             (beforeText ?? "") + (contentText ?? "") + (afterText ?? "");
           this.counterStore.resolveReference(transformedId);
 
-          const match = text.match(Base.firstLetterPattern);
-          return match ? match[0] : "";
+          return FirstLetter.firstLetterText(text);
         }
 
         // For other pseudo-elements, get specific text
@@ -1532,7 +1532,7 @@ export class CounterStore {
       if (texts.every((text) => text === null)) {
         return null;
       }
-      return texts.join("").match(Base.firstLetterPattern)?.[0] ?? "";
+      return FirstLetter.firstLetterText(texts.join(""));
     }
     return this.getTargetPageText(id, pseudoElement);
   }
@@ -2472,7 +2472,7 @@ export class CounterStore {
     if (pseudoElement === "first-letter") {
       const fullText =
         (text.before ?? "") + (text.content ?? "") + (text.after ?? "");
-      return fullText.match(Base.firstLetterPattern)?.[0] ?? "";
+      return FirstLetter.firstLetterText(fullText);
     }
     return text[pseudoElement] ?? "";
   }

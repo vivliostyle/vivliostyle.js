@@ -31,6 +31,7 @@ import * as Diff from "./diff";
 import * as Display from "./display";
 import * as Base from "./base";
 import * as BreakPosition from "./break-position";
+import * as FirstLetter from "./first-letter";
 import * as CssCascade from "./css-cascade";
 import * as Css from "./css";
 import * as CssLogicalUtil from "./css-logical-util";
@@ -758,19 +759,25 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       if (textPosition) {
         const viewNode = textPosition.viewNode;
         const text = viewNode.textContent;
-        const r = text.match(Base.firstLetterPattern);
-        let firstLetterLength = r ? r[0].length : 0;
+        const lineBreaksPreserved =
+          position.whitespace !== Vtree.Whitespace.IGNORE;
+        let firstLetterLength = FirstLetter.firstLetterText(
+          text,
+          lineBreaksPreserved,
+        ).length;
         if (
-          !r &&
+          !firstLetterLength &&
           position.sourceNode?.nodeType === 3 &&
           position.sourceNode.nextSibling?.nodeType === 3 &&
           text === position.sourceNode.textContent
         ) {
           // The text '“Foo' may be split to '“' and 'Foo'
           const text2 = text + position.sourceNode.nextSibling.textContent;
-          const r2 = text2.match(Base.firstLetterPattern);
-          if (r2) {
-            const firstLetterText = r2[0];
+          const firstLetterText = FirstLetter.firstLetterText(
+            text2,
+            lineBreaksPreserved,
+          );
+          if (firstLetterText) {
             firstLetterLength = firstLetterText.length;
             position.sourceNode.textContent = firstLetterText;
             viewNode.textContent = firstLetterText;

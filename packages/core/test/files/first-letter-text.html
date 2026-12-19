@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>::first-letter text</title>
+    <style>
+      @page {
+        size: A5;
+        margin: 10mm;
+      }
+      body {
+        font-family: sans-serif;
+        font-size: 11pt;
+        line-height: 1.5;
+      }
+      h1 {
+        font-size: 13pt;
+        margin: 0 0 4pt;
+      }
+      h2 {
+        font-size: 11pt;
+        margin: 8pt 0 2pt;
+        break-after: avoid;
+      }
+      p {
+        margin: 0;
+      }
+      .case {
+        margin: 0 0 4pt;
+        break-inside: avoid;
+      }
+      .label {
+        font-size: 7pt;
+        color: #666;
+      }
+      .test::first-letter,
+      .ref > span {
+        color: #c00;
+        background: #fd6;
+      }
+      .pre {
+        white-space: pre;
+      }
+      .pre-line {
+        white-space: pre-line;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>::first-letter text</h1>
+    <p>
+      Each case has a line styled with ::first-letter and a reference line
+      styled with a span. The test passes if the two lines of every case look
+      the same.
+    </p>
+
+    <h2>First letter</h2>
+    <div class="case">
+      <p class="label">Letter</p>
+      <p class="test">Abc def</p>
+      <p class="ref"><span>A</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">Number</p>
+      <p class="test">67 million</p>
+      <p class="ref"><span>6</span>7 million</p>
+    </div>
+    <div class="case">
+      <p class="label">Symbol (So)</p>
+      <p class="test">■見出し</p>
+      <p class="ref"><span>■</span>見出し</p>
+    </div>
+    <div class="case">
+      <p class="label">Symbol (Sc)</p>
+      <p class="test">$100</p>
+      <p class="ref"><span>$</span>100</p>
+    </div>
+    <div class="case">
+      <p class="label">Symbol (Sm)</p>
+      <p class="test">+1</p>
+      <p class="ref"><span>+</span>1</p>
+    </div>
+
+    <h2>Punctuation before the first letter</h2>
+    <div class="case">
+      <p class="label">Opening bracket</p>
+      <p class="test">「見出し」</p>
+      <p class="ref"><span>「見</span>出し」</p>
+    </div>
+    <div class="case">
+      <p class="label">Two quotation marks</p>
+      <p class="test">“‘Abc’ def”</p>
+      <p class="ref"><span>“‘A</span>bc’ def”</p>
+    </div>
+    <div class="case">
+      <p class="label">Punctuation before a symbol</p>
+      <p class="test">「■見出し」</p>
+      <p class="ref"><span>「■</span>見出し」</p>
+    </div>
+    <div class="case">
+      <p class="label">Space (U+0020) in between</p>
+      <p class="test">« Abc »</p>
+      <p class="ref"><span>« A</span>bc »</p>
+    </div>
+    <div class="case">
+      <p class="label">No-break space (U+00A0) in between</p>
+      <p class="test">«&#xA0;Abc&#xA0;»</p>
+      <p class="ref"><span>«&#xA0;A</span>bc&#xA0;»</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        Ideographic space (U+3000) in between: no first-letter text
+      </p>
+      <p class="test">「&#x3000;見出し」</p>
+      <p class="ref">「&#x3000;見出し」</p>
+    </div>
+
+    <h2>Punctuation after the first letter</h2>
+    <div class="case">
+      <p class="label">Full stop</p>
+      <p class="test">A.bc def</p>
+      <p class="ref"><span>A.</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">Closing bracket and full stop</p>
+      <p class="test">見」。出し</p>
+      <p class="ref"><span>見」。</span>出し</p>
+    </div>
+    <div class="case">
+      <p class="label">Punctuation after a symbol</p>
+      <p class="test">■。見出し</p>
+      <p class="ref"><span>■。</span>見出し</p>
+    </div>
+    <div class="case">
+      <p class="label">Opening punctuation (Ps): not included</p>
+      <p class="test">A(bc) def</p>
+      <p class="ref"><span>A</span>(bc) def</p>
+    </div>
+    <div class="case">
+      <p class="label">Dash punctuation (Pd): not included</p>
+      <p class="test">A-bc A&#x2014;bc</p>
+      <p class="ref"><span>A</span>-bc A&#x2014;bc</p>
+    </div>
+    <div class="case">
+      <p class="label">Narrow no-break space (U+202F) in between</p>
+      <p class="test">A&#x202F;! bc def</p>
+      <p class="ref"><span>A&#x202F;!</span> bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">Word separator (U+0020) in between: not included</p>
+      <p class="test">A !bc def</p>
+      <p class="ref"><span>A</span> !bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        Ideographic space (U+3000) in between: not included
+      </p>
+      <p class="test">見&#x3000;。出し</p>
+      <p class="ref"><span>見</span>&#x3000;。出し</p>
+    </div>
+
+    <h2>White space before the first-letter text</h2>
+    <div class="case">
+      <p class="label">Line break and indentation in the source</p>
+      <p class="test">&#10;&#x20;&#x20;&#x20;&#x20;Abc def</p>
+      <p class="ref"><span>A</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">No-break space (U+00A0)</p>
+      <p class="test">&#xA0;Abc def</p>
+      <p class="ref"><span>&#xA0;A</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">Ideographic space (U+3000)</p>
+      <p class="test">&#x3000;吾輩は猫である</p>
+      <p class="ref"><span>&#x3000;吾</span>輩は猫である</p>
+    </div>
+    <div class="case">
+      <p class="label">Preserved spaces (white-space: pre)</p>
+      <p class="test pre">&#x20;&#x20;&#x20;Abc def</p>
+      <p class="ref pre"><span>&#x20;&#x20;&#x20;A</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        Preserved line break (white-space: pre): no first-letter text
+      </p>
+      <p class="test pre">&#10;Abc def</p>
+      <p class="ref pre">&#10;Abc def</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        Preserved line break (white-space: pre-line): no first-letter text
+      </p>
+      <p class="test pre-line">&#10;Abc def</p>
+      <p class="ref pre-line">&#10;Abc def</p>
+    </div>
+
+    <h2>Typographic character units</h2>
+    <div class="case">
+      <p class="label">Letter with a nonspacing mark (Mn)</p>
+      <p class="test">e&#x301;bc def</p>
+      <p class="ref"><span>e&#x301;</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">Letter with a spacing mark (Mc)</p>
+      <p class="test">काम</p>
+      <p class="ref"><span>का</span>म</p>
+    </div>
+    <div class="case">
+      <p class="label">Letter with an enclosing mark (Me)</p>
+      <p class="test">A&#x20DD;bc def</p>
+      <p class="ref"><span>A&#x20DD;</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">Emoji sequence joined with U+200D</p>
+      <p class="test">&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467;abc def</p>
+      <p class="ref"><span>&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467;</span>abc def</p>
+    </div>
+    <div class="case">
+      <p class="label">Punctuation with a variation selector</p>
+      <p class="test">&#x203C;&#xFE0F;Abc def</p>
+      <p class="ref"><span>&#x203C;&#xFE0F;A</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">No-break space with a combining mark: a symbol</p>
+      <p class="test">&#xA0;&#x301;Abc def</p>
+      <p class="ref"><span>&#xA0;&#x301;</span>Abc def</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        Combining mark without a base: no first-letter text
+      </p>
+      <p class="test">&#x301;Abc def</p>
+      <p class="ref">&#x301;Abc def</p>
+    </div>
+  </body>
+</html>
