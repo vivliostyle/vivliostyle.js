@@ -253,6 +253,24 @@
     - 1
     - 2
     - 3
+- id: "0168"
+  category: Cross-references
+  title: "target-text() with first-letter of a document in another language"
+  file: target-text-first-letter-document/publication.json
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2412 (2 pages). Stable takes "I" instead of the Dutch "IJ" as the first letter of
+    target-text() for a reference to the document and to an element of it.
+  approvedViewer: https://vivliostyle-git-fix-first-letter-symbols-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-first-letter-document/publication.json&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-first-letter-document/publication.json&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0169"
   category: Cross-references
   title: "Cross-reference relayout of a publication stabilizes (Issue #2327)"
@@ -466,6 +484,30 @@
   diffPages:
     - 3
     - 4
+- id: "0326"
+  category: Generated content and pseudo-elements
+  title: "::first-letter text: first letter, punctuation and white space"
+  file: first-letter-text.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2412 (6 pages). Stable follows the 2020 draft of CSS Pseudo-Elements 4: no first letter
+    for symbols, and opening punctuation, dashes, word separators and U+3000 handled differently from the current
+    draft.
+  approvedViewer: https://vivliostyle-git-fix-first-letter-symbols-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-text.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-text.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
 - id: "0380"
   category: Positioning and fragmentation
   title: "Absolute positioned boxes not moved to next page (Issue #1869)"
