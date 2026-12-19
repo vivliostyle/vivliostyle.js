@@ -6173,13 +6173,18 @@ export class CascadeInstance {
         pseudoprops,
       );
       this.popCounters();
-      if (!pseudoprops["--viv-marker-content"]) {
-        // A bullet left to the native ::marker: give its list-style-*
-        // explicitly, as the view of the element may override the
-        // list-style-* that the view of the pseudo-element inherits, for the
-        // ::marker of the element (see ViewFactory). Keep the priority of a
-        // declaration of the pseudo-element (e.g., against view-conditional
-        // styles).
+      if (
+        !pseudoprops["--viv-marker-content"] &&
+        Display.isListItem(
+          (elementStyle["display"] as CascadeValue)?.evaluate(this.context),
+        )
+      ) {
+        // A bullet left to the native ::marker of a pseudo-element of a list
+        // item: give its list-style-* explicitly, as the view of the list item
+        // may override the list-style-* that the view of the pseudo-element
+        // inherits, for the ::marker of the list item (see ViewFactory). Keep
+        // the priority of a declaration of the pseudo-element (e.g., against
+        // view-conditional styles).
         for (const propName of ["list-style-type", "list-style-image"]) {
           const val = this.getMarkerOwnerPropertyValue(
             propName,
