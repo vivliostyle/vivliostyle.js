@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Multi-keyword display values with flow-root establish a BFC</title>
+<style>
+@page {
+  size: 160mm 240mm;
+  margin: 10mm;
+}
+html {
+  font-family: sans-serif;
+  font-size: 12px;
+  line-height: 1.25;
+}
+h3 {
+  margin: 0.6em 0 0.3em;
+  font-size: 1em;
+}
+p.note {
+  margin: 0 0 0.3em;
+  color: #555;
+}
+ul {
+  margin: 0;
+  padding-left: 2em;
+}
+.box {
+  border: 2px solid blue;
+  margin: 0;
+}
+.float {
+  float: right;
+  width: 6em;
+  height: 4em;
+  background: orange;
+}
+.outer-float {
+  float: left;
+  width: 8em;
+  height: 4em;
+  background: lightgreen;
+}
+.after {
+  clear: both;
+  margin: 0;
+  background: #eee;
+}
+.flow-root-list-item {
+  display: flow-root list-item;
+}
+.block-flow-root {
+  display: block flow-root;
+}
+.inline-flow-root {
+  display: inline flow-root;
+  width: 16em;
+}
+.inline-flow-root-list-item {
+  display: inline flow-root list-item;
+  width: 16em;
+}
+.flow-root {
+  display: flow-root;
+}
+</style>
+</head>
+<body>
+<p class="note">
+  In each case, the orange float must stay inside the blue border, which grows
+  to contain it. The cases with <code>flow-root</code> in a multi-keyword
+  <code>display</code> value must look like the single-keyword
+  <code>flow-root</code> reference. (Browsers without multi-keyword
+  <code>display</code> support for a value drop it, and the box keeps its
+  default display.)
+</p>
+
+<h3>1. display: flow-root list-item</h3>
+<ul>
+  <li class="box flow-root-list-item"><span class="float"></span>List item with a float.</li>
+  <li class="box flow-root-list-item">Next list item.</li>
+</ul>
+<p class="after">Text after the list.</p>
+
+<h3>2. display: block flow-root</h3>
+<div class="box block-flow-root"><span class="float"></span>Block with a float.</div>
+<p class="after">Text after the block.</p>
+
+<h3>3. display: inline flow-root</h3>
+<div>Before <span class="box inline-flow-root"><span class="float"></span>Inline block with a float.</span> after.</div>
+<p class="after">Text after the inline block.</p>
+
+<h3>4. display: inline flow-root list-item</h3>
+<div>Before <span class="box inline-flow-root-list-item"><span class="float"></span>Inline list item with a float.</span> after.</div>
+<p class="after">Text after the inline list item.</p>
+
+<h3>5. display: block flow-root beside an outer float</h3>
+<div><span class="outer-float"></span><div class="box block-flow-root"><span class="float"></span>Block that must not overlap the green float.</div></div>
+<p class="after">Text after the block.</p>
+
+<h3>Reference: display: flow-root</h3>
+<div class="box flow-root"><span class="float"></span>Block with a float.</div>
+<p class="after">Text after the block.</p>
+</body>
+</html>

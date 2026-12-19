@@ -139,6 +139,80 @@ function isDisplayType(
   );
 }
 
+/**
+ * Keywords that a multi-keyword `display` value is made of.
+ * cf. https://drafts.csswg.org/css-display/#the-display-properties
+ */
+const DISPLAY_COMPONENT_KEYWORDS = new Set([
+  "inline",
+  "block",
+  "run-in",
+  "flow",
+  "flow-root",
+  "flex",
+  "grid",
+  "table",
+  "ruby",
+  "list-item",
+]);
+
+/**
+ * Normalize a `display` value to the equivalent single keyword, e.g.,
+ * "inline flow-root" to "inline-block" and "block flex" to "flex".
+ *
+ * A multi-keyword value is kept as specified when the browser supports it,
+ * and the browser's computed style serializes some of them as is, e.g.,
+ * "flow-root list-item". The `list-item` keyword is dropped unless the result
+ * is "list-item", e.g., "flow-root list-item" gives "flow-root" and
+ * "inline list-item" gives "inline", so use isListItem() to check for it.
+ * "block ruby" gives "block-ruby", which is no CSS keyword. Unknown
+ * combinations are returned lowercased but otherwise unchanged.
+ */
+export function normalizeDisplay(
+  display: Css.Val | string | null | undefined,
+): string {
+  if (!isDisplayType(display)) {
+    return "";
+  }
+  const lower = (typeof display === "string" ? display : display.stringValue())
+    .trim()
+    .toLowerCase();
+  const tokens = lower.split(/\s+/).filter(Boolean);
+  if (tokens.length <= 1) {
+    return tokens[0] === "flow" ? "block" : (tokens[0] ?? "");
+  }
+  if (!tokens.every((token) => DISPLAY_COMPONENT_KEYWORDS.has(token))) {
+    return lower;
+  }
+  const inline = tokens.includes("inline");
+  const listItem = tokens.includes("list-item");
+  if (tokens.includes("run-in")) {
+    return "run-in";
+  }
+  if (tokens.includes("ruby")) {
+    return inline ? "ruby" : "block-ruby";
+  }
+  if (tokens.includes("flex")) {
+    return inline ? "inline-flex" : "flex";
+  }
+  if (tokens.includes("grid")) {
+    return inline ? "inline-grid" : "grid";
+  }
+  if (tokens.includes("table")) {
+    return inline ? "inline-table" : "table";
+  }
+  if (tokens.includes("flow-root")) {
+    return inline ? "inline-block" : "flow-root";
+  }
+  if (tokens.includes("flow") || listItem) {
+    if (inline) {
+      return "inline";
+    }
+    return listItem ? "list-item" : "block";
+  }
+  return lower;
+}
+
 export function isInlineLevel(
   display: Css.Val | string | null | undefined,
 ): boolean {
@@ -174,10 +248,7 @@ export function isListItem(
 }
 
 export function isBlockLevel(display: Css.Val | string | undefined): boolean {
-  if (!isDisplayType(display)) {
-    return false;
-  }
-  switch (display.toString()) {
+  switch (normalizeDisplay(display)) {
     case "block":
     case "flex":
     case "grid":
@@ -209,9 +280,12 @@ export function isRubyInternalDisplay(
 
 /**
  * Judges if the generated box establishes a new block formatting context.
+ * A multi-keyword `display` value is judged by its equivalent single keyword,
+ * e.g., "flow-root list-item" as "flow-root" and "inline flow-root" as
+ * "inline-block" (see normalizeDisplay()).
  */
 export function establishesBFC(
-  display: Css.Val | null | undefined,
+  display: Css.Val | string | null | undefined,
   position: Css.Ident | null | undefined,
   float: Css.Val | null | undefined,
   overflow: Css.Ident | null | undefined,
@@ -220,19 +294,25 @@ export function establishesBFC(
   isFlowRoot?: boolean,
 ): boolean {
   writingMode = writingMode || parentWritingMode || Css.ident.horizontal_tb;
+  const displayKeyword = normalizeDisplay(display);
   return (
+    // A display left to the browser, e.g., that of SVG and MathML elements,
+    // has counted since PR #2240, which compared it with `==` to idents that
+    // do not exist (`Css.ident.inline_flex` and `Css.ident.inline_grid`).
+    // Kept so as not to change their layout.
+    display == null ||
     !!isFlowRoot ||
     (!!float && float !== Css.ident.none && !Css.isDefaultingValue(float)) ||
     isAbsolutelyPositioned(position) ||
-    display === Css.ident.inline_block ||
-    display === Css.ident.table_cell ||
-    display === Css.ident.table_caption ||
-    display == Css.ident.flex ||
-    display == Css.ident.inline_flex ||
-    display == Css.ident.grid ||
-    display == Css.ident.inline_grid ||
-    display == Css.ident.flow_root ||
-    ((display === Css.ident.block || display === Css.ident.list_item) &&
+    displayKeyword === "inline-block" ||
+    displayKeyword === "table-cell" ||
+    displayKeyword === "table-caption" ||
+    displayKeyword === "flex" ||
+    displayKeyword === "inline-flex" ||
+    displayKeyword === "grid" ||
+    displayKeyword === "inline-grid" ||
+    displayKeyword === "flow-root" ||
+    ((displayKeyword === "block" || displayKeyword === "list-item") &&
       !!overflow &&
       overflow !== Css.ident.visible &&
       overflow !== Css.ident.clip &&
