@@ -65,13 +65,16 @@ describe("display", function () {
       });
     }
 
-    it("does not take an escaped space for a keyword separator", function () {
+    it("does not take an escaped or no-break space for a keyword separator", function () {
       // e.g., `--d: flow-root\ list-item; display: var(--d)`, which is one
       // ident, or Css.getName() of a two-keyword string
       for (const display of [
         parseDisplay("flow-root\\ list-item"),
         parseDisplay("block flow-root\\ list-item"),
         Css.getName("flow-root list-item"),
+        // A no-break space is no CSS white space
+        parseDisplay("flow-root\u00a0list-item"),
+        Css.getName("\u00a0flow-root"),
       ]) {
         expect(Display.normalizeDisplay(display))
           .withContext(display.toString())

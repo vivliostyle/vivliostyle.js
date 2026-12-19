@@ -196,11 +196,12 @@ export function normalizeDisplay(
   }
   // Serialized with toString(), as the value is passed to the browser, so a
   // value substituted for `var()` keeps its quotes and escapes and is not
-  // taken for keywords, e.g., `"flow-root" list-item` or `flow-root\ list-item`
+  // taken for keywords, e.g., `"flow-root" list-item` or `flow-root\ list-item`.
+  // Split at CSS white space only: a no-break space is part of an ident.
   const lower = (typeof display === "string" ? display : display.toString())
-    .trim()
+    .replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, "")
     .toLowerCase();
-  const tokens = lower.split(/\s+/).filter(Boolean);
+  const tokens = lower.split(/[\t\n\f\r ]+/).filter(Boolean);
   if (tokens.length <= 1) {
     return tokens[0] === "flow" ? "block" : (tokens[0] ?? "");
   }
