@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>font-variant on ::marker</title>
+    <style>
+      @page {
+        size: 600px 1500px;
+        margin: 40px;
+      }
+      body {
+        font: 18px/1.5 serif;
+      }
+      p {
+        margin: 0.5em 0;
+      }
+      ol {
+        margin: 0.25em 0;
+      }
+      .ref {
+        color: gray;
+      }
+      .small-caps.ref,
+      ol.small-caps > li::marker {
+        font-variant-caps: small-caps;
+      }
+      ol.shorthand > li::marker {
+        font-variant: small-caps;
+      }
+      .proportional.ref,
+      ol.proportional > li::marker {
+        font-variant-numeric: normal;
+      }
+      .tabular.ref {
+        font-variant-numeric: tabular-nums;
+      }
+      .oldstyle.ref,
+      ol.oldstyle > li::marker {
+        font-variant-numeric: oldstyle-nums;
+      }
+      .lower-alpha {
+        list-style-type: lower-alpha;
+      }
+      .lower-roman {
+        list-style-type: lower-roman;
+      }
+      ol.inherit > li {
+        font-variant: small-caps oldstyle-nums;
+      }
+      ol.inherit > li::marker {
+        font-variant: inherit;
+      }
+      .ja {
+        font-family: sans-serif;
+      }
+      .full-width.ref,
+      ol.full-width > li::marker {
+        font-variant-east-asian: full-width;
+      }
+      .nested {
+        counter-reset: list-item;
+      }
+      .nested > div::before {
+        display: list-item;
+        content: "Generated list item";
+        list-style-type: lower-alpha;
+        margin-left: 40px;
+      }
+      .nested > div::before::marker {
+        font-variant-caps: small-caps;
+      }
+      .vertical {
+        writing-mode: vertical-rl;
+        block-size: 11em;
+        margin: 0.5em 0;
+      }
+      .vertical ol {
+        margin: 0;
+      }
+      .vertical li::marker {
+        text-combine-upright: digits 2;
+      }
+      .footnote {
+        float: footnote;
+      }
+      .footnote::footnote-marker {
+        content: counter(footnote, lower-alpha) ". ";
+        list-style-position: outside;
+        font-variant-caps: small-caps;
+      }
+      ::footnote-call {
+        content: counter(footnote, lower-alpha);
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      font-variant-* on ::marker. Each marker should look like the gray
+      reference text next to it.
+    </p>
+
+    <p>font-variant-caps: small-caps (small capital a., b.):</p>
+    <ol class="small-caps lower-alpha">
+      <li><span class="small-caps ref">a.</span> List item</li>
+      <li><span class="small-caps ref">b.</span> List item</li>
+    </ol>
+
+    <p>font-variant: small-caps shorthand (small capital iv., v.):</p>
+    <ol class="shorthand lower-roman" start="4">
+      <li><span class="small-caps ref">iv.</span> List item</li>
+      <li><span class="small-caps ref">v.</span> List item</li>
+    </ol>
+
+    <p>
+      font-variant: inherit from the list item with small-caps and
+      oldstyle-nums, instead of the default tabular-nums (small capital a.,
+      old-style 10. if the font has them):
+    </p>
+    <ol class="inherit lower-alpha">
+      <li><span class="ref">a.</span> List item</li>
+    </ol>
+    <ol class="inherit" start="10">
+      <li><span class="ref">10.</span> List item</li>
+    </ol>
+
+    <p>
+      font-variant-numeric: normal overrides the default tabular-nums
+      (proportional digits, if the font has them):
+    </p>
+    <ol class="proportional" start="10">
+      <li><span class="proportional ref">10.</span> List item</li>
+      <li><span class="proportional ref">11.</span> List item</li>
+    </ol>
+    <p>Default tabular-nums for comparison:</p>
+    <ol start="10">
+      <li><span class="tabular ref">10.</span> List item</li>
+      <li><span class="tabular ref">11.</span> List item</li>
+    </ol>
+
+    <p>font-variant-numeric: oldstyle-nums (if the font has them):</p>
+    <ol class="oldstyle" start="36">
+      <li><span class="oldstyle ref">36.</span> List item</li>
+      <li><span class="oldstyle ref">37.</span> List item</li>
+    </ol>
+
+    <p>font-variant-east-asian: full-width (full-width 1., 2.):</p>
+    <ol class="full-width ja" lang="ja">
+      <li><span class="full-width ref">1.</span> 項目</li>
+      <li><span class="full-width ref">2.</span> 項目</li>
+    </ol>
+
+    <p>::before::marker (small capital a.):</p>
+    <div class="nested"><div>Regular content</div></div>
+
+    <p>
+      Markers generated as elements in vertical text with
+      text-combine-upright: digits (small capital a., b.; proportional 10.,
+      11.):
+    </p>
+    <div class="vertical">
+      <ol class="small-caps lower-alpha">
+        <li><span class="small-caps ref">a.</span> List item</li>
+        <li><span class="small-caps ref">b.</span> List item</li>
+      </ol>
+      <ol class="proportional" start="10">
+        <li>List item</li>
+        <li>List item</li>
+      </ol>
+    </div>
+
+    <p>
+      ::footnote-marker with list-style-position: outside (small capital a.)<span
+        class="footnote"
+        >Footnote</span
+      >
+    </p>
+  </body>
+</html>

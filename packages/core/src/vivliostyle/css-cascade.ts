@@ -6544,6 +6544,8 @@ export class CascadeInstance {
   /**
    * Properties that are valid on ::marker and should be extracted
    * to CSS custom properties on the parent element.
+   * Shorthands are not listed: the validator expands them into their
+   * longhands, e.g., `font-variant` into the `font-variant-*` properties.
    */
   static readonly markerAllowedProps: string[] = [
     "color",
@@ -6551,7 +6553,10 @@ export class CascadeInstance {
     "font-size",
     "font-style",
     "font-weight",
-    "font-variant",
+    "font-variant-ligatures",
+    "font-variant-caps",
+    "font-variant-numeric",
+    "font-variant-east-asian",
     "hyphens",
     "line-height",
     "tab-size",
@@ -6852,9 +6857,15 @@ export class CascadeInstance {
           continue;
         }
         val = prop.evaluate(this.context, propName);
+        // The UA style of ::marker sets these (see VivliostylePolyfillCss),
+        // so the native ::marker gets the values of these keywords only
+        // from the custom properties
         if (
-          propName === "text-transform" &&
-          (val === Css.ident.inherit || val === Css.ident.unset)
+          (propName === "text-transform" ||
+            propName === "font-variant-numeric") &&
+          (val === Css.ident.inherit ||
+            val === Css.ident.unset ||
+            val === Css.ident.initial)
         ) {
           val = this.resolvePseudoelementInheritedPropertyValue(
             pseudoProps,
