@@ -6590,6 +6590,15 @@ export class CascadeInstance {
     elementStyle: ElementStyle,
     ownerProps?: ElementStyle,
   ): void {
+    // A keyword substituted for var() is not canonicalized by the validator,
+    // e.g., `NONE` from `--hide: NONE`
+    const keywordCasc = pseudoProps["content"] as CascadeValue;
+    if (keywordCasc?.value instanceof Css.Ident) {
+      const keyword = keywordCasc.value.name.toLowerCase();
+      if (keyword === "none" || keyword === "normal") {
+        pseudoProps["content"] = keywordCasc.withValue(Css.getName(keyword));
+      }
+    }
     this.resolveMarkerContent(pseudoProps, element, elementStyle, ownerProps);
 
     // Now extract the resolved content to CSS custom property

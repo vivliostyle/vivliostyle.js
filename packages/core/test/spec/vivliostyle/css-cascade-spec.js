@@ -2803,6 +2803,32 @@ describe("css-cascade", function () {
         }
       });
 
+      it("canonicalizes the keywords substituted for var()", function () {
+        const elementStyle = listItemStyle(adapt_css.getName("square"));
+        const markerProps = { content: value(adapt_css.getName("NONE")) };
+        newCascadeInstance().processMarkerPseudoelementProps(
+          markerProps,
+          document.createElement("li"),
+          elementStyle,
+        );
+        expect(markerProps.content.value).toBe(adapt_css.ident.none);
+        expect(elementStyle["--viv-marker-content"].value).toBe(
+          adapt_css.ident.none,
+        );
+
+        const decimalStyle = listItemStyle(adapt_css.getName("decimal"));
+        const normalProps = { content: value(adapt_css.getName("Normal")) };
+        newCascadeInstance().processMarkerPseudoelementProps(
+          normalProps,
+          document.createElement("li"),
+          decimalStyle,
+        );
+        // `normal` resolves the marker from list-style-type
+        expect(decimalStyle["--viv-marker-content"].value.toString()).toBe(
+          '"1. "',
+        );
+      });
+
       it("keeps the content of ::footnote-marker over content: none", function () {
         const elementStyle = listItemStyle(adapt_css.getName("disc"));
         const footnoteMarker = new adapt_css.Str("1. ");
