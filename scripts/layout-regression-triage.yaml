@@ -270,6 +270,22 @@
   diffPages:
     - 1
     - 2
+- id: "0217"
+  category: Counter style and list-style
+  title: "::marker of ::before/::after with display: list-item (PR #2413)"
+  file: counter-style/marker-before-after-list-item.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2413; stable does not support ::before::marker/::after::marker and differs in some list-item counters of ::before/::after"
+  approvedViewer: https://vivliostyle-git-fix-before-after-list-item-marker-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-before-after-list-item.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-before-after-list-item.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0222"
   category: Text spacing
   title: "text-transform: full-width (Issue #2393)"
