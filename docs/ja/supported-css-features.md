@@ -603,8 +603,8 @@ Vivliostyle は CSS マルチカラムレイアウトをサポートしていま
 
 - [text-combine-upright](https://www.w3.org/TR/css-writing-modes-4/#propdef-text-combine-upright)
   - 値: `none | all | [ digits <integer [2,4]>? ]`
-  - `digits` はブラウザが未サポートのため、Vivliostyle 独自の実装で処理されます。縦書きの typographic mode において、連続する ASCII 数字（0–9）の桁数が指定された桁数（デフォルトは 2）以内であれば、`text-combine-upright: all` と同様に縦中横になります。それより長い数字の並びは縦中横になりません。縦中横になった数字は `text-autospace` と `text-spacing-trim` の処理で 1 文字として扱われます。要素の境界をまたいで続く数字は縦中横になりません。`text-transform: full-width` が指定されていても、縦中横になる ASCII 数字は全角に変換されません。[Issue #2394](https://github.com/vivliostyle/vivliostyle.js/issues/2394) を参照してください。
-  - `digits` はリスト項目のマーカー（例: 縦書きリストの `10.`）にも適用されます。マーカーのテキストに `digits` または `text-spacing-trim` の処理が必要な場合、ブラウザのネイティブのマーカーの代わりに `::marker` を要素として生成します。
+  - `digits` はブラウザが未サポートのため、Vivliostyle 独自の実装で処理されます。縦書きの typographic mode において、連続する ASCII 数字（0–9）の桁数が指定された桁数（デフォルトは 2）以内であれば、`text-combine-upright: all` と同様に縦中横になります。それより長い数字の並びは縦中横になりません。縦中横になった数字は `text-autospace` と `text-spacing-trim` の処理で 1 文字として扱われます。隣接するテキストも `digits` を持ち、数字がそこへ続いている場合は、要素の境界をまたぐため縦中横になりません。隣接するテキストが `digits` を持たない場合は縦中横を妨げません（例: `12<span style="text-combine-upright: digits">34</span>` では `34` が縦中横になります）。`text-transform: full-width` が指定されていても、縦中横になる ASCII 数字は全角に変換されません。[Issue #2394](https://github.com/vivliostyle/vivliostyle.js/issues/2394) を参照してください。
+  - `digits` はリスト項目のマーカー（例: 縦書きリストの `10.`）にも適用されます。マーカーのテキストに `digits` または `text-spacing-trim` の処理が必要な場合、ブラウザのネイティブのマーカーの代わりに `::marker` を要素として生成します。ただし、リスト項目の先頭がマーカーを入れられないもの（表、入れ子のリスト、フレックスコンテナ、置換要素や外部要素（SVG、canvas、MathML など）、フロー外のブロック、ブロックの `::before`、書字方向や `direction` の異なるブロック）である場合は、ネイティブの外側マーカーが使われ、`digits` は効きません。
   - 制限事項: ページマージンボックスと `@footnote::before` の生成コンテンツには `digits` が効きません。また、2–4 の範囲外の整数を指定した `digits` は、無効な宣言ではなく `none` として扱われます。
 
 ### [CSS Flexible Box 1](https://www.w3.org/TR/css-flexbox-1/)
