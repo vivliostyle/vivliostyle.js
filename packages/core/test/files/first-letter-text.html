@@ -37,12 +37,24 @@
       .ref > span {
         color: #c00;
         background: #fd6;
+        border: 1px solid #c00;
+        padding: 0 1px;
       }
       .pre {
         white-space: pre;
       }
       .pre-line {
         white-space: pre-line;
+      }
+      .preserve-spaces {
+        white-space-collapse: preserve-spaces;
+      }
+      .target-text {
+        color: inherit;
+        text-decoration: none;
+      }
+      .target-text::after {
+        content: target-text(attr(href url), first-letter);
       }
     </style>
   </head>
@@ -194,6 +206,13 @@
       <p class="test pre-line">&#10;Abc def</p>
       <p class="ref pre-line">&#10;Abc def</p>
     </div>
+    <div class="case">
+      <p class="label">
+        Line break turned into a space (white-space-collapse: preserve-spaces)
+      </p>
+      <p class="test preserve-spaces">&#10;Abc def</p>
+      <p class="ref preserve-spaces"><span>&#10;A</span>bc def</p>
+    </div>
 
     <h2>Typographic character units</h2>
     <div class="case">
@@ -232,6 +251,40 @@
       </p>
       <p class="test">&#x301;Abc def</p>
       <p class="ref">&#x301;Abc def</p>
+    </div>
+
+    <h2>First letter of the content language</h2>
+    <div class="case">
+      <p class="label">Dutch IJ (lang="nl")</p>
+      <p class="test" lang="nl">IJsselmeer</p>
+      <p class="ref" lang="nl"><span>IJ</span>sselmeer</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        target-text() with first-letter of a Dutch element (lang="nl"): the
+        last two lines are the same
+      </p>
+      <p lang="nl" id="dutch">IJsselmeer</p>
+      <p><a class="target-text" href="#dutch"></a></p>
+      <p>IJ</p>
+    </div>
+    <div class="case" lang="nl-NL">
+      <p class="label">
+        Dutch ij after punctuation, with the language of the parent
+        (lang="nl-NL")
+      </p>
+      <p class="test">“ijsselmeer”</p>
+      <p class="ref"><span>“ij</span>sselmeer”</p>
+    </div>
+    <div class="case">
+      <p class="label">Mixed case Ij in Dutch (lang="nl"): only the I</p>
+      <p class="test" lang="nl">Ijotalen</p>
+      <p class="ref" lang="nl"><span>I</span>jotalen</p>
+    </div>
+    <div class="case">
+      <p class="label">IJ in English (lang="en"): only the I</p>
+      <p class="test" lang="en">IJsselmeer</p>
+      <p class="ref" lang="en"><span>I</span>Jsselmeer</p>
     </div>
   </body>
 </html>

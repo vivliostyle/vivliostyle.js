@@ -759,11 +759,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       if (textPosition) {
         const viewNode = textPosition.viewNode;
         const text = viewNode.textContent;
-        const lineBreaksPreserved =
-          position.whitespace !== Vtree.Whitespace.IGNORE;
+        const firstLetterOptions = {
+          lang: position.blockContainer?.lang,
+          lineBreaksPreserved: position.lineBreaksPreserved,
+        };
         let firstLetterLength = FirstLetter.firstLetterText(
           text,
-          lineBreaksPreserved,
+          firstLetterOptions,
         ).length;
         if (
           !firstLetterLength &&
@@ -775,7 +777,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           const text2 = text + position.sourceNode.nextSibling.textContent;
           const firstLetterText = FirstLetter.firstLetterText(
             text2,
-            lineBreaksPreserved,
+            firstLetterOptions,
           );
           if (firstLetterText) {
             firstLetterLength = firstLetterText.length;
@@ -791,7 +793,28 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           const viewText = viewNode.textContent ?? "";
           viewNode.textContent = viewText.slice(0, firstLetterLength);
         }
-        return this.layoutContext.peelOff(textPosition, firstLetterLength);
+        const peeled = this.layoutContext.peelOff(
+          textPosition,
+          firstLetterLength,
+        );
+        if (!firstLetterLength) {
+          let firstLetterContext = position.parent;
+          while (
+            firstLetterContext?.parent?.firstPseudo === position.firstPseudo
+          ) {
+            firstLetterContext = firstLetterContext.parent;
+          }
+          const firstLetterView = firstLetterContext?.viewNode;
+          if (
+            firstLetterView?.nodeType === 1 &&
+            PseudoElement.getPseudoName(firstLetterView as Element) ===
+              "first-letter" &&
+            !firstLetterView.textContent
+          ) {
+            firstLetterView.parentNode?.removeChild(firstLetterView);
+          }
+        }
+        return peeled;
       }
     }
     return Task.newResult<Vtree.NodeContext>(position);

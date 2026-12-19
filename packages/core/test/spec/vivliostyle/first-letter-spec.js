@@ -115,16 +115,56 @@ describe("first-letter", function () {
 
     it("has no first-letter text after a preserved line break", function () {
       for (const text of ["\nAbc", "\r\nAbc", "  \n  Abc", "\u00ab\nAbc"]) {
-        expect(FirstLetter.firstLetterText(text, true))
+        expect(FirstLetter.firstLetterText(text, { lineBreaksPreserved: true }))
           .withContext(JSON.stringify(text))
           .toBe("");
       }
     });
 
     it("keeps the spaces and tabs before the first letter when line breaks are preserved", function () {
-      expect(FirstLetter.firstLetterText("   Abc", true)).toBe("   A");
-      expect(FirstLetter.firstLetterText("\tAbc", true)).toBe("\tA");
-      expect(FirstLetter.firstLetterText("A.\nbc", true)).toBe("A.");
+      const options = { lineBreaksPreserved: true };
+      expect(FirstLetter.firstLetterText("   Abc", options)).toBe("   A");
+      expect(FirstLetter.firstLetterText("\tAbc", options)).toBe("\tA");
+      expect(FirstLetter.firstLetterText("A.\nbc", options)).toBe("A.");
+    });
+
+    it("takes the Dutch ij as one first letter in Dutch", function () {
+      for (const lang of ["nl", "nl-NL", "nl-SR", "NL-be"]) {
+        for (const [text, expected] of [
+          ["ijsselmeer", "ij"],
+          ["IJsselmeer", "IJ"],
+          ["\u201cIJsselmeer\u201d", "\u201cIJ"],
+          ["ij.s", "ij."],
+          ["\u0133sselmeer", "\u0133"],
+        ]) {
+          expect(FirstLetter.firstLetterText(text, { lang }))
+            .withContext(`${lang}: ${JSON.stringify(text)}`)
+            .toBe(expected);
+        }
+      }
+    });
+
+    it("takes only the i of other letter sequences in Dutch", function () {
+      for (const [text, expected] of [
+        ["Ijotalen", "I"],
+        ["iJs", "i"],
+        ["ik", "i"],
+        ["i.js", "i."],
+        ["ij\u0301s", "i"],
+        ["jij", "j"],
+      ]) {
+        expect(FirstLetter.firstLetterText(text, { lang: "nl" }))
+          .withContext(JSON.stringify(text))
+          .toBe(expected);
+      }
+    });
+
+    it("takes only the i of ij in the other languages", function () {
+      for (const lang of ["en", "ja", "nln", "", null, undefined]) {
+        expect(FirstLetter.firstLetterText("IJsselmeer", { lang }))
+          .withContext(String(lang))
+          .toBe("I");
+      }
     });
 
     it("treats a grapheme cluster as one typographic character unit", function () {

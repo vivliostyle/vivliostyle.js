@@ -17,12 +17,16 @@
  * @fileoverview FirstLetter - Text of the ::first-letter pseudo-element.
  */
 
-// TODO: Tailor the typographic character unit to the content language for
-// languages other than Japanese and English (e.g. the Dutch "ij"):
-// https://drafts.csswg.org/css-pseudo-4/#first-letter-pattern
 const typographicCharacterUnitSegmenter = new Intl.Segmenter(undefined, {
   granularity: "grapheme",
 });
+
+// TODO: Add the letter combinations of other languages. The Dutch "ij" is the
+// example that the specification gives:
+// https://drafts.csswg.org/css-pseudo-4/#first-letter-pattern
+const FIRST_LETTER_COMBINATIONS_BY_PRIMARY_LANGUAGE = new Map([
+  ["nl", /^(?:ij|IJ)$/],
+]);
 
 /**
  * The Unicode properties of a typographic character unit are those of the
@@ -50,25 +54,37 @@ const WORD_SEPARATOR_SPACES = [" ", "\u00a0"];
  * https://drafts.csswg.org/css-pseudo-4/#first-letter-pattern
  *
  * @param text The text at the start of the first formatted line of a block.
- * @param lineBreaksPreserved Whether the white space processing of `text`
- *     preserves its line breaks. The text after a preserved line break is not
- *     on the first formatted line.
+ * @param options.lang The content language of the block as a BCP 47 language
+ *     tag. A letter combination that the language treats as one letter, such
+ *     as the Dutch "ij", is taken as the first letter.
+ * @param options.lineBreaksPreserved Whether the white space processing of
+ *     `text` preserves its line breaks. The text after a preserved line break
+ *     is not on the first formatted line.
  */
 export function firstLetterText(
   text: string,
-  lineBreaksPreserved = false,
+  {
+    lang = null,
+    lineBreaksPreserved = false,
+  }: { lang?: string | null; lineBreaksPreserved?: boolean } = {},
 ): string {
+  const letterCombination =
+    lang &&
+    FIRST_LETTER_COMBINATIONS_BY_PRIMARY_LANGUAGE.get(
+      lang.split("-")[0].toLowerCase(),
+    );
   let end = 0;
-  let firstLetterSeen = false;
+  let firstLetter = "";
+  let firstLetterEnd = 0;
   let punctuationSeen = false;
   for (const {
     segment: unit,
     index,
   } of typographicCharacterUnitSegmenter.segment(text)) {
-    if (!firstLetterSeen) {
+    if (!firstLetter) {
       if (FIRST_LETTER_UNIT.test(unit)) {
-        firstLetterSeen = true;
-        end = index + unit.length;
+        firstLetter = unit;
+        firstLetterEnd = end = index + unit.length;
       } else if (PUNCTUATION_UNIT.test(unit)) {
         punctuationSeen = true;
       } else if (WHITE_SPACE_UNIT.test(unit)) {
@@ -81,6 +97,13 @@ export function firstLetterText(
       ) {
         return "";
       }
+    } else if (
+      letterCombination &&
+      index === firstLetterEnd &&
+      letterCombination.test(firstLetter + unit)
+    ) {
+      firstLetter += unit;
+      firstLetterEnd = end = index + unit.length;
     } else if (FIRST_LETTER_UNIT.test(unit)) {
       break;
     } else if (PUNCTUATION_UNIT.test(unit)) {

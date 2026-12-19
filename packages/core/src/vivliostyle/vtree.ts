@@ -336,6 +336,17 @@ export function whitespaceFromCollapseValue(
 }
 
 /**
+ * Whether a value of the 'white-space-collapse' property preserves the line
+ * breaks in the text as forced line breaks.
+ * @param collapse The value of 'white-space-collapse' property
+ */
+export function preservesLineBreaks(collapse: string): boolean {
+  return ["preserve", "preserve-breaks", "break-spaces"].includes(
+    collapse.trim().toLowerCase(),
+  );
+}
+
+/**
  * Resolves a legacy `white-space` shorthand keyword from the values of its
  * `white-space-collapse` and `text-wrap-mode` longhands. Returns null when the
  * combination has no legacy keyword (for example, `preserve-breaks nowrap`).
@@ -801,6 +812,7 @@ export class NodeContext implements Vtree.NodeContext {
   blockBorderSpacing: number = 0;
   flexContainer: boolean = false;
   whitespace: Whitespace;
+  lineBreaksPreserved: boolean;
   /**
    * Resolved white-space-trim keywords for this element, or null when none.
    * This property is not inherited; it is used only to resolve an explicit
@@ -885,6 +897,7 @@ export class NodeContext implements Vtree.NodeContext {
     this.breakPenalty = parent ? parent.breakPenalty : 0;
     this.floatReference = PageFloats.FloatReference.INLINE;
     this.whitespace = parent ? parent.whitespace : Whitespace.IGNORE;
+    this.lineBreaksPreserved = parent ? parent.lineBreaksPreserved : false;
     this.hyphenateCharacter = parent ? parent.hyphenateCharacter : null;
     this.breakWord = parent ? parent.breakWord : false;
     this.inheritedProps = parent ? parent.inheritedProps : {};
@@ -910,6 +923,9 @@ export class NodeContext implements Vtree.NodeContext {
     this.columnSpan = null;
     this.flexContainer = false;
     this.whitespace = this.parent ? this.parent.whitespace : Whitespace.IGNORE;
+    this.lineBreaksPreserved = this.parent
+      ? this.parent.lineBreaksPreserved
+      : false;
     this.whiteSpaceTrim = null;
     this.hyphenateCharacter = this.parent
       ? this.parent.hyphenateCharacter
@@ -963,6 +979,7 @@ export class NodeContext implements Vtree.NodeContext {
     np.containingBlockForAbsolute = this.containingBlockForAbsolute;
     np.flexContainer = this.flexContainer;
     np.whitespace = this.whitespace;
+    np.lineBreaksPreserved = this.lineBreaksPreserved;
     np.whiteSpaceTrim = this.whiteSpaceTrim;
     np.hyphenateCharacter = this.hyphenateCharacter;
     np.breakWord = this.breakWord;

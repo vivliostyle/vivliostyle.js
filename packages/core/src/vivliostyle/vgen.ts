@@ -2889,13 +2889,14 @@ export class ViewFactory
       }
       const whiteSpaceCollapse = computedStyle["white-space-collapse"];
       if (whiteSpaceCollapse) {
-        const whitespaceValue = Vtree.whitespaceFromCollapseValue(
+        const collapse =
           whiteSpaceCollapse === Css.ident.initial
             ? "collapse"
-            : whiteSpaceCollapse.toString(),
-        );
+            : whiteSpaceCollapse.toString();
+        const whitespaceValue = Vtree.whitespaceFromCollapseValue(collapse);
         if (whitespaceValue !== null) {
           nodeContext.whitespace = whitespaceValue;
+          nodeContext.lineBreaksPreserved = Vtree.preservesLineBreaks(collapse);
         }
       }
       if (this.whiteSpaceTrimUsed) {

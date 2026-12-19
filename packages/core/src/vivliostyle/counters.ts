@@ -206,6 +206,16 @@ function extractPseudoElementText(
   }
 }
 
+function contentLanguage(element: Element): string | null {
+  for (let e: Element | null = element; e; e = e.parentElement) {
+    const lang = Base.getLangAttribute(e);
+    if (lang) {
+      return lang;
+    }
+  }
+  return null;
+}
+
 /**
  * The text of an element for target-text(), by pseudo-element.
  */
@@ -724,7 +734,9 @@ class CounterResolver implements CssCascade.CounterResolver {
             (beforeText ?? "") + (contentText ?? "") + (afterText ?? "");
           this.counterStore.resolveReference(transformedId);
 
-          return FirstLetter.firstLetterText(text);
+          return FirstLetter.firstLetterText(text, {
+            lang: this.counterStore.getTargetLang(transformedId),
+          });
         }
 
         // For other pseudo-elements, get specific text
@@ -1157,6 +1169,8 @@ export class CounterStore {
   private changedTargetTextIds = new Set<string>();
   pageTextById: { [key: string]: { [pseudoElement: string]: string } } =
     Object.create(null);
+  private targetLangById: { [key: string]: string | null } =
+    Object.create(null);
   currentPageDocCounters: CssCascade.CounterValues | null = null;
   previousPageDocCounters: CssCascade.CounterValues | null = null;
   currentPageDocCounterChanges: { [key: string]: boolean } =
@@ -1490,6 +1504,19 @@ export class CounterStore {
   }
 
   /**
+   * Returns the content language of the element with the specified ID, or
+   * null if the element has no language or has not been laid out yet.
+   * @param transformedId ID transformed by DocumentURLTransformer to handle a
+   *     reference across multiple source documents
+   */
+  getTargetLang(transformedId: string): string | null {
+    const element = this.currentPage?.getReferenceTargets(transformedId)?.[0];
+    return element
+      ? contentLanguage(element)
+      : (this.targetLangById[transformedId] ?? null);
+  }
+
+  /**
    * The values of a counter for target-counter() of a target that is laid
    * out, as CounterResolver.getTargetCounterVal() gets them: the counter
    * values of the element, adjusted for a page-controlled counter, or the
@@ -1532,7 +1559,9 @@ export class CounterStore {
       if (texts.every((text) => text === null)) {
         return null;
       }
-      return FirstLetter.firstLetterText(texts.join(""));
+      return FirstLetter.firstLetterText(texts.join(""), {
+        lang: this.getTargetLang(id),
+      });
     }
     return this.getTargetPageText(id, pseudoElement);
   }
@@ -1882,6 +1911,7 @@ export class CounterStore {
     pageIndex: number,
     element: Element,
   ) {
+    this.targetLangById[id] = contentLanguage(element);
     const offset = element.getAttribute(Base.ELEMENT_OFFSET_ATTR);
     const key = offset ? `${spineIndex}:${offset}` : null;
     const oldKey = this.targetFirstFragmentKeys.get(id);
@@ -2455,7 +2485,11 @@ export class CounterStore {
         }
         return {
           id: expr.transformedId,
-          value: this.getTargetTextValue(text, expr.pseudoElement),
+          value: this.getTargetTextValue(
+            expr.transformedId,
+            text,
+            expr.pseudoElement,
+          ),
         };
       },
       changedTargetIds,
@@ -2466,13 +2500,16 @@ export class CounterStore {
    * The value of target-text() for the stored text of a target.
    */
   private getTargetTextValue(
+    id: string,
     text: { [pseudoElement: string]: string },
     pseudoElement: string,
   ): string {
     if (pseudoElement === "first-letter") {
       const fullText =
         (text.before ?? "") + (text.content ?? "") + (text.after ?? "");
-      return FirstLetter.firstLetterText(fullText);
+      return FirstLetter.firstLetterText(fullText, {
+        lang: this.getTargetLang(id),
+      });
     }
     return text[pseudoElement] ?? "";
   }
@@ -2967,7 +3004,11 @@ export class CounterStore {
         if (text) {
           updateGeneratedText(
             node,
-            this.getTargetTextValue(text, expr.pseudoElement),
+            this.getTargetTextValue(
+              expr.transformedId,
+              text,
+              expr.pseudoElement,
+            ),
           );
         }
       }

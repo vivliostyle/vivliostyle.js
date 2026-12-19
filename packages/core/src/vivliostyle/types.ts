@@ -1402,6 +1402,10 @@ export namespace Vtree {
     flexContainer: boolean;
     whitespace: Whitespace;
     /**
+     * Whether the line breaks in the text are preserved as forced line breaks.
+     */
+    lineBreaksPreserved: boolean;
+    /**
      * Resolved white-space-trim keywords for this element, or null when none.
      * Used to resolve an explicit `inherit` on descendants.
      */

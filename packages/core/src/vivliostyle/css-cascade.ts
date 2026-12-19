@@ -4755,6 +4755,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
             this.evaluateAndGetString(beforeVal) ||
               this.element.textContent ||
               this.evaluateAndGetString(afterVal),
+            { lang: this.cascade.lang },
           );
         }
         break;

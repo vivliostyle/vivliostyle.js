@@ -215,6 +215,41 @@ describe("cross-reference layout constraint", function () {
     expect(store.resolvedReferences.target[0].isResolved()).toBe(true);
   });
 
+  it("takes the first letter for target-text() in the content language of the target", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const targetContainer = document.createElement("div");
+    targetContainer.lang = "nl";
+    const targetPage = new Vtree.Page(targetContainer, targetContainer);
+    const dutch = document.createElement("p");
+    dutch.textContent = "IJsselmeer";
+    const english = document.createElement("p");
+    english.lang = "en";
+    english.textContent = "IJsselmeer";
+    targetContainer.append(dutch, english);
+    targetPage.registerElementWithId(dutch, "dutch", true);
+    targetPage.registerElementWithId(english, "english", true);
+    store.setCurrentPage(targetPage);
+    store.finishPage(0, 0);
+
+    const container = document.createElement("div");
+    const nodes = ["dutch", "english"].map((id) => {
+      const node = document.createElement("span");
+      node.setAttribute(Counters.TARGET_TEXT_ATTR, `${id}-key`);
+      container.appendChild(node);
+      return node;
+    });
+    const page = new Vtree.Page(container, container);
+    store.setCurrentPage(page);
+    store.targetTextExprs = ["dutch", "english"].map((id) => ({
+      expr: { key: `${id}-key` },
+      transformedId: id,
+      pseudoElement: "first-letter",
+    }));
+    store.updateTargetTextNodesInPages([page]);
+
+    expect(nodes.map((node) => node.textContent)).toEqual(["IJ", "I"]);
+  });
+
   it("refreshes retained target-text first-letter nodes", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const container = document.createElement("div");
