@@ -2740,6 +2740,124 @@ describe("css-cascade", function () {
         });
       });
     });
+
+    describe("processMarkerPseudoelementProps", function () {
+      function newCascadeInstance() {
+        const cascadeInstance = Object.create(
+          adapt_csscasc.CascadeInstance.prototype,
+        );
+        cascadeInstance.context = new adapt_exprs.Context(
+          new adapt_exprs.LexicalScope(null),
+          800,
+          600,
+          16,
+          20,
+        );
+        cascadeInstance.validatorSet = adapt_cssvalid.baseValidatorSet();
+        cascadeInstance.counterStyleStore = {
+          formatMarker: (type, count) => `${count}. `,
+        };
+        return cascadeInstance;
+      }
+
+      function value(val) {
+        return new adapt_csscasc.CascadeValue(val, 0);
+      }
+
+      function listItemStyle(listStyleType) {
+        return {
+          display: value(adapt_css.ident.list_item),
+          "list-style-type": value(listStyleType),
+          "ua-list-item-count": value(new adapt_css.Num(1)),
+        };
+      }
+
+      it("resolves the marker content from list-style-type", function () {
+        const elementStyle = listItemStyle(adapt_css.getName("decimal"));
+        const markerProps = {};
+        newCascadeInstance().processMarkerPseudoelementProps(
+          markerProps,
+          document.createElement("li"),
+          elementStyle,
+        );
+        expect(elementStyle["--viv-marker-content"].value.toString()).toBe(
+          '"1. "',
+        );
+      });
+
+      it("keeps content: none instead of list-style-type", function () {
+        for (const type of ["decimal", "disc"]) {
+          const elementStyle = listItemStyle(adapt_css.getName(type));
+          const markerProps = { content: value(adapt_css.ident.none) };
+          newCascadeInstance().processMarkerPseudoelementProps(
+            markerProps,
+            document.createElement("li"),
+            elementStyle,
+          );
+          expect(markerProps.content.value)
+            .withContext(type)
+            .toBe(adapt_css.ident.none);
+          expect(elementStyle["--viv-marker-content"].value)
+            .withContext(type)
+            .toBe(adapt_css.ident.none);
+        }
+      });
+
+      it("canonicalizes the keywords substituted for var()", function () {
+        const elementStyle = listItemStyle(adapt_css.getName("square"));
+        const markerProps = { content: value(adapt_css.getName("NONE")) };
+        newCascadeInstance().processMarkerPseudoelementProps(
+          markerProps,
+          document.createElement("li"),
+          elementStyle,
+        );
+        expect(markerProps.content.value).toBe(adapt_css.ident.none);
+        expect(elementStyle["--viv-marker-content"].value).toBe(
+          adapt_css.ident.none,
+        );
+
+        const decimalStyle = listItemStyle(adapt_css.getName("decimal"));
+        const normalProps = { content: value(adapt_css.getName("Normal")) };
+        newCascadeInstance().processMarkerPseudoelementProps(
+          normalProps,
+          document.createElement("li"),
+          decimalStyle,
+        );
+        // `normal` resolves the marker from list-style-type
+        expect(decimalStyle["--viv-marker-content"].value.toString()).toBe(
+          '"1. "',
+        );
+      });
+
+      it("keeps the content of ::footnote-marker over content: none", function () {
+        const elementStyle = listItemStyle(adapt_css.getName("disc"));
+        const footnoteMarker = new adapt_css.Str("1. ");
+        elementStyle["--viv-marker-content"] = value(footnoteMarker);
+        const markerProps = { content: value(adapt_css.ident.none) };
+        newCascadeInstance().processMarkerPseudoelementProps(
+          markerProps,
+          document.createElement("li"),
+          elementStyle,
+        );
+        expect(elementStyle["--viv-marker-content"].value).toBe(footnoteMarker);
+      });
+
+      it("gives content: none of ::before::marker to ::before", function () {
+        const elementStyle = {};
+        const ownerProps = listItemStyle(adapt_css.getName("square"));
+        const markerProps = { content: value(adapt_css.ident.none) };
+        newCascadeInstance().processMarkerPseudoelementProps(
+          markerProps,
+          document.createElement("div"),
+          elementStyle,
+          ownerProps,
+        );
+        expect(ownerProps["--viv-marker-content"].value).toBe(
+          adapt_css.ident.none,
+        );
+        expect(elementStyle["--viv-marker-content"]).toBeUndefined();
+      });
+    });
   });
 
   describe("applyCalcFilter validity of a math function", function () {
