@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>References</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <h1>target-text() with first-letter of a document in another language</h1>
+    <p>
+      The next document is in Dutch (lang="nl") and starts with "IJsselmeer".
+      The test passes if the two lines of each case look the same.
+    </p>
+
+    <p class="label">Reference to the document</p>
+    <p><a href="dutch.html"></a></p>
+    <p>IJ</p>
+
+    <p class="label">Reference to an element of the document</p>
+    <p><a href="dutch.html#lake"></a></p>
+    <p>IJ</p>
+  </body>
+</html>
