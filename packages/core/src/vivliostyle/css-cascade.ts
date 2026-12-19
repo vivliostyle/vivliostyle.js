@@ -5755,15 +5755,18 @@ export class CascadeInstance {
     elementStyle: ElementStyle,
     accumulateChanges = false,
     element: Element | null = this.currentElement,
+    marker = false,
   ): void {
     if (!accumulateChanges) {
       this.lastCounterChanges = [];
       this.lastCounterChangeTypes = Object.create(null);
     }
     const counterChangeTypes = this.lastCounterChangeTypes;
+    // For ::marker, only its counter-* properties apply: display and float do
+    // not, nor the implicit counter changes of the element (marker = true)
     let displayVal: Css.Val = Css.ident.inline;
     const display = props["display"] as CascadeValue;
-    if (display) {
+    if (display && !marker) {
       displayVal = display.evaluate(this.context);
     }
     // Ignore counter-* on 'display: none' elements and their descendants
@@ -5777,7 +5780,7 @@ export class CascadeInstance {
     }
     let floatVal: Css.Val = Css.ident.inline;
     const float = props["float"] as CascadeValue;
-    if (float) {
+    if (float && !marker) {
       floatVal = float.evaluate(this.context);
     }
     let resetMap: { [key: string]: number } | null = null;
@@ -5805,6 +5808,7 @@ export class CascadeInstance {
       }
     }
     if (
+      !marker &&
       (this.currentLocalName == "ol" || this.currentLocalName == "ul") &&
       this.currentNamespace == Base.NS.XHTML
     ) {
@@ -5830,7 +5834,10 @@ export class CascadeInstance {
         setMap["list-item"] = (this.currentElement as any).value;
       }
     }
-    if (this.currentElement?.parentNode?.nodeType === Node.DOCUMENT_NODE) {
+    if (
+      !marker &&
+      this.currentElement?.parentNode?.nodeType === Node.DOCUMENT_NODE
+    ) {
       if (!resetMap) {
         resetMap = Object.create(null) as { [key: string]: number };
       }
@@ -6093,7 +6100,13 @@ export class CascadeInstance {
       !!pseudoName && !!this.lastCounterChangeTypes["footnote"];
     // The element, not the last element pushed, which is a descendant when
     // ::after is processed at the end of the element (AfterPseudoelementItem)
-    this.pushCounters(pseudoprops, elementStyle, keepFootnoteChanges, element);
+    this.pushCounters(
+      pseudoprops,
+      elementStyle,
+      keepFootnoteChanges,
+      element,
+      pseudoName === "marker",
+    );
     // The marker precedes the content (e.g., for the depth of open-quote)
     this.processNestedMarker(pseudoprops, element, elementStyle);
     const content = pseudoprops["content"] as CascadeValue;
@@ -6140,7 +6153,7 @@ export class CascadeInstance {
     ) {
       // Keep the counter changes of the pseudo-element, recorded at the same
       // source offset
-      this.pushCounters(markerProps, elementStyle, true, element);
+      this.pushCounters(markerProps, elementStyle, true, element, true);
       const content = markerProps["content"] as CascadeValue;
       if (content) {
         markerProps["content"] = content.filterValue(

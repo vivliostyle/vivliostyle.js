@@ -5,7 +5,7 @@
     <title>::before/::after with display: list-item and ::before::marker</title>
     <style>
       @page {
-        size: 600px 1500px;
+        size: 600px 1600px;
         margin: 40px;
       }
       body {
@@ -98,6 +98,23 @@
         display: list-item;
         content: "Generated list item";
       }
+      ol.started::before {
+        display: list-item;
+        content: "Generated list item";
+      }
+      ol.started::before::marker {
+        content: "[" counter(list-item) "] ";
+        display: none;
+      }
+      .x-counted {
+        counter-reset: x;
+      }
+      ol.started > li {
+        counter-increment: x;
+      }
+      ol.started > li::after {
+        content: " x=" counter(x);
+      }
     </style>
   </head>
   <body>
@@ -135,5 +152,11 @@
     <ul class="marked">
       <li>List item</li>
     </ul>
+    <p>Only counter-* of ::marker applies ([5], 6. with x=1):</p>
+    <div class="x-counted">
+      <ol class="started" start="5">
+        <li>List item</li>
+      </ol>
+    </div>
   </body>
 </html>
