@@ -114,6 +114,7 @@ See [PR #1889](https://github.com/vivliostyle/vivliostyle.js/pull/1889).
 ### [CSS Pseudo-Elements 4](https://www.w3.org/TR/css-pseudo-4/)
 
 - [`::marker` pseudo-element](https://www.w3.org/TR/css-pseudo-4/#marker-pseudo)
+  - Also `::before::marker` and `::after::marker`, the markers of `::before` and `::after` with `display: list-item`
 
 ### [CSS Generated Content for Paged Media (GCPM) 3](https://www.w3.org/TR/css-gcpm-3/)
 
