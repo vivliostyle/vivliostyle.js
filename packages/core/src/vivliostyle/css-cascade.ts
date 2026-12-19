@@ -4756,7 +4756,9 @@ export class ContentPropVisitor extends Css.FilterVisitor {
               this.element.textContent ||
               this.evaluateAndGetString(afterVal),
             {
-              lang: this.cascade.lang,
+              // The ::after of an element is processed after the cascade has
+              // restored the language of the parent of the element.
+              lang: Base.getLangAttribute(this.element) || this.cascade.lang,
               lineBreaksPreserved: Vtree.preservesLineBreaks(
                 this.cascade
                   .getInheritedPropertyValue(

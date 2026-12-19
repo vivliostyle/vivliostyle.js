@@ -56,6 +56,9 @@
       .target-text::after {
         content: target-text(attr(href url), first-letter);
       }
+      .content-in-after::after {
+        content: " [" content(first-letter) "]";
+      }
       .footnote {
         float: footnote;
       }
@@ -313,6 +316,14 @@
       <p>Voetnoot<span class="footnote" id="dutch-footnote">IJsselmeer</span></p>
       <p><a class="target-text" href="#dutch-footnote"></a></p>
       <p>IJ</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        content(first-letter) in the ::after of a Dutch element (lang="nl"):
+        the two lines are the same
+      </p>
+      <p class="content-in-after" lang="nl">IJsselmeer</p>
+      <p>IJsselmeer [IJ]</p>
     </div>
     <div class="case" lang="nl-NL">
       <p class="label">
