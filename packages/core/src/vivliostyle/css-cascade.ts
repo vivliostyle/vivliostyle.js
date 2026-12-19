@@ -6593,16 +6593,20 @@ export class CascadeInstance {
     this.resolveMarkerContent(pseudoProps, element, elementStyle, ownerProps);
 
     // Now extract the resolved content to CSS custom property
+    const owner = ownerProps ?? elementStyle;
     const contentCasc = pseudoProps["content"] as CascadeValue;
     if (contentCasc) {
       const contentVal = contentCasc.value;
-      if (Vtree.nonTrivialContent(contentVal)) {
+      if (
+        Vtree.nonTrivialContent(contentVal) ||
+        // `none` too: without `content: none`, the native ::marker gets a
+        // marker box from list-style-*. Not over the content that
+        // ::footnote-marker, processed before ::marker, gave it
+        (contentVal === Css.ident.none && !owner["--viv-marker-content"])
+      ) {
         // Resolve any Css.Expr nodes (e.g., from counter()) to strings
         const resolvedContent = this.resolveMarkerContentVal(contentVal);
-        (ownerProps ?? elementStyle)["--viv-marker-content"] = new CascadeValue(
-          resolvedContent,
-          0,
-        );
+        owner["--viv-marker-content"] = new CascadeValue(resolvedContent, 0);
       }
     }
     this.extractMarkerProps(pseudoProps, element, elementStyle, ownerProps);
@@ -6754,7 +6758,7 @@ export class CascadeInstance {
 
   /**
    * Resolve the ::marker content from list-style-type/list-style-image if it
-   * is not explicitly set.
+   * is not explicitly set. `content: none` is kept: it hides the marker.
    */
   private resolveMarkerContent(
     pseudoProps: ElementStyle,
@@ -6768,10 +6772,10 @@ export class CascadeInstance {
     );
 
     // Resolve marker content from list-style-* if no explicit content
+    const content = (pseudoProps["content"] as CascadeValue)?.value;
     if (
-      !Vtree.nonTrivialContent(
-        (pseudoProps["content"] as CascadeValue)?.value,
-      ) &&
+      !Vtree.nonTrivialContent(content) &&
+      content !== Css.ident.none &&
       isListItem
     ) {
       const listStyleType = this.getMarkerOwnerPropertyValue(

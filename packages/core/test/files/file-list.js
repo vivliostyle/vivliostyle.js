@@ -977,6 +977,10 @@ module.exports = [
         title: "font-variant on ::marker",
       },
       {
+        file: "counter-style/marker-content-none.html",
+        title: "::marker with content: none",
+      },
+      {
         file: "counter-style/list-style-position.html",
         title: "list-style-position (PR #1609)",
       },

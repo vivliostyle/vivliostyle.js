@@ -2603,7 +2603,9 @@ export class ViewFactory
         if (floatSide === Css.ident.footnote) {
           footnoteDisplay =
             computedStyle["footnote-display"] || footnoteDisplay;
-          usesOutsideFootnoteMarker = !!computedStyle["--viv-marker-content"];
+          usesOutsideFootnoteMarker = Vtree.nonTrivialContent(
+            computedStyle["--viv-marker-content"],
+          );
           if (isFootnoteBodyInFootnoteArea) {
             // Root of the footnote body being rendered in footnote area.
             // Nested footnote inside a footnote area: render as a detached block
@@ -2635,7 +2637,8 @@ export class ViewFactory
         SemanticFootnote.isSemanticFootnoteElement(element)
       ) {
         usesOutsideFootnoteMarker =
-          usesOutsideFootnoteMarker || !!computedStyle["--viv-marker-content"];
+          usesOutsideFootnoteMarker ||
+          Vtree.nonTrivialContent(computedStyle["--viv-marker-content"]);
         const footnoteDisplayName = footnoteDisplay?.toString();
         if (footnoteDisplayName) {
           computedStyle["--viv-footnote-display"] =
@@ -2985,10 +2988,18 @@ export class ViewFactory
         custom = true;
       }
       if (isListItem) {
+        // `content: none` alone hides the native ::marker, and keeps the
+        // list-style-type that descendants may inherit for their own native
+        // ::marker, e.g., a bullet of a nested list item. WebKit before
+        // Safari 27.3 does not support content on ::marker, and
+        // `list-style-type: none` would be inherited, so make no list item
+        // there.
+        const markerContent = computedStyle["--viv-marker-content"];
+        const markerNone = markerContent === Css.ident.none;
         // Keep display: list-item so the browser's native ::marker is used.
-        if (firstTime) {
+        if (firstTime && !(markerNone && Base.browserType === "webkit")) {
           tag = "li";
-          if (computedStyle["--viv-marker-content"]) {
+          if (markerContent && !markerNone) {
             // We control marker content via --viv-marker-content CSS custom
             // property. WebKit cannot render content on ::marker, so fall
             // back to list-style-* when the resolved marker can be expressed
@@ -2999,7 +3010,7 @@ export class ViewFactory
             }
           }
         } else {
-          // Subsequent fragments: no marker
+          // Subsequent fragments, or no marker in WebKit: no marker
           display = Display.isInlineLevel(display)
             ? Css.ident.inline
             : Css.ident.block;

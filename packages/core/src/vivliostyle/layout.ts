@@ -7264,10 +7264,9 @@ export class PageFloatArea extends Column implements Layout.PageFloatArea {
         style,
         "footnote-display",
       )?.value?.toString();
-      const usesOutsideFootnoteMarker = !!CssCascade.getProp(
-        style,
-        "--viv-marker-content",
-      )?.value;
+      const usesOutsideFootnoteMarker = VtreeImpl.nonTrivialContent(
+        CssCascade.getProp(style, "--viv-marker-content")?.value,
+      );
       return footnoteDisplay === "compact" && !usesOutsideFootnoteMarker;
     }) as HTMLElement[];
     if (compactFootnotes.length === 0) {
