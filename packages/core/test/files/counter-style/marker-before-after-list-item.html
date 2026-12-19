@@ -5,7 +5,7 @@
     <title>::before/::after with display: list-item and ::before::marker</title>
     <style>
       @page {
-        size: 600px 1600px;
+        size: 600px 1700px;
         margin: 40px;
       }
       body {
@@ -94,6 +94,10 @@
       ul.marked > li::marker {
         content: "✓ ";
       }
+      ul.marked > li.image::marker {
+        content: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><rect width="10" height="10" fill="green"/></svg>')
+          " ";
+      }
       ul.marked > li::after {
         display: list-item;
         content: "Generated list item";
@@ -148,9 +152,10 @@
     </ol>
     <p>Not affected by a last child with display: none (disc, 2.):</p>
     <div class="example hidden-last">Regular content<span>hidden</span></div>
-    <p>Not affected by the marker of the li (✓, disc):</p>
+    <p>Not affected by the marker of the li (✓, disc, green square, disc):</p>
     <ul class="marked">
       <li>List item</li>
+      <li class="image">List item</li>
     </ul>
     <p>Only counter-* of ::marker applies ([5], 6. with x=1):</p>
     <div class="x-counted">
