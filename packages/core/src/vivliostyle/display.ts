@@ -143,18 +143,37 @@ function isDisplayType(
  * Keywords that a multi-keyword `display` value is made of.
  * cf. https://drafts.csswg.org/css-display/#the-display-properties
  */
-const DISPLAY_COMPONENT_KEYWORDS = new Set([
-  "inline",
-  "block",
-  "run-in",
+const DISPLAY_OUTSIDE_KEYWORDS = new Set(["block", "inline", "run-in"]);
+const DISPLAY_INSIDE_KEYWORDS = new Set([
   "flow",
   "flow-root",
+  "table",
   "flex",
   "grid",
-  "table",
   "ruby",
-  "list-item",
 ]);
+
+/**
+ * Check a multi-keyword `display` value against the grammar
+ * `[ <display-outside> || <display-inside> ] | <display-listitem>`, where
+ * `<display-listitem>` is `<display-outside>? && [ flow | flow-root ]? &&
+ * list-item`. A value substituted for `var()` is not validated, and the
+ * browser rejects an invalid one.
+ */
+function isValidMultiKeywordDisplay(tokens: string[]): boolean {
+  if (new Set(tokens).size !== tokens.length) {
+    return false;
+  }
+  const outside = tokens.filter((token) => DISPLAY_OUTSIDE_KEYWORDS.has(token));
+  const inside = tokens.filter((token) => DISPLAY_INSIDE_KEYWORDS.has(token));
+  const listItem = tokens.includes("list-item");
+  return (
+    outside.length + inside.length + (listItem ? 1 : 0) === tokens.length &&
+    outside.length <= 1 &&
+    inside.length <= 1 &&
+    (!listItem || !inside.length || /^flow(-root)?$/.test(inside[0]))
+  );
+}
 
 /**
  * Normalize a `display` value to the equivalent single keyword, e.g.,
@@ -165,8 +184,9 @@ const DISPLAY_COMPONENT_KEYWORDS = new Set([
  * "flow-root list-item". The `list-item` keyword is dropped unless the result
  * is "list-item", e.g., "flow-root list-item" gives "flow-root" and
  * "inline list-item" gives "inline", so use isListItem() to check for it.
- * "block ruby" gives "block-ruby", which is no CSS keyword. Unknown
- * combinations are returned lowercased but otherwise unchanged.
+ * "block ruby" gives "block-ruby", which is no CSS keyword. Unknown or
+ * invalid combinations (e.g., "block flow flow-root" substituted for `var()`)
+ * are returned lowercased but otherwise unchanged.
  */
 export function normalizeDisplay(
   display: Css.Val | string | null | undefined,
@@ -181,7 +201,7 @@ export function normalizeDisplay(
   if (tokens.length <= 1) {
     return tokens[0] === "flow" ? "block" : (tokens[0] ?? "");
   }
-  if (!tokens.every((token) => DISPLAY_COMPONENT_KEYWORDS.has(token))) {
+  if (!isValidMultiKeywordDisplay(tokens)) {
     return lower;
   }
   const inline = tokens.includes("inline");

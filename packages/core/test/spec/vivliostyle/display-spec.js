@@ -76,6 +76,25 @@ describe("display", function () {
       expect(Display.normalizeDisplay("block foo")).toBe("block foo");
     });
 
+    // Not validated when substituted for var(), e.g.,
+    // `--d: block flow flow-root; display: var(--d)`
+    for (const text of [
+      "block flow flow-root",
+      "block inline",
+      "flow flow-root",
+      "flex list-item",
+      "block grid list-item",
+      "list-item list-item",
+      "block block",
+      "inline flow-root list-item flow",
+    ]) {
+      it(`keeps the invalid combination "${text}"`, function () {
+        expect(Display.normalizeDisplay(parseDisplay(text))).toBe(text);
+        expect(Display.establishesBFC(parseDisplay(text))).toBeFalse();
+        expect(Display.isBlockLevel(parseDisplay(text))).toBeFalse();
+      });
+    }
+
     it("gives an empty string for a value that is no display type", function () {
       expect(Display.normalizeDisplay(null)).toBe("");
       expect(Display.normalizeDisplay(undefined)).toBe("");
