@@ -599,6 +599,14 @@ Vivliostyle supports CSS multi-column layout, but the behavior differs depending
 - [writing-mode](https://www.w3.org/TR/css-writing-modes-4/#propdef-writing-mode)
   - Supports `horizontal-tb`, `vertical-rl`, `vertical-lr`, `sideways-rl`, and `sideways-lr`.
 
+### [CSS Writing Modes 4](https://www.w3.org/TR/css-writing-modes-4/)
+
+- [text-combine-upright](https://www.w3.org/TR/css-writing-modes-4/#propdef-text-combine-upright)
+  - Values: `none | all | [ digits <integer [2,4]>? ]`
+  - `digits` is processed by Vivliostyle's own implementation, since browsers do not support it: in vertical typographic mode, each run of consecutive ASCII digits (0–9) that is no longer than the given number of digits (default 2) is combined as `text-combine-upright: all`; longer runs are not combined. The combined run takes part in `text-autospace` and `text-spacing-trim` as one character. A run that continues across an element boundary is not combined. With `text-transform: full-width`, the ASCII digits of a combined run are not transformed. See [Issue #2394](https://github.com/vivliostyle/vivliostyle.js/issues/2394).
+  - `digits` also applies to list item markers (e.g., `10.` in vertical lists). When the marker text needs `digits` or `text-spacing-trim`, Vivliostyle generates the `::marker` as an element instead of the browser's native marker.
+  - Limitations: `digits` has no effect on the generated content of page-margin boxes and `@footnote::before`. `digits` with an integer outside 2–4 is treated as `none` instead of as an invalid declaration.
+
 ### [CSS Flexible Box 1](https://www.w3.org/TR/css-flexbox-1/)
 
 - [align-content](https://www.w3.org/TR/css-flexbox-1/#propdef-align-content)

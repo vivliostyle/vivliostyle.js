@@ -599,6 +599,14 @@ Vivliostyle は CSS マルチカラムレイアウトをサポートしていま
 - [writing-mode](https://www.w3.org/TR/css-writing-modes-4/#propdef-writing-mode)
   - `horizontal-tb`、`vertical-rl`、`vertical-lr`、`sideways-rl`、`sideways-lr` をサポートします。
 
+### [CSS Writing Modes 4](https://www.w3.org/TR/css-writing-modes-4/)
+
+- [text-combine-upright](https://www.w3.org/TR/css-writing-modes-4/#propdef-text-combine-upright)
+  - 値: `none | all | [ digits <integer [2,4]>? ]`
+  - `digits` はブラウザが未サポートのため、Vivliostyle 独自の実装で処理されます。縦書きの typographic mode において、連続する ASCII 数字（0–9）の桁数が指定された桁数（デフォルトは 2）以内であれば、`text-combine-upright: all` と同様に縦中横になります。それより長い数字の並びは縦中横になりません。縦中横になった数字は `text-autospace` と `text-spacing-trim` の処理で 1 文字として扱われます。要素の境界をまたいで続く数字は縦中横になりません。`text-transform: full-width` が指定されていても、縦中横になる ASCII 数字は全角に変換されません。[Issue #2394](https://github.com/vivliostyle/vivliostyle.js/issues/2394) を参照してください。
+  - `digits` はリスト項目のマーカー（例: 縦書きリストの `10.`）にも適用されます。マーカーのテキストに `digits` または `text-spacing-trim` の処理が必要な場合、ブラウザのネイティブのマーカーの代わりに `::marker` を要素として生成します。
+  - 制限事項: ページマージンボックスと `@footnote::before` の生成コンテンツには `digits` が効きません。また、2–4 の範囲外の整数を指定した `digits` は、無効な宣言ではなく `none` として扱われます。
+
 ### [CSS Flexible Box 1](https://www.w3.org/TR/css-flexbox-1/)
 
 - [align-content](https://www.w3.org/TR/css-flexbox-1/#propdef-align-content)

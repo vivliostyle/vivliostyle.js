@@ -142,7 +142,13 @@ yarn test:layout-regression --actual-viewer dev --baseline-viewer canary
   - Use `--title-includes` or `--file` filters to re-run specific entries for closer inspection. Pass `--out-dir artifacts/layout-regression-partial` for these filtered runs so the full-run report and triage file are not overwritten by an incomplete result.
 - See `docs/layout-regression-test.md` for full options and triage workflow.
 
-### 13. Record Findings
+### 13. Update the Documentation
+
+- If the change adds or changes support for a CSS feature (a property, value, selector, at-rule, or function), or changes a documented limitation, update **both** `docs/supported-css-features.md` (English) and `docs/ja/supported-css-features.md` (Japanese) in the same pull request. Keep the two in step: same section, same entries, same notes and links.
+- Put the entry under the section of the spec level that defines the feature (e.g., a value added in CSS Writing Modes 4 goes under "CSS Writing Modes 4", creating the section if needed). Note what Vivliostyle implements itself where browsers lack support, known limitations, and a link to the issue.
+- Likewise update `docs/vivliostyle-viewer.md` / `docs/ja/vivliostyle-viewer.md` or `docs/api.md` / `docs/ja/api.md` when viewer options or the public API change.
+
+### 14. Record Findings
 
 - If the root cause or fix approach is reusable, summarize it in the issue or pull request so the next contributor can find it.
 
