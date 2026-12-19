@@ -875,6 +875,9 @@ export class Parser {
   ruleStack: string[] = [];
   regionRule: boolean = false;
   pageRule: boolean = false;
+  pageSelectorHasName: boolean = false;
+  pageSelectorPseudoCount: number = 0;
+  pageSelectorAfterComma: boolean = false;
   inStyleDeclaration: boolean = false;
 
   constructor(
@@ -890,6 +893,15 @@ export class Parser {
     public documentURL: string | null = null,
   ) {
     this.exprContext = ExprContext.MEDIA;
+  }
+
+  private isPagePseudoSpacingValid(precededBySpace: boolean): boolean {
+    const isFirstComponent =
+      !this.pageSelectorHasName && this.pageSelectorPseudoCount === 0;
+    if (isFirstComponent) {
+      return this.pageSelectorAfterComma || precededBySpace;
+    }
+    return !precededBySpace;
   }
 
   extractVals(sep: string, index: number): Css.Val[] {
@@ -1599,6 +1611,10 @@ export class Parser {
 
         // fall through
         case Action.SELECTOR_NAME:
+          if (this.pageRule) {
+            this.pageSelectorHasName = true;
+            this.pageSelectorAfterComma = false;
+          }
           if (tokenizer.nthToken(1).type == TokenType.BAR) {
             tokenizer.consume();
             tokenizer.consume();
@@ -1725,12 +1741,29 @@ export class Parser {
           tokenizer.consume();
           continue;
         case Action.SELECTOR_PSEUDOCLASS_1:
+          if (
+            this.pageRule &&
+            !this.isPagePseudoSpacingValid(token.precededBySpace)
+          ) {
+            this.actions = actionsErrorSelector;
+            handler.error("E_CSS_PAGE_SELECTOR_SPACE", token);
+            continue;
+          }
           if (token.precededBySpace) {
             handler.descendantSelector();
           }
 
         // fall through
         case Action.SELECTOR_PSEUDOCLASS:
+          if (this.pageRule) {
+            if (!this.isPagePseudoSpacingValid(token.precededBySpace)) {
+              this.actions = actionsErrorSelector;
+              handler.error("E_CSS_PAGE_SELECTOR_SPACE", token);
+              continue;
+            }
+            this.pageSelectorPseudoCount++;
+            this.pageSelectorAfterComma = false;
+          }
           tokenizer.consume();
           token = tokenizer.token();
           pseudoclassType: switch (token.type) {
@@ -2109,6 +2142,11 @@ export class Parser {
           continue;
         case Action.SELECTOR_NEXT:
           handler.nextSelector();
+          if (this.pageRule) {
+            this.pageSelectorHasName = false;
+            this.pageSelectorPseudoCount = 0;
+            this.pageSelectorAfterComma = true;
+          }
           this.actions = actionsSelectorStart;
           tokenizer.consume();
           continue;
@@ -2595,6 +2633,9 @@ export class Parser {
               tokenizer.consume();
               handler.startPageRule();
               this.pageRule = true;
+              this.pageSelectorHasName = false;
+              this.pageSelectorPseudoCount = 0;
+              this.pageSelectorAfterComma = false;
               this.actions = actionsSelectorCont;
               continue;
             case "-adapt-footnote-area":
