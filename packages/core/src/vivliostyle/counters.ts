@@ -24,6 +24,7 @@ import * as CssCascade from "./css-cascade";
 import * as CssProp from "./css-prop";
 import * as CssStyler from "./css-styler";
 import * as Exprs from "./exprs";
+import * as FirstLetter from "./first-letter";
 import * as TextPolyfill from "./text-polyfill";
 import * as TextTransform from "./text-transform";
 import * as Vgen from "./vgen";
@@ -730,8 +731,10 @@ class CounterResolver implements CssCascade.CounterResolver {
             (beforeText ?? "") + (contentText ?? "") + (afterText ?? "");
           this.counterStore.resolveReference(transformedId);
 
-          const match = text.match(Base.firstLetterPattern);
-          return match ? match[0] : "";
+          return FirstLetter.firstLetterText(
+            text,
+            this.counterStore.getTargetFirstLetterOptions(transformedId),
+          );
         }
 
         // For other pseudo-elements, get specific text
@@ -1164,6 +1167,9 @@ export class CounterStore {
   private changedTargetTextIds = new Set<string>();
   pageTextById: { [key: string]: { [pseudoElement: string]: string } } =
     Object.create(null);
+  private targetFirstLetterOptionsById: {
+    [key: string]: FirstLetter.FirstLetterOptions;
+  } = Object.create(null);
   currentPageDocCounters: CssCascade.CounterValues | null = null;
   previousPageDocCounters: CssCascade.CounterValues | null = null;
   currentPageDocCounterChanges: { [key: string]: boolean } =
@@ -1497,6 +1503,22 @@ export class CounterStore {
   }
 
   /**
+   * Returns the properties that the first-letter text of the element with the
+   * specified ID depends on, or an empty object if the element has not been
+   * laid out yet.
+   * @param transformedId ID transformed by DocumentURLTransformer to handle a
+   *     reference across multiple source documents
+   */
+  getTargetFirstLetterOptions(
+    transformedId: string,
+  ): FirstLetter.FirstLetterOptions {
+    const element = this.currentPage?.getReferenceTargets(transformedId)?.[0];
+    return element
+      ? this.currentPage.getFirstLetterOptions(element)
+      : (this.targetFirstLetterOptionsById[transformedId] ?? {});
+  }
+
+  /**
    * The values of a counter for target-counter() of a target that is laid
    * out, as CounterResolver.getTargetCounterVal() gets them: the counter
    * values of the element, adjusted for a page-controlled counter, or the
@@ -1539,7 +1561,10 @@ export class CounterStore {
       if (texts.every((text) => text === null)) {
         return null;
       }
-      return texts.join("").match(Base.firstLetterPattern)?.[0] ?? "";
+      return FirstLetter.firstLetterText(
+        texts.join(""),
+        this.getTargetFirstLetterOptions(id),
+      );
     }
     return this.getTargetPageText(id, pseudoElement);
   }
@@ -1889,6 +1914,8 @@ export class CounterStore {
     pageIndex: number,
     element: Element,
   ) {
+    this.targetFirstLetterOptionsById[id] =
+      this.currentPage.getFirstLetterOptions(element);
     const offset = element.getAttribute(Base.ELEMENT_OFFSET_ATTR);
     const key = offset ? `${spineIndex}:${offset}` : null;
     const oldKey = this.targetFirstFragmentKeys.get(id);
@@ -2462,7 +2489,11 @@ export class CounterStore {
         }
         return {
           id: expr.transformedId,
-          value: this.getTargetTextValue(text, expr.pseudoElement),
+          value: this.getTargetTextValue(
+            expr.transformedId,
+            text,
+            expr.pseudoElement,
+          ),
         };
       },
       changedTargetIds,
@@ -2473,13 +2504,17 @@ export class CounterStore {
    * The value of target-text() for the stored text of a target.
    */
   private getTargetTextValue(
+    id: string,
     text: { [pseudoElement: string]: string },
     pseudoElement: string,
   ): string {
     if (pseudoElement === "first-letter") {
       const fullText =
         (text.before ?? "") + (text.content ?? "") + (text.after ?? "");
-      return fullText.match(Base.firstLetterPattern)?.[0] ?? "";
+      return FirstLetter.firstLetterText(
+        fullText,
+        this.getTargetFirstLetterOptions(id),
+      );
     }
     return text[pseudoElement] ?? "";
   }
@@ -2974,7 +3009,11 @@ export class CounterStore {
         if (text) {
           updateGeneratedText(
             node,
-            this.getTargetTextValue(text, expr.pseudoElement),
+            this.getTargetTextValue(
+              expr.transformedId,
+              text,
+              expr.pseudoElement,
+            ),
           );
         }
       }

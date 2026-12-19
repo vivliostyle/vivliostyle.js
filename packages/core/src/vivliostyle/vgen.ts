@@ -32,6 +32,7 @@ import * as CssStyler from "./css-styler";
 import * as Diff from "./diff";
 import * as Display from "./display";
 import * as Exprs from "./exprs";
+import type { FirstLetterOptions } from "./first-letter";
 import * as Font from "./font";
 import { fontMetricProperties, type FontProperties } from "./font-metrics";
 import * as LayoutHelper from "./layout-helper";
@@ -2138,6 +2139,7 @@ export class ViewFactory
     result: Element,
     attributeName: string,
     id: string,
+    firstLetterOptions: FirstLetterOptions,
   ): void {
     const transformedValue = this.documentURLTransformer.transformFragment(
       id,
@@ -2161,6 +2163,7 @@ export class ViewFactory
       result,
       transformedValue,
       !target || target === element,
+      firstLetterOptions,
     );
   }
 
@@ -2892,13 +2895,14 @@ export class ViewFactory
       }
       const whiteSpaceCollapse = computedStyle["white-space-collapse"];
       if (whiteSpaceCollapse) {
-        const whitespaceValue = Vtree.whitespaceFromCollapseValue(
+        const collapse =
           whiteSpaceCollapse === Css.ident.initial
             ? "collapse"
-            : whiteSpaceCollapse.toString(),
-        );
+            : whiteSpaceCollapse.toString();
+        const whitespaceValue = Vtree.whitespaceFromCollapseValue(collapse);
         if (whitespaceValue !== null) {
           nodeContext.whitespace = whitespaceValue;
+          nodeContext.lineBreaksPreserved = Vtree.preservesLineBreaks(collapse);
         }
       }
       if (this.whiteSpaceTrimUsed) {
@@ -3218,6 +3222,10 @@ export class ViewFactory
                   result,
                   attributeName,
                   attributeValue,
+                  {
+                    lang: nodeContext.lang,
+                    lineBreaksPreserved: nodeContext.lineBreaksPreserved,
+                  },
                 );
                 continue;
               }
@@ -3358,7 +3366,10 @@ export class ViewFactory
           // Id generated for an element with a CSS bookmark
           const generatedId = Base.getGeneratedId(element);
           if (generatedId) {
-            this.addIdAnchor(element, result, "id", generatedId);
+            this.addIdAnchor(element, result, "id", generatedId, {
+              lang: nodeContext.lang,
+              lineBreaksPreserved: nodeContext.lineBreaksPreserved,
+            });
           }
         }
         if (delayedSrc) {

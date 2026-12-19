@@ -737,6 +737,11 @@ module.exports = [
           "target-text() broken across pages in a split table row (Issue #2354)",
       },
       {
+        file: "target-text-first-letter-document/publication.json",
+        title:
+          "target-text() with first-letter of a document in another language",
+      },
+      {
         file: "target-text-growing-spine-blank-page/publication.json",
         title:
           "No blank page for break-before: left after a preceding spine item grows (Issue #2314)",
@@ -1478,6 +1483,10 @@ module.exports = [
       {
         file: "initial-letter.html",
         title: "initial-letter property (PR #1617)",
+      },
+      {
+        file: "first-letter-text.html",
+        title: "::first-letter text: first letter, punctuation and white space",
       },
       {
         file: "env-doc-title.html",

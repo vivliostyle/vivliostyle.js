@@ -31,6 +31,7 @@ import * as CssTokenizer from "./css-tokenizer";
 import * as CssValidator from "./css-validator";
 import * as Display from "./display";
 import * as Exprs from "./exprs";
+import * as FirstLetter from "./first-letter";
 import * as LayoutHelper from "./layout-helper";
 import * as Logging from "./logging";
 import * as Matchers from "./matchers";
@@ -4750,12 +4751,25 @@ export class ContentPropVisitor extends Css.FilterVisitor {
             ?.value;
           const afterVal = (pseudos?.["after"]?.["content"] as CascadeValue)
             ?.value;
-          const r = (
+          stringValue = FirstLetter.firstLetterText(
             this.evaluateAndGetString(beforeVal) ||
-            this.element.textContent ||
-            this.evaluateAndGetString(afterVal)
-          ).match(Base.firstLetterPattern);
-          stringValue = r ? r[0] : "";
+              this.element.textContent ||
+              this.evaluateAndGetString(afterVal),
+            {
+              // The ::after of an element is processed after the cascade has
+              // restored the language of the parent of the element.
+              lang: Base.getLangAttribute(this.element) || this.cascade.lang,
+              lineBreaksPreserved: Vtree.preservesLineBreaks(
+                this.cascade
+                  .getInheritedPropertyValue(
+                    "white-space-collapse",
+                    this.element,
+                    this.elementStyle,
+                  )
+                  ?.toString() ?? "",
+              ),
+            },
+          );
         }
         break;
     }

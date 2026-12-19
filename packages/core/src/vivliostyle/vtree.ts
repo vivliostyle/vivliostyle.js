@@ -26,6 +26,7 @@ import * as CssLogicalUtil from "./css-logical-util";
 import * as CssProp from "./css-prop";
 import * as Diff from "./diff";
 import * as Exprs from "./exprs";
+import type { FirstLetterOptions } from "./first-letter";
 import * as GeometryUtil from "./geometry-util";
 import * as TaskUtil from "./task-util";
 import { assert } from "./asserts";
@@ -125,6 +126,7 @@ export class Page extends Base.SimpleEventTarget {
   hrefHandler: (e: Event) => void;
   elementsById: { [key: string]: Element[] } = {};
   private nonReferenceTargets = new WeakMap<Element, Set<string>>();
+  private firstLetterOptions = new WeakMap<Element, FirstLetterOptions>();
   dimensions: { width: number; height: number } = { width: 0, height: 0 };
   isFirstPage: boolean = false;
   isLastPage: boolean = false;
@@ -190,10 +192,17 @@ export class Page extends Base.SimpleEventTarget {
     }
   }
 
+  /**
+   * @param firstLetterOptions The properties of the source element that the
+   *     first-letter text of its content depends on. The view element can be
+   *     laid out away from the ancestors that they are inherited from, e.g.
+   *     as a page float or a footnote.
+   */
   registerElementWithId(
     element: Element,
     id: string,
     isReferenceTarget = true,
+    firstLetterOptions: FirstLetterOptions | null = null,
   ) {
     const arr = this.elementsById[id];
     if (!arr) {
@@ -209,10 +218,21 @@ export class Page extends Base.SimpleEventTarget {
       }
       ids.add(id);
     }
+    if (firstLetterOptions) {
+      this.firstLetterOptions.set(element, firstLetterOptions);
+    }
   }
 
   isReferenceTarget(element: Element, id: string): boolean {
     return !this.nonReferenceTargets.get(element)?.has(id);
+  }
+
+  /**
+   * Returns the properties for the first-letter text that the element was
+   * registered with, or an empty object if it was registered without them.
+   */
+  getFirstLetterOptions(element: Element): FirstLetterOptions {
+    return this.firstLetterOptions.get(element) ?? {};
   }
 
   /**
@@ -333,6 +353,17 @@ export function whitespaceFromCollapseValue(
     default:
       return null;
   }
+}
+
+/**
+ * Whether a value of the 'white-space-collapse' property preserves the line
+ * breaks in the text as forced line breaks.
+ * @param collapse The value of 'white-space-collapse' property
+ */
+export function preservesLineBreaks(collapse: string): boolean {
+  return ["preserve", "preserve-breaks", "break-spaces"].includes(
+    collapse.trim().toLowerCase(),
+  );
 }
 
 /**
@@ -801,6 +832,7 @@ export class NodeContext implements Vtree.NodeContext {
   blockBorderSpacing: number = 0;
   flexContainer: boolean = false;
   whitespace: Whitespace;
+  lineBreaksPreserved: boolean;
   /**
    * Resolved white-space-trim keywords for this element, or null when none.
    * This property is not inherited; it is used only to resolve an explicit
@@ -885,6 +917,7 @@ export class NodeContext implements Vtree.NodeContext {
     this.breakPenalty = parent ? parent.breakPenalty : 0;
     this.floatReference = PageFloats.FloatReference.INLINE;
     this.whitespace = parent ? parent.whitespace : Whitespace.IGNORE;
+    this.lineBreaksPreserved = parent ? parent.lineBreaksPreserved : false;
     this.hyphenateCharacter = parent ? parent.hyphenateCharacter : null;
     this.breakWord = parent ? parent.breakWord : false;
     this.inheritedProps = parent ? parent.inheritedProps : {};
@@ -910,6 +943,9 @@ export class NodeContext implements Vtree.NodeContext {
     this.columnSpan = null;
     this.flexContainer = false;
     this.whitespace = this.parent ? this.parent.whitespace : Whitespace.IGNORE;
+    this.lineBreaksPreserved = this.parent
+      ? this.parent.lineBreaksPreserved
+      : false;
     this.whiteSpaceTrim = null;
     this.hyphenateCharacter = this.parent
       ? this.parent.hyphenateCharacter
@@ -963,6 +999,7 @@ export class NodeContext implements Vtree.NodeContext {
     np.containingBlockForAbsolute = this.containingBlockForAbsolute;
     np.flexContainer = this.flexContainer;
     np.whitespace = this.whitespace;
+    np.lineBreaksPreserved = this.lineBreaksPreserved;
     np.whiteSpaceTrim = this.whiteSpaceTrim;
     np.hyphenateCharacter = this.hyphenateCharacter;
     np.breakWord = this.breakWord;

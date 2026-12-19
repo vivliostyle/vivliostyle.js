@@ -4197,7 +4197,9 @@ export class OPFView implements Vgen.CustomRendererFactory {
         viewItem.item.src,
       );
       bleedBox.setAttribute("id", id);
-      page.registerElementWithId(bleedBox, id);
+      page.registerElementWithId(bleedBox, id, true, {
+        lang: viewItem.instance.lang,
+      });
     }
     if (viewport !== this.viewport) {
       const matrix = Exprs.letterbox(
