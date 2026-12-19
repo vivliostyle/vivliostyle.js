@@ -168,11 +168,12 @@ function extractPseudoElementText(
     // Get main content (excluding ::before and ::after)
     return extractFragmentsContentText([element]);
   } else if (pseudoElement === "marker") {
-    // ::footnote-marker inside, generated as an element, also of a footnote
-    // that is a list item, with or without its own ::marker. A nested
-    // footnote is not in the footnote element (Issue #1352)
+    // ::footnote-marker inside, generated as a child of the footnote element,
+    // also of a footnote that is a list item, with or without its own
+    // ::marker. Not of a descendant, e.g., an unreferenced footnote aside,
+    // which stays in the flow with its ::footnote-marker
     const footnoteMarker = element.querySelector(
-      `[data-adapt-pseudo="footnote-marker"]`,
+      `:scope > [data-adapt-pseudo="footnote-marker"]`,
     );
     if (footnoteMarker) {
       return getSourceTextContent(footnoteMarker);

@@ -896,6 +896,33 @@ describe("target-text() of a marker", function () {
     footnote.style.setProperty("--viv-marker-content", '"a) "');
     expect(store.getTargetPageText("footnote", "marker")).toBe("1. ");
   });
+
+  it("does not read ::footnote-marker of an unreferenced footnote aside in the target", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const container = document.createElement("div");
+    const page = new Vtree.Page(container, container);
+    const target = container.appendChild(document.createElement("li"));
+    target.id = "target";
+    const aside = target.appendChild(document.createElement("aside"));
+    aside.setAttribute("role", "doc-footnote");
+    const asideMarker = aside.appendChild(document.createElement("span"));
+    asideMarker.setAttribute("data-adapt-pseudo", "footnote-marker");
+    asideMarker.textContent = "Note: ";
+    page.elementsById.target = [target];
+    store.setCurrentPage(page);
+
+    target.style.setProperty("--viv-marker-content", '"1. "');
+    expect(store.getTargetPageText("target", "marker")).toBe("1. ");
+    // The marker of the target generated as an element
+    target.style.removeProperty("--viv-marker-content");
+    const ownMarker = target.insertBefore(
+      document.createElement("span"),
+      target.firstChild,
+    );
+    ownMarker.setAttribute("data-adapt-pseudo", "marker");
+    ownMarker.textContent = "2. ";
+    expect(store.getTargetPageText("target", "marker")).toBe("2. ");
+  });
 });
 
 describe("target-text() of a target split across pages (Issue #2311)", function () {
