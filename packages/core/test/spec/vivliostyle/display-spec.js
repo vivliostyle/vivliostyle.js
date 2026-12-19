@@ -95,6 +95,14 @@ describe("display", function () {
       });
     }
 
+    it("does not take a quoted string for a keyword", function () {
+      // e.g., `--d: "flow-root" list-item; display: var(--d)`
+      const display = parseDisplay('"flow-root" list-item');
+      expect(Display.normalizeDisplay(display)).toBe('"flow-root" list-item');
+      expect(Display.establishesBFC(display)).toBeFalse();
+      expect(Display.isBlockLevel(display)).toBeFalse();
+    });
+
     it("gives an empty string for a value that is no display type", function () {
       expect(Display.normalizeDisplay(null)).toBe("");
       expect(Display.normalizeDisplay(undefined)).toBe("");
