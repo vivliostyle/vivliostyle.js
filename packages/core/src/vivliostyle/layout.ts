@@ -759,8 +759,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       if (textPosition) {
         const viewNode = textPosition.viewNode;
         const text = viewNode.textContent;
+        let containingBlock = position.parent;
+        while (containingBlock?.inline && !containingBlock.establishesBFC) {
+          containingBlock = containingBlock.parent;
+        }
         const firstLetterOptions = {
-          lang: position.blockContainer?.lang,
+          lang: containingBlock?.lang,
           lineBreaksPreserved: position.lineBreaksPreserved,
         };
         let firstLetterLength = FirstLetter.firstLetterText(

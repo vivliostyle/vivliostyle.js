@@ -59,6 +59,9 @@
       .content-in-after::after {
         content: " [" content(first-letter) "]";
       }
+      .inline-block {
+        display: inline-block;
+      }
       .footnote {
         float: footnote;
       }
@@ -342,6 +345,13 @@
       <p class="label">IJ in English (lang="en"): only the I</p>
       <p class="test" lang="en">IJsselmeer</p>
       <p class="ref" lang="en"><span>I</span>Jsselmeer</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        Dutch inline-block (lang="nl") in an English block (lang="en")
+      </p>
+      <p lang="en"><span class="test inline-block" lang="nl">IJsselmeer</span></p>
+      <p lang="en"><span class="ref inline-block" lang="nl"><span>IJ</span>sselmeer</span></p>
     </div>
 
     <div class="case named-string">
