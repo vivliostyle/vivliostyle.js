@@ -2110,7 +2110,8 @@ module.exports = [
       },
       {
         file: "multi-keyword-flow-root.html",
-        title: "Floats in multi-keyword display values with flow-root",
+        title:
+          "Floats in multi-keyword display values with flow-root (PR #2416)",
       },
       {
         file: "float-lh-rlh.html",
