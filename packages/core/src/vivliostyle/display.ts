@@ -186,7 +186,7 @@ function isValidMultiKeywordDisplay(tokens: string[]): boolean {
  * "inline list-item" gives "inline", so use isListItem() to check for it.
  * "block ruby" gives "block-ruby", which is no CSS keyword. Unknown or
  * invalid combinations (e.g., "block flow flow-root" substituted for `var()`)
- * are returned lowercased but otherwise unchanged.
+ * are returned with ASCII letters lowercased but otherwise unchanged.
  */
 export function normalizeDisplay(
   display: Css.Val | string | null | undefined,
@@ -198,9 +198,11 @@ export function normalizeDisplay(
   // value substituted for `var()` keeps its quotes and escapes and is not
   // taken for keywords, e.g., `"flow-root" list-item` or `flow-root\ list-item`.
   // Split at CSS white space only: a no-break space is part of an ident.
+  // Keywords match ASCII case-insensitively: toLowerCase() would also map,
+  // e.g., the Kelvin sign (U+212A) to "k".
   const lower = (typeof display === "string" ? display : display.toString())
     .replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, "")
-    .toLowerCase();
+    .replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
   const tokens = lower.split(/[\t\n\f\r ]+/).filter(Boolean);
   if (tokens.length <= 1) {
     return tokens[0] === "flow" ? "block" : (tokens[0] ?? "");

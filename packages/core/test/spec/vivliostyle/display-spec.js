@@ -65,7 +65,7 @@ describe("display", function () {
       });
     }
 
-    it("does not take an escaped or no-break space for a keyword separator", function () {
+    it("does not take escaped, no-break-spaced or non-ASCII idents for keywords", function () {
       // e.g., `--d: flow-root\ list-item; display: var(--d)`, which is one
       // ident, or Css.getName() of a two-keyword string
       for (const display of [
@@ -75,6 +75,8 @@ describe("display", function () {
         // A no-break space is no CSS white space
         parseDisplay("flow-root\u00a0list-item"),
         Css.getName("\u00a0flow-root"),
+        // Not ASCII case-insensitively equal to "block" (Kelvin sign)
+        parseDisplay("bloc\u212a flow-root"),
       ]) {
         expect(Display.normalizeDisplay(display))
           .withContext(display.toString())
