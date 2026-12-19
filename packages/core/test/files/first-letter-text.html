@@ -59,6 +59,21 @@
       .footnote {
         float: footnote;
       }
+      @page named-string {
+        @top-left {
+          content: "content(first-letter): [" string(preserved-line-break) "]";
+        }
+      }
+      .named-string {
+        page: named-string;
+      }
+      .named-string .pre {
+        string-set: preserved-line-break content(first-letter);
+      }
+      img {
+        width: 9pt;
+        height: 9pt;
+      }
     </style>
   </head>
   <body>
@@ -216,6 +231,25 @@
       <p class="test preserve-spaces">&#10;Abc def</p>
       <p class="ref preserve-spaces"><span>&#10;A</span>bc def</p>
     </div>
+    <div class="case">
+      <p class="label">
+        target-text() with first-letter of an element with a preserved line
+        break: the last two lines are the same
+      </p>
+      <p class="pre" id="preserved-line-break">&#10;Abc def</p>
+      <p>[<a class="target-text" href="#preserved-line-break"></a>]</p>
+      <p>[]</p>
+    </div>
+
+    <h2>Content before the first-letter text</h2>
+    <div class="case">
+      <p class="label">
+        Image before text without a first letter: no first-letter text, and
+        the image is kept
+      </p>
+      <p class="test"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Crect width='12' height='12' fill='green'/%3E%3C/svg%3E" />!</p>
+      <p class="ref"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Crect width='12' height='12' fill='green'/%3E%3C/svg%3E" />!</p>
+    </div>
 
     <h2>Typographic character units</h2>
     <div class="case">
@@ -297,6 +331,15 @@
       <p class="label">IJ in English (lang="en"): only the I</p>
       <p class="test" lang="en">IJsselmeer</p>
       <p class="ref" lang="en"><span>I</span>Jsselmeer</p>
+    </div>
+
+    <div class="case named-string">
+      <h2>content(first-letter) in a named string</h2>
+      <p class="label">
+        Element with a preserved line break: the header of this page is
+        "content(first-letter): []"
+      </p>
+      <p class="pre">&#10;Abc def</p>
     </div>
   </body>
 </html>

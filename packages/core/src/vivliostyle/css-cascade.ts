@@ -4755,7 +4755,18 @@ export class ContentPropVisitor extends Css.FilterVisitor {
             this.evaluateAndGetString(beforeVal) ||
               this.element.textContent ||
               this.evaluateAndGetString(afterVal),
-            { lang: this.cascade.lang },
+            {
+              lang: this.cascade.lang,
+              lineBreaksPreserved: Vtree.preservesLineBreaks(
+                this.cascade
+                  .getInheritedPropertyValue(
+                    "white-space-collapse",
+                    this.element,
+                    this.elementStyle,
+                  )
+                  ?.toString() ?? "",
+              ),
+            },
           );
         }
         break;

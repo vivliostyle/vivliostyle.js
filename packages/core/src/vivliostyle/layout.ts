@@ -811,7 +811,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               "first-letter" &&
             !firstLetterView.textContent
           ) {
-            firstLetterView.parentNode?.removeChild(firstLetterView);
+            (firstLetterView as Element).replaceWith(
+              ...firstLetterView.childNodes,
+            );
           }
         }
         return peeled;

@@ -215,23 +215,28 @@ describe("cross-reference layout constraint", function () {
     expect(store.resolvedReferences.target[0].isResolved()).toBe(true);
   });
 
-  it("takes the first letter for target-text() in the content language of the target", function () {
+  it("takes the first letter for target-text() with the language and the white space processing of the target", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const targetContainer = document.createElement("div");
     targetContainer.lang = "en";
     const targetPage = new Vtree.Page(targetContainer, targetContainer);
-    const dutch = document.createElement("p");
-    dutch.textContent = "IJsselmeer";
-    const english = document.createElement("p");
-    english.textContent = "IJsselmeer";
-    targetContainer.append(dutch, english);
-    targetPage.registerElementWithId(dutch, "dutch", true, "nl");
-    targetPage.registerElementWithId(english, "english", true, "en");
+    const targets = [
+      ["dutch", "IJsselmeer", { lang: "nl" }],
+      ["english", "IJsselmeer", { lang: "en" }],
+      ["collapsed", "\nAbc", { lineBreaksPreserved: false }],
+      ["preserved", "\nAbc", { lineBreaksPreserved: true }],
+    ];
+    for (const [id, text, firstLetterOptions] of targets) {
+      const target = document.createElement("p");
+      target.textContent = text;
+      targetContainer.append(target);
+      targetPage.registerElementWithId(target, id, true, firstLetterOptions);
+    }
     store.setCurrentPage(targetPage);
     store.finishPage(0, 0);
 
     const container = document.createElement("div");
-    const nodes = ["dutch", "english"].map((id) => {
+    const nodes = targets.map(([id]) => {
       const node = document.createElement("span");
       node.setAttribute(Counters.TARGET_TEXT_ATTR, `${id}-key`);
       container.appendChild(node);
@@ -239,14 +244,19 @@ describe("cross-reference layout constraint", function () {
     });
     const page = new Vtree.Page(container, container);
     store.setCurrentPage(page);
-    store.targetTextExprs = ["dutch", "english"].map((id) => ({
+    store.targetTextExprs = targets.map(([id]) => ({
       expr: { key: `${id}-key` },
       transformedId: id,
       pseudoElement: "first-letter",
     }));
     store.updateTargetTextNodesInPages([page]);
 
-    expect(nodes.map((node) => node.textContent)).toEqual(["IJ", "I"]);
+    expect(nodes.map((node) => node.textContent)).toEqual([
+      "IJ",
+      "I",
+      "\nA",
+      "",
+    ]);
   });
 
   it("refreshes retained target-text first-letter nodes", function () {

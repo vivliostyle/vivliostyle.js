@@ -26,6 +26,7 @@ import * as CssLogicalUtil from "./css-logical-util";
 import * as CssProp from "./css-prop";
 import * as Diff from "./diff";
 import * as Exprs from "./exprs";
+import type { FirstLetterOptions } from "./first-letter";
 import * as GeometryUtil from "./geometry-util";
 import * as TaskUtil from "./task-util";
 import { assert } from "./asserts";
@@ -125,7 +126,7 @@ export class Page extends Base.SimpleEventTarget {
   hrefHandler: (e: Event) => void;
   elementsById: { [key: string]: Element[] } = {};
   private nonReferenceTargets = new WeakMap<Element, Set<string>>();
-  private elementLangs = new WeakMap<Element, string>();
+  private firstLetterOptions = new WeakMap<Element, FirstLetterOptions>();
   dimensions: { width: number; height: number } = { width: 0, height: 0 };
   isFirstPage: boolean = false;
   isLastPage: boolean = false;
@@ -192,15 +193,16 @@ export class Page extends Base.SimpleEventTarget {
   }
 
   /**
-   * @param lang The content language of the source element. The view element
-   *     can be laid out away from the ancestors that the language is
-   *     inherited from, e.g. as a page float or a footnote.
+   * @param firstLetterOptions The properties of the source element that the
+   *     first-letter text of its content depends on. The view element can be
+   *     laid out away from the ancestors that they are inherited from, e.g.
+   *     as a page float or a footnote.
    */
   registerElementWithId(
     element: Element,
     id: string,
     isReferenceTarget = true,
-    lang: string | null = null,
+    firstLetterOptions: FirstLetterOptions | null = null,
   ) {
     const arr = this.elementsById[id];
     if (!arr) {
@@ -216,8 +218,8 @@ export class Page extends Base.SimpleEventTarget {
       }
       ids.add(id);
     }
-    if (lang) {
-      this.elementLangs.set(element, lang);
+    if (firstLetterOptions) {
+      this.firstLetterOptions.set(element, firstLetterOptions);
     }
   }
 
@@ -226,11 +228,11 @@ export class Page extends Base.SimpleEventTarget {
   }
 
   /**
-   * Returns the content language that the element was registered with, or
-   * null if it was registered without one.
+   * Returns the properties for the first-letter text that the element was
+   * registered with, or an empty object if it was registered without them.
    */
-  getElementLang(element: Element): string | null {
-    return this.elementLangs.get(element) ?? null;
+  getFirstLetterOptions(element: Element): FirstLetterOptions {
+    return this.firstLetterOptions.get(element) ?? {};
   }
 
   /**

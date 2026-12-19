@@ -45,6 +45,23 @@ const IDEOGRAPHIC_SPACE = "\u3000";
 const WORD_SEPARATOR_SPACES = [" ", "\u00a0"];
 
 /**
+ * The properties of a text that its first-letter text depends on.
+ */
+export type FirstLetterOptions = {
+  /**
+   * The content language of the text as a BCP 47 language tag. A letter
+   * combination that the language treats as one letter, such as the Dutch
+   * "ij", is taken as the first letter.
+   */
+  lang?: string | null;
+  /**
+   * Whether the white space processing of the text preserves its line breaks.
+   * The text after a preserved line break is not on the first formatted line.
+   */
+  lineBreaksPreserved?: boolean;
+};
+
+/**
  * Returns the first-letter text that `text` starts with: the first letter,
  * which is a typographic character unit of the Letter, Number or Symbol
  * general categories, together with the punctuation before and after it and
@@ -54,19 +71,10 @@ const WORD_SEPARATOR_SPACES = [" ", "\u00a0"];
  * https://drafts.csswg.org/css-pseudo-4/#first-letter-pattern
  *
  * @param text The text at the start of the first formatted line of a block.
- * @param options.lang The content language of the block as a BCP 47 language
- *     tag. A letter combination that the language treats as one letter, such
- *     as the Dutch "ij", is taken as the first letter.
- * @param options.lineBreaksPreserved Whether the white space processing of
- *     `text` preserves its line breaks. The text after a preserved line break
- *     is not on the first formatted line.
  */
 export function firstLetterText(
   text: string,
-  {
-    lang = null,
-    lineBreaksPreserved = false,
-  }: { lang?: string | null; lineBreaksPreserved?: boolean } = {},
+  { lang = null, lineBreaksPreserved = false }: FirstLetterOptions = {},
 ): string {
   const letterCombination =
     lang &&

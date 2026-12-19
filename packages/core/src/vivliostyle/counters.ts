@@ -724,9 +724,10 @@ class CounterResolver implements CssCascade.CounterResolver {
             (beforeText ?? "") + (contentText ?? "") + (afterText ?? "");
           this.counterStore.resolveReference(transformedId);
 
-          return FirstLetter.firstLetterText(text, {
-            lang: this.counterStore.getTargetLang(transformedId),
-          });
+          return FirstLetter.firstLetterText(
+            text,
+            this.counterStore.getTargetFirstLetterOptions(transformedId),
+          );
         }
 
         // For other pseudo-elements, get specific text
@@ -1159,8 +1160,9 @@ export class CounterStore {
   private changedTargetTextIds = new Set<string>();
   pageTextById: { [key: string]: { [pseudoElement: string]: string } } =
     Object.create(null);
-  private targetLangById: { [key: string]: string | null } =
-    Object.create(null);
+  private targetFirstLetterOptionsById: {
+    [key: string]: FirstLetter.FirstLetterOptions;
+  } = Object.create(null);
   currentPageDocCounters: CssCascade.CounterValues | null = null;
   previousPageDocCounters: CssCascade.CounterValues | null = null;
   currentPageDocCounterChanges: { [key: string]: boolean } =
@@ -1494,16 +1496,19 @@ export class CounterStore {
   }
 
   /**
-   * Returns the content language of the element with the specified ID, or
-   * null if the element has no language or has not been laid out yet.
+   * Returns the properties that the first-letter text of the element with the
+   * specified ID depends on, or an empty object if the element has not been
+   * laid out yet.
    * @param transformedId ID transformed by DocumentURLTransformer to handle a
    *     reference across multiple source documents
    */
-  getTargetLang(transformedId: string): string | null {
+  getTargetFirstLetterOptions(
+    transformedId: string,
+  ): FirstLetter.FirstLetterOptions {
     const element = this.currentPage?.getReferenceTargets(transformedId)?.[0];
     return element
-      ? this.currentPage.getElementLang(element)
-      : (this.targetLangById[transformedId] ?? null);
+      ? this.currentPage.getFirstLetterOptions(element)
+      : (this.targetFirstLetterOptionsById[transformedId] ?? {});
   }
 
   /**
@@ -1549,9 +1554,10 @@ export class CounterStore {
       if (texts.every((text) => text === null)) {
         return null;
       }
-      return FirstLetter.firstLetterText(texts.join(""), {
-        lang: this.getTargetLang(id),
-      });
+      return FirstLetter.firstLetterText(
+        texts.join(""),
+        this.getTargetFirstLetterOptions(id),
+      );
     }
     return this.getTargetPageText(id, pseudoElement);
   }
@@ -1901,7 +1907,8 @@ export class CounterStore {
     pageIndex: number,
     element: Element,
   ) {
-    this.targetLangById[id] = this.currentPage.getElementLang(element);
+    this.targetFirstLetterOptionsById[id] =
+      this.currentPage.getFirstLetterOptions(element);
     const offset = element.getAttribute(Base.ELEMENT_OFFSET_ATTR);
     const key = offset ? `${spineIndex}:${offset}` : null;
     const oldKey = this.targetFirstFragmentKeys.get(id);
@@ -2497,9 +2504,10 @@ export class CounterStore {
     if (pseudoElement === "first-letter") {
       const fullText =
         (text.before ?? "") + (text.content ?? "") + (text.after ?? "");
-      return FirstLetter.firstLetterText(fullText, {
-        lang: this.getTargetLang(id),
-      });
+      return FirstLetter.firstLetterText(
+        fullText,
+        this.getTargetFirstLetterOptions(id),
+      );
     }
     return text[pseudoElement] ?? "";
   }
