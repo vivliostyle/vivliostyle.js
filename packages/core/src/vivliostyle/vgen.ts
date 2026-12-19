@@ -3014,10 +3014,15 @@ export class ViewFactory
             }
           }
         } else {
-          // Subsequent fragments, or no marker in WebKit: no marker
-          display = Display.isInlineLevel(display)
-            ? Css.ident.inline
-            : Css.ident.block;
+          // Subsequent fragments, or no marker in WebKit: no marker, but
+          // still a flow root for `flow-root list-item` (see establishesBFC())
+          const displayKeyword = Display.normalizeDisplay(display);
+          display =
+            displayKeyword === "flow-root" || displayKeyword === "inline-block"
+              ? Css.getName(displayKeyword)
+              : Display.isInlineLevel(display)
+                ? Css.ident.inline
+                : Css.ident.block;
           computedStyle["display"] = display;
           tag = "div";
         }

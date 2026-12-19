@@ -63,6 +63,13 @@ ul {
 .flow-root {
   display: flow-root;
 }
+.new-page {
+  break-before: page;
+}
+.spacer {
+  height: 800px;
+  background: #eee;
+}
 </style>
 </head>
 <body>
@@ -101,5 +108,11 @@ ul {
 <h3>Reference: display: flow-root</h3>
 <div class="box flow-root"><span class="float"></span>Block with a float.</div>
 <p class="after">Text after the block.</p>
+
+<h3 class="new-page">6. display: flow-root list-item continued on the next page</h3>
+<ul>
+  <li class="box flow-root-list-item"><div class="spacer">List item that continues on the next page.</div><span class="float"></span>Text in the continuation with a float.</li>
+</ul>
+<p class="after">Text after the list.</p>
 </body>
 </html>
