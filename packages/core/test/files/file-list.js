@@ -973,6 +973,10 @@ module.exports = [
           "::marker of ::before/::after with display: list-item (PR #2413)",
       },
       {
+        file: "counter-style/marker-font-variant.html",
+        title: "font-variant on ::marker",
+      },
+      {
         file: "counter-style/list-style-position.html",
         title: "list-style-position (PR #1609)",
       },

@@ -2692,7 +2692,10 @@ describe("css-cascade", function () {
           "font-size",
           "font-style",
           "font-weight",
-          "font-variant",
+          "font-variant-ligatures",
+          "font-variant-caps",
+          "font-variant-numeric",
+          "font-variant-east-asian",
           "unicode-bidi",
           "direction",
           "white-space",
@@ -2703,6 +2706,36 @@ describe("css-cascade", function () {
         expectedProps.forEach((prop) => {
           expect(adapt_csscasc.CascadeInstance.markerAllowedProps).toContain(
             prop,
+          );
+        });
+      });
+
+      it("includes the longhands that the font-variant shorthand sets", function () {
+        const scope = new adapt_exprs.LexicalScope(null);
+        const names = [];
+        adapt_cssvalid
+          .baseValidatorSet()
+          .validatePropertyAndHandleShorthand(
+            "font-variant",
+            adapt_cssparse.parseValue(
+              scope,
+              new adapt_csstok.Tokenizer("small-caps tabular-nums", null),
+              "",
+            ),
+            false,
+            scope,
+            {
+              simpleProperty: function (name) {
+                names.push(name);
+              },
+            },
+          );
+        // The shorthand itself is not kept in the cascaded style
+        expect(names).not.toContain("font-variant");
+        expect(names).toContain("font-variant-numeric");
+        names.forEach((name) => {
+          expect(adapt_csscasc.CascadeInstance.markerAllowedProps).toContain(
+            name,
           );
         });
       });

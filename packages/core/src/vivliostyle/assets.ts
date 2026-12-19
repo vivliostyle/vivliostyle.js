@@ -1774,8 +1774,18 @@ span[data-viv-leader] {
 [data-viv-style~="--viv-marker-font-weight"]::marker {
   font-weight: var(--viv-marker-font-weight);
 }
-[data-viv-style~="--viv-marker-font-variant"]::marker {
-  font-variant: var(--viv-marker-font-variant);
+[data-viv-style~="--viv-marker-font-variant-ligatures"]::marker {
+  font-variant-ligatures: var(--viv-marker-font-variant-ligatures);
+}
+[data-viv-style~="--viv-marker-font-variant-caps"]::marker {
+  font-variant-caps: var(--viv-marker-font-variant-caps);
+}
+/* Overrides the default tabular-nums of the rules above */
+[data-viv-style~="--viv-marker-font-variant-numeric"]::marker {
+  font-variant-numeric: var(--viv-marker-font-variant-numeric);
+}
+[data-viv-style~="--viv-marker-font-variant-east-asian"]::marker {
+  font-variant-east-asian: var(--viv-marker-font-variant-east-asian);
 }
 [data-viv-style~="--viv-marker-unicode-bidi"]::marker {
   unicode-bidi: var(--viv-marker-unicode-bidi);
