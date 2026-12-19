@@ -519,6 +519,25 @@
   errorSide: stable
   errorName: TimeoutError
   errorMessage: "Timeout (30000ms): waiting for viewer ready"
+- id: "0459"
+  category: Float and clear
+  title: "Floats in multi-keyword display values with flow-root (PR #2416)"
+  file: multi-keyword-flow-root.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2416 (3 pages). Stable does not contain the floats in flow-root list-item, block flow-root
+    and inline flow-root boxes, including a flow-root list-item continued on the next page (page 3).
+  approvedViewer: https://vivliostyle-git-fix-multi-keyword-flow-root-bfc-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-keyword-flow-root.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-keyword-flow-root.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 3
 - id: "0477"
   category: Page floats
   title: "Forced break and page floats (PR #324)"
