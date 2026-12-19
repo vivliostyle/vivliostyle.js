@@ -968,6 +968,10 @@ module.exports = [
         title: "::marker on empty list items (PR #1832)",
       },
       {
+        file: "counter-style/marker-before-after-list-item.html",
+        title: "::marker of ::before/::after with display: list-item",
+      },
+      {
         file: "counter-style/list-style-position.html",
         title: "list-style-position (PR #1609)",
       },

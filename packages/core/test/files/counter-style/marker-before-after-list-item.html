@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>::before/::after with display: list-item and ::before::marker</title>
+    <style>
+      @page {
+        size: 600px 900px;
+        margin: 40px;
+      }
+      body {
+        font: 18px/1.5 sans-serif;
+      }
+      p {
+        margin: 0.5em 0;
+      }
+      .item {
+        display: list-item;
+        margin-left: 40px;
+      }
+      .example {
+        margin-left: 40px;
+      }
+      .example::before {
+        display: list-item;
+        content: "Generated before";
+      }
+      .example::after {
+        display: list-item;
+        content: "Generated after";
+      }
+      ol.roman {
+        list-style-type: upper-roman;
+      }
+      ol.roman > li {
+        display: block;
+      }
+      ol.roman > li::before {
+        display: list-item;
+        content: "Generated list item";
+      }
+      .inside::before {
+        list-style-position: inside;
+      }
+      .styled::before::marker {
+        content: "▶ ";
+        color: blue;
+      }
+      .styled::after::marker {
+        content: counter(list-item) ". ";
+        color: green;
+        font-weight: bold;
+      }
+      .attr {
+        margin-left: 80px;
+      }
+      .attr::after::marker {
+        content: attr(data-mark, "FAIL ");
+        color: blue;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Each line below should have a list marker: a disc unless stated otherwise.
+    </p>
+    <ul>
+      <li>Ordinary list item</li>
+    </ul>
+    <div class="item">Ordinary div with display: list-item</div>
+    <div class="example">Regular content</div>
+    <p>Markers inherited from the list (I., II.):</p>
+    <ol class="roman">
+      <li></li>
+      <li class="inside"></li>
+    </ol>
+    <p>
+      Styled by ::before::marker (blue ▶) and ::after::marker (green bold
+      number):
+    </p>
+    <div class="example styled">Regular content</div>
+    <p>attr() in ::after::marker (blue PASS):</p>
+    <div class="example attr" data-mark="PASS ">Regular content</div>
+  </body>
+</html>

@@ -114,6 +114,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 ### [CSS Pseudo-Elements 4](https://www.w3.org/TR/css-pseudo-4/)
 
 - [`::marker` 擬似要素](https://www.w3.org/TR/css-pseudo-4/#marker-pseudo)
+  - `display: list-item` を指定した `::before` と `::after` のマーカーである `::before::marker` と `::after::marker` にも対応します
 
 ### [CSS Generated Content for Paged Media (GCPM) 3](https://www.w3.org/TR/css-gcpm-3/)
 

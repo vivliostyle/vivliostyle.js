@@ -1032,20 +1032,24 @@ export function mergeIn(
   viewConditionMatcher: Matchers.Matcher | null,
   validatorSet: CssValidator.ValidatorSet | null,
 ): void {
-  const hierarchy = [
-    { id: pseudoelement, styleKey: "_pseudos" },
-    { id: regionId, styleKey: "_regions" },
-  ];
-  hierarchy.forEach((item) => {
-    if (item.id) {
-      const styleMap = getMutableStyleMap(target, item.styleKey);
-      target = styleMap[item.id];
-      if (!target) {
-        target = {} as ElementStyle;
-        styleMap[item.id] = target;
-      }
+  const descend = (styleKey: string, id: string): void => {
+    const styleMap = getMutableStyleMap(target, styleKey);
+    target = styleMap[id];
+    if (!target) {
+      target = {} as ElementStyle;
+      styleMap[id] = target;
     }
-  });
+  };
+  if (pseudoelement) {
+    // A nested pseudo-element, e.g., "before::marker", is in the _pseudos of
+    // the outer one
+    for (const id of pseudoelement.split("::")) {
+      descend("_pseudos", id);
+    }
+  }
+  if (regionId) {
+    descend("_regions", regionId);
+  }
   if (viewConditionMatcher) {
     const styleMap = getViewConditionalStyleMap(target);
     target = {} as ElementStyle;
@@ -6096,7 +6100,55 @@ export class CascadeInstance {
         ),
       );
     }
+    this.processNestedMarker(pseudoprops, element, elementStyle);
     this.popCounters();
+  }
+
+  /**
+   * Process ::marker of ::before or ::after that is a list item
+   * (::before::marker, ::after::marker), while the counters of the
+   * pseudo-element are pushed. Its properties are extracted into the
+   * pseudo-element's style for the browser's native ::marker of the
+   * pseudo-element's view element (see processMarkerPseudoelementProps()).
+   * The nested ::marker is not generated as an element: unlike that of an
+   * element (see processMarkerElementProps()), it does not get the polyfills
+   * of `text-combine-upright: digits` and `text-spacing-trim`.
+   */
+  private processNestedMarker(
+    pseudoprops: ElementStyle,
+    element: Element,
+    elementStyle: ElementStyle,
+  ): void {
+    const pseudos = getStyleMap(pseudoprops, "_pseudos");
+    const markerProps = pseudos?.["marker"];
+    if (!markerProps) {
+      return;
+    }
+    if (
+      Display.isListItem(
+        (pseudoprops["display"] as CascadeValue)?.evaluate(this.context),
+      )
+    ) {
+      const content = markerProps["content"] as CascadeValue;
+      if (content) {
+        markerProps["content"] = content.filterValue(
+          new ContentPropVisitor(
+            this,
+            element,
+            this.counterResolver,
+            pseudoprops,
+            "marker",
+          ),
+        );
+      }
+      this.processMarkerPseudoelementProps(
+        markerProps,
+        element,
+        elementStyle,
+        pseudoprops,
+      );
+    }
+    this.dropPseudoelement(pseudoprops, pseudos, "marker");
   }
 
   private dropPseudoelement(
@@ -6467,13 +6519,17 @@ export class CascadeInstance {
    * For ::marker: the content is resolved from list-style-type/list-style-image
    * if not explicitly set.  For ::footnote-marker: the content comes from
    * ::footnote-marker { content: ... } declarations.
+   * @param ownerProps the style of ::before or ::after for its ::marker
+   *     (::before::marker, ::after::marker), which gets the properties
+   *     instead of the element (see processNestedMarker())
    */
   processMarkerPseudoelementProps(
     pseudoProps: ElementStyle,
     element: Element,
     elementStyle: ElementStyle,
+    ownerProps?: ElementStyle,
   ): void {
-    this.resolveMarkerContent(pseudoProps, element, elementStyle);
+    this.resolveMarkerContent(pseudoProps, element, elementStyle, ownerProps);
 
     // Now extract the resolved content to CSS custom property
     const contentCasc = pseudoProps["content"] as CascadeValue;
@@ -6482,13 +6538,34 @@ export class CascadeInstance {
       if (Vtree.nonTrivialContent(contentVal)) {
         // Resolve any Css.Expr nodes (e.g., from counter()) to strings
         const resolvedContent = this.resolveMarkerContentVal(contentVal);
-        elementStyle["--viv-marker-content"] = new CascadeValue(
+        (ownerProps ?? elementStyle)["--viv-marker-content"] = new CascadeValue(
           resolvedContent,
           0,
         );
       }
     }
-    this.extractMarkerProps(pseudoProps, element, elementStyle);
+    this.extractMarkerProps(pseudoProps, element, elementStyle, ownerProps);
+  }
+
+  /**
+   * The value of an inherited property of the box that has the ::marker:
+   * the element, or its ::before or ::after (ownerProps, see
+   * processMarkerPseudoelementProps()).
+   */
+  private getMarkerOwnerPropertyValue(
+    propName: string,
+    element: Element,
+    elementStyle: ElementStyle,
+    ownerProps: ElementStyle | undefined,
+  ): Css.Val | null {
+    return ownerProps
+      ? this.resolvePseudoelementInheritedPropertyValue(
+          ownerProps,
+          propName,
+          element,
+          elementStyle,
+        )
+      : this.getInheritedPropertyValue(propName, element, elementStyle);
   }
 
   /**
@@ -6622,9 +6699,11 @@ export class CascadeInstance {
     pseudoProps: ElementStyle,
     element: Element,
     elementStyle: ElementStyle,
+    ownerProps?: ElementStyle,
   ): void {
+    const owner = ownerProps ?? elementStyle;
     const isListItem = Display.isListItem(
-      (elementStyle["display"] as CascadeValue)?.value,
+      (owner["display"] as CascadeValue)?.value,
     );
 
     // Resolve marker content from list-style-* if no explicit content
@@ -6634,15 +6713,17 @@ export class CascadeInstance {
       ) &&
       isListItem
     ) {
-      const listStyleType = this.getInheritedPropertyValue(
+      const listStyleType = this.getMarkerOwnerPropertyValue(
         "list-style-type",
         element,
         elementStyle,
+        ownerProps,
       );
-      const listStyleImage = this.getInheritedPropertyValue(
+      const listStyleImage = this.getMarkerOwnerPropertyValue(
         "list-style-image",
         element,
         elementStyle,
+        ownerProps,
       );
       if (listStyleImage instanceof Css.URL) {
         // list-style-image: <URL> -> content: <URL> " "
@@ -6659,7 +6740,7 @@ export class CascadeInstance {
       ) {
         // list-style-type: <counter-style>
         const listItemCount = (
-          (elementStyle["ua-list-item-count"] as CascadeValue)?.value as Css.Num
+          (owner["ua-list-item-count"] as CascadeValue)?.value as Css.Num
         )?.num;
         if (listItemCount != null) {
           const lowerName = listStyleType.name.toLowerCase();
@@ -6696,12 +6777,19 @@ export class CascadeInstance {
     pseudoProps: ElementStyle,
     element: Element,
     elementStyle: ElementStyle,
+    ownerProps?: ElementStyle,
   ): void {
+    const owner = ownerProps ?? elementStyle;
     // Extract allowed ::marker properties to CSS custom properties
     for (const propName of CascadeInstance.markerAllowedProps) {
       let val: Css.Val | null;
       if (propName === "white-space") {
-        val = this.getMarkerWhiteSpaceValue(pseudoProps, element, elementStyle);
+        val = this.getMarkerWhiteSpaceValue(
+          pseudoProps,
+          element,
+          elementStyle,
+          ownerProps,
+        );
       } else {
         const prop = pseudoProps[propName] as CascadeValue;
         if (!prop) {
@@ -6717,30 +6805,29 @@ export class CascadeInstance {
             propName,
             element,
             elementStyle,
+            ownerProps,
           );
         }
       }
       if (val && !Css.isDefaultingValue(val)) {
-        elementStyle[`--viv-marker-${propName}`] = new CascadeValue(val, 0);
+        owner[`--viv-marker-${propName}`] = new CascadeValue(val, 0);
       }
     }
 
     // list-style-position
-    if (!Display.isInlineLevel(getProp(elementStyle, "display")?.value)) {
-      const listStylePosition = this.getInheritedPropertyValue(
+    if (!Display.isInlineLevel(getProp(owner, "display")?.value)) {
+      const listStylePosition = this.getMarkerOwnerPropertyValue(
         "list-style-position",
         element,
         elementStyle,
+        ownerProps,
       );
       if (
         listStylePosition &&
         listStylePosition !== Css.ident.outside &&
         !Css.isDefaultingValue(listStylePosition)
       ) {
-        elementStyle["list-style-position"] = new CascadeValue(
-          listStylePosition,
-          0,
-        );
+        owner["list-style-position"] = new CascadeValue(listStylePosition, 0);
       }
     }
   }
@@ -6755,6 +6842,7 @@ export class CascadeInstance {
     pseudoProps: ElementStyle,
     element: Element,
     elementStyle: ElementStyle,
+    ownerProps: ElementStyle | undefined,
   ): Css.Val | null {
     if (
       !pseudoProps["white-space-collapse"] &&
@@ -6767,12 +6855,14 @@ export class CascadeInstance {
       "white-space-collapse",
       element,
       elementStyle,
+      ownerProps,
     );
     const wrap = this.resolvePseudoelementInheritedPropertyValue(
       pseudoProps,
       "text-wrap-mode",
       element,
       elementStyle,
+      ownerProps,
     );
     if (
       !collapse ||
@@ -6844,11 +6934,16 @@ export class CascadeInstance {
     return this.validatorSet.defaultValues.get(propName) ?? null;
   }
 
+  /**
+   * @param parentPseudoProps the style of the pseudo-element that the
+   *     pseudo-element is nested in, e.g., ::before of ::before::marker
+   */
   resolvePseudoelementInheritedPropertyValue(
     pseudoProps: ElementStyle,
     propName: string,
     element: Element,
     elementStyle: ElementStyle,
+    parentPseudoProps?: ElementStyle,
   ): Css.Val | null {
     const prop = pseudoProps[propName] as CascadeValue;
     if (prop) {
@@ -6864,7 +6959,14 @@ export class CascadeInstance {
         return val;
       }
     }
-    return this.getInheritedPropertyValue(propName, element, elementStyle);
+    return parentPseudoProps
+      ? this.resolvePseudoelementInheritedPropertyValue(
+          parentPseudoProps,
+          propName,
+          element,
+          elementStyle,
+        )
+      : this.getInheritedPropertyValue(propName, element, elementStyle);
   }
 
   private applyAttrFilterInner(
@@ -6894,7 +6996,8 @@ export class CascadeInstance {
   private applyAttrFilter(element: Element, elementStyle: ElementStyle): void {
     const pseudoMap = getStyleMap(elementStyle, "_pseudos");
     for (const pseudoName in pseudoMap) {
-      this.applyAttrFilterInner(element, pseudoMap[pseudoName]);
+      // Recursively for nested pseudo-elements, e.g., ::before::marker
+      this.applyAttrFilter(element, pseudoMap[pseudoName]);
     }
     this.applyAttrFilterInner(element, elementStyle);
   }
@@ -7722,6 +7825,16 @@ export class CascadeParserHandler
     params: (number | string)[] | null,
   ): void {
     name = name.toLowerCase();
+    if (
+      name === "marker" &&
+      (this.pseudoelement === "before" || this.pseudoelement === "after")
+    ) {
+      // ::before::marker and ::after::marker (CSS Pseudo 4), stored in the
+      // _pseudos of ::before or ::after (see mergeIn())
+      this.pseudoelement = `${this.pseudoelement}::${name}`;
+      this.specificity += 1;
+      return;
+    }
     if (this.invalidContinuationAfterPseudoelement(`::${name}`)) {
       return;
     }

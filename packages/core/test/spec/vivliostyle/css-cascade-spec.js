@@ -1373,6 +1373,60 @@ describe("css-cascade", function () {
       });
     });
 
+    describe("a pseudo-element after another", function () {
+      it("records ::marker of ::before and ::after", function (done) {
+        parseCascade(
+          "div::before::marker { color: red } p::after::marker { color: blue }",
+          done,
+          function (cascade) {
+            var applied = cascade.tags.get("div");
+            expect(applied).toEqual(jasmine.any(adapt_csscasc.ApplyRuleAction));
+            expect(applied.pseudoelement).toBe("before::marker");
+            expect(applied.specificity).toBe(3);
+            expect(cascade.tags.get("p").pseudoelement).toBe("after::marker");
+          },
+        );
+      });
+
+      it("merges ::before::marker into the _pseudos of ::before", function () {
+        var context = new adapt_exprs.Context(
+          new adapt_exprs.LexicalScope(null),
+          800,
+          600,
+          16,
+          20,
+        );
+        var target = {};
+        var red = adapt_css.getName("red");
+        adapt_csscasc.mergeIn(
+          context,
+          target,
+          { color: new adapt_csscasc.CascadeValue(red, 0) },
+          1,
+          "before::marker",
+          null,
+          null,
+          null,
+        );
+        expect(target._pseudos.before._pseudos.marker.color.value).toBe(red);
+        expect(target._pseudos.before.color).toBeUndefined();
+        expect(target.color).toBeUndefined();
+      });
+
+      it("voids the rule for any other pseudo-element", function (done) {
+        parseCascade(
+          "div::marker::marker { color: red }" +
+            " p::first-line::marker { color: red }" +
+            " q::before::after { color: red }" +
+            " span::before::marker::marker { color: red }",
+          done,
+          function (cascade) {
+            expect(Array.from(cascade.tags.keys())).toEqual([]);
+          },
+        );
+      });
+    });
+
     describe("an unknown pseudo-class", function () {
       it("voids the rule", function (done) {
         parseCascade(
