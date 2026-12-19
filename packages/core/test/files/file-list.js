@@ -739,7 +739,7 @@ module.exports = [
       {
         file: "target-text-first-letter-document/publication.json",
         title:
-          "target-text() with first-letter of a document in another language",
+          "target-text() with first-letter of a document in another language (PR #2412)",
       },
       {
         file: "target-text-growing-spine-blank-page/publication.json",
@@ -1486,7 +1486,8 @@ module.exports = [
       },
       {
         file: "first-letter-text.html",
-        title: "::first-letter text: first letter, punctuation and white space",
+        title:
+          "::first-letter text: first letter, punctuation and white space (PR #2412)",
       },
       {
         file: "env-doc-title.html",

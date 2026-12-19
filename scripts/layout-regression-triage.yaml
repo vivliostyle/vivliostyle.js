@@ -255,7 +255,7 @@
     - 3
 - id: "0168"
   category: Cross-references
-  title: "target-text() with first-letter of a document in another language"
+  title: "target-text() with first-letter of a document in another language (PR #2412)"
   file: target-text-first-letter-document/publication.json
   type: difference
   decision: expected  # regression / expected / skip
@@ -486,7 +486,7 @@
     - 4
 - id: "0326"
   category: Generated content and pseudo-elements
-  title: "::first-letter text: first letter, punctuation and white space"
+  title: "::first-letter text: first letter, punctuation and white space (PR #2412)"
   file: first-letter-text.html
   type: difference
   decision: expected  # regression / expected / skip
