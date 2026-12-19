@@ -5,7 +5,7 @@
     <title>::before/::after with display: list-item and ::before::marker</title>
     <style>
       @page {
-        size: 600px 1200px;
+        size: 600px 1500px;
         margin: 40px;
       }
       body {
@@ -82,6 +82,22 @@
         display: list-item;
         content: "Generated list item";
       }
+      .hidden-last {
+        counter-reset: list-item;
+      }
+      .hidden-last::after::marker {
+        content: counter(list-item) ". ";
+      }
+      .hidden-last span {
+        display: none;
+      }
+      ul.marked > li::marker {
+        content: "✓ ";
+      }
+      ul.marked > li::after {
+        display: list-item;
+        content: "Generated list item";
+      }
     </style>
   </head>
   <body>
@@ -113,5 +129,11 @@
     <ol class="valued">
       <li value="10">List item</li>
     </ol>
+    <p>Not affected by a last child with display: none (disc, 2.):</p>
+    <div class="example hidden-last">Regular content<span>hidden</span></div>
+    <p>Not affected by the marker of the li (✓, disc):</p>
+    <ul class="marked">
+      <li>List item</li>
+    </ul>
   </body>
 </html>

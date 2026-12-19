@@ -5754,6 +5754,7 @@ export class CascadeInstance {
     props: ElementStyle,
     elementStyle: ElementStyle,
     accumulateChanges = false,
+    element: Element | null = this.currentElement,
   ): void {
     if (!accumulateChanges) {
       this.lastCounterChanges = [];
@@ -5767,10 +5768,10 @@ export class CascadeInstance {
     }
     // Ignore counter-* on 'display: none' elements and their descendants
     if (displayVal === Css.ident.none) {
-      this.currentElement?.setAttribute("data-viv-display-none", "true");
+      element?.setAttribute("data-viv-display-none", "true");
       this.counterScoping.push(null);
       return;
-    } else if (this.currentElement?.closest("[data-viv-display-none]")) {
+    } else if (element?.closest("[data-viv-display-none]")) {
       this.counterScoping.push(null);
       return;
     }
@@ -6090,7 +6091,9 @@ export class CascadeInstance {
     // pseudo only reads it. Deferred ::after content has its own position.
     const keepFootnoteChanges =
       !!pseudoName && !!this.lastCounterChangeTypes["footnote"];
-    this.pushCounters(pseudoprops, elementStyle, keepFootnoteChanges);
+    // The element, not the last element pushed, which is a descendant when
+    // ::after is processed at the end of the element (AfterPseudoelementItem)
+    this.pushCounters(pseudoprops, elementStyle, keepFootnoteChanges, element);
     // The marker precedes the content (e.g., for the depth of open-quote)
     this.processNestedMarker(pseudoprops, element, elementStyle);
     const content = pseudoprops["content"] as CascadeValue;
@@ -6137,7 +6140,7 @@ export class CascadeInstance {
     ) {
       // Keep the counter changes of the pseudo-element, recorded at the same
       // source offset
-      this.pushCounters(markerProps, elementStyle, true);
+      this.pushCounters(markerProps, elementStyle, true, element);
       const content = markerProps["content"] as CascadeValue;
       if (content) {
         markerProps["content"] = content.filterValue(
@@ -6157,6 +6160,21 @@ export class CascadeInstance {
         pseudoprops,
       );
       this.popCounters();
+      if (!pseudoprops["--viv-marker-content"]) {
+        // A bullet left to the native ::marker: give its list-style-type
+        // explicitly, as the view of the element may override the
+        // list-style-* that the view of the pseudo-element inherits, for the
+        // ::marker of the element (see ViewFactory)
+        const listStyleType = this.getMarkerOwnerPropertyValue(
+          "list-style-type",
+          element,
+          elementStyle,
+          pseudoprops,
+        );
+        if (listStyleType) {
+          pseudoprops["list-style-type"] = new CascadeValue(listStyleType, 0);
+        }
+      }
     }
     this.dropPseudoelement(pseudoprops, pseudos, "marker");
   }
