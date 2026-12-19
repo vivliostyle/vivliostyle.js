@@ -65,11 +65,24 @@ describe("display", function () {
       });
     }
 
-    it("normalizes an ident whose name has two keywords", function () {
-      // e.g., Css.getName() of the browser's computed `display`
-      expect(Display.normalizeDisplay(Css.getName("flow-root list-item"))).toBe(
-        "flow-root",
-      );
+    it("does not take an escaped space for a keyword separator", function () {
+      // e.g., `--d: flow-root\ list-item; display: var(--d)`, which is one
+      // ident, or Css.getName() of a two-keyword string
+      for (const display of [
+        parseDisplay("flow-root\\ list-item"),
+        parseDisplay("block flow-root\\ list-item"),
+        Css.getName("flow-root list-item"),
+      ]) {
+        expect(Display.normalizeDisplay(display))
+          .withContext(display.toString())
+          .not.toBe("flow-root");
+        expect(Display.establishesBFC(display))
+          .withContext(display.toString())
+          .toBeFalse();
+        expect(Display.isBlockLevel(display))
+          .withContext(display.toString())
+          .toBeFalse();
+      }
     });
 
     it("keeps unknown combinations", function () {

@@ -194,19 +194,12 @@ export function normalizeDisplay(
   if (!isDisplayType(display)) {
     return "";
   }
-  // Not stringValue(), which would drop the quotes of a string in a space
-  // list substituted for `var()`, e.g., `"flow-root" list-item`
-  const text =
-    typeof display === "string"
-      ? display
-      : display instanceof Css.SpaceList
-        ? display.values
-            .map((value) =>
-              value instanceof Css.Ident ? value.name : value.toString(),
-            )
-            .join(" ")
-        : display.name;
-  const lower = text.trim().toLowerCase();
+  // Serialized with toString(), as the value is passed to the browser, so a
+  // value substituted for `var()` keeps its quotes and escapes and is not
+  // taken for keywords, e.g., `"flow-root" list-item` or `flow-root\ list-item`
+  const lower = (typeof display === "string" ? display : display.toString())
+    .trim()
+    .toLowerCase();
   const tokens = lower.split(/\s+/).filter(Boolean);
   if (tokens.length <= 1) {
     return tokens[0] === "flow" ? "block" : (tokens[0] ?? "");
