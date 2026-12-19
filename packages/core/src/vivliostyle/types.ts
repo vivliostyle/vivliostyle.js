@@ -533,6 +533,7 @@ export namespace Layout {
       overflownNodeContext: Vtree.NodeContext | null;
     }>;
     saveDistanceToBlockEndFloats(): void;
+    fillFragmentedBoxes(): void;
     collectElementsOffset(): RepetitiveElement.ElementsOffset[];
     updateBlockSizeReductionForRepetitiveElements(
       nodeContext: Vtree.NodeContext,
