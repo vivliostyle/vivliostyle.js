@@ -440,7 +440,7 @@ function hasStartBoundary(
       (context
         ? context.boundary
         : Display.establishesBFC(
-            Css.getName(style.display),
+            style.display,
             Css.getName(style.position || "static"),
             Css.getName(style.float || "none"),
             Css.getName(style.overflow || "visible"),

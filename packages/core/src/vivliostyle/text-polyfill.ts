@@ -3085,7 +3085,9 @@ export class TextSpacingPolyfill {
               }
             }
           }
-          if (textP.parent.display === "inline-block") {
+          if (
+            Display.normalizeDisplay(textP.parent.display) === "inline-block"
+          ) {
             // an inline-block box enclosing rendered checkpoints has its
             // element view
             const inlineBlock = Vtree.asElementNodeContext(textP.parent);

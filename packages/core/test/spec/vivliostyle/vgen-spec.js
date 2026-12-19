@@ -158,7 +158,10 @@ describe("vgen", function () {
         }),
       ).toBeUndefined();
     });
-    for (const display of [Css.ident.inline_grid, Css.ident.inline_flex]) {
+    for (const display of [
+      Css.getName("inline-grid"),
+      Css.getName("inline-flex"),
+    ]) {
       it(`establishes a browser formatting context for ${display}`, function () {
         expect(Display.establishesBFC(display)).toBeTrue();
       });

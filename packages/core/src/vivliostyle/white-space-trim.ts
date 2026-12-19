@@ -267,62 +267,6 @@ function getDisplayValue(
   return window ? window.getComputedStyle(element).display : "";
 }
 
-const DISPLAY_COMPONENT_KEYWORDS = new Set([
-  "inline",
-  "block",
-  "run-in",
-  "flow",
-  "flow-root",
-  "flex",
-  "grid",
-  "table",
-  "ruby",
-  "list-item",
-]);
-
-/**
- * Normalize a multi-keyword `display` value to the equivalent legacy display
- * keyword used by the classifier below. Unknown combinations are returned
- * unchanged so that they are not treated as block containers.
- */
-function normalizeDisplayForTrim(display: string): string {
-  const lower = display.trim().toLowerCase();
-  const tokens = lower.split(/\s+/).filter(Boolean);
-  if (tokens.length <= 1) {
-    return tokens[0] === "flow" ? "block" : (tokens[0] ?? "");
-  }
-  if (!tokens.every((token) => DISPLAY_COMPONENT_KEYWORDS.has(token))) {
-    return lower;
-  }
-  const inline = tokens.includes("inline");
-  const listItem = tokens.includes("list-item");
-  if (tokens.includes("run-in")) {
-    return "run-in";
-  }
-  if (tokens.includes("ruby")) {
-    return inline ? "ruby" : "block-ruby";
-  }
-  if (tokens.includes("flex")) {
-    return inline ? "inline-flex" : "flex";
-  }
-  if (tokens.includes("grid")) {
-    return inline ? "inline-grid" : "grid";
-  }
-  if (tokens.includes("table")) {
-    return inline ? "inline-table" : "table";
-  }
-  if (tokens.includes("flow-root")) {
-    return inline ? "inline-block" : "flow-root";
-  }
-  if (tokens.includes("flow") || listItem) {
-    if (inline) {
-      return "inline";
-    }
-    return listItem ? "list-item" : "block";
-  }
-  return lower;
-}
-
 function computeElementInfo(
   element: Element,
   display: string,
@@ -330,7 +274,7 @@ function computeElementInfo(
   fragmentIndex: number,
   browserDisplayResolved = false,
 ): ElementInfo {
-  display = normalizeDisplayForTrim(display);
+  display = Display.normalizeDisplay(display);
   const replaced = isReplacedElement(element);
   let kind: BoxKind;
   if (display === "none") {
@@ -508,7 +452,7 @@ function getElementInfo(element: Element): ElementInfo {
   } else if (!info.browserDisplayResolved) {
     const browserDisplay = getBrowserDisplayValue(element);
     if (browserDisplay) {
-      const normalizedBrowserDisplay = normalizeDisplayForTrim(browserDisplay);
+      const normalizedBrowserDisplay = Display.normalizeDisplay(browserDisplay);
       if (
         normalizedBrowserDisplay === info.normalizedDisplay ||
         (Display.isInlineLevel(info.normalizedDisplay) &&

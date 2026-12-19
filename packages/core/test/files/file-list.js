@@ -2109,6 +2109,11 @@ module.exports = [
         title: "clear: both in vertical multi-column layout (Issue #2271)",
       },
       {
+        file: "multi-keyword-flow-root.html",
+        title:
+          "Floats in multi-keyword display values with flow-root (PR #2416)",
+      },
+      {
         file: "float-lh-rlh.html",
         title: "Float with lh/rlh height (Issue #1494, #1738)",
       },
