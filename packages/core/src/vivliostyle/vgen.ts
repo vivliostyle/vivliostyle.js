@@ -2138,6 +2138,7 @@ export class ViewFactory
     result: Element,
     attributeName: string,
     id: string,
+    lang: string | null,
   ): void {
     const transformedValue = this.documentURLTransformer.transformFragment(
       id,
@@ -2161,6 +2162,7 @@ export class ViewFactory
       result,
       transformedValue,
       !target || target === element,
+      lang,
     );
   }
 
@@ -3208,6 +3210,7 @@ export class ViewFactory
                   result,
                   attributeName,
                   attributeValue,
+                  nodeContext.lang,
                 );
                 continue;
               }
@@ -3348,7 +3351,13 @@ export class ViewFactory
           // Id generated for an element with a CSS bookmark
           const generatedId = Base.getGeneratedId(element);
           if (generatedId) {
-            this.addIdAnchor(element, result, "id", generatedId);
+            this.addIdAnchor(
+              element,
+              result,
+              "id",
+              generatedId,
+              nodeContext.lang,
+            );
           }
         }
         if (delayedSrc) {

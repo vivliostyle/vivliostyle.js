@@ -56,6 +56,9 @@
       .target-text::after {
         content: target-text(attr(href url), first-letter);
       }
+      .footnote {
+        float: footnote;
+      }
     </style>
   </head>
   <body>
@@ -266,6 +269,15 @@
       </p>
       <p lang="nl" id="dutch">IJsselmeer</p>
       <p><a class="target-text" href="#dutch"></a></p>
+      <p>IJ</p>
+    </div>
+    <div class="case" lang="nl">
+      <p class="label">
+        target-text() with first-letter of a Dutch footnote, with the language
+        of an ancestor (lang="nl"): the last two lines are the same
+      </p>
+      <p>Voetnoot<span class="footnote" id="dutch-footnote">IJsselmeer</span></p>
+      <p><a class="target-text" href="#dutch-footnote"></a></p>
       <p>IJ</p>
     </div>
     <div class="case" lang="nl-NL">

@@ -206,16 +206,6 @@ function extractPseudoElementText(
   }
 }
 
-function contentLanguage(element: Element): string | null {
-  for (let e: Element | null = element; e; e = e.parentElement) {
-    const lang = Base.getLangAttribute(e);
-    if (lang) {
-      return lang;
-    }
-  }
-  return null;
-}
-
 /**
  * The text of an element for target-text(), by pseudo-element.
  */
@@ -1512,7 +1502,7 @@ export class CounterStore {
   getTargetLang(transformedId: string): string | null {
     const element = this.currentPage?.getReferenceTargets(transformedId)?.[0];
     return element
-      ? contentLanguage(element)
+      ? this.currentPage.getElementLang(element)
       : (this.targetLangById[transformedId] ?? null);
   }
 
@@ -1911,7 +1901,7 @@ export class CounterStore {
     pageIndex: number,
     element: Element,
   ) {
-    this.targetLangById[id] = contentLanguage(element);
+    this.targetLangById[id] = this.currentPage.getElementLang(element);
     const offset = element.getAttribute(Base.ELEMENT_OFFSET_ATTR);
     const key = offset ? `${spineIndex}:${offset}` : null;
     const oldKey = this.targetFirstFragmentKeys.get(id);

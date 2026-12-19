@@ -218,16 +218,15 @@ describe("cross-reference layout constraint", function () {
   it("takes the first letter for target-text() in the content language of the target", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const targetContainer = document.createElement("div");
-    targetContainer.lang = "nl";
+    targetContainer.lang = "en";
     const targetPage = new Vtree.Page(targetContainer, targetContainer);
     const dutch = document.createElement("p");
     dutch.textContent = "IJsselmeer";
     const english = document.createElement("p");
-    english.lang = "en";
     english.textContent = "IJsselmeer";
     targetContainer.append(dutch, english);
-    targetPage.registerElementWithId(dutch, "dutch", true);
-    targetPage.registerElementWithId(english, "english", true);
+    targetPage.registerElementWithId(dutch, "dutch", true, "nl");
+    targetPage.registerElementWithId(english, "english", true, "en");
     store.setCurrentPage(targetPage);
     store.finishPage(0, 0);
 

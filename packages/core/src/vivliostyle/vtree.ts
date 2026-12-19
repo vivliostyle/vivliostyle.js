@@ -125,6 +125,7 @@ export class Page extends Base.SimpleEventTarget {
   hrefHandler: (e: Event) => void;
   elementsById: { [key: string]: Element[] } = {};
   private nonReferenceTargets = new WeakMap<Element, Set<string>>();
+  private elementLangs = new WeakMap<Element, string>();
   dimensions: { width: number; height: number } = { width: 0, height: 0 };
   isFirstPage: boolean = false;
   isLastPage: boolean = false;
@@ -190,10 +191,16 @@ export class Page extends Base.SimpleEventTarget {
     }
   }
 
+  /**
+   * @param lang The content language of the source element. The view element
+   *     can be laid out away from the ancestors that the language is
+   *     inherited from, e.g. as a page float or a footnote.
+   */
   registerElementWithId(
     element: Element,
     id: string,
     isReferenceTarget = true,
+    lang: string | null = null,
   ) {
     const arr = this.elementsById[id];
     if (!arr) {
@@ -209,10 +216,21 @@ export class Page extends Base.SimpleEventTarget {
       }
       ids.add(id);
     }
+    if (lang) {
+      this.elementLangs.set(element, lang);
+    }
   }
 
   isReferenceTarget(element: Element, id: string): boolean {
     return !this.nonReferenceTargets.get(element)?.has(id);
+  }
+
+  /**
+   * Returns the content language that the element was registered with, or
+   * null if it was registered without one.
+   */
+  getElementLang(element: Element): string | null {
+    return this.elementLangs.get(element) ?? null;
   }
 
   /**
