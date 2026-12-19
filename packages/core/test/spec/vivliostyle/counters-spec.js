@@ -845,6 +845,40 @@ describe("counter(pages) after the last page (Issue #2310)", function () {
   });
 });
 
+describe("target-text() of a marker", function () {
+  it("reads the native marker of the target before the marker elements of nested list items", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const container = document.createElement("div");
+    const page = new Vtree.Page(container, container);
+    const target = container.appendChild(document.createElement("li"));
+    target.id = "target";
+    const nested = target
+      .appendChild(document.createElement("ol"))
+      .appendChild(document.createElement("li"));
+    const nestedMarker = nested.appendChild(document.createElement("span"));
+    nestedMarker.setAttribute("data-adapt-pseudo", "marker");
+    nestedMarker.textContent = "12";
+    page.elementsById.target = [target];
+    store.setCurrentPage(page);
+
+    // ::marker { content: none }
+    target.style.setProperty("--viv-marker-content", "none");
+    expect(store.getTargetPageText("target", "marker")).toBe("");
+    target.style.setProperty("--viv-marker-content", '"a) "');
+    expect(store.getTargetPageText("target", "marker")).toBe("a) ");
+    // The marker of the target generated as an element, which has no
+    // --viv-marker-content
+    target.style.removeProperty("--viv-marker-content");
+    const ownMarker = target.insertBefore(
+      document.createElement("span"),
+      target.firstChild,
+    );
+    ownMarker.setAttribute("data-adapt-pseudo", "marker");
+    ownMarker.textContent = "3";
+    expect(store.getTargetPageText("target", "marker")).toBe("3");
+  });
+});
+
 describe("target-text() of a target split across pages (Issue #2311)", function () {
   let root;
   let pages;

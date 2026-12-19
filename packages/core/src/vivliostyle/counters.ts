@@ -168,18 +168,13 @@ function extractPseudoElementText(
     // Get main content (excluding ::before and ::after)
     return extractFragmentsContentText([element]);
   } else if (pseudoElement === "marker") {
-    // First check for traditional marker span (e.g., footnote-marker inside)
-    const pseudoElem = element.querySelector(
-      `[data-adapt-pseudo="marker"], [data-adapt-pseudo="footnote-marker"]`,
-    );
-    if (pseudoElem) {
-      return getSourceTextContent(pseudoElem);
-    }
     // Native ::marker: read from --viv-marker-content CSS custom property.
     // The property is always set as an inline style on the element itself
     // (via computedStyle in vgen.ts), so element.style is sufficient.
     // Avoid getComputedStyle here as it can cause unwanted style computation
     // side effects on unrelated elements (e.g., canvas image-orientation).
+    // Read it before the marker elements below, which may be of nested list
+    // items, so that e.g. `content: none` gives no text
     const markerContent =
       (element as HTMLElement).style?.getPropertyValue("--viv-marker-source") ||
       (element as HTMLElement).style?.getPropertyValue("--viv-marker-content");
@@ -189,13 +184,17 @@ function extractPseudoElementText(
       const stringMatches = markerContent.match(
         /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g,
       );
-      if (stringMatches && stringMatches.length > 0) {
-        return stringMatches
-          .map((s) => decodeCssString(s.substring(1, s.length - 1)))
-          .join("");
-      }
+      return (stringMatches ?? [])
+        .map((s) => decodeCssString(s.substring(1, s.length - 1)))
+        .join("");
     }
-    return "";
+    // Marker generated as an element (see
+    // CascadeInstance.processMarkerElementProps()), whose list item has no
+    // --viv-marker-content, or ::footnote-marker inside
+    const pseudoElem = element.querySelector(
+      `[data-adapt-pseudo="marker"], [data-adapt-pseudo="footnote-marker"]`,
+    );
+    return pseudoElem ? getSourceTextContent(pseudoElem) : "";
   } else {
     // Extract ::before or ::after content
     const pseudoElem = element.querySelector(

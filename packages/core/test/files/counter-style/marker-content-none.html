@@ -5,7 +5,7 @@
     <title>::marker with content: none</title>
     <style>
       @page {
-        size: 600px 1800px;
+        size: 600px 1900px;
         margin: 40px;
       }
       body {
@@ -63,6 +63,9 @@
       }
       .var-none > li::marker {
         content: var(--hide);
+      }
+      .full-width > li::marker {
+        text-transform: full-width;
       }
       .target::after {
         content: " [" target-text(attr(href url), marker) "]";
@@ -167,8 +170,9 @@
       </li>
     </ul>
     <p>
-      target-text() of a marker with content: none is empty (empty brackets,
-      then [1. ]):
+      target-text() of a marker with content: none is empty, also with a
+      nested list whose markers are elements (empty brackets, then [1. ], then
+      empty brackets):
     </p>
     <ol>
       <li class="none" id="t1">List item</li>
@@ -176,9 +180,18 @@
     <ol>
       <li id="t2">List item</li>
     </ol>
+    <ol>
+      <li class="none" id="t3">
+        List item
+        <ol class="full-width" lang="ja">
+          <li>入れ子</li>
+        </ol>
+      </li>
+    </ol>
     <p>
       <a class="target" href="#t1">Link</a>,
-      <a class="target" href="#t2">Link</a>
+      <a class="target" href="#t2">Link</a>,
+      <a class="target" href="#t3">Link</a>
     </p>
   </body>
 </html>
