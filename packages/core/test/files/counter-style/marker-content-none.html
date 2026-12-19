@@ -20,7 +20,8 @@
       }
       .none > li::marker,
       li.none::marker,
-      .item.none::marker {
+      .item.none::marker,
+      .footnote.none::marker {
         content: none;
       }
       .inside {
@@ -66,6 +67,10 @@
       }
       .full-width > li::marker {
         text-transform: full-width;
+      }
+      .footnote {
+        float: footnote;
+        display: list-item;
       }
       .target::after {
         content: " [" target-text(attr(href url), marker) "]";
@@ -171,8 +176,8 @@
     </ul>
     <p>
       target-text() of a marker with content: none is empty, also with a
-      nested list whose markers are elements (empty brackets, then [1. ], then
-      empty brackets):
+      nested list whose markers are elements, but not with ::footnote-marker
+      inside (empty brackets, then [1. ], then empty brackets, then [1. ]):
     </p>
     <ol>
       <li class="none" id="t1">List item</li>
@@ -191,7 +196,11 @@
     <p>
       <a class="target" href="#t1">Link</a>,
       <a class="target" href="#t2">Link</a>,
-      <a class="target" href="#t3">Link</a>
+      <a class="target" href="#t3">Link</a>,
+      <a class="target" href="#t4">Link</a>
+      <span class="footnote none" id="t4">
+        Footnote that is a list item with ::marker { content: none }
+      </span>
     </p>
   </body>
 </html>

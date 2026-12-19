@@ -877,6 +877,25 @@ describe("target-text() of a marker", function () {
     ownMarker.textContent = "3";
     expect(store.getTargetPageText("target", "marker")).toBe("3");
   });
+
+  it("reads ::footnote-marker inside of a footnote that is a list item before its native marker", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const container = document.createElement("div");
+    const page = new Vtree.Page(container, container);
+    const footnote = container.appendChild(document.createElement("li"));
+    footnote.id = "footnote";
+    const footnoteMarker = footnote.appendChild(document.createElement("span"));
+    footnoteMarker.setAttribute("data-adapt-pseudo", "footnote-marker");
+    footnoteMarker.textContent = "1. ";
+    page.elementsById.footnote = [footnote];
+    store.setCurrentPage(page);
+
+    // ::marker { content: none }
+    footnote.style.setProperty("--viv-marker-content", "none");
+    expect(store.getTargetPageText("footnote", "marker")).toBe("1. ");
+    footnote.style.setProperty("--viv-marker-content", '"a) "');
+    expect(store.getTargetPageText("footnote", "marker")).toBe("1. ");
+  });
 });
 
 describe("target-text() of a target split across pages (Issue #2311)", function () {

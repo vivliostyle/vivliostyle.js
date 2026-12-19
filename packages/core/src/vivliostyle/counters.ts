@@ -168,6 +168,15 @@ function extractPseudoElementText(
     // Get main content (excluding ::before and ::after)
     return extractFragmentsContentText([element]);
   } else if (pseudoElement === "marker") {
+    // ::footnote-marker inside, generated as an element, also of a footnote
+    // that is a list item, with or without its own ::marker. A nested
+    // footnote is not in the footnote element (Issue #1352)
+    const footnoteMarker = element.querySelector(
+      `[data-adapt-pseudo="footnote-marker"]`,
+    );
+    if (footnoteMarker) {
+      return getSourceTextContent(footnoteMarker);
+    }
     // Native ::marker: read from --viv-marker-content CSS custom property.
     // The property is always set as an inline style on the element itself
     // (via computedStyle in vgen.ts), so element.style is sufficient.
@@ -190,10 +199,8 @@ function extractPseudoElementText(
     }
     // Marker generated as an element (see
     // CascadeInstance.processMarkerElementProps()), whose list item has no
-    // --viv-marker-content, or ::footnote-marker inside
-    const pseudoElem = element.querySelector(
-      `[data-adapt-pseudo="marker"], [data-adapt-pseudo="footnote-marker"]`,
-    );
+    // --viv-marker-content
+    const pseudoElem = element.querySelector(`[data-adapt-pseudo="marker"]`);
     return pseudoElem ? getSourceTextContent(pseudoElem) : "";
   } else {
     // Extract ::before or ::after content
