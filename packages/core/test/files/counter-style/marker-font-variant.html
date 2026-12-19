@@ -5,7 +5,7 @@
     <title>font-variant on ::marker</title>
     <style>
       @page {
-        size: 600px 1500px;
+        size: 600px 1650px;
         margin: 40px;
       }
       body {
@@ -49,6 +49,12 @@
       }
       ol.inherit > li::marker {
         font-variant: inherit;
+      }
+      ol.reset > li {
+        font-variant: small-caps oldstyle-nums;
+      }
+      ol.reset > li::marker {
+        font-variant: initial;
       }
       .ja {
         font-family: sans-serif;
@@ -121,6 +127,18 @@
     </ol>
     <ol class="inherit" start="10">
       <li><span class="ref">10.</span> List item</li>
+    </ol>
+
+    <p>
+      font-variant: initial resets the small-caps and oldstyle-nums of the list
+      item, including the default tabular-nums (normal a., proportional 10. if
+      the font has them):
+    </p>
+    <ol class="reset lower-alpha">
+      <li><span class="ref" style="font-variant: normal">a.</span> List item</li>
+    </ol>
+    <ol class="reset" start="10">
+      <li><span class="ref" style="font-variant: normal">10.</span> List item</li>
     </ol>
 
     <p>

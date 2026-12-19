@@ -6857,15 +6857,18 @@ export class CascadeInstance {
           continue;
         }
         val = prop.evaluate(this.context, propName);
-        // The UA style of ::marker sets these (see VivliostylePolyfillCss),
-        // so the native ::marker gets the values of these keywords only
-        // from the custom properties
+        // The UA style of ::marker sets text-transform and
+        // font-variant-numeric (see VivliostylePolyfillCss), so the native
+        // ::marker gets the values of these keywords only from the custom
+        // properties. Without a custom property, the native ::marker
+        // inherits the value of the list item, so `initial` is resolved for
+        // the font-variant-* properties too.
+        const uaSet =
+          propName === "text-transform" || propName === "font-variant-numeric";
         if (
-          (propName === "text-transform" ||
-            propName === "font-variant-numeric") &&
-          (val === Css.ident.inherit ||
-            val === Css.ident.unset ||
-            val === Css.ident.initial)
+          (uaSet && (val === Css.ident.inherit || val === Css.ident.unset)) ||
+          (val === Css.ident.initial &&
+            (uaSet || propName.startsWith("font-variant-")))
         ) {
           val = this.resolvePseudoelementInheritedPropertyValue(
             pseudoProps,
