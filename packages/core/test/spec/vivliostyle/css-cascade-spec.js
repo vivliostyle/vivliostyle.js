@@ -1425,6 +1425,19 @@ describe("css-cascade", function () {
           },
         );
       });
+
+      it("voids the rule for arguments of a pseudo-element", function (done) {
+        parseCascade(
+          "div::before(x) { color: red }" +
+            " p::before::marker(x) { color: red }" +
+            " q::after(x)::marker { color: red }" +
+            " span::marker(x) { color: red }",
+          done,
+          function (cascade) {
+            expect(Array.from(cascade.tags.keys())).toEqual([]);
+          },
+        );
+      });
     });
 
     describe("an unknown pseudo-class", function () {

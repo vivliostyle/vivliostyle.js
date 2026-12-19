@@ -5817,7 +5817,10 @@ export class CascadeInstance {
         incrementMap = Object.create(null) as { [key: string]: number };
       }
       incrementMap["list-item"] = incrementMap["list-item"] ?? 1;
+      // The HTML value attribute applies to the element itself, not to its
+      // ::before or ::after (props of a pseudo-element)
       if (
+        props === elementStyle &&
         /^\s*[-+]?\d/.test(this.currentElement?.getAttribute("value") ?? "")
       ) {
         if (!setMap) {
@@ -6088,6 +6091,8 @@ export class CascadeInstance {
     const keepFootnoteChanges =
       !!pseudoName && !!this.lastCounterChangeTypes["footnote"];
     this.pushCounters(pseudoprops, elementStyle, keepFootnoteChanges);
+    // The marker precedes the content (e.g., for the depth of open-quote)
+    this.processNestedMarker(pseudoprops, element, elementStyle);
     const content = pseudoprops["content"] as CascadeValue;
     if (content) {
       pseudoprops["content"] = content.filterValue(
@@ -6100,14 +6105,15 @@ export class CascadeInstance {
         ),
       );
     }
-    this.processNestedMarker(pseudoprops, element, elementStyle);
     this.popCounters();
   }
 
   /**
    * Process ::marker of ::before or ::after that is a list item
    * (::before::marker, ::after::marker), while the counters of the
-   * pseudo-element are pushed. Its properties are extracted into the
+   * pseudo-element are pushed, and before its content, like the ::marker of
+   * an element: the counter-* properties of the marker apply, then its
+   * content is resolved. Its properties are extracted into the
    * pseudo-element's style for the browser's native ::marker of the
    * pseudo-element's view element (see processMarkerPseudoelementProps()).
    * The nested ::marker is not generated as an element: unlike that of an
@@ -6129,6 +6135,9 @@ export class CascadeInstance {
         (pseudoprops["display"] as CascadeValue)?.evaluate(this.context),
       )
     ) {
+      // Keep the counter changes of the pseudo-element, recorded at the same
+      // source offset
+      this.pushCounters(markerProps, elementStyle, true);
       const content = markerProps["content"] as CascadeValue;
       if (content) {
         markerProps["content"] = content.filterValue(
@@ -6147,6 +6156,7 @@ export class CascadeInstance {
         elementStyle,
         pseudoprops,
       );
+      this.popCounters();
     }
     this.dropPseudoelement(pseudoprops, pseudos, "marker");
   }
@@ -7827,6 +7837,7 @@ export class CascadeParserHandler
     name = name.toLowerCase();
     if (
       name === "marker" &&
+      !params &&
       (this.pseudoelement === "before" || this.pseudoelement === "after")
     ) {
       // ::before::marker and ::after::marker (CSS Pseudo 4), stored in the
@@ -7848,6 +7859,12 @@ export class CascadeParserHandler
       case "marker":
       case "inner":
       case "after-if-continues":
+        if (params) {
+          this.invalidSelector(
+            `Invalid pseudo-element ${unsupportedSelectorText("::", name, params)}`,
+          );
+          return;
+        }
         if (!this.pseudoelement) {
           this.pseudoelement = name;
         } else {
