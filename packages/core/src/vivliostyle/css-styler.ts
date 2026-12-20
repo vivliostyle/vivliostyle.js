@@ -643,6 +643,7 @@ export class Styler implements AbstractStyler {
     this.offsetMap.addStuckRange(rootOffset);
     const style = this.getAttrStyle(this.root);
     this.elementWindow = this.cascade.pushElement(this.root, style, rootOffset);
+    this.cascade.initPageContextCountersOfVars(style);
     this.recordCounterSnapshot(
       rootOffset,
       this.cascade.counters,
@@ -1429,7 +1430,7 @@ export class Styler implements AbstractStyler {
       if (next == null) {
         while (this.last) {
           if (this.last.node.nodeType == 1) {
-            this.cascade.popElement(this.last.node as Element);
+            this.cascade.popElement(this.last.node as Element, this.lastOffset);
             this.recordCounterSnapshotAtElementEnd();
             this.primary = this.primaryStack.pop();
             const box = this.boxStack.pop(this.lastOffset);

@@ -824,6 +824,27 @@ describe("counter(pages) after the last page (Issue #2310)", function () {
     expect(nodes.map((node) => node.textContent)).toEqual(["1", "2"]);
   });
 
+  it("writes 0 into running elements for a document counter not in the scope of the target (Issue #2419)", function () {
+    const contentContainer = document.createElement("div");
+    const viewport = { root: contentContainer, contentContainer };
+    const store = createStore();
+    store.registerTargetCounterExpr("figure", String, { key: "fig-key" }, "c");
+    // The page-start counters include a figure counter that the target is
+    // not in the scope of.
+    store.pageCountersById.c = { page: [2], figure: [7] };
+    store.countersById.c = {};
+    store.finishLastPage(viewport);
+
+    const { page } = createPage(contentContainer);
+    const node = document.createElement("span");
+    node.setAttribute(Counters.TARGET_COUNTER_ATTR, "fig-key");
+    node.setAttribute(Counters.TARGET_COUNTER_IN_RUNNING_ATTR, "true");
+    node.textContent = "??";
+    page.appendChild(node);
+    store.finishPageAfterLastPage(viewport, page);
+    expect(node.textContent).toBe("0");
+  });
+
   it("adjusts a page-controlled counter in running elements by the counter rules of the target's page (Issue #2341)", function () {
     const contentContainer = document.createElement("div");
     const viewport = { root: contentContainer, contentContainer };

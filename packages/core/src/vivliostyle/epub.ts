@@ -4537,9 +4537,10 @@ export class OPFView implements Vgen.CustomRendererFactory {
       }
       this.counterStore.forceSetPageCounter(pageCounterOffset);
       // Issue #2419: continue the outermost counters of the previous
-      // document, including the page counter changed by its elements.
-      const inheritsCounters =
-        item.startPage === null && !!previousViewItem?.complete;
+      // document, including the page counter changed by its elements unless
+      // the startPage option sets it.
+      const inheritsCounters = !!previousViewItem?.complete;
+      let inheritedCounters: CssCascade.DocumentCounterState | null = null;
       if (inheritsCounters) {
         // Counters on the root element change up to its end, which layout
         // may not have needed to style.
@@ -4547,16 +4548,21 @@ export class OPFView implements Vgen.CustomRendererFactory {
           Number.POSITIVE_INFINITY,
           0,
         );
+        inheritedCounters =
+          previousViewItem.instance.styler.cascade.getDocumentCounterState();
+        if (item.startPage !== null) {
+          delete inheritedCounters.counters["page"];
+          delete inheritedCounters.resets["page"];
+        }
       }
-      this.counterStore.setInheritedDocumentCounters(
-        inheritsCounters
-          ? previousViewItem.instance.styler.cascade.getDocumentCounterState()
-          : null,
-      );
+      this.counterStore.setInheritedDocumentCounters(inheritedCounters);
       if (inheritsCounters && prevLastPage) {
         // Compare the first page with the start of the previous document's
         // last page, even if a later document was laid out in between.
         this.counterStore.restoreFinishedPageDocCounterState(prevLastPage);
+        if (item.startPage !== null) {
+          this.counterStore.forgetPageDocCounter("page");
+        }
       } else {
         // Nothing continues from another document.
         this.counterStore.restorePageDocCounterState({

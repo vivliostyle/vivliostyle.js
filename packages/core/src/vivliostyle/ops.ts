@@ -519,6 +519,10 @@ export class StyleInstance
       this.counterStore.takeInheritedDocumentCounters(),
       this.counterStore.getPageContextCounterNames(),
     );
+    // Including the counters whose names var() in @page rules gives
+    this.counterStore.registerPageContextCounterNames(
+      this.styler.cascade.pageContextCounterNames,
+    );
     counterResolver.setStyler(this.styler);
     this.styler.resetFlowChunkStream(this);
     this.stylerMap = {};

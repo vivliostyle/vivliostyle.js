@@ -6062,6 +6062,7 @@ describe("counters continued across documents (Issue #2419)", function () {
       isPublicationCounter: proto["isPublicationCounter"],
       setPublicationCounter: proto["setPublicationCounter"],
       recordCounterReset: proto["recordCounterReset"],
+      elementEndOffset: null,
     };
   }
 
@@ -6131,6 +6132,35 @@ describe("counters continued across documents (Issue #2419)", function () {
     expect(next.pageContextCounterNames.has("chapter")).toBe(true);
   });
 
+  it("creates the counters that var() in @page rules names (Issue #2419)", function () {
+    const parseValue = (cssText) =>
+      adapt_cssparse.parseValue(
+        new adapt_exprs.LexicalScope(null),
+        new adapt_csstok.Tokenizer(cssText, null),
+        "",
+      );
+    const cascade = new adapt_csscasc.Cascade();
+    cascade.registerPageCounterNames("counter-reset", parseValue("var(--c)"));
+    expect(Array.from(cascade.pageCounterNames)).toEqual([]);
+
+    const state = createCounterState();
+    state.code = cascade;
+    Object.assign(state, {
+      context: {},
+      root: document.documentElement,
+      scope: new adapt_exprs.LexicalScope(null),
+      validatorSet: { getShorthand: () => null, defaultValues: {} },
+      styles: { styleOf: () => null },
+      applyVarFilter: proto.applyVarFilter,
+      initPageContextCounters: proto.initPageContextCounters,
+    });
+    proto.initPageContextCountersOfVars.call(state, {
+      "--c": new adapt_csscasc.CascadeValue(parseValue("chapter"), 1),
+    });
+    expect(state.counters["chapter"]).toEqual([0]);
+    expect(state.pageContextCounterNames.has("chapter")).toBe(true);
+  });
+
   it("registers the counters of @page rules but not keywords", function () {
     const cascade = new adapt_csscasc.Cascade();
     cascade.registerPageCounterNames(
@@ -6154,6 +6184,15 @@ describe("counters continued across documents (Issue #2419)", function () {
       key: "doc.html#5",
       offset: 5,
     });
+
+    // A deferred ::after at the end of the element has its own identity.
+    state.elementEndOffset = 9;
+    proto.recordOutermostCounterResets.call(state, { chapter: 4 });
+    expect(state.counterResets["chapter"]).toEqual({
+      key: "doc.html#9:after",
+      offset: 9,
+    });
+    state.elementEndOffset = null;
 
     // A nested counter does not change the counter of the page context.
     state.counterResets = Object.create(null);

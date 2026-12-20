@@ -1725,7 +1725,8 @@ export class CounterStore {
     if (!pageCounters) {
       return null;
     }
-    const elementCounters = this.countersById[id]?.[name];
+    const counters = this.countersById[id];
+    const elementCounters = counters?.[name];
     if (elementCounters) {
       return this.adjustCountersForCrossScope(
         name,
@@ -1735,6 +1736,15 @@ export class CounterStore {
         this.getTargetPageControlledCounterNames(id),
         ...this.getTargetCounterResetKeys(id, name),
       );
+    }
+    if (
+      counters &&
+      !this.isPageContextCounter(name) &&
+      !this.getTargetPageControlledCounterNames(id)[name]
+    ) {
+      // A document counter not in the scope of the target: the page counters
+      // are those of the elements at the page start (Issue #2419).
+      return [0];
     }
     return pageCounters[name] ?? null;
   }
@@ -2845,6 +2855,19 @@ export class CounterStore {
       return explicitCounters;
     }
     return null;
+  }
+
+  /**
+   * Forget a counter of the document counters at the start of the last page,
+   * e.g. the page counter that the startPage option sets (Issue #2419).
+   */
+  forgetPageDocCounter(name: string): void {
+    if (this.currentPageDocCounters) {
+      delete this.currentPageDocCounters[name];
+    }
+    if (this.currentPageDocCounterResets) {
+      delete this.currentPageDocCounterResets[name];
+    }
   }
 
   /**

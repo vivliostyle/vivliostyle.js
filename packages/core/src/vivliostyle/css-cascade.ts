@@ -3977,6 +3977,25 @@ export type CounterResetRecord = { key: string; offset: number };
 export type CounterResetRecords = { [key: string]: CounterResetRecord };
 
 /**
+ * The counter names of a `counter-reset`, `counter-set` or
+ * `counter-increment` value, other than `pages`. Empty for a value not
+ * resolved yet, such as var(), and for keywords such as `none`.
+ */
+export function getCounterNames(propName: string, value: Css.Val): string[] {
+  if (
+    !(value instanceof Css.Ident || value instanceof Css.SpaceList) ||
+    value === Css.ident.none ||
+    Css.isDefaultingValue(value)
+  ) {
+    return [];
+  }
+  const counters = CssProp.toCounters(value, {
+    reset: propName === "counter-reset",
+  });
+  return Object.keys(counters).filter((name) => name !== "pages");
+}
+
+/**
  * The outermost counters at the end of a document, continued by the next
  * document of the publication (Issue #2419).
  */
@@ -5591,22 +5610,20 @@ export class Cascade {
    */
   readonly pageCounterNames = new Set<string>();
 
+  /**
+   * The declarations of `@page` rules that give counter names by var(),
+   * resolved when the root element of a document is styled.
+   */
+  readonly pageCounterVarDeclarations: { propName: string; value: Css.Val }[] =
+    [];
+
   registerPageCounterNames(propName: string, value: Css.Val): void {
-    // Skip var() and other values resolved later, and keywords such as none.
-    if (
-      !(value instanceof Css.Ident || value instanceof Css.SpaceList) ||
-      value === Css.ident.none ||
-      Css.isDefaultingValue(value)
-    ) {
+    if (containsVar(value)) {
+      this.pageCounterVarDeclarations.push({ propName, value });
       return;
     }
-    const counters = CssProp.toCounters(value, {
-      reset: propName === "counter-reset",
-    });
-    for (const name in counters) {
-      if (name !== "pages") {
-        this.pageCounterNames.add(name);
-      }
+    for (const name of getCounterNames(propName, value)) {
+      this.pageCounterNames.add(name);
     }
   }
 
@@ -5711,6 +5728,8 @@ export class CascadeInstance {
    * with the page context
    */
   counterResets: CounterResetRecords = Object.create(null);
+  /** The end offset of the element being popped, while its ::after is processed */
+  private elementEndOffset: number | null = null;
   quotes = defaultQuotes;
   quoteDepth: number = 0;
   lang: string = "";
@@ -5879,6 +5898,8 @@ export class CascadeInstance {
    * @param names The counters of the `@page` rules of the other documents
    */
   initPageContextCounters(names: Iterable<string> = []): void {
+    // Also called for the counters found later, e.g. from var() in @page
+    // rules.
     const scoping = this.counterScoping[0];
     for (const name of [...this.code.pageCounterNames, ...names]) {
       this.pageContextCounterNames.add(name);
@@ -5887,6 +5908,27 @@ export class CascadeInstance {
         this.counters[name] = [0];
         scoping[name] = true;
       }
+    }
+  }
+
+  /**
+   * Create the counters whose names `@page` rules give by var(), resolved
+   * with the custom properties of the root element (Issue #2419). Call after
+   * the root element is pushed and before its descendants.
+   */
+  initPageContextCountersOfVars(rootStyle: ElementStyle): void {
+    const names: string[] = [];
+    for (const { propName, value } of this.code.pageCounterVarDeclarations) {
+      const style = {} as ElementStyle;
+      style[propName] = new CascadeValue(value, 0);
+      this.applyVarFilter([style, rootStyle], null);
+      const resolved = getProp(style, propName)?.value;
+      if (resolved) {
+        names.push(...getCounterNames(propName, resolved));
+      }
+    }
+    if (names.length) {
+      this.initPageContextCounters(names);
     }
   }
 
@@ -5944,9 +5986,14 @@ export class CascadeInstance {
    * takes instead of adding the change (Issue #2419).
    */
   private recordCounterReset(counterName: string): void {
-    const offset = this.currentElementOffset ?? -1;
+    // A deferred ::after is at the end of the element, so it gets the end
+    // offset and its own key.
+    const isAfter = this.elementEndOffset !== null;
+    const offset = isAfter
+      ? this.elementEndOffset
+      : (this.currentElementOffset ?? -1);
     this.counterResets[counterName] = {
-      key: `${this.documentKey}#${offset}`,
+      key: `${this.documentKey}#${offset}${isAfter ? ":after" : ""}`,
       offset,
     };
   }
@@ -7783,7 +7830,11 @@ export class CascadeInstance {
     this.pop();
   }
 
-  popElement(element: Element): void {
+  /**
+   * @param endOffset The offset at the end of the element, where its deferred
+   *     ::after is
+   */
+  popElement(element: Element, endOffset: number | null = null): void {
     if (VIVLIOSTYLE_DEBUG) {
       const e = this.elementStack.pop();
       if (e !== element) {
@@ -7794,7 +7845,12 @@ export class CascadeInstance {
     this.siblingTypeCountsStack.pop();
     this.followingSiblingOrderStack.pop();
     this.followingSiblingTypeCountsStack.pop();
-    this.pop();
+    this.elementEndOffset = endOffset;
+    try {
+      this.pop();
+    } finally {
+      this.elementEndOffset = null;
+    }
     this.popCounters();
   }
 }
