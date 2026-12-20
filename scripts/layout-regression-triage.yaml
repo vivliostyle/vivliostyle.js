@@ -508,6 +508,25 @@
     - 4
     - 5
     - 6
+- id: "0327"
+  category: Generated content and pseudo-elements
+  title: "Floating ::first-letter with leading white space (PR #2420)"
+  file: first-letter-float-whitespace.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2420. Layout continues when an empty floating
+    ::first-letter is removed. A preserved line break prevents the first
+    letter from floating, and a first letter with text still floats.
+  approvedViewer: https://vivliostyle-git-codex-fix-first-letter-float-crash-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-float-whitespace.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-float-whitespace.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0380"
   category: Positioning and fragmentation
   title: "Absolute positioned boxes not moved to next page (Issue #1869)"
