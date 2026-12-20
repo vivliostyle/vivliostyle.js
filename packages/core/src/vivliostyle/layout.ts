@@ -1630,6 +1630,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     Base.setCSSProperty(element, "display", "inline-block");
     Base.setCSSProperty(element, "vertical-align", "top");
     this.buildDeepElementView(nodeContext).then((nodeContextAfter) => {
+      // maybePeelOff can remove an empty ::first-letter box while building it.
+      if (!element.parentNode) {
+        frame.finish(nodeContextAfter);
+        return;
+      }
       const floatBBox = LayoutHelper.getElementClientRectAdjusted(
         this.clientLayout,
         element,
