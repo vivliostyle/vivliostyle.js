@@ -3537,6 +3537,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     start: Element | Text,
     end: Element | Text,
   ): Vtree.ClientRect[] {
+    // A saved checkpoint can refer to a view node removed during layout.
+    // An end element that contains the start is reached on the way back up.
+    const order = start.compareDocumentPosition(end);
+    if (
+      !start.isConnected ||
+      order & Node.DOCUMENT_POSITION_DISCONNECTED ||
+      (order & Node.DOCUMENT_POSITION_PRECEDING && !end.contains(start))
+    ) {
+      return [];
+    }
     const arr: Vtree.ClientRect[] = [];
     // The elements' own boxes, collected separately: the merged range
     // measurement this replaces included the border boxes (padding, border) of
@@ -3901,13 +3911,27 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     bp: BoxBreakPosition,
     force: boolean,
   ): Vtree.NodeContext | null {
+    // A footnote retry can remove some of the views saved for this break.
+    // Keep the remaining checkpoints so that their lines can still be fitted.
+    let checkPoints = bp.checkPoints;
+    if (
+      !this.element.contains(checkPoints[0].viewNode) ||
+      !this.element.contains(checkPoints.at(-1).viewNode)
+    ) {
+      checkPoints = checkPoints.filter(({ viewNode }) =>
+        this.element.contains(viewNode),
+      );
+      if (checkPoints.length === 0) {
+        return null;
+      }
+    }
+
     // Workaround for issue #816 (Text with ruby overflowed at column/page break)
     const parentNode = this.element.parentNode;
     const nextSibling = this.element.nextSibling;
     parentNode.removeChild(this.element);
     parentNode.insertBefore(this.element, nextSibling);
 
-    const checkPoints = bp.checkPoints;
     let block: Vtree.NodeContext = checkPoints[0];
     while (block.parent && block.inline) {
       block = block.parent;
@@ -4041,7 +4065,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (forceCutBeforeOverflowing) {
       nodeContext = firstOverflowing.checkPoint;
     } else {
-      nodeContext = this.findAcceptableBreakInside(bp.checkPoints, edge, force);
+      nodeContext = this.findAcceptableBreakInside(checkPoints, edge, force);
     }
     if (nodeContext) {
       // When line-height is small, the edge calculated above (using Range)
