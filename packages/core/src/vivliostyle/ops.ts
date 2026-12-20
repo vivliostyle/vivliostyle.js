@@ -1092,7 +1092,8 @@ export class StyleInstance
   /**
    * The offsets of the elements whose content starts at the offset, i.e. the
    * ancestors of the node at the offset with nothing but ignorable nodes
-   * before it, such as a section whose first child starts the page.
+   * (white space, comments and processing instructions) before it, such as a
+   * section whose first child starts the page.
    */
   private getElementOffsetsStartingAt(offset: number): Set<number> {
     const result = new Set<number>();
@@ -1111,7 +1112,11 @@ export class StyleInstance
         sibling;
         sibling = sibling.previousSibling
       ) {
-        if (!Vtree.canIgnore(sibling)) {
+        if (
+          sibling.nodeType !== Node.COMMENT_NODE &&
+          sibling.nodeType !== Node.PROCESSING_INSTRUCTION_NODE &&
+          !Vtree.canIgnore(sibling)
+        ) {
           return result;
         }
       }
