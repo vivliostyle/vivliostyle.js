@@ -1490,6 +1490,10 @@ module.exports = [
           "::first-letter text: first letter, punctuation and white space (PR #2412)",
       },
       {
+        file: "first-letter-float-whitespace.html",
+        title: "Floating ::first-letter with leading white space (PR #2420)",
+      },
+      {
         file: "env-doc-title.html",
         title: "env(doc-title) function (PR #1841)",
       },

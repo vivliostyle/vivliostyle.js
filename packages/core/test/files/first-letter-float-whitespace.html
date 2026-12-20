@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Floating ::first-letter with leading white space</title>
+    <style>
+      .test::first-letter {
+        float: left;
+        font-size: 2em;
+      }
+      .preserved {
+        white-space: pre-line;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="test" id="split">&#x20;<!-- Split the leading space from the text. -->Alpha</div>
+    <div class="test preserved" id="line-break">&#10;Beta</div>
+    <div class="test" id="unsplit">&#x20;Gamma</div>
+    <p>Text after the floats.</p>
+  </body>
+</html>
