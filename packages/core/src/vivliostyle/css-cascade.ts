@@ -5913,8 +5913,8 @@ export class CascadeInstance {
 
   /**
    * Create the counters whose names `@page` rules give by var(), resolved
-   * with the custom properties of the root element (Issue #2419). Call after
-   * the root element is pushed and before its descendants.
+   * with the custom properties of the root element (Issue #2419). Called with
+   * the style of the root element before its counters are processed.
    */
   initPageContextCountersOfVars(rootStyle: ElementStyle): void {
     const names: string[] = [];
@@ -5985,7 +5985,15 @@ export class CascadeInstance {
    * the page context by the current element, whose value the page context
    * takes instead of adding the change (Issue #2419).
    */
-  private recordCounterReset(counterName: string): void {
+  private recordCounterReset(counterName: string, isInitial = false): void {
+    if (isInitial) {
+      // Before the page start, as if it were before the root element
+      this.counterResets[counterName] = {
+        key: `${this.documentKey}#initial`,
+        offset: -1,
+      };
+      return;
+    }
     // A deferred ::after is at the end of the element, so it gets the end
     // offset and its own key.
     const isAfter = this.elementEndOffset !== null;
@@ -5998,8 +6006,13 @@ export class CascadeInstance {
     };
   }
 
+  /**
+   * @param initialCounterName A counter that the map initializes before the
+   *     page context changes it, i.e. the implicit reset of footnote
+   */
   private recordOutermostCounterResets(
     counterMap: { [key: string]: number } | null,
+    initialCounterName: string | null = null,
   ): void {
     if (!counterMap || !this.isDocumentCascade || !this.currentElement) {
       return;
@@ -6010,7 +6023,7 @@ export class CascadeInstance {
         !publicationCounterNames.has(name) &&
         this.counters[name]?.length === 1
       ) {
-        this.recordCounterReset(name);
+        this.recordCounterReset(name, name === initialCounterName);
       }
     }
   }
@@ -6116,6 +6129,7 @@ export class CascadeInstance {
         setMap["list-item"] = (this.currentElement as any).value;
       }
     }
+    let isImplicitFootnoteReset = false;
     if (
       !marker &&
       this.currentElement?.parentNode?.nodeType === Node.DOCUMENT_NODE
@@ -6126,6 +6140,7 @@ export class CascadeInstance {
       // `counter-reset: footnote 0` is implicitly applied on the root element
       if (resetMap["footnote"] === undefined) {
         resetMap["footnote"] = 0;
+        isImplicitFootnoteReset = !setMap || setMap["footnote"] === undefined;
       }
     }
     if (
@@ -6218,8 +6233,13 @@ export class CascadeInstance {
         }
       }
     }
-    // A reset on the root element or a set of the outermost instance
-    this.recordOutermostCounterResets(resetMap);
+    // A reset on the root element or a set of the outermost instance. The
+    // implicit reset of footnote initializes it before the page context
+    // changes it, unlike an explicit reset.
+    this.recordOutermostCounterResets(
+      resetMap,
+      isImplicitFootnoteReset ? "footnote" : null,
+    );
     this.recordOutermostCounterResets(setMap);
     if (Display.isListItem(displayVal)) {
       const listItemCounts = this.counters["list-item"];
@@ -6638,6 +6658,10 @@ export class CascadeInstance {
     const itemToPushLast =
       quotes === this.quotes ? null : new QuotesScopeItem(this.quotes);
     this.quotes = quotes;
+    if (isRoot && this.isDocumentCascade) {
+      // Before the counters of the root and its ::before
+      this.initPageContextCountersOfVars(baseStyle);
+    }
     this.pushCounters(baseStyle, baseStyle);
     const id =
       this.currentId || this.currentXmlId || element.getAttribute("name") || "";
@@ -7831,8 +7855,8 @@ export class CascadeInstance {
   }
 
   /**
-   * @param endOffset The offset at the end of the element, where its deferred
-   *     ::after is
+   * @param endOffset The offset of the events at the end of the element, such
+   *     as its deferred ::after
    */
   popElement(element: Element, endOffset: number | null = null): void {
     if (VIVLIOSTYLE_DEBUG) {

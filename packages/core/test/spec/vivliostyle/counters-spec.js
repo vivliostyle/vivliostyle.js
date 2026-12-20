@@ -183,6 +183,27 @@ describe("cross-reference layout constraint", function () {
     ]);
   });
 
+  it("gives 0 for target-counter() and target-counters() of a document counter not in the scope of the target (Issue #2419)", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const container = document.createElement("div");
+    const page = new Vtree.Page(container, container);
+    const target = container.appendChild(document.createElement("p"));
+    page.registerElementWithId(target, "t", true);
+    store.setCurrentPage(page);
+    // The page starts in the scope of a figure counter that ends before the
+    // target.
+    store.currentPageCounters = { page: [1], figure: [7] };
+    store.countersById.t = {};
+    const scope = new Exprs.LexicalScope(null);
+    const resolver = store.createCounterResolver("", scope, scope);
+    expect(resolver.getTargetCounterVal("#t", "figure", String).fn()).toBe("0");
+    expect(
+      resolver
+        .getTargetCountersVal("#t", "figure", (values) => values.join("."))
+        .fn(),
+    ).toBe("0");
+  });
+
   it("uses only the canonical target for snapshots and layout constraints", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const container = document.createElement("div");

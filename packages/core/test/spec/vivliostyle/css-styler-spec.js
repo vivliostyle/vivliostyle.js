@@ -54,6 +54,21 @@ describe("css-styler", function () {
       });
     });
 
+    it("puts the end of an element before the next element at the same offset", function () {
+      const counters = { page: [1] };
+      const styler = createStyler(counters);
+      styler.recordCounterSnapshot(5, counters, ["page"]);
+
+      // The ::after of the element sets the counter, and the next element
+      // starts right at the end of the element.
+      counters["page"] = [20];
+      styler.lastOffset = 12;
+      styler["recordCounterSnapshotAtElementEnd"]();
+      styler.recordCounterSnapshot(12, counters, []);
+      expect(styler.counterSnapshots.length).toBe(3);
+      expect(styler.getCountersBeforeOffset(12)).toEqual({ page: [20] });
+    });
+
     it("gives the counters before an element", function () {
       const counters = { chapter: [1] };
       const styler = createStyler(counters);

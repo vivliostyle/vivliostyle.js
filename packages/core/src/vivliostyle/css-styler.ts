@@ -556,6 +556,16 @@ export class StyleStore implements CssCascade.StyleReader {
   }
 }
 
+/**
+ * The offset of an event at the end of an element, such as its ::after or the
+ * end of its counter scopes: just before the offset of the end, which is also
+ * that of the next element, so that it comes before the next element
+ * (Issue #2419).
+ */
+function elementEndEventOffset(endOffset: number): number {
+  return endOffset - 0.5;
+}
+
 export class Styler implements AbstractStyler {
   root: Base.ChildElement;
   last: Base.RootBoundCursor | null;
@@ -571,6 +581,8 @@ export class Styler implements AbstractStyler {
   counterSnapshots: CounterSnapshot[] = [];
   /** The counters before the root element, e.g., continued from the previous document */
   initialCounters: CssCascade.CounterValues;
+  /** The counter resets before the root element */
+  initialCounterResets: CssCascade.CounterResetRecords;
   flows = {} as { [key: string]: Vtree.Flow };
   flowChunks = [] as Vtree.FlowChunk[];
   flowListener: FlowListener | null = null;
@@ -636,6 +648,7 @@ export class Styler implements AbstractStyler {
     }
     this.cascade.initPageContextCounters(pageContextCounterNames);
     this.initialCounters = cloneCounterValues(this.cascade.counters);
+    this.initialCounterResets = cloneCounterResets(this.cascade.counterResets);
     this.offsetMap = new SlipMap();
     const rootOffset = xmldoc.getElementOffset(this.root);
     this.lastOffset = rootOffset;
@@ -643,7 +656,6 @@ export class Styler implements AbstractStyler {
     this.offsetMap.addStuckRange(rootOffset);
     const style = this.getAttrStyle(this.root);
     this.elementWindow = this.cascade.pushElement(this.root, style, rootOffset);
-    this.cascade.initPageContextCountersOfVars(style);
     this.recordCounterSnapshot(
       rootOffset,
       this.cascade.counters,
@@ -1123,7 +1135,10 @@ export class Styler implements AbstractStyler {
     ) {
       return;
     }
-    this.recordCounterSnapshot(this.lastOffset, this.cascade.counters);
+    this.recordCounterSnapshot(
+      elementEndEventOffset(this.lastOffset),
+      this.cascade.counters,
+    );
   }
 
   getCounterSnapshotAtOffset(offset: number): CounterSnapshot | null {
@@ -1143,13 +1158,28 @@ export class Styler implements AbstractStyler {
    * before it, or those before the root element.
    */
   getCountersBeforeOffset(offset: number): CssCascade.CounterValues {
+    return this.getCounterStateBeforeOffset(offset).counters;
+  }
+
+  /**
+   * The counters and their resets before the element at the offset.
+   */
+  getCounterStateBeforeOffset(offset: number): {
+    counters: CssCascade.CounterValues;
+    resets: CssCascade.CounterResetRecords;
+  } {
     const index = Base.binarySearch(
       this.counterSnapshots.length,
       (i) => offset <= this.counterSnapshots[i].offset,
     );
-    return index > 0
-      ? this.counterSnapshots[index - 1].counters
-      : this.initialCounters;
+    if (index > 0) {
+      const { counters, resets } = this.counterSnapshots[index - 1];
+      return { counters, resets: resets ?? Object.create(null) };
+    }
+    return {
+      counters: this.initialCounters,
+      resets: this.initialCounterResets,
+    };
   }
 
   getLastCounterSnapshot(): CounterSnapshot | null {
@@ -1430,7 +1460,10 @@ export class Styler implements AbstractStyler {
       if (next == null) {
         while (this.last) {
           if (this.last.node.nodeType == 1) {
-            this.cascade.popElement(this.last.node as Element, this.lastOffset);
+            this.cascade.popElement(
+              this.last.node as Element,
+              elementEndEventOffset(this.lastOffset),
+            );
             this.recordCounterSnapshotAtElementEnd();
             this.primary = this.primaryStack.pop();
             const box = this.boxStack.pop(this.lastOffset);

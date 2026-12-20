@@ -724,6 +724,18 @@ class CounterResolver implements CssCascade.CounterResolver {
           if (adjusted.length) {
             return format(adjusted);
           }
+          if (
+            elementCounters &&
+            !this.counterStore.isPageContextCounter(name) &&
+            !this.counterStore.getTargetPageControlledCounterNames(
+              transformedId,
+            )[name]
+          ) {
+            // A document counter not in the scope of the target: the page
+            // counters are those of the elements at the page start
+            // (Issue #2419).
+            return format([0]);
+          }
           // Fall back to page-only counters if no element counters
           const pageCountersOfName = pageCounters[name] || [];
           return format(pageCountersOfName);

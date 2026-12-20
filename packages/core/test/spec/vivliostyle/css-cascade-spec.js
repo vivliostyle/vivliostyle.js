@@ -6185,6 +6185,16 @@ describe("counters continued across documents (Issue #2419)", function () {
       offset: 5,
     });
 
+    // The implicit reset of footnote on the root element comes before the
+    // page start.
+    state.pageContextCounterNames.add("footnote");
+    state.counters["footnote"] = [0];
+    proto.recordOutermostCounterResets.call(state, { footnote: 0 }, "footnote");
+    expect(state.counterResets["footnote"]).toEqual({
+      key: "doc.html#initial",
+      offset: -1,
+    });
+
     // A deferred ::after at the end of the element has its own identity.
     state.elementEndOffset = 9;
     proto.recordOutermostCounterResets.call(state, { chapter: 4 });

@@ -492,6 +492,21 @@ export class StyleInstance
     );
   }
 
+  /**
+   * The counters continued from the previous document, kept for the styler
+   * created again after the head scripts are loaded (Issue #2419).
+   */
+  private inheritedDocumentCounters:
+    CssCascade.DocumentCounterState | null | undefined = undefined;
+
+  private getInheritedDocumentCounters(): CssCascade.DocumentCounterState | null {
+    if (this.inheritedDocumentCounters === undefined) {
+      this.inheritedDocumentCounters =
+        this.counterStore.takeInheritedDocumentCounters();
+    }
+    return this.inheritedDocumentCounters;
+  }
+
   private initializeLayout(): void {
     const counterListener = this.counterStore.createCounterListener(
       this.xmldoc.url,
@@ -516,7 +531,7 @@ export class StyleInstance
       this.style.counterStyleStore,
       this.cmykStore,
       this.style.validatorSet,
-      this.counterStore.takeInheritedDocumentCounters(),
+      this.getInheritedDocumentCounters(),
       this.counterStore.getPageContextCounterNames(),
     );
     // Including the counters whose names var() in @page rules gives
@@ -1032,10 +1047,13 @@ export class StyleInstance
   ): CssCascade.CounterValues {
     const { pageStartOffset, isDocumentStart, startingElementOffsets } =
       pageStartElements;
-    if (isDocumentStart || !isFinite(pageStartOffset)) {
-      return isDocumentStart
-        ? this.styler.initialCounters
-        : this.styler.getCountersBeforeOffset(counterOffset);
+    if (isDocumentStart) {
+      // The root element resets footnote implicitly before the page context
+      // changes it.
+      return { ...this.styler.initialCounters, footnote: [0] };
+    }
+    if (!isFinite(pageStartOffset)) {
+      return this.styler.getCountersBeforeOffset(counterOffset);
     }
     return this.styler.getCountersBeforeOffset(
       Math.min(pageStartOffset, counterOffset, ...startingElementOffsets),
@@ -1046,26 +1064,26 @@ export class StyleInstance
    * The last resets of the counters shared with the page context at the page
    * start, marking those done by the elements starting the page, which give
    * the counter value of this page itself (Issue #2419).
+   * @param pageStartElements null for a blank page, which no element starts
    */
   private getPageStartCounterResets(
     resets: CssCascade.CounterResetRecords | undefined,
-    pageStartElements: PageStartElements,
+    pageStartElements: PageStartElements | null,
   ): Counters.PageStartCounterResets | null {
     if (!resets) {
       return null;
     }
-    const { pageStartOffset, isDocumentStart, startingElementOffsets } =
-      pageStartElements;
     const result: Counters.PageStartCounterResets = Object.create(null);
     for (const name in resets) {
       const { key, offset } = resets[name];
       result[name] = {
         key,
         atPageStart:
+          !!pageStartElements &&
           offset >= 0 &&
-          (isDocumentStart ||
-            offset >= pageStartOffset ||
-            startingElementOffsets.has(offset)),
+          (pageStartElements.isDocumentStart ||
+            offset >= pageStartElements.pageStartOffset ||
+            pageStartElements.startingElementOffsets.has(offset)),
       };
     }
     return result;
@@ -3821,18 +3839,40 @@ export class StyleInstance
           ? pageChangeSnapshot
           : null;
       const pageStartElements = this.getPageStartElements();
-      this.counterStore.setCurrentPageDocCounters(
-        pageStartSnapshot?.counters ?? null,
-        currentPageChangeSnapshot?.changes ?? null,
-        currentPageChangeSnapshot?.changeTypes,
-        this.getPageStartCounterResets(
-          pageStartSnapshot?.resets,
-          pageStartElements,
-        ),
-        pageStartSnapshot
-          ? this.getCountersBeforePageStart(pageStartElements, pageStartOffset)
-          : null,
-      );
+      if (page.isBlankPage && pageStartSnapshot) {
+        // A blank page before a spread break: the content starting the next
+        // page, e.g. a heading resetting the page counter, does not change
+        // the counters of this page (Issue #2419).
+        const { counters, resets } = this.styler.getCounterStateBeforeOffset(
+          Math.min(
+            pageStartOffset,
+            ...pageStartElements.startingElementOffsets,
+          ),
+        );
+        this.counterStore.setCurrentPageDocCounters(
+          counters,
+          null,
+          undefined,
+          this.getPageStartCounterResets(resets, null),
+          counters,
+        );
+      } else {
+        this.counterStore.setCurrentPageDocCounters(
+          pageStartSnapshot?.counters ?? null,
+          currentPageChangeSnapshot?.changes ?? null,
+          currentPageChangeSnapshot?.changeTypes,
+          this.getPageStartCounterResets(
+            pageStartSnapshot?.resets,
+            pageStartElements,
+          ),
+          pageStartSnapshot
+            ? this.getCountersBeforePageStart(
+                pageStartElements,
+                pageStartOffset,
+              )
+            : null,
+        );
+      }
       this.counterStore.setCurrentPage(page);
       this.counterStore.updatePageCounters(cascadedPageStyle, this);
 
