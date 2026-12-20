@@ -1491,7 +1491,7 @@ module.exports = [
       },
       {
         file: "first-letter-float-whitespace.html",
-        title: "Floating ::first-letter with leading white space",
+        title: "Floating ::first-letter with leading white space (PR #2420)",
       },
       {
         file: "env-doc-title.html",
