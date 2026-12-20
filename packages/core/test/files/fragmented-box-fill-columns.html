@@ -36,6 +36,12 @@
       .forced {
         break-before: column;
       }
+      .tall-lines {
+        line-height: 9mm;
+      }
+      .next {
+        break-before: page;
+      }
     </style>
   </head>
   <body>
@@ -71,6 +77,21 @@
         dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
         proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
       </p>
+    </div>
+    <!-- Pages 4-5: a forced page break inside the box, with balanced columns
+         whose last line has a large half-leading. Page 4: the lightgray box
+         in column 2 fills the column to the end of "Line 4" in column 1. -->
+    <div class="box case tall-lines">
+      <p>
+        Line 1<br />
+        Line 2<br />
+        Line 3<br />
+        Line 4<br />
+        Line 5<br />
+        Line 6<br />
+        Line 7
+      </p>
+      <p class="next">Sed do eiusmod tempor incididunt ut labore.</p>
     </div>
   </body>
 </html>

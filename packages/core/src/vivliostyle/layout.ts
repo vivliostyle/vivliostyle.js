@@ -1347,8 +1347,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * Each box also leaves room for the content after it in its ancestors, e.g.
    * repeated footers and ::after-if-continues pseudo-elements inserted at the
    * break, so that the content stays at the end of the fragment.
+   *
+   * @param columnsEnd The block-end edge of the content of the longest of the
+   *   balanced columns, if beyond the end of this column.
    */
-  fillFragmentedBoxes(): void {
+  fillFragmentedBoxes(columnsEnd?: number): void {
     if (this.pseudoParent || this.isFloat || this.isFootnote) {
       return;
     }
@@ -1393,7 +1396,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     const dir = this.getBoxDir();
     let columnEnd =
       this.beforeEdge + dir * (this.vertical ? this.width : this.height);
-    if (dir * this.footnoteEdge < dir * columnEnd) {
+    if (columnsEnd !== undefined && dir * columnsEnd > dir * columnEnd) {
+      columnEnd = columnsEnd;
+    }
+    // Footnotes and block-end page floats move footnoteEdge before the end
+    // of the column at layout (afterEdge).
+    if (
+      dir * this.footnoteEdge < dir * this.afterEdge &&
+      dir * this.footnoteEdge < dir * columnEnd
+    ) {
       columnEnd = this.footnoteEdge;
     }
     const side = CssLogicalUtil.toPhysical("block-end", this.writingMode);
@@ -1416,12 +1427,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         return true;
       }
       // A box keeping its specified block size ends within the column, as
-      // adjustFragmentedBlockSize() unset the size of one going beyond it. A
-      // percentage that does not resolve behaves as auto.
+      // adjustFragmentedBlockSize() unset the size of one going beyond it.
+      // The intrinsic sizes and a percentage that does not resolve behave as
+      // auto in the block axis.
       const specifiedSize = Base.getCSSProperty(box, sizeProp);
       if (
         specifiedSize &&
-        specifiedSize !== "auto" &&
+        !/^(auto|min-content|max-content|fit-content(\(.*\))?)$/.test(
+          specifiedSize,
+        ) &&
         !(
           specifiedSize.includes("%") &&
           !LayoutHelper.isPercentageBlockSizeDefinite(
@@ -1510,6 +1524,33 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         trailingExtent = 0;
       }
     });
+  }
+
+  /**
+   * Returns the block-end edge of the in-flow content of this column, at the
+   * end of its line boxes. It can go beyond computedBlockSize, which measures
+   * a line broken at the end of the column without the half-leading after it.
+   */
+  getContentBlockEnd(): number {
+    const dir = this.getBoxDir();
+    let end = this.beforeEdge;
+    for (const child of Array.from(this.element.children)) {
+      const style = this.clientLayout.getElementComputedStyle(child);
+      if (
+        /^(none|contents)$/.test(style.display) ||
+        style.float !== "none" ||
+        /^(absolute|fixed)$/.test(style.position)
+      ) {
+        continue;
+      }
+      const childEnd = this.getAfterEdge(
+        this.clientLayout.getElementClientRect(child),
+      );
+      if (dir * childEnd > dir * end) {
+        end = childEnd;
+      }
+    }
+    return end;
   }
 
   /**

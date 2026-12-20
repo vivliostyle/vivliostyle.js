@@ -3033,8 +3033,46 @@ export class StyleInstance
               ? boxInstance.isAutoWidth
               : boxInstance.isAutoHeight)
           ) {
+            // Balanced columns end at the content of the longest one, whose
+            // last line may be measured without the half-leading after it
+            // (computedBlockSize, Issue #1828). Fill the columns to the end
+            // of its line boxes, so that the boxes line up, by up to half
+            // the line stride beyond the columns and within the container.
+            let columnsEnd: number | undefined;
+            const lineStride = Math.max(
+              ...columns.map((c) => c.lastLineStride || 0),
+            );
+            if (columns.length > 1 && lineStride > 0) {
+              const dir = column.getBoxDir();
+              let limit = column.beforeEdge;
+              columnsEnd = column.beforeEdge;
+              for (const c of columns) {
+                const end =
+                  c.beforeEdge + dir * (c.vertical ? c.width : c.height);
+                if (dir * end > dir * limit) {
+                  limit = end;
+                }
+                const contentEnd = c.getContentBlockEnd();
+                if (dir * contentEnd > dir * columnsEnd) {
+                  columnsEnd = contentEnd;
+                }
+              }
+              limit += (dir * lineStride) / 2;
+              const containerEnd =
+                column.beforeEdge +
+                dir *
+                  (opened.container.vertical
+                    ? opened.container.width
+                    : opened.container.height);
+              if (dir * containerEnd < dir * limit) {
+                limit = containerEnd;
+              }
+              if (dir * columnsEnd > dir * limit) {
+                columnsEnd = limit;
+              }
+            }
             for (const c of columns) {
-              c.fillFragmentedBoxes();
+              c.fillFragmentedBoxes(columnsEnd);
             }
           }
           if (column.element === boxContainer) {
