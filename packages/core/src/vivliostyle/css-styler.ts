@@ -111,6 +111,7 @@ type CounterSnapshot = {
   counters: CssCascade.CounterValues;
   changes: string[];
   changeTypes?: { [key: string]: "reset" | "set" | "increment" };
+  resets?: CssCascade.CounterResetRecords;
 };
 
 function cloneCounterValues(
@@ -121,6 +122,47 @@ function cloneCounterValues(
     result[name] = Array.from(counters[name]);
   });
   return result;
+}
+
+let stylerSerial = 0;
+
+function cloneCounterResets(
+  resets: CssCascade.CounterResetRecords,
+): CssCascade.CounterResetRecords {
+  const result = {} as CssCascade.CounterResetRecords;
+  Object.keys(resets).forEach((name) => {
+    result[name] = { ...resets[name] };
+  });
+  return result;
+}
+
+function counterValuesEqual(
+  a: CssCascade.CounterValues,
+  b: CssCascade.CounterValues,
+): boolean {
+  const names = Object.keys(a);
+  if (names.length !== Object.keys(b).length) {
+    return false;
+  }
+  return names.every((name) => {
+    const x = a[name];
+    const y = b[name];
+    return (
+      !!y && x.length === y.length && x.every((value, i) => value === y[i])
+    );
+  });
+}
+
+function counterResetsEqual(
+  a: CssCascade.CounterResetRecords | undefined,
+  b: CssCascade.CounterResetRecords,
+): boolean {
+  const names = Object.keys(b);
+  return (
+    !!a &&
+    names.length === Object.keys(a).length &&
+    names.every((name) => a[name]?.key === b[name].key)
+  );
 }
 
 export interface FlowListener {
@@ -527,6 +569,8 @@ export class Styler implements AbstractStyler {
   bodyPropagatedStyle = {} as CssCascade.ElementStyle;
   styles: StyleStore;
   counterSnapshots: CounterSnapshot[] = [];
+  /** The counters before the root element, e.g., continued from the previous document */
+  initialCounters: CssCascade.CounterValues;
   flows = {} as { [key: string]: Vtree.Flow };
   flowChunks = [] as Vtree.FlowChunk[];
   flowListener: FlowListener | null = null;
@@ -564,6 +608,8 @@ export class Styler implements AbstractStyler {
     counterStyleStore: CounterStyle.CounterStyleStore,
     cmykStore: CmykStore.CmykStore,
     mergeValidatorSet: CssValidator.ValidatorSet | null,
+    inheritedCounters: CssCascade.DocumentCounterState | null = null,
+    pageContextCounterNames: Iterable<string> = [],
   ) {
     this.root = xmldoc.root;
     this.styles = new StyleStore(xmldoc);
@@ -580,6 +626,16 @@ export class Styler implements AbstractStyler {
       this.styles,
       mergeValidatorSet,
     );
+    // Issue #2419: the counters shared with the page context and those
+    // continued from the previous document apply to the elements.
+    this.cascade.isDocumentCascade = true;
+    // Unique per styler: a document can appear more than once in a spine.
+    this.cascade.documentKey = `${++stylerSerial}:${xmldoc.url}`;
+    if (inheritedCounters) {
+      this.cascade.inheritCounters(inheritedCounters);
+    }
+    this.cascade.initPageContextCounters(pageContextCounterNames);
+    this.initialCounters = cloneCounterValues(this.cascade.counters);
     this.offsetMap = new SlipMap();
     const rootOffset = xmldoc.getElementOffset(this.root);
     this.lastOffset = rootOffset;
@@ -1039,6 +1095,7 @@ export class Styler implements AbstractStyler {
       counters: cloneCounterValues(counters),
       changes: Array.from(changes || []),
       changeTypes: changeTypes ? { ...changeTypes } : undefined,
+      resets: cloneCounterResets(this.cascade.counterResets),
     } as CounterSnapshot;
     const lastSnapshot = this.counterSnapshots.at(-1);
     // If multiple updates occur at the same offset (e.g., relayout),
@@ -1048,6 +1105,24 @@ export class Styler implements AbstractStyler {
       return;
     }
     this.counterSnapshots.push(snapshot);
+  }
+
+  /**
+   * Record the counters if they changed at the end of an element, e.g. when
+   * the scope of a nested counter ends or by its ::after, so that a page
+   * starting after the element does not take the counters inside it
+   * (Issue #2419).
+   */
+  private recordCounterSnapshotAtElementEnd(): void {
+    const lastSnapshot = this.counterSnapshots.at(-1);
+    if (
+      !lastSnapshot ||
+      (counterValuesEqual(lastSnapshot.counters, this.cascade.counters) &&
+        counterResetsEqual(lastSnapshot.resets, this.cascade.counterResets))
+    ) {
+      return;
+    }
+    this.recordCounterSnapshot(this.lastOffset, this.cascade.counters);
   }
 
   getCounterSnapshotAtOffset(offset: number): CounterSnapshot | null {
@@ -1060,6 +1135,20 @@ export class Styler implements AbstractStyler {
     );
     const targetIndex = index === 0 ? 0 : index - 1;
     return this.counterSnapshots[targetIndex] || null;
+  }
+
+  /**
+   * The counters before the element at the offset: those of the last snapshot
+   * before it, or those before the root element.
+   */
+  getCountersBeforeOffset(offset: number): CssCascade.CounterValues {
+    const index = Base.binarySearch(
+      this.counterSnapshots.length,
+      (i) => offset <= this.counterSnapshots[i].offset,
+    );
+    return index > 0
+      ? this.counterSnapshots[index - 1].counters
+      : this.initialCounters;
   }
 
   getLastCounterSnapshot(): CounterSnapshot | null {
@@ -1341,6 +1430,7 @@ export class Styler implements AbstractStyler {
         while (this.last) {
           if (this.last.node.nodeType == 1) {
             this.cascade.popElement(this.last.node as Element);
+            this.recordCounterSnapshotAtElementEnd();
             this.primary = this.primaryStack.pop();
             const box = this.boxStack.pop(this.lastOffset);
             if (box.afterBox && this.isInRootFlowChunk(box)) {

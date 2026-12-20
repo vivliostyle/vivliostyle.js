@@ -9,6 +9,8 @@
 
 import * as Base from "../../../src/vivliostyle/base";
 import * as Counters from "../../../src/vivliostyle/counters";
+import * as Css from "../../../src/vivliostyle/css";
+import * as CssCascade from "../../../src/vivliostyle/css-cascade";
 import * as Exprs from "../../../src/vivliostyle/exprs";
 import * as LayoutProcessor from "../../../src/vivliostyle/layout-processor";
 import * as Vtree from "../../../src/vivliostyle/vtree";
@@ -1279,5 +1281,124 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
       marker: "",
     });
     expect(store.getCompleteTargetText("h")).toBe(store.pageTextById.h);
+  });
+});
+
+describe("page counter changed by elements (Issue #2419)", function () {
+  function layOutPage(store, docPage, resets) {
+    store.setCurrentPageDocCounters(
+      docPage === null ? null : { page: [docPage] },
+      null,
+      undefined,
+      resets,
+    );
+    store.updatePageCounters({}, null);
+    return store.currentPageCounters["page"][0];
+  }
+
+  it("shows the value of a reset at the page start on the page itself", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.forceSetPageCounter(17);
+    expect(layOutPage(store, null, null)).toBe(18);
+    expect(
+      layOutPage(store, 1, { page: { key: "a#3", atPageStart: true } }),
+    ).toBe(1);
+    expect(
+      layOutPage(store, 1, { page: { key: "a#3", atPageStart: true } }),
+    ).toBe(2);
+  });
+
+  it("continues a reset in the middle of the previous page", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.forceSetPageCounter(10);
+    expect(layOutPage(store, 0, {})).toBe(11);
+    expect(
+      layOutPage(store, 20, { page: { key: "a#9", atPageStart: false } }),
+    ).toBe(21);
+    expect(
+      layOutPage(store, 20, { page: { key: "a#9", atPageStart: false } }),
+    ).toBe(22);
+  });
+
+  it("adds the increments by elements since the previous page start", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.forceSetPageCounter(2);
+    expect(layOutPage(store, 0, {})).toBe(3);
+    expect(layOutPage(store, 6, {})).toBe(10);
+    expect(layOutPage(store, 6, {})).toBe(11);
+  });
+});
+
+describe("counters of @page rules shared with the documents (Issue #2419)", function () {
+  function createStore() {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.registerPageContextCounterNames(["chapter"]);
+    return store;
+  }
+
+  function layOutPage(store, before, atStart, resets, resetChapter) {
+    store.setCurrentPageDocCounters(
+      { chapter: atStart },
+      null,
+      undefined,
+      resets,
+      { chapter: before },
+    );
+    const pageStyle = resetChapter
+      ? {
+          "counter-reset": new CssCascade.CascadeValue(
+            Css.getName("chapter"),
+            0,
+          ),
+        }
+      : {};
+    store.updatePageCounters(pageStyle, null);
+    return store.currentPageCounters["chapter"];
+  }
+
+  it("applies the changes of the elements starting the page after those of the page context", function () {
+    const store = createStore();
+    // @page :first { counter-reset: chapter } and a page-start h1 that
+    // increments it
+    expect(layOutPage(store, [0], [1], {}, true)).toEqual([1]);
+    // An h1 in the middle of the previous page and one at this page start
+    expect(layOutPage(store, [2], [3], {}, false)).toEqual([3]);
+    // The page context resets the changes before the page start only.
+    expect(layOutPage(store, [5], [6], {}, true)).toEqual([1]);
+  });
+
+  it("takes the value of a reset of the outermost counter by an element", function () {
+    const store = createStore();
+    expect(layOutPage(store, [0], [0], {}, false)).toEqual([0]);
+    // Reset at the page start overrides the reset of the page context.
+    expect(
+      layOutPage(
+        store,
+        [4],
+        [5],
+        { chapter: { key: "a#7", atPageStart: true } },
+        true,
+      ),
+    ).toEqual([5]);
+    // Reset in the middle of the previous page, then a page-start increment
+    expect(
+      layOutPage(
+        store,
+        [10],
+        [11],
+        { chapter: { key: "a#9", atPageStart: false } },
+        false,
+      ),
+    ).toEqual([11]);
+    // The page context continues from the value of the page.
+    expect(
+      layOutPage(
+        store,
+        [11],
+        [11],
+        { chapter: { key: "a#9", atPageStart: false } },
+        false,
+      ),
+    ).toEqual([11]);
   });
 });

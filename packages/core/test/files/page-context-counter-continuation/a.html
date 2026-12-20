@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- Test case for Issue #2419: a counter reset by an @page rule works the same in the page context, the margin boxes and the elements of all the documents -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Document A</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<h2>Contents</h2>
+<p>The <code>chapter</code> counter is reset by <code>@page :first { counter-reset: chapter }</code> and incremented by each h1 of the three documents. The top margin box shows its value at the page start: 0 on this page.</p>
+<ul class="toc">
+<li><a href="a.html#c1">Expected 1</a></li>
+<li><a href="a.html#c2">Expected 2</a></li>
+<li><a href="b.html#c3">Expected 3</a></li>
+<li><a href="b.html#c4">Expected 4</a></li>
+<li><a href="c.html#c5">Expected 5</a></li>
+<li><a href="c.html#c11">Expected 11</a></li>
+<li><a href="c.html#c6">Expected 6</a></li>
+</ul>
+<h1 id="c1" class="break">Expected "Chapter 1"</h1>
+<p>This heading starts the page: the margin box shows chapter 1.</p>
+<h1 id="c2">Expected "Chapter 2"</h1>
+<p>A heading in the middle of the page.</p>
+</body>
+</html>

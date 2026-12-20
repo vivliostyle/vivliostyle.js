@@ -1,0 +1,39 @@
+@page {
+  size: 148mm 105mm;
+  margin: 12mm;
+  @bottom-center {
+    content: counter(page);
+    font: 12px/1 sans-serif;
+  }
+  @top-right {
+    content: "physical " counter(physical);
+    font: 9px/1 sans-serif;
+    color: gray;
+  }
+}
+@page {
+  counter-increment: physical;
+}
+@page :first {
+  counter-reset: physical 0;
+}
+html {
+  font: 13px/1.4 sans-serif;
+}
+h1 {
+  font-size: 1.3em;
+  margin: 0 0 0.5em;
+}
+.counter:not([style]) {
+  counter-reset: page 1;
+}
+.front .page-number,
+.front .toc a::after {
+  font-variant-numeric: tabular-nums;
+}
+.toc a::after {
+  content: " … " target-counter(attr(href url), page);
+}
+.filler {
+  break-after: page;
+}

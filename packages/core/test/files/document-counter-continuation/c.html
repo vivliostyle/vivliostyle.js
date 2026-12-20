@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Document C</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<h1>Expected "Chapter 4"</h1>
+<div style="counter-reset: chapter 10">
+<h1>Expected "Chapter 11"</h1>
+<p>The <code>div</code> resets the <code>chapter</code> counter, which nests a new counter in the one continued from the previous documents, as in a single document: <code>counters(chapter, ".")</code> gives "<span class="chapters"></span>" (expected "4.11").</p>
+<h2>Expected "1"</h2>
+</div>
+<h1>Expected "Chapter 12"</h1>
+<p>The scope of the counter of the <code>div</code> includes its following siblings: <code>counters(chapter, ".")</code> gives "<span class="chapters"></span>" (expected "4.12").</p>
+</body>
+</html>

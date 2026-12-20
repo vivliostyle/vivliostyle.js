@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- Test case for Issue #2419: a counter reset by an @page rule works the same in the page context, the margin boxes and the elements of all the documents -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Document C</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<h1 id="c5">Expected "Chapter 5"</h1>
+<p>The margin box shows chapter 5.</p>
+<section>
+<div style="counter-reset: chapter 10">
+<h1 id="c11">Expected "Chapter 11"</h1>
+<p class="chapters"> (expected "5.11"): the div resets the <code>chapter</code> counter, which nests a new counter in that of the page context.</p>
+</div>
+</section>
+<h1 id="c6">Expected "Chapter 6"</h1>
+<p>The nested counter ended with the section containing the div.</p>
+</body>
+</html>

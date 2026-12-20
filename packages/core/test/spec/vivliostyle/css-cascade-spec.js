@@ -6044,3 +6044,121 @@ describe("css-cascade", function () {
     });
   });
 });
+
+describe("counters continued across documents (Issue #2419)", function () {
+  const proto = adapt_csscasc.CascadeInstance.prototype;
+
+  function createCounterState() {
+    return {
+      counters: Object.create(null),
+      counterScoping: [Object.create(null)],
+      counterResets: Object.create(null),
+      isDocumentCascade: true,
+      documentKey: "doc.html",
+      currentElement: document.createElement("p"),
+      currentElementOffset: 5,
+      pageContextCounterNames: new Set(["page"]),
+      code: { pageCounterNames: new Set() },
+      isPublicationCounter: proto["isPublicationCounter"],
+      setPublicationCounter: proto["setPublicationCounter"],
+      recordCounterReset: proto["recordCounterReset"],
+    };
+  }
+
+  it("continues the outermost counters of the previous document", function () {
+    const previous = createCounterState();
+    proto.defineCounter.call(previous, "chapter", 3);
+    previous.counterScoping.push(null);
+    proto.defineCounter.call(previous, "section", 2);
+    previous.setPublicationCounter("page", 1, true);
+    const state = proto.getDocumentCounterState.call(previous);
+    expect(state.counters).toEqual({ chapter: [3], page: [1] });
+    expect(state.resets["page"]).toEqual({ key: "doc.html#5", offset: 5 });
+
+    const next = createCounterState();
+    proto.inheritCounters.call(next, state);
+    expect(next.counters["chapter"]).toEqual([3]);
+    expect(next.counterResets["page"]).toEqual({
+      key: "doc.html#5",
+      offset: -1,
+    });
+  });
+
+  it("replaces a continued counter by a reset on the root element", function () {
+    const next = createCounterState();
+    proto.inheritCounters.call(next, {
+      counters: { chapter: [3] },
+      resets: {},
+      pageContextCounterNames: ["page"],
+    });
+    proto.defineCounter.call(next, "chapter", 0);
+    expect(next.counters["chapter"]).toEqual([0]);
+  });
+
+  it("nests a counter in a continued counter by a reset on another element", function () {
+    const next = createCounterState();
+    proto.inheritCounters.call(next, {
+      counters: { chapter: [4] },
+      resets: {},
+      pageContextCounterNames: ["page"],
+    });
+    next.counterScoping.push(null);
+    next.counterScoping.push(null);
+    proto.defineCounter.call(next, "chapter", 10);
+    // counters(chapter, ".") gives "4.10"
+    expect(next.counters["chapter"]).toEqual([4, 10]);
+    proto.popCounters.call(next);
+    proto.popCounters.call(next);
+    // The continued counter remains for the next document
+    expect(proto.getDocumentCounterState.call(next).counters).toEqual({
+      chapter: [4],
+    });
+  });
+
+  it("creates the counters of @page rules outside the document", function () {
+    const first = createCounterState();
+    first.code.pageCounterNames.add("chapter");
+    proto.initPageContextCounters.call(first);
+    expect(first.counters["chapter"]).toEqual([0]);
+    expect(first.counterScoping[0]["chapter"]).toBe(true);
+    first.counters["chapter"] = [2];
+
+    // The next document continues it even without the @page rule.
+    const next = createCounterState();
+    proto.inheritCounters.call(next, proto.getDocumentCounterState.call(first));
+    proto.initPageContextCounters.call(next);
+    expect(next.counters["chapter"]).toEqual([2]);
+    expect(next.pageContextCounterNames.has("chapter")).toBe(true);
+  });
+
+  it("registers the counters of @page rules but not keywords", function () {
+    const cascade = new adapt_csscasc.Cascade();
+    cascade.registerPageCounterNames(
+      "counter-reset",
+      new adapt_css.SpaceList([
+        adapt_css.getName("chapter"),
+        new adapt_css.Int(0),
+      ]),
+    );
+    cascade.registerPageCounterNames("counter-reset", adapt_css.ident.none);
+    cascade.registerPageCounterNames("counter-set", adapt_css.ident.inherit);
+    expect(Array.from(cascade.pageCounterNames)).toEqual(["chapter"]);
+  });
+
+  it("records a reset or set of the outermost counter shared with the page context", function () {
+    const state = createCounterState();
+    state.code.pageCounterNames.add("chapter");
+    proto.initPageContextCounters.call(state);
+    proto.recordOutermostCounterResets.call(state, { chapter: 3 });
+    expect(state.counterResets["chapter"]).toEqual({
+      key: "doc.html#5",
+      offset: 5,
+    });
+
+    // A nested counter does not change the counter of the page context.
+    state.counterResets = Object.create(null);
+    state.counters["chapter"] = [3, 0];
+    proto.recordOutermostCounterResets.call(state, { chapter: 0 });
+    expect(state.counterResets["chapter"]).toBeUndefined();
+  });
+});

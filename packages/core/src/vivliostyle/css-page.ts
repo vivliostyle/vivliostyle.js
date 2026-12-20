@@ -3453,6 +3453,13 @@ export class PageParserHandler
       return;
     }
     super.simpleProperty(name, value, important);
+    if (
+      name === "counter-reset" ||
+      name === "counter-set" ||
+      name === "counter-increment"
+    ) {
+      this.cascade.registerPageCounterNames(name, value);
+    }
     const cascVal = CssCascade.getProp(this.elementStyle, name);
     const pageProps = this.pageProps;
     if (name === "bleed" || name === "marks") {

@@ -1652,6 +1652,8 @@ export type OPFViewItem = {
   pages: Vtree.Page[];
   complete: boolean;
   pageCounterStarts: CssCascade.CounterValues[];
+  /** The document counters at the start of the previous page (Issue #2419) */
+  pageDocCounterStarts: Counters.PageDocCounterState[];
 };
 
 /**
@@ -2219,15 +2221,21 @@ export class OPFView implements Vgen.CustomRendererFactory {
     // Restore page counter starts when re-rendering a page so target-counter()
     // and page-based counters stay stable across relayouts.
     const storedCounters = viewItem.pageCounterStarts[pageIndexToRender];
+    const storedDocCounters = viewItem.pageDocCounterStarts[pageIndexToRender];
     if (oldPage && storedCounters) {
       this.counterStore.currentPageCounters =
         cloneCounterValues(storedCounters);
+      if (storedDocCounters) {
+        this.counterStore.restorePageDocCounterState(storedDocCounters);
+      }
     }
     const startCounters = cloneCounterValues(
       this.counterStore.currentPageCounters,
     );
     if (!storedCounters || !oldPage) {
       viewItem.pageCounterStarts[pageIndexToRender] = startCounters;
+      viewItem.pageDocCounterStarts[pageIndexToRender] =
+        this.counterStore.getPageDocCounterState();
     }
     return oldPage;
   }
@@ -2347,9 +2355,13 @@ export class OPFView implements Vgen.CustomRendererFactory {
         const countersBeforeLoad = this.spineItems[refs.spineIndex]
           ? null
           : cloneCounterValues(this.counterStore.currentPageCounters);
+        const docCountersBeforeLoad = countersBeforeLoad
+          ? this.counterStore.getPageDocCounterState()
+          : null;
         this.getPageViewItem(refs.spineIndex).then((targetViewItem) => {
           if (countersBeforeLoad) {
             this.counterStore.currentPageCounters = countersBeforeLoad;
+            this.counterStore.restorePageDocCounterState(docCountersBeforeLoad);
           }
           if (!targetViewItem) {
             loopFrame.continueLoop();
@@ -2446,6 +2458,8 @@ export class OPFView implements Vgen.CustomRendererFactory {
             const counterStateAfterTargetRender = cloneCounterValues(
               this.counterStore.currentPageCounters,
             );
+            const docCounterStateAfterTargetRender =
+              this.counterStore.getPageDocCounterState();
             this.counterStore.popPageCounters();
             this.counterStore.popReferencesToSolve();
             const continueLoopAfterDeferredReferences = () => {
@@ -2505,9 +2519,15 @@ export class OPFView implements Vgen.CustomRendererFactory {
               const savedCountersBeforePending = isCrossSpine
                 ? cloneCounterValues(this.counterStore.currentPageCounters)
                 : null;
+              const savedDocCountersBeforePending = isCrossSpine
+                ? this.counterStore.getPageDocCounterState()
+                : null;
               if (isCrossSpine) {
                 this.counterStore.currentPageCounters =
                   counterStateAfterTargetRender;
+                this.counterStore.restorePageDocCounterState(
+                  docCounterStateAfterTargetRender,
+                );
               } else {
                 // The global state after pop reflects the page that started
                 // the resolution, which may have been removed as a stale page
@@ -2520,6 +2540,9 @@ export class OPFView implements Vgen.CustomRendererFactory {
                   this.counterStore.getFinishedPageCounters(lastPage);
                 if (lastPageCounters) {
                   this.counterStore.currentPageCounters = lastPageCounters;
+                  this.counterStore.restoreFinishedPageDocCounterState(
+                    lastPage,
+                  );
                 }
               }
               const pageCountBeforePending = firstPendingPageIndex;
@@ -2661,6 +2684,9 @@ export class OPFView implements Vgen.CustomRendererFactory {
                 if (savedCountersBeforePending) {
                   this.counterStore.currentPageCounters =
                     savedCountersBeforePending;
+                  this.counterStore.restorePageDocCounterState(
+                    savedDocCountersBeforePending,
+                  );
                 }
                 continueLoopAfterDeferredReferences();
               });
@@ -3261,6 +3287,7 @@ export class OPFView implements Vgen.CustomRendererFactory {
         viewItem.pages.splice(finalLength);
         viewItem.layoutPositions.splice(finalLength);
         viewItem.pageCounterStarts.splice(finalLength);
+        viewItem.pageDocCounterStarts.splice(finalLength);
         if (pageCountChanged) {
           // A page can shrink while it is recursively rerendered for a target
           // in a later spine. Even during a suffix rebuild, already-rendered
@@ -4509,6 +4536,34 @@ export class OPFView implements Vgen.CustomRendererFactory {
         }
       }
       this.counterStore.forceSetPageCounter(pageCounterOffset);
+      // Issue #2419: continue the outermost counters of the previous
+      // document, including the page counter changed by its elements.
+      const inheritsCounters =
+        item.startPage === null && !!previousViewItem?.complete;
+      if (inheritsCounters) {
+        // Counters on the root element change up to its end, which layout
+        // may not have needed to style.
+        previousViewItem.instance.styler.styleUntil(
+          Number.POSITIVE_INFINITY,
+          0,
+        );
+      }
+      this.counterStore.setInheritedDocumentCounters(
+        inheritsCounters
+          ? previousViewItem.instance.styler.cascade.getDocumentCounterState()
+          : null,
+      );
+      if (inheritsCounters && prevLastPage) {
+        // Compare the first page with the start of the previous document's
+        // last page, even if a later document was laid out in between.
+        this.counterStore.restoreFinishedPageDocCounterState(prevLastPage);
+      } else {
+        // Nothing continues from another document.
+        this.counterStore.restorePageDocCounterState({
+          counters: null,
+          resets: null,
+        });
+      }
       // For env(pub-title) and env(doc-title)
       const pubTitles = this.opf.metadata && this.opf.metadata[metaTerms.title];
       const pubTitle = (pubTitles && pubTitles[0] && pubTitles[0]["v"]) || "";
@@ -4546,6 +4601,7 @@ export class OPFView implements Vgen.CustomRendererFactory {
           pages: [],
           complete: false,
           pageCounterStarts: [],
+          pageDocCounterStarts: [],
         };
         this.spineItems[spineIndex] = viewItem;
 
