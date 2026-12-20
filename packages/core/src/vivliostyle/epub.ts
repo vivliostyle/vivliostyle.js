@@ -2593,11 +2593,25 @@ export class OPFView implements Vgen.CustomRendererFactory {
                 if (isCrossSpine && pageDelta > 0) {
                   // The pages of the later spine items have changed sides
                   // (see below): they are laid out again.
-                  const relayoutFollowingSpines =
+                  const changesSides =
                     pageDelta % 2 !== 0 &&
                     !this.spinesGrownToOtherSide.has(
                       targetViewItem.item.spineIndex,
                     );
+                  // A shift would also change the page numbers on and after
+                  // a page where the page counter is reset or set, e.g. by
+                  // the heading of the next volume (Issue #2419).
+                  const resetsPageCounterLater = this.spineItems
+                    .slice(targetViewItem.item.spineIndex + 1)
+                    .some(
+                      (laterItem) =>
+                        laterItem &&
+                        this.counterStore.resetsPageCounterOnAnyPage(
+                          laterItem.pages,
+                        ),
+                    );
+                  const relayoutFollowingSpines =
+                    changesSides || resetsPageCounterLater;
                   // The targets in the later spine items have moved later,
                   // unless those are laid out again: then the pages and moves
                   // of the targets are recorded where they are laid out, since
@@ -2639,9 +2653,11 @@ export class OPFView implements Vgen.CustomRendererFactory {
                     // (Issue #2314). Only once per spine item: the later
                     // spine items laid out on the other sides can make
                     // this one shrink again, and so on.
-                    this.spinesGrownToOtherSide.add(
-                      targetViewItem.item.spineIndex,
-                    );
+                    if (changesSides) {
+                      this.spinesGrownToOtherSide.add(
+                        targetViewItem.item.spineIndex,
+                      );
+                    }
                     this.deferFollowingSpinesForRelayout(
                       targetViewItem.item.spineIndex,
                     );

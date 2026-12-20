@@ -1350,6 +1350,24 @@ describe("page counter changed by elements (Issue #2419)", function () {
     ).toBe(2);
   });
 
+  it("tracks the pages where the page counter takes a value of its own, which a page count change before them does not shift", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.forceSetPageCounter(4);
+    const pages = [0, 1, 2].map(() => {
+      const container = document.createElement("div");
+      return new Vtree.Page(container, container);
+    });
+    store.setCurrentPage(pages[0]);
+    layOutPage(store, null, null);
+    store.setCurrentPage(pages[1]);
+    layOutPage(store, 1, { page: { key: "a#3", atPageStart: true } });
+    store.setCurrentPage(pages[2]);
+    layOutPage(store, 1, { page: { key: "a#3", atPageStart: true } });
+    expect(store.resetsPageCounterOnAnyPage([pages[0]])).toBe(false);
+    expect(store.resetsPageCounterOnAnyPage([pages[2]])).toBe(false);
+    expect(store.resetsPageCounterOnAnyPage(pages)).toBe(true);
+  });
+
   it("continues a reset in the middle of the previous page", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     store.forceSetPageCounter(10);

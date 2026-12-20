@@ -1272,6 +1272,12 @@ export class CounterStore {
     CssCascade.CounterValues
   >();
   // Issue #2419: the document counters at the start of each finished page.
+  /**
+   * The pages where the page counter takes a value of its own instead of
+   * continuing from the previous page: reset or set by the page context or by
+   * an element (Issue #2419).
+   */
+  private pagesResettingPageCounter = new WeakSet<Vtree.Page>();
   private pageDocCounterStateByPage = new WeakMap<
     Vtree.Page,
     PageDocCounterState
@@ -2083,6 +2089,28 @@ export class CounterStore {
         countersBeforeOverride[counterName],
       );
     }
+    if (this.currentPage) {
+      const pageChanges = pageContextChanges["page"];
+      if (
+        (resetMap && "page" in resetMap) ||
+        (setMap && "page" in setMap) ||
+        pageChanges?.resetBefore ||
+        pageChanges?.resetAtStart
+      ) {
+        this.pagesResettingPageCounter.add(this.currentPage);
+      } else {
+        this.pagesResettingPageCounter.delete(this.currentPage);
+      }
+    }
+  }
+
+  /**
+   * True if the page counter takes a value of its own on any of the pages,
+   * so that a change of the page count before them does not shift its values
+   * on them and after them (Issue #2419).
+   */
+  resetsPageCounterOnAnyPage(pages: Vtree.Page[]): boolean {
+    return pages.some((page) => this.pagesResettingPageCounter.has(page));
   }
 
   /**
