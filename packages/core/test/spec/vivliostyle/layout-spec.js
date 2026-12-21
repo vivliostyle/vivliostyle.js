@@ -113,6 +113,29 @@ describe("layout", function () {
       expect(continues("<span></span>")).toBe(false);
     });
 
+    it("uses the active region when deciding whether an inline is atomic", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = " <span>Test</span>";
+      factory.styler = {
+        getStyle: () => ({
+          _regions: {
+            sidebar: {
+              display: new adapt_csscasc.CascadeValue(
+                adapt_css.ident.inline_block,
+                1,
+              ),
+            },
+          },
+        }),
+      };
+      const space = firstLetterPosition(paragraph.firstChild);
+      factory.regionIds = ["sidebar"];
+      expect(factory.hasFollowingInlineText(space)).toBe(false);
+      factory.regionIds = [];
+      expect(factory.hasFollowingInlineText(space)).toBe(true);
+    });
+
     it("checks the generated boxes of upcoming inlines in content order", function () {
       const factory = Object.create(Vgen.ViewFactory.prototype);
       const paragraph = document.createElement("p");

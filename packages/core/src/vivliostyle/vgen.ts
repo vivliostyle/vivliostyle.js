@@ -802,7 +802,14 @@ export class ViewFactory
       const element = node as Element;
       const styler = cursor.shadowContext?.styler ?? this.styler;
       const style = styler.getStyle(element, false);
-      const display = this.getNormalFlowDisplay(style);
+      const display = this.getNormalFlowDisplay(
+        CssCascade.flattenCascadedStyle(
+          style,
+          this.context,
+          this.regionIds,
+          this.isFootnote,
+        ),
+      );
       if (!display) {
         cursor = cursor.modify();
         cursor.after = true;
@@ -1015,7 +1022,13 @@ export class ViewFactory
             if (child.nodeType === Node.ELEMENT_NODE) {
               const childStyle = styler.getStyle(child as Element, false);
               const value =
-                childStyle && CssCascade.getProp(childStyle, "display")?.value;
+                childStyle &&
+                CssCascade.flattenCascadedStyle(
+                  childStyle,
+                  context,
+                  this.regionIds,
+                  this.isFootnote,
+                )["display"]?.value;
               if (value === Css.ident.none) {
                 continue;
               }
@@ -2275,7 +2288,28 @@ export class ViewFactory
     for (let p = node.parent; p && p !== letter; p = p.parent) {
       const original = p.viewNode as HTMLElement;
       if (!original?.style) continue;
-      const wrapper = this.document.createElement("span");
+      // Use the view's resolved link, including its transformed fragment.
+      const anchor =
+        original.localName === "a" && original.hasAttribute("href");
+      const wrapper = this.document.createElement(anchor ? "a" : "span");
+      for (const name of ["lang", "dir", "title"]) {
+        const value = original.getAttribute(name);
+        if (value !== null) wrapper.setAttribute(name, value);
+      }
+      if (anchor) {
+        for (const name of [
+          "href",
+          "target",
+          "rel",
+          "download",
+          "hreflang",
+          "referrerpolicy",
+        ]) {
+          const value = original.getAttribute(name);
+          if (value !== null) wrapper.setAttribute(name, value);
+        }
+        wrapper.addEventListener("click", this.page.hrefHandler, false);
+      }
       for (const name of Array.from(original.style)) {
         if (
           name === "position" ||

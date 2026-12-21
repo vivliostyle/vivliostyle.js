@@ -64,6 +64,37 @@ describe("vgen", function () {
     }
   });
 
+  it("preserves the language and resolved link of a descendant moved before the letter", function () {
+    const factory = Object.create(Vgen.ViewFactory.prototype);
+    factory.document = document;
+    factory.page = {
+      hrefHandler: jasmine
+        .createSpy()
+        .and.callFake((event) => event.preventDefault()),
+    };
+    const letter = {};
+    const anchor = document.createElement("a");
+    anchor.id = "original";
+    anchor.lang = "fr";
+    anchor.dir = "ltr";
+    anchor.href = "#resolved";
+    anchor.style.fontSize = "150%";
+    const note = document.createElement("i");
+    const wrapper = factory.wrapFirstLetterSibling(
+      { parent: { viewNode: anchor, parent: letter } },
+      letter,
+      note,
+    );
+    expect(wrapper.localName).toBe("a");
+    expect(wrapper.id).toBe("");
+    expect(wrapper.getAttribute("href")).toBe("#resolved");
+    expect(wrapper.lang).toBe("fr");
+    expect(wrapper.dir).toBe("ltr");
+    expect(wrapper.style.fontSize).toBe("150%");
+    note.click();
+    expect(factory.page.hrefHandler).toHaveBeenCalledTimes(1);
+  });
+
   describe("orthogonal inline sizing", function () {
     function compute(
       mode,
