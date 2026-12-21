@@ -415,7 +415,7 @@ export function legacyWhiteSpaceValue(
 }
 
 export function canIgnore(node: Node | null, whitespace?: Whitespace): boolean {
-  if (!node) {
+  if (!node || node.nodeType === Node.COMMENT_NODE) {
     return true;
   }
   if (node.nodeType == 1) {

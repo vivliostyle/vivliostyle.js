@@ -33,6 +33,37 @@ function expectFontMetricLength(actual, expected) {
 }
 
 describe("vgen", function () {
+  it("checks all text before a block child when creating first-line and first-letter", function () {
+    const factory = Object.create(Vgen.ViewFactory.prototype);
+    const element = document.createElement("div");
+    const styler = {
+      getStyle: (element) => ({
+        display: { value: element.hidden ? Css.ident.none : Css.ident.block },
+      }),
+    };
+    function shadow(name, leading) {
+      element.innerHTML = leading + "<div>Block</div>";
+      factory.getPseudoMap = () => ({ [name]: {} });
+      return factory.createPseudoelementShadow(
+        {},
+        element,
+        false,
+        {},
+        { display: Css.ident.block },
+        styler,
+        null,
+        null,
+        null,
+      );
+    }
+    for (const name of ["first-letter", "first-line"]) {
+      expect(shadow(name, " <!--note-->")).toBeNull();
+      expect(shadow(name, " <span hidden>Ignored</span> ")).toBeNull();
+      expect(shadow(name, " <span hidden>Ignored</span>Text")).not.toBeNull();
+      expect(shadow(name, "Text<!----> ")).not.toBeNull();
+    }
+  });
+
   describe("orthogonal inline sizing", function () {
     function compute(
       mode,

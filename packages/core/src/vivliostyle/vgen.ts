@@ -592,6 +592,12 @@ const atomicInlineTags = new Set([
   "wbr",
 ]);
 
+function isInlineWrapper(display: Css.Val): boolean {
+  return /^(inline|inline flow|flow inline|contents)$/i.test(
+    display.toString(),
+  );
+}
+
 export class ViewFactory
   extends Base.SimpleEventTarget
   implements Vtree.LayoutContext
@@ -706,7 +712,7 @@ export class ViewFactory
     return !pageType || pageType.toLowerCase() === "auto" ? null : pageType;
   }
 
-  private isNormalFlowElement(element: Element): boolean {
+  private getNormalFlowDisplay(element: Element): Css.Ident | null {
     const style = this.styler.getStyle(element, false);
     const displayValue = (
       style?.["display"] as CssCascade.CascadeValue
@@ -716,7 +722,7 @@ export class ViewFactory
         ? (displayValue as Css.Ident)
         : Css.ident.inline;
     if (display === Css.ident.none) {
-      return false;
+      return null;
     }
     const positionValue = (
       style?.["position"] as CssCascade.CascadeValue
@@ -729,7 +735,7 @@ export class ViewFactory
       Display.isRunning(position) ||
       Display.isAbsolutelyPositioned(position)
     ) {
-      return false;
+      return null;
     }
     const floatValue = (style?.["float"] as CssCascade.CascadeValue)?.evaluate(
       this.styler.context,
@@ -739,7 +745,49 @@ export class ViewFactory
       floatValue && !Css.isDefaultingValue(floatValue)
         ? floatValue
         : Css.ident.none;
-    return float === Css.ident.none;
+    return float === Css.ident.none ? display : null;
+  }
+
+  /** Look past comments and inline wrappers, stopping at atomic boxes and breaks. */
+  hasFollowingInlineText(position: Vtree.NodeContext): boolean {
+    const source = position.sourceNode;
+    let root = source.parentNode;
+    if (!root) {
+      return false;
+    }
+    // White space can itself be at the end of a nested inline.
+    for (
+      let parent = position.parent;
+      parent?.sourceNode === root &&
+      parent.firstPseudo === position.firstPseudo &&
+      root.parentNode;
+      parent = parent.parent
+    ) {
+      root = root.parentNode;
+    }
+    const walker = source.ownerDocument.createTreeWalker(
+      root,
+      NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+      {
+        acceptNode: (node) => {
+          if (node.nodeType === Node.TEXT_NODE) {
+            return NodeFilter.FILTER_ACCEPT;
+          }
+          const element = node as Element;
+          const display = this.getNormalFlowDisplay(element);
+          if (!display) {
+            // Hidden and out-of-flow subtrees cannot supply the first letter.
+            return NodeFilter.FILTER_REJECT;
+          }
+          return !atomicInlineTags.has(element.localName) &&
+            isInlineWrapper(display)
+            ? NodeFilter.FILTER_SKIP
+            : NodeFilter.FILTER_ACCEPT;
+        },
+      },
+    );
+    walker.currentNode = source;
+    return walker.nextNode()?.nodeType === Node.TEXT_NODE;
   }
 
   private getFirstInFlowChildElement(root: Element): Element | null {
@@ -757,15 +805,8 @@ export class ViewFactory
         continue;
       }
       const element = child as Element;
-      if (this.isNormalFlowElement(element)) {
-        const style = this.styler.getStyle(element, false);
-        const displayValue = (
-          style?.["display"] as CssCascade.CascadeValue
-        )?.evaluate(this.styler.context, "display");
-        const display =
-          displayValue && !Css.isDefaultingValue(displayValue)
-            ? (displayValue as Css.Ident)
-            : Css.ident.inline;
+      const display = this.getNormalFlowDisplay(element);
+      if (display) {
         if (Display.isInlineLevel(display)) {
           return null;
         }
@@ -918,18 +959,28 @@ export class ViewFactory
           if (!display || display === Css.ident.inline) {
             continue;
           }
-          const child = element.firstElementChild;
-          if (child && Vtree.canIgnore(child.previousSibling)) {
-            const childStyle = styler.getStyle(child, false);
-            if (childStyle) {
-              const childDisplay = CssCascade.getProp(childStyle, "display");
-              if (
-                childDisplay?.value &&
-                childDisplay.value !== Css.ident.inline
-              ) {
+          let childDisplay: Css.Val | undefined;
+          for (
+            let child = element.firstChild;
+            child;
+            child = child.nextSibling
+          ) {
+            if (Vtree.canIgnore(child)) {
+              continue;
+            }
+            if (child.nodeType === Node.ELEMENT_NODE) {
+              const childStyle = styler.getStyle(child as Element, false);
+              const value =
+                childStyle && CssCascade.getProp(childStyle, "display")?.value;
+              if (value === Css.ident.none) {
                 continue;
               }
+              childDisplay = value;
             }
+            break;
+          }
+          if (childDisplay && !isInlineWrapper(childDisplay)) {
+            continue;
           }
         }
         if (

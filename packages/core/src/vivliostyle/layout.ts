@@ -759,6 +759,19 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       if (textPosition) {
         const viewNode = textPosition.viewNode;
         const text = viewNode.textContent;
+        // Leave leading white space in the pseudo-element while traversing
+        // comments and inline wrappers. A preserved break ends the first line.
+        if (
+          VtreeImpl.canIgnoreText(
+            text,
+            position.lineBreaksPreserved
+              ? VtreeImpl.Whitespace.NEWLINE
+              : VtreeImpl.Whitespace.IGNORE,
+          ) &&
+          this.layoutContext.hasFollowingInlineText(position)
+        ) {
+          return Task.newResult(position);
+        }
         let containingBlock = position.parent;
         while (containingBlock?.inline && !containingBlock.establishesBFC) {
           containingBlock = containingBlock.parent;
@@ -813,7 +826,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             firstLetterView?.nodeType === 1 &&
             PseudoElement.getPseudoName(firstLetterView as Element) ===
               "first-letter" &&
-            !firstLetterView.textContent
+            VtreeImpl.canIgnoreText(
+              firstLetterView.textContent,
+              position.whitespace,
+            )
           ) {
             (firstLetterView as Element).replaceWith(
               ...firstLetterView.childNodes,

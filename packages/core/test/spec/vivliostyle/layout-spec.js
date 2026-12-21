@@ -18,12 +18,110 @@
 import * as adapt_diff from "../../../src/vivliostyle/diff";
 import * as adapt_layout from "../../../src/vivliostyle/layout";
 import * as adapt_layoutprocessor from "../../../src/vivliostyle/layout-processor";
+import * as Vgen from "../../../src/vivliostyle/vgen";
 import * as adapt_vtree from "../../../src/vivliostyle/vtree";
 import * as adapt_css from "../../../src/vivliostyle/css";
 import * as adapt_csscasc from "../../../src/vivliostyle/css-cascade";
 import * as vivliostyle_matchers from "../../../src/vivliostyle/matchers";
 
 describe("layout", function () {
+  describe("leading white space and comments", function () {
+    it("ignores comment data even when white space is preserved", function () {
+      const mode = adapt_vtree.Whitespace.PRESERVE;
+      expect(adapt_vtree.canIgnore(document.createComment("note"), mode)).toBe(
+        true,
+      );
+      expect(adapt_vtree.canIgnore(document.createTextNode(" "), mode)).toBe(
+        false,
+      );
+    });
+
+    function firstLetterPosition(sourceNode, lineBreaksPreserved = false) {
+      return {
+        sourceNode,
+        viewNode: sourceNode.cloneNode(),
+        inline: true,
+        parent: {},
+        firstPseudo: new adapt_vtree.FirstPseudo(null, 0),
+        lineBreaksPreserved,
+      };
+    }
+
+    it("continues to the first letter across comments without changing the source", function () {
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = " <!--note--><!---->\t<!--more-->Test";
+      const original = paragraph.innerHTML;
+      const column = Object.create(adapt_layout.Column.prototype);
+      const peelOff = jasmine.createSpy("peelOff");
+      column.layoutContext = Object.create(Vgen.ViewFactory.prototype);
+      column.layoutContext.peelOff = peelOff;
+      for (const node of paragraph.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE) continue;
+        const position = firstLetterPosition(node);
+        column.maybePeelOff(position, 0);
+        if (node === paragraph.lastChild) {
+          expect(peelOff).toHaveBeenCalledOnceWith(position, 1);
+          expect(position.viewNode.data).toBe("T");
+        } else {
+          expect(peelOff).not.toHaveBeenCalled();
+        }
+      }
+      expect(paragraph.innerHTML).toBe(original);
+    });
+
+    it("continues through inline wrappers but stops at breaks and atomic boxes", function () {
+      const paragraph = document.createElement("p");
+      const column = Object.create(adapt_layout.Column.prototype);
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      factory.styler = {
+        getStyle: (element) => ({
+          display: {
+            evaluate: () =>
+              adapt_css.getName(element.style.display || "inline"),
+          },
+        }),
+      };
+      column.layoutContext = factory;
+      function continues(html) {
+        paragraph.innerHTML = " " + html;
+        factory.peelOff = jasmine.createSpy("peelOff");
+        column.maybePeelOff(firstLetterPosition(paragraph.firstChild), 0);
+        return !factory.peelOff.calls.any();
+      }
+      expect(continues("<span>TEST</span>")).toBe(true);
+      expect(
+        continues("<!--note--><span></span><em><span>TEST</span></em>"),
+      ).toBe(true);
+      expect(continues('<span style="display:contents">TEST</span>')).toBe(
+        true,
+      );
+      expect(continues('<span style="display:none">Ignored</span>TEST')).toBe(
+        true,
+      );
+      expect(
+        continues('<span style="display:none">Ignored</span><br>TEST'),
+      ).toBe(false);
+      expect(continues("<span><br>TEST</span>")).toBe(false);
+      expect(continues("<img>TEST")).toBe(false);
+      expect(continues('<span style="display:inline-block">TEST</span>')).toBe(
+        false,
+      );
+      expect(continues("<span></span>")).toBe(false);
+    });
+
+    it("stops at a preserved line break before a comment", function () {
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = "\n<!--note-->Test";
+      const position = firstLetterPosition(paragraph.firstChild, true);
+      const column = Object.create(adapt_layout.Column.prototype);
+      const peelOff = jasmine.createSpy("peelOff");
+      column.layoutContext = Object.create(Vgen.ViewFactory.prototype);
+      column.layoutContext.peelOff = peelOff;
+      column.maybePeelOff(position, 0);
+      expect(peelOff).toHaveBeenCalledOnceWith(position, 0);
+    });
+  });
+
   describe("adapt_layout.TextNodeBreaker", function () {
     var breaker;
     var textNode, nodeContext;
