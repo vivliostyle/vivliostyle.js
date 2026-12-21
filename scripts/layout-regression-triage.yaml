@@ -510,15 +510,35 @@
     - 6
 - id: "0327"
   category: Generated content and pseudo-elements
+  title: "content(marker) in the ::first-letter of a non-list-item element (PR #2147)"
+  file: pseudo-element-context/first-letter-content-marker.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    PR #2424 keeps the list item's first word intact. The first letter of
+    the generated marker no longer interrupts "This" after the T.
+    The non-list paragraph still has no marker.
+  approvedViewer: https://vivliostyle-git-codex-first-letter-leading-w-e5881a-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/pseudo-element-context/first-letter-content-marker.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/pseudo-element-context/first-letter-content-marker.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0331"
+  category: Generated content and pseudo-elements
   title: "Floating ::first-letter with leading white space (PR #2420)"
   file: first-letter-float-whitespace.html
   type: difference
   decision: expected  # regression / expected / skip
   notes: >-
-    New test added by PR #2420. Layout continues when an empty floating
-    ::first-letter is removed. A preserved line break prevents the first
-    letter from floating, and a first letter with text still floats.
-  approvedViewer: https://vivliostyle-git-codex-fix-first-letter-float-crash-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+    PR #2424 extends the PR #2420 test. The first letter floats after
+    collapsible spaces, comments and out-of-flow content, but not after
+    a preserved line break or an inline image. Positioned notes retain
+    their alignment and styling.
+  approvedViewer: https://vivliostyle-git-codex-first-letter-leading-w-e5881a-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-float-whitespace.html&zoom=1&spread=false
@@ -681,6 +701,25 @@
     - 6
     - 7
     - 8
+- id: "0546"
+  category: Footnotes
+  title: "Footnote numbers restart on each page (Issue #2273)"
+  file: footnotes/footnote-counter-per-page.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    Local macOS only during PR #2424 triage. Eight pixels differ on the
+    "o" in "one" in the second footnote on page 1. Numbering and layout
+    are unchanged on both pages. CI shows no difference.
+  approvedViewer: https://vivliostyle-git-codex-first-letter-leading-w-e5881a-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-counter-per-page.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-counter-per-page.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0554"
   category: Footnotes
   title: "Default white-space-trim and wrap-before on footnote calls (Issue #2396, #2397)"
