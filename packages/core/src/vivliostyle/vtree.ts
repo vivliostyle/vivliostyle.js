@@ -929,6 +929,9 @@ export class NodeContext implements Vtree.NodeContext {
   }
 
   resetView(): void {
+    if (this.pluginProps["outsideFirstLetter"]) {
+      this.firstPseudo = this.parent?.firstPseudo ?? null;
+    }
     this.inline = true;
     this.breakPenalty = this.parent ? this.parent.breakPenalty : 0;
     this.viewNode = null;
@@ -1124,7 +1127,7 @@ export class NodeContext implements Vtree.NodeContext {
   }
 
   isInsideBFC(): boolean {
-    let parent = this.parent;
+    let parent = skippedFirstLetter(this)?.parent ?? this.parent;
     while (parent) {
       if (parent.establishesBFC) {
         return true;
@@ -1185,6 +1188,22 @@ export function toRootNodePositionStep(
 }
 
 export type TextNodeContext = NodeContext & Vtree.TextNodeContext;
+
+/** The ::first-letter box bypassed by a preceding out-of-flow element.
+ * Keep the source ancestry intact so traversal resumes inside the pseudo.
+ */
+export function skippedFirstLetter(
+  node: Vtree.NodeContext,
+): Vtree.NodeContext | null {
+  if (!node.pluginProps["outsideFirstLetter"]) {
+    return null;
+  }
+  let letter = node.parent;
+  while (letter?.parent && letter.parent.firstPseudo === letter.firstPseudo) {
+    letter = letter.parent;
+  }
+  return letter;
+}
 
 export function asTextNodeContext(
   nc: Vtree.NodeContext,

@@ -15,6 +15,7 @@
  * along with Vivliostyle.js.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import * as Base from "../../../src/vivliostyle/base";
 import * as adapt_diff from "../../../src/vivliostyle/diff";
 import * as adapt_layout from "../../../src/vivliostyle/layout";
 import * as adapt_layoutprocessor from "../../../src/vivliostyle/layout-processor";
@@ -37,14 +38,17 @@ describe("layout", function () {
     });
 
     function firstLetterPosition(sourceNode, lineBreaksPreserved = false) {
-      return {
-        sourceNode,
-        viewNode: sourceNode.cloneNode(),
-        inline: true,
-        parent: {},
-        firstPseudo: new adapt_vtree.FirstPseudo(null, 0),
-        lineBreaksPreserved,
-      };
+      const parent = new adapt_vtree.NodeContext(
+        sourceNode.parentNode,
+        null,
+        0,
+        null,
+      );
+      parent.firstPseudo = new adapt_vtree.FirstPseudo(null, 0);
+      const position = adapt_vtree.NodeContext.childOf(sourceNode, parent, 1);
+      position.viewNode = sourceNode.cloneNode();
+      position.lineBreaksPreserved = lineBreaksPreserved;
+      return position;
     }
 
     it("continues to the first letter across comments without changing the source", function () {
@@ -107,6 +111,49 @@ describe("layout", function () {
         false,
       );
       expect(continues("<span></span>")).toBe(false);
+    });
+
+    it("looks through a generated space and the content slot but stops at a generated image", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const owner = document.createElement("p");
+      owner.innerHTML = "<span>Test</span>";
+      const root = document.createElement("span");
+      const before = document.createElement("span");
+      before.textContent = " ";
+      root.append(before, document.createElementNS(Base.NS.SHADOW, "content"));
+      const shadowStyler = {
+        getStyle: jasmine.createSpy().and.returnValue({}),
+      };
+      factory.styler = { getStyle: jasmine.createSpy().and.returnValue({}) };
+      const letter = new adapt_vtree.NodeContext(root, null, 0, null);
+      letter.firstPseudo = new adapt_vtree.FirstPseudo(null, 0);
+      letter.shadowContext = new adapt_vtree.ShadowContext(
+        owner,
+        root,
+        null,
+        null,
+        null,
+        adapt_vtree.ShadowType.ROOTLESS,
+        shadowStyler,
+      );
+      const generated = adapt_vtree.NodeContext.childOf(before, letter, 1);
+      const space = adapt_vtree.NodeContext.childOf(
+        before.firstChild,
+        generated,
+        2,
+      );
+      expect(factory.hasFollowingInlineText(space)).toBe(true);
+      expect(factory.styler.getStyle).toHaveBeenCalledOnceWith(
+        owner.firstChild,
+        false,
+      );
+      expect(shadowStyler.getStyle).not.toHaveBeenCalled();
+      const image = document.createElement("img");
+      before.append(image);
+      expect(factory.hasFollowingInlineText(space)).toBe(false);
+      expect(shadowStyler.getStyle).toHaveBeenCalledOnceWith(image, false);
+      expect(space.after).toBe(false);
+      expect(generated.after).toBe(false);
     });
 
     it("stops at a preserved line break before a comment", function () {

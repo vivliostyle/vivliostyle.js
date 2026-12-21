@@ -11,6 +11,16 @@
       .preserved {
         white-space: pre-line;
       }
+      .case {
+        clear: both;
+        min-height: 3em;
+      }
+      #generated::before {
+        content: " ";
+      }
+      #image::before {
+        content: " " url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10'/%3E%3C/svg%3E");
+      }
     </style>
   </head>
   <body>
@@ -18,5 +28,10 @@
     <div class="test preserved" id="line-break">&#10;Beta</div>
     <div class="test" id="unsplit">&#x20;Gamma</div>
     <p>Text after the floats.</p>
+    <p class="case">Only the T should be enlarged, except after the square.</p>
+    <div class="test case" id="generated">Test</div>
+    <div class="test case" id="image">Test</div>
+    <div class="test case">&#x20;<span style="float: left">Note</span>Test</div>
+    <div class="test case">&#x20;<span style="position: absolute; left: 10em">Note</span>Test</div>
   </body>
 </html>

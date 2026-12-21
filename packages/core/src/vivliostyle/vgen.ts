@@ -712,11 +712,14 @@ export class ViewFactory
     return !pageType || pageType.toLowerCase() === "auto" ? null : pageType;
   }
 
-  private getNormalFlowDisplay(element: Element): Css.Ident | null {
-    const style = this.styler.getStyle(element, false);
+  private getNormalFlowDisplay(
+    element: Element,
+    styler: CssStyler.AbstractStyler = this.styler,
+  ): Css.Ident | null {
+    const style = styler.getStyle(element, false);
     const displayValue = (
       style?.["display"] as CssCascade.CascadeValue
-    )?.evaluate(this.styler.context, "display");
+    )?.evaluate(this.context, "display");
     const display =
       displayValue && !Css.isDefaultingValue(displayValue)
         ? (displayValue as Css.Ident)
@@ -726,7 +729,7 @@ export class ViewFactory
     }
     const positionValue = (
       style?.["position"] as CssCascade.CascadeValue
-    )?.evaluate(this.styler.context, "position");
+    )?.evaluate(this.context, "position");
     const position =
       positionValue && !Css.isDefaultingValue(positionValue)
         ? positionValue
@@ -738,7 +741,7 @@ export class ViewFactory
       return null;
     }
     const floatValue = (style?.["float"] as CssCascade.CascadeValue)?.evaluate(
-      this.styler.context,
+      this.context,
       "float",
     );
     const float =
@@ -750,44 +753,44 @@ export class ViewFactory
 
   /** Look past comments and inline wrappers, stopping at atomic boxes and breaks. */
   hasFollowingInlineText(position: Vtree.NodeContext): boolean {
-    const source = position.sourceNode;
-    let root = source.parentNode;
-    if (!root) {
-      return false;
+    // Follow the same shadow:content slots as layout, without building views
+    // or advancing the live position.
+    let cursor = position.copy().modify();
+    cursor.after = true;
+    while (cursor.parent?.firstPseudo === position.firstPseudo) {
+      // nextPositionInTree may update the resumed sibling's box offset.
+      cursor.shadowSibling?.copy();
+      const next = this.nextPositionInTree(cursor, null);
+      if (!next || next.firstPseudo !== position.firstPseudo) {
+        return false;
+      }
+      cursor = next;
+      if (cursor.after) {
+        continue;
+      }
+      const node = cursor.sourceNode;
+      if (node.nodeType === Node.TEXT_NODE) {
+        return true;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) {
+        continue;
+      }
+      const element = node as Element;
+      const display = this.getNormalFlowDisplay(
+        element,
+        cursor.shadowContext?.styler,
+      );
+      if (!display) {
+        cursor = cursor.modify();
+        cursor.after = true;
+      } else if (
+        atomicInlineTags.has(element.localName) ||
+        !isInlineWrapper(display)
+      ) {
+        return false;
+      }
     }
-    // White space can itself be at the end of a nested inline.
-    for (
-      let parent = position.parent;
-      parent?.sourceNode === root &&
-      parent.firstPseudo === position.firstPseudo &&
-      root.parentNode;
-      parent = parent.parent
-    ) {
-      root = root.parentNode;
-    }
-    const walker = source.ownerDocument.createTreeWalker(
-      root,
-      NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
-      {
-        acceptNode: (node) => {
-          if (node.nodeType === Node.TEXT_NODE) {
-            return NodeFilter.FILTER_ACCEPT;
-          }
-          const element = node as Element;
-          const display = this.getNormalFlowDisplay(element);
-          if (!display) {
-            // Hidden and out-of-flow subtrees cannot supply the first letter.
-            return NodeFilter.FILTER_REJECT;
-          }
-          return !atomicInlineTags.has(element.localName) &&
-            isInlineWrapper(display)
-            ? NodeFilter.FILTER_SKIP
-            : NodeFilter.FILTER_ACCEPT;
-        },
-      },
-    );
-    walker.currentNode = source;
-    return walker.nextNode()?.nodeType === Node.TEXT_NODE;
+    return false;
   }
 
   private getFirstInFlowChildElement(root: Element): Element | null {
@@ -2561,6 +2564,18 @@ export class ViewFactory
       nodeContext.nodeShadow = shadowParam;
       const position = computedStyle["position"] as Css.Ident;
       let floatSide: Css.Val | null = computedStyle["float"];
+      if (
+        nodeContext.firstPseudo?.count === 0 &&
+        (Display.isAbsolutelyPositioned(position) ||
+          (floatSide &&
+            floatSide !== Css.ident.none &&
+            floatSide !== Css.ident.footnote &&
+            !Css.isDefaultingValue(floatSide)))
+      ) {
+        // Out-of-flow descendants do not supply the originating block's letter.
+        nodeContext.firstPseudo = null;
+        nodeContext.pluginProps["outsideFirstLetter"] = 1;
+      }
       let clearSide: Css.Ident | null = computedStyle["clear"] as Css.Ident;
       const writingMode = Css.getName(nodeContext.writingMode);
       const parentWritingMode = Css.getName(
@@ -4274,7 +4289,10 @@ export class ViewFactory
             ? (pFirstLetter.parent.viewNode as Element) // Fix for issue #1175
             : (p.viewNode as Element)
           : this.viewRoot;
-        if (nodeContext.pluginProps["nestedFootnoteDetached"]) {
+        const before = Vtree.skippedFirstLetter(nodeContext)?.viewNode;
+        if (before?.parentElement) {
+          parent = before.parentElement;
+        } else if (nodeContext.pluginProps["nestedFootnoteDetached"]) {
           // Nested footnote, attach to the root (Issue #1352)
           parent = this.viewRoot;
         }
@@ -4288,7 +4306,11 @@ export class ViewFactory
           ) {
             Break.setBoxBreakFlag(parent, "text-start");
           }
-          parent.appendChild(this.viewNode);
+          if (before?.parentElement === parent) {
+            parent.insertBefore(this.viewNode, before);
+          } else {
+            parent.appendChild(this.viewNode);
+          }
           if (
             parent.namespaceURI === Base.NS.SVG &&
             this.viewNode.nodeType === 3 &&
