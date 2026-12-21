@@ -15,15 +15,264 @@
  * along with Vivliostyle.js.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import * as Base from "../../../src/vivliostyle/base";
 import * as adapt_diff from "../../../src/vivliostyle/diff";
 import * as adapt_layout from "../../../src/vivliostyle/layout";
 import * as adapt_layoutprocessor from "../../../src/vivliostyle/layout-processor";
+import * as Vgen from "../../../src/vivliostyle/vgen";
 import * as adapt_vtree from "../../../src/vivliostyle/vtree";
 import * as adapt_css from "../../../src/vivliostyle/css";
 import * as adapt_csscasc from "../../../src/vivliostyle/css-cascade";
 import * as vivliostyle_matchers from "../../../src/vivliostyle/matchers";
 
 describe("layout", function () {
+  describe("leading white space and comments", function () {
+    it("ignores comment data even when white space is preserved", function () {
+      const mode = adapt_vtree.Whitespace.PRESERVE;
+      expect(adapt_vtree.canIgnore(document.createComment("note"), mode)).toBe(
+        true,
+      );
+      expect(adapt_vtree.canIgnore(document.createTextNode(" "), mode)).toBe(
+        false,
+      );
+    });
+
+    function firstLetterPosition(sourceNode, lineBreaksPreserved = false) {
+      const parent = new adapt_vtree.NodeContext(
+        sourceNode.parentNode,
+        null,
+        0,
+        null,
+      );
+      parent.firstPseudo = new adapt_vtree.FirstPseudo(null, 0);
+      const position = adapt_vtree.NodeContext.childOf(sourceNode, parent, 1);
+      position.viewNode = sourceNode.cloneNode();
+      position.lineBreaksPreserved = lineBreaksPreserved;
+      return position;
+    }
+
+    it("continues to the first letter across comments without changing the source", function () {
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = " <!--note--><!---->\t<!--more-->Test";
+      const original = paragraph.innerHTML;
+      const column = Object.create(adapt_layout.Column.prototype);
+      const peelOff = jasmine.createSpy("peelOff");
+      column.layoutContext = Object.create(Vgen.ViewFactory.prototype);
+      column.layoutContext.peelOff = peelOff;
+      for (const node of paragraph.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE) continue;
+        const position = firstLetterPosition(node);
+        column.maybePeelOff(position, 0);
+        if (node === paragraph.lastChild) {
+          expect(peelOff).toHaveBeenCalledOnceWith(position, 1);
+          expect(position.viewNode.data).toBe("T");
+        } else {
+          expect(peelOff).not.toHaveBeenCalled();
+        }
+      }
+      expect(paragraph.innerHTML).toBe(original);
+    });
+
+    it("continues through inline wrappers but stops at breaks and atomic boxes", function () {
+      const paragraph = document.createElement("p");
+      const column = Object.create(adapt_layout.Column.prototype);
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      factory.styler = {
+        getStyle: (element) => ({
+          display: {
+            evaluate: () =>
+              adapt_css.getName(element.style.display || "inline"),
+          },
+        }),
+      };
+      column.layoutContext = factory;
+      function continues(html) {
+        paragraph.innerHTML = " " + html;
+        factory.peelOff = jasmine.createSpy("peelOff");
+        column.maybePeelOff(firstLetterPosition(paragraph.firstChild), 0);
+        return !factory.peelOff.calls.any();
+      }
+      expect(continues("<span>TEST</span>")).toBe(true);
+      expect(
+        continues("<!--note--><span></span><em><span>TEST</span></em>"),
+      ).toBe(true);
+      expect(continues('<span style="display:contents">TEST</span>')).toBe(
+        true,
+      );
+      expect(continues('<span style="display:none">Ignored</span>TEST')).toBe(
+        true,
+      );
+      expect(
+        continues('<span style="display:none">Ignored</span><br>TEST'),
+      ).toBe(false);
+      expect(continues("<span><br>TEST</span>")).toBe(false);
+      expect(continues("<img>TEST")).toBe(false);
+      expect(continues('<span style="display:inline-block">TEST</span>')).toBe(
+        false,
+      );
+      expect(continues("<span></span>")).toBe(false);
+    });
+
+    it("stops when a writing-mode change makes an inline atomic", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = " <span>Test</span>";
+      factory.styler = {
+        getStyle: () => ({
+          "writing-mode": new adapt_csscasc.CascadeValue(
+            adapt_css.getName("vertical-rl"),
+            1,
+          ),
+        }),
+      };
+      const space = firstLetterPosition(paragraph.firstChild);
+      expect(factory.hasFollowingInlineText(space)).toBe(false);
+      space.parent.writingMode = space.writingMode = "vertical-rl";
+      expect(factory.hasFollowingInlineText(space)).toBe(true);
+    });
+
+    it("uses the active region when deciding whether an inline is atomic", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = " <span>Test</span>";
+      factory.styler = {
+        getStyle: () => ({
+          _regions: {
+            sidebar: {
+              display: new adapt_csscasc.CascadeValue(
+                adapt_css.ident.inline_block,
+                1,
+              ),
+            },
+          },
+        }),
+      };
+      const space = firstLetterPosition(paragraph.firstChild);
+      factory.regionIds = ["sidebar"];
+      expect(factory.hasFollowingInlineText(space)).toBe(false);
+      factory.regionIds = [];
+      expect(factory.hasFollowingInlineText(space)).toBe(true);
+    });
+
+    it("checks the generated boxes of upcoming inlines in content order", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const paragraph = document.createElement("p");
+      const image = new adapt_css.URL("icon.svg");
+      const text = new adapt_css.Str("Word");
+      function follows(name, content, inner = "") {
+        paragraph.innerHTML = " <span>" + inner + "</span>Test";
+        factory.styler = {
+          getStyle: () => ({
+            _pseudos: {
+              [name]: { content: new adapt_csscasc.CascadeValue(content, 0) },
+            },
+          }),
+        };
+        return factory.hasFollowingInlineText(
+          firstLetterPosition(paragraph.firstChild),
+        );
+      }
+      expect(follows("before", image)).toBe(false);
+      expect(follows("after", image)).toBe(false);
+      expect(follows("after", image, "Inside")).toBe(true);
+      expect(
+        follows(
+          "before",
+          new adapt_css.SpaceList([new adapt_css.Str(" "), image]),
+        ),
+      ).toBe(false);
+      expect(follows("before", new adapt_css.SpaceList([text, image]))).toBe(
+        true,
+      );
+    });
+
+    it("looks through a generated space and the content slot but stops at a generated image", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const owner = document.createElement("p");
+      owner.innerHTML = "<span>Test</span>";
+      const root = document.createElement("span");
+      const before = document.createElement("span");
+      before.textContent = " ";
+      root.append(before, document.createElementNS(Base.NS.SHADOW, "content"));
+      const shadowStyler = {
+        getStyle: jasmine.createSpy().and.returnValue({}),
+      };
+      factory.styler = { getStyle: jasmine.createSpy().and.returnValue({}) };
+      const letter = new adapt_vtree.NodeContext(root, null, 0, null);
+      letter.firstPseudo = new adapt_vtree.FirstPseudo(null, 0);
+      letter.shadowContext = new adapt_vtree.ShadowContext(
+        owner,
+        root,
+        null,
+        null,
+        null,
+        adapt_vtree.ShadowType.ROOTLESS,
+        shadowStyler,
+      );
+      const generated = adapt_vtree.NodeContext.childOf(before, letter, 1);
+      const space = adapt_vtree.NodeContext.childOf(
+        before.firstChild,
+        generated,
+        2,
+      );
+      expect(factory.hasFollowingInlineText(space)).toBe(true);
+      expect(factory.styler.getStyle).toHaveBeenCalledOnceWith(
+        owner.firstChild,
+        false,
+      );
+      expect(shadowStyler.getStyle).not.toHaveBeenCalled();
+      const image = document.createElement("img");
+      before.append(image);
+      expect(factory.hasFollowingInlineText(space)).toBe(false);
+      expect(shadowStyler.getStyle).toHaveBeenCalledOnceWith(image, false);
+      expect(space.after).toBe(false);
+      expect(generated.after).toBe(false);
+    });
+
+    it("recognizes an image in the pending ::after of a whitespace-only inline", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = "<span> </span>Test";
+      const inline = paragraph.firstChild;
+      const letter = firstLetterPosition(inline).parent;
+      const wrapper = adapt_vtree.NodeContext.childOf(inline, letter, 1);
+      const space = adapt_vtree.NodeContext.childOf(
+        inline.firstChild,
+        wrapper,
+        2,
+      );
+      const after = document.createElement("span");
+      after.setAttribute("data-adapt-pseudo", "after");
+      const sibling = adapt_vtree.NodeContext.childOf(after, wrapper, 3);
+      sibling.shadowContext = {
+        styler: {
+          getStyle: () => ({
+            content: new adapt_csscasc.CascadeValue(
+              new adapt_css.URL("icon.svg"),
+              0,
+            ),
+          }),
+        },
+      };
+      space.shadowSibling = sibling;
+      expect(factory.hasFollowingInlineText(space)).toBe(false);
+      expect(space.shadowSibling).toBe(sibling);
+      expect(sibling.parent).toBe(wrapper);
+    });
+
+    it("stops at a preserved line break before a comment", function () {
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = "\n<!--note-->Test";
+      const position = firstLetterPosition(paragraph.firstChild, true);
+      const column = Object.create(adapt_layout.Column.prototype);
+      const peelOff = jasmine.createSpy("peelOff");
+      column.layoutContext = Object.create(Vgen.ViewFactory.prototype);
+      column.layoutContext.peelOff = peelOff;
+      column.maybePeelOff(position, 0);
+      expect(peelOff).toHaveBeenCalledOnceWith(position, 0);
+    });
+  });
+
   describe("adapt_layout.TextNodeBreaker", function () {
     var breaker;
     var textNode, nodeContext;

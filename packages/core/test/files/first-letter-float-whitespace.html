@@ -11,6 +11,29 @@
       .preserved {
         white-space: pre-line;
       }
+      .case {
+        clear: both;
+        min-height: 3em;
+      }
+      #generated::before {
+        content: " ";
+      }
+      #image::before {
+        content: " " url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10'/%3E%3C/svg%3E");
+      }
+      .icon::before,
+      .end-icon::after {
+        content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10'/%3E%3C/svg%3E");
+      }
+      .relative {
+        position: relative;
+        left: 80px;
+      }
+      .relative i {
+        position: absolute;
+        left: 4em;
+        top: 0;
+      }
     </style>
   </head>
   <body>
@@ -18,5 +41,18 @@
     <div class="test preserved" id="line-break">&#10;Beta</div>
     <div class="test" id="unsplit">&#x20;Gamma</div>
     <p>Text after the floats.</p>
+    <p class="case">Only the T should be enlarged, except after the square.</p>
+    <div class="test case" id="generated">Test</div>
+    <div class="test case" id="image">Test</div>
+    <div class="test case">&#x20;<span style="float: left">Note</span>Test</div>
+    <div class="test case">&#x20;<span style="position: absolute; left: 10em">Note</span>Test</div>
+    <div class="test case">&#x20;<span class="icon"></span>Test</div>
+    <div class="test case">&#x20;<span class="end-icon"></span>Test</div>
+    <div class="test case">&#x20;<span class="end-icon">&#x20;</span>Test</div>
+    <p>The two notes should line up and only the second should be bold.</p>
+    <div class="test case">&#x20;<span class="relative"><i>Note</i>Test</span></div>
+    <div class="test case">&#x20;<span class="relative"><b><i>Note</i>Test</b></span></div>
+    <p>Only the bold blue note should be visible next to Test.</p>
+    <div class="test case">&#x20;<span style="opacity: 0"><i style="float: left">Hidden</i></span><b style="color: blue"><i style="position: absolute; left: 12em">Note</i></b>Test</div>
   </body>
 </html>

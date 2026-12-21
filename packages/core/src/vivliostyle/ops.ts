@@ -1113,7 +1113,6 @@ export class StyleInstance
         sibling = sibling.previousSibling
       ) {
         if (
-          sibling.nodeType !== Node.COMMENT_NODE &&
           sibling.nodeType !== Node.PROCESSING_INSTRUCTION_NODE &&
           !Vtree.canIgnore(sibling)
         ) {

@@ -33,6 +33,76 @@ function expectFontMetricLength(actual, expected) {
 }
 
 describe("vgen", function () {
+  it("checks all text before a block child when creating first-line and first-letter", function () {
+    const factory = Object.create(Vgen.ViewFactory.prototype);
+    const element = document.createElement("div");
+    const styler = {
+      getStyle: (element) => ({
+        display: { value: element.hidden ? Css.ident.none : Css.ident.block },
+      }),
+    };
+    function shadow(name, leading) {
+      element.innerHTML = leading + "<div>Block</div>";
+      factory.getPseudoMap = () => ({ [name]: {} });
+      return factory.createPseudoelementShadow(
+        {},
+        element,
+        false,
+        {},
+        { display: Css.ident.block },
+        styler,
+        null,
+        null,
+        null,
+      );
+    }
+    for (const name of ["first-letter", "first-line"]) {
+      expect(shadow(name, " <!--note-->")).toBeNull();
+      expect(shadow(name, " <span hidden>Ignored</span> ")).toBeNull();
+      expect(shadow(name, " <span hidden>Ignored</span>Text")).not.toBeNull();
+      expect(shadow(name, "Text<!----> ")).not.toBeNull();
+    }
+  });
+
+  it("preserves the language and resolved link of a descendant moved before the letter", function () {
+    const factory = Object.create(Vgen.ViewFactory.prototype);
+    factory.document = document;
+    factory.page = {
+      hrefHandler: jasmine
+        .createSpy()
+        .and.callFake((event) => event.preventDefault()),
+    };
+    const letter = {};
+    const anchor = document.createElement("a");
+    anchor.id = "original";
+    anchor.lang = "fr";
+    anchor.dir = "ltr";
+    anchor.href = "#resolved";
+    factory.viewport = { window };
+    factory.xmldoc = { url: document.URL };
+    factory.nodeContext = { parent: { firstPseudo: { count: 0 } } };
+    factory.getParentComputedMetrics = () => ({ fontSize: 32, lineHeight: 40 });
+    factory.applyComputedStyles(anchor, {
+      "font-size": new Css.Numeric(1.5, "em"),
+      "line-height": new Css.Numeric(1.2, "lh"),
+    });
+    const note = document.createElement("i");
+    const wrapper = factory.wrapFirstLetterSibling(
+      { parent: { viewNode: anchor, parent: letter } },
+      letter,
+      note,
+    );
+    expect(wrapper.localName).toBe("a");
+    expect(wrapper.id).toBe("");
+    expect(wrapper.getAttribute("href")).toBe("#resolved");
+    expect(wrapper.lang).toBe("fr");
+    expect(wrapper.dir).toBe("ltr");
+    expect(wrapper.style.fontSize).toBe("1.5em");
+    expect(wrapper.style.lineHeight).toBe("1.2lh");
+    note.click();
+    expect(factory.page.hrefHandler).toHaveBeenCalledTimes(1);
+  });
+
   describe("orthogonal inline sizing", function () {
     function compute(
       mode,

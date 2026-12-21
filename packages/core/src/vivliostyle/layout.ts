@@ -759,6 +759,19 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       if (textPosition) {
         const viewNode = textPosition.viewNode;
         const text = viewNode.textContent;
+        // Leave leading white space in the pseudo-element while traversing
+        // comments and inline wrappers. A preserved break ends the first line.
+        if (
+          VtreeImpl.canIgnoreText(
+            text,
+            position.lineBreaksPreserved
+              ? VtreeImpl.Whitespace.NEWLINE
+              : VtreeImpl.Whitespace.IGNORE,
+          ) &&
+          this.layoutContext.hasFollowingInlineText(position)
+        ) {
+          return Task.newResult(position);
+        }
         let containingBlock = position.parent;
         while (containingBlock?.inline && !containingBlock.establishesBFC) {
           containingBlock = containingBlock.parent;
@@ -813,7 +826,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             firstLetterView?.nodeType === 1 &&
             PseudoElement.getPseudoName(firstLetterView as Element) ===
               "first-letter" &&
-            !firstLetterView.textContent
+            VtreeImpl.canIgnoreText(
+              firstLetterView.textContent,
+              position.whitespace,
+            )
           ) {
             (firstLetterView as Element).replaceWith(
               ...firstLetterView.childNodes,
@@ -1023,8 +1039,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             const floatNodeContext = this.asFloatNodeContext(position);
             if (
               floatNodeContext &&
-              // Exclude normal floats (fix for issue #611)
-              (PageFloats.isPageFloat(floatNodeContext.floatReference) ||
+              // A float preceding the first letter belongs to the outer
+              // block, unlike normal nested floats (issue #611).
+              (floatNodeContext.pluginProps["outsideFirstLetter"] ||
+                PageFloats.isPageFloat(floatNodeContext.floatReference) ||
                 floatNodeContext.floatSide === "footnote")
             ) {
               this.layoutFloatOrFootnote(floatNodeContext).then(
@@ -1649,7 +1667,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       );
       let x1 = this.getInlineDir() < 0 ? this.endEdge : this.startEdge;
       let x2 = this.getInlineDir() < 0 ? this.startEdge : this.endEdge;
-      let parent = nodeContext.parent;
+      const floatParent =
+        VtreeImpl.skippedFirstLetter(nodeContext)?.parent ?? nodeContext.parent;
+      let parent = floatParent;
       while (parent && parent.inline) {
         parent = parent.parent;
       }
@@ -1703,7 +1723,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         // relative', the absolute positioning of the float gets broken, since
         // the inline parent can be pushed horizontally by exclusion floats
         // after the layout of the float is done.
-        if (parent !== nodeContext.parent && !nodeContext.firstPseudo) {
+        if (parent !== floatParent && !nodeContext.firstPseudo) {
           // Unless float is specified on ::first-letter (Fix for issue #923)
           // The inherited properties of the inline ancestors are set on the
           // float by the view factory (Vgen.ViewFactory#inheritFromSourceParent),
