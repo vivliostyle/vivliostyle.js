@@ -188,6 +188,37 @@ describe("layout", function () {
       expect(generated.after).toBe(false);
     });
 
+    it("recognizes an image in the pending ::after of a whitespace-only inline", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = "<span> </span>Test";
+      const inline = paragraph.firstChild;
+      const letter = firstLetterPosition(inline).parent;
+      const wrapper = adapt_vtree.NodeContext.childOf(inline, letter, 1);
+      const space = adapt_vtree.NodeContext.childOf(
+        inline.firstChild,
+        wrapper,
+        2,
+      );
+      const after = document.createElement("span");
+      after.setAttribute("data-adapt-pseudo", "after");
+      const sibling = adapt_vtree.NodeContext.childOf(after, wrapper, 3);
+      sibling.shadowContext = {
+        styler: {
+          getStyle: () => ({
+            content: new adapt_csscasc.CascadeValue(
+              new adapt_css.URL("icon.svg"),
+              0,
+            ),
+          }),
+        },
+      };
+      space.shadowSibling = sibling;
+      expect(factory.hasFollowingInlineText(space)).toBe(false);
+      expect(space.shadowSibling).toBe(sibling);
+      expect(sibling.parent).toBe(wrapper);
+    });
+
     it("stops at a preserved line break before a comment", function () {
       const paragraph = document.createElement("p");
       paragraph.innerHTML = "\n<!--note-->Test";

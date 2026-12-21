@@ -811,6 +811,11 @@ export class ViewFactory
         !isInlineWrapper(display)
       ) {
         return false;
+      } else if (cursor.shadowContext && PseudoElement.getPseudoName(element)) {
+        // The slot can resume at an existing ::after whose content has
+        // not yet been materialized (e.g. after a whitespace-only child).
+        const generated = this.generatedFirstLetterText(style);
+        if (generated !== null) return generated;
       } else if (!cursor.nodeShadow) {
         const pseudos = this.getPseudoMap(
           style,
@@ -2257,22 +2262,16 @@ export class ViewFactory
     );
   }
 
-  /** Recreate the inline containing block outside the letter's styles.
-   * Copy only positioning and inheritance, without duplicating IDs, inline
-   * decorations or content. Relative offsets are applied at page finish.
+  /**
+   * Preserve inline ancestry outside the letter's styles, including
+   * inherited properties and effects that apply to the entire subtree.
+   * Avoid duplicating IDs, inline decorations or generated content.
    */
-  private wrapPositionedDescendant(
+  private wrapFirstLetterSibling(
     node: Vtree.NodeContext,
     letter: VtreeTypes.NodeContext,
     view: Element,
   ): Element {
-    const containingBlock = node.getContainingBlockForAbsolute();
-    if (
-      containingBlock?.firstPseudo !== letter.firstPseudo ||
-      containingBlock === letter
-    ) {
-      return view;
-    }
     for (let p = node.parent; p && p !== letter; p = p.parent) {
       const original = p.viewNode as HTMLElement;
       if (!original?.style) continue;
@@ -2281,6 +2280,13 @@ export class ViewFactory
         if (
           name === "position" ||
           name === "display" ||
+          name === "opacity" ||
+          name === "filter" ||
+          name === "clip-path" ||
+          name === "mix-blend-mode" ||
+          name === "isolation" ||
+          name === "z-index" ||
+          name.startsWith("mask-") ||
           CssCascade.isInherited(name)
         ) {
           wrapper.style.setProperty(
@@ -4402,14 +4408,11 @@ export class ViewFactory
             Break.setBoxBreakFlag(parent, "text-start");
           }
           if (before?.parentElement === parent) {
-            const view =
-              (this.viewNode as HTMLElement).style?.position === "absolute"
-                ? this.wrapPositionedDescendant(
-                    nodeContext,
-                    letter,
-                    this.viewNode as Element,
-                  )
-                : this.viewNode;
+            const view = this.wrapFirstLetterSibling(
+              nodeContext,
+              letter,
+              this.viewNode as Element,
+            );
             parent.insertBefore(view, before);
           } else {
             parent.appendChild(this.viewNode);
@@ -6045,9 +6048,24 @@ export class ViewFactory
           child.shadowType = pn.shadowType;
           child.shadowContext = pn.shadowContext;
           child.nodeShadow = pn.nodeShadow;
-          child.shadowSibling = pn.shadowSibling
-            ? pn.shadowSibling
-            : shadowSibling;
+          child.shadowSibling = pn.shadowSibling ?? shadowSibling;
+          if (
+            firstPseudo?.count === 0 &&
+            child.shadowSibling?.firstPseudo === firstPseudo
+          ) {
+            // Resume generated content under the rebuilt parent. Returning
+            // to the old ::first-letter here can lose the next text node.
+            const old = child.shadowSibling;
+            const sibling = Vtree.NodeContext.siblingOf(
+              old.sourceNode,
+              child,
+              boxOffset,
+            );
+            sibling.shadowContext = old.shadowContext;
+            sibling.shadowType = old.shadowType;
+            sibling.shadowSibling = old.shadowSibling;
+            child.shadowSibling = sibling;
+          }
           shadowSibling = null;
           rebuilt = child;
           i--;
