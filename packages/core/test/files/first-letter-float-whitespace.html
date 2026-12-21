@@ -21,6 +21,19 @@
       #image::before {
         content: " " url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10'/%3E%3C/svg%3E");
       }
+      .icon::before,
+      .end-icon::after {
+        content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10'/%3E%3C/svg%3E");
+      }
+      .relative {
+        position: relative;
+        left: 80px;
+      }
+      .relative i {
+        position: absolute;
+        left: 4em;
+        top: 0;
+      }
     </style>
   </head>
   <body>
@@ -33,5 +46,10 @@
     <div class="test case" id="image">Test</div>
     <div class="test case">&#x20;<span style="float: left">Note</span>Test</div>
     <div class="test case">&#x20;<span style="position: absolute; left: 10em">Note</span>Test</div>
+    <div class="test case">&#x20;<span class="icon"></span>Test</div>
+    <div class="test case">&#x20;<span class="end-icon"></span>Test</div>
+    <p>The two notes should line up and only the second should be bold.</p>
+    <div class="test case">&#x20;<span class="relative"><i>Note</i>Test</span></div>
+    <div class="test case">&#x20;<span class="relative"><b><i>Note</i>Test</b></span></div>
   </body>
 </html>

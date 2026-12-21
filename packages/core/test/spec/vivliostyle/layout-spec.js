@@ -113,6 +113,38 @@ describe("layout", function () {
       expect(continues("<span></span>")).toBe(false);
     });
 
+    it("checks the generated boxes of upcoming inlines in content order", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const paragraph = document.createElement("p");
+      const image = new adapt_css.URL("icon.svg");
+      const text = new adapt_css.Str("Word");
+      function follows(name, content, inner = "") {
+        paragraph.innerHTML = " <span>" + inner + "</span>Test";
+        factory.styler = {
+          getStyle: () => ({
+            _pseudos: {
+              [name]: { content: new adapt_csscasc.CascadeValue(content, 0) },
+            },
+          }),
+        };
+        return factory.hasFollowingInlineText(
+          firstLetterPosition(paragraph.firstChild),
+        );
+      }
+      expect(follows("before", image)).toBe(false);
+      expect(follows("after", image)).toBe(false);
+      expect(follows("after", image, "Inside")).toBe(true);
+      expect(
+        follows(
+          "before",
+          new adapt_css.SpaceList([new adapt_css.Str(" "), image]),
+        ),
+      ).toBe(false);
+      expect(follows("before", new adapt_css.SpaceList([text, image]))).toBe(
+        true,
+      );
+    });
+
     it("looks through a generated space and the content slot but stops at a generated image", function () {
       const factory = Object.create(Vgen.ViewFactory.prototype);
       const owner = document.createElement("p");

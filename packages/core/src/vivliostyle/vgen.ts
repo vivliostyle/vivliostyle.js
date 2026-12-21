@@ -55,7 +55,7 @@ import * as Urls from "./urls";
 import * as Vtree from "./vtree";
 import * as WhiteSpaceTrim from "./white-space-trim";
 import * as Layout from "./layout";
-import { XmlDoc } from "./types";
+import { XmlDoc, type Vtree as VtreeTypes } from "./types";
 
 const namespacePrefixMap: { [key: string]: string } = {};
 const xhtmlElementsRenderedAsDiv = new Set([
@@ -713,10 +713,8 @@ export class ViewFactory
   }
 
   private getNormalFlowDisplay(
-    element: Element,
-    styler: CssStyler.AbstractStyler = this.styler,
+    style: CssCascade.ElementStyle,
   ): Css.Ident | null {
-    const style = styler.getStyle(element, false);
     const displayValue = (
       style?.["display"] as CssCascade.CascadeValue
     )?.evaluate(this.context, "display");
@@ -751,10 +749,32 @@ export class ViewFactory
     return float === Css.ident.none ? display : null;
   }
 
+  // An upcoming inline has no shadow tree yet. Inspect its generated
+  // content in tree order without evaluating counters or creating views.
+  private generatedFirstLetterText(
+    style: CssCascade.ElementStyle | undefined,
+  ): boolean | null {
+    if (!style) return null;
+    const content = CssCascade.getProp(style, "content")?.value;
+    if (!Vtree.nonTrivialContent(content)) return null;
+    const display = this.getNormalFlowDisplay(style);
+    if (!display) return null;
+    if (!isInlineWrapper(display)) return false;
+    for (const item of content instanceof Css.SpaceList
+      ? content.values
+      : [content]) {
+      if (item instanceof Css.URL) return false;
+      if (!(item instanceof Css.Str) || !Vtree.canIgnoreText(item.str))
+        return true;
+    }
+    return null;
+  }
+
   /** Look past comments and inline wrappers, stopping at atomic boxes and breaks. */
   hasFollowingInlineText(position: Vtree.NodeContext): boolean {
     // Follow the same shadow:content slots as layout, without building views
     // or advancing the live position.
+    const afterStyles = new Map<Node, CssCascade.ElementStyle>();
     let cursor = position.copy().modify();
     cursor.after = true;
     while (cursor.parent?.firstPseudo === position.firstPseudo) {
@@ -766,6 +786,10 @@ export class ViewFactory
       }
       cursor = next;
       if (cursor.after) {
+        const after = this.generatedFirstLetterText(
+          afterStyles.get(cursor.sourceNode),
+        );
+        if (after !== null) return after;
         continue;
       }
       const node = cursor.sourceNode;
@@ -776,10 +800,9 @@ export class ViewFactory
         continue;
       }
       const element = node as Element;
-      const display = this.getNormalFlowDisplay(
-        element,
-        cursor.shadowContext?.styler,
-      );
+      const styler = cursor.shadowContext?.styler ?? this.styler;
+      const style = styler.getStyle(element, false);
+      const display = this.getNormalFlowDisplay(style);
       if (!display) {
         cursor = cursor.modify();
         cursor.after = true;
@@ -788,6 +811,17 @@ export class ViewFactory
         !isInlineWrapper(display)
       ) {
         return false;
+      } else if (!cursor.nodeShadow) {
+        const pseudos = this.getPseudoMap(
+          style,
+          this.regionIds,
+          this.isFootnote,
+          cursor,
+          this.context,
+        );
+        const before = this.generatedFirstLetterText(pseudos?.before);
+        if (before !== null) return before;
+        if (pseudos?.after) afterStyles.set(element, pseudos.after);
       }
     }
     return false;
@@ -808,7 +842,9 @@ export class ViewFactory
         continue;
       }
       const element = child as Element;
-      const display = this.getNormalFlowDisplay(element);
+      const display = this.getNormalFlowDisplay(
+        this.styler.getStyle(element, false),
+      );
       if (display) {
         if (Display.isInlineLevel(display)) {
           return null;
@@ -2219,6 +2255,64 @@ export class ViewFactory
       !target || target === element,
       firstLetterOptions,
     );
+  }
+
+  /** Recreate the inline containing block outside the letter's styles.
+   * Copy only positioning and inheritance, without duplicating IDs, inline
+   * decorations or content. Relative offsets are applied at page finish.
+   */
+  private wrapPositionedDescendant(
+    node: Vtree.NodeContext,
+    letter: VtreeTypes.NodeContext,
+    view: Element,
+  ): Element {
+    const containingBlock = node.getContainingBlockForAbsolute();
+    if (
+      containingBlock?.firstPseudo !== letter.firstPseudo ||
+      containingBlock === letter
+    ) {
+      return view;
+    }
+    for (let p = node.parent; p && p !== letter; p = p.parent) {
+      const original = p.viewNode as HTMLElement;
+      if (!original?.style) continue;
+      const wrapper = this.document.createElement("span");
+      for (const name of Array.from(original.style)) {
+        if (
+          name === "position" ||
+          name === "display" ||
+          CssCascade.isInherited(name)
+        ) {
+          wrapper.style.setProperty(
+            name,
+            original.style.getPropertyValue(name),
+          );
+        }
+      }
+      if (p.containingBlockForAbsolute) {
+        // Resolve em offsets against the wrapper's own font, not the
+        // enlarged first-letter font of the original fragment.
+        const styler = p.shadowContext?.styler ?? this.styler;
+        const style = CssCascade.flattenCascadedStyle(
+          styler.getStyle(p.sourceNode as Element, false),
+          this.context,
+          this.regionIds,
+          this.isFootnote,
+        );
+        for (const name of Object.keys(
+          Vtree.delayedPropsIfRelativePositioned,
+        )) {
+          const value = style[name]?.evaluate(this.context, name);
+          if (value)
+            this.page.delayedItems.push(
+              new Vtree.DelayedItem(wrapper, name, value),
+            );
+        }
+      }
+      wrapper.appendChild(view);
+      view = wrapper;
+    }
+    return view;
   }
 
   /**
@@ -4289,7 +4383,8 @@ export class ViewFactory
             ? (pFirstLetter.parent.viewNode as Element) // Fix for issue #1175
             : (p.viewNode as Element)
           : this.viewRoot;
-        const before = Vtree.skippedFirstLetter(nodeContext)?.viewNode;
+        const letter = Vtree.skippedFirstLetter(nodeContext);
+        const before = letter?.viewNode;
         if (before?.parentElement) {
           parent = before.parentElement;
         } else if (nodeContext.pluginProps["nestedFootnoteDetached"]) {
@@ -4307,7 +4402,15 @@ export class ViewFactory
             Break.setBoxBreakFlag(parent, "text-start");
           }
           if (before?.parentElement === parent) {
-            parent.insertBefore(this.viewNode, before);
+            const view =
+              (this.viewNode as HTMLElement).style?.position === "absolute"
+                ? this.wrapPositionedDescendant(
+                    nodeContext,
+                    letter,
+                    this.viewNode as Element,
+                  )
+                : this.viewNode;
+            parent.insertBefore(view, before);
           } else {
             parent.appendChild(this.viewNode);
           }
