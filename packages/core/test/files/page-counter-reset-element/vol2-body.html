@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Volume 2</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<p class="filler">Last page of volume 1 in the same document as volume 2. Expected page 5.</p>
+<section class="counter">
+<h1 id="title">Volume 2</h1>
+<p class="filler">The <code>section</code> containing this page's heading has <code>counter-reset: page 1</code>. Expected page 1.</p>
+<h1 id="ch1">Chapter 1</h1>
+<p class="filler">Expected page 2.</p>
+<p class="filler" style="counter-increment: page 6">This paragraph has <code>counter-increment: page 6</code>. The increment applies on the page where the paragraph starts: expected page 9 (3 + 6).</p>
+<h1 id="ch2">Chapter 2</h1>
+<p>Expected page 10.</p>
+</section>
+</body>
+</html>

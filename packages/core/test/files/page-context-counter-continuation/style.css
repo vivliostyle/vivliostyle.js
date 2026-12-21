@@ -1,0 +1,39 @@
+@page {
+  size: 148mm 105mm;
+  margin: 14mm 12mm 12mm;
+  @top-center {
+    content: "Margin box: chapter " counter(chapter);
+    font: 12px/1 sans-serif;
+  }
+  @bottom-center {
+    content: counter(page);
+    font: 12px/1 sans-serif;
+  }
+}
+@page :first {
+  counter-reset: chapter;
+}
+html {
+  font: 13px/1.4 sans-serif;
+}
+h1 {
+  font-size: 1.2em;
+  counter-increment: chapter;
+  margin: 0 0 0.4em;
+}
+h1::before {
+  content: "Chapter " counter(chapter) ": ";
+}
+h2 {
+  font-size: 1.2em;
+  margin: 0 0 0.4em;
+}
+.toc a::after {
+  content: " … " target-counter(attr(href url), chapter);
+}
+.chapters::before {
+  content: counters(chapter, ".");
+}
+.break {
+  break-before: page;
+}

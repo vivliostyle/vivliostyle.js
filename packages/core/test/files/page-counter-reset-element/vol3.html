@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>After volume 2</title>
+<link rel="stylesheet" href="style.css" />
+<style>
+  .mark::after {
+    content: " [counter(page): " counter(page) "]";
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+<p>A following document. Expected page 11.</p>
+<p class="mark">Before the reset in the middle of this page, counter(page) is 11.</p>
+<p class="counter mark" style="counter-reset: page 20">This paragraph in the middle of the page has <code>counter-reset: page 20</code>: counter(page) is 20 from here, and the next page is 21.</p>
+<p class="mark filler">After the reset, counter(page) is 20.</p>
+<p class="mark">Expected page 21.</p>
+</body>
+</html>

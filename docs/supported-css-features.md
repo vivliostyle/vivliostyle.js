@@ -170,6 +170,8 @@ See [PR #1889](https://github.com/vivliostyle/vivliostyle.js/pull/1889).
   - [:blank](https://www.w3.org/TR/css-page-3/#blank-pseudo)
 - [Named pages (page type selector)](https://www.w3.org/TR/css-page-3/#page-type-selector)
 - [Page-based counters (page, pages)](https://www.w3.org/TR/css-page-3/#page-based-counters)
+  - Note: The `page` counter has a single instance shared by the page context and the elements of all the documents of a publication. `counter-reset`, `counter-set` and `counter-increment` of `page` on an element change it from the page where the element is (or from the next page if the element is not at the start of its page) to the following pages and documents. [Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419)
+  - Note: A counter that `@page` rules reset, set or increment (other than `page`) is created in the page context, outside all the documents, as if on the root element of a document before the first one. The page context, the page-margin boxes and the elements of all the documents share it: the elements change it like a counter continued from a previous document, and a reset on an element other than a root element nests a new counter in it. The page-margin boxes show its value at the start of the page. [Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419)
 
 See also: [Properties in CSS Paged Media 3](#css-paged-media-3-2)
 
@@ -262,6 +264,7 @@ See also: [Properties in CSS Fonts 3](#css-fonts-3-2)
 - [content](https://www.w3.org/TR/CSS2/generate.html#propdef-content)
 - [counter-increment](https://www.w3.org/TR/CSS2/generate.html#propdef-counter-increment)
 - [counter-reset](https://www.w3.org/TR/CSS2/generate.html#propdef-counter-reset)
+  - Note: In multi-document publications, the root elements of the documents are taken as siblings: a counter created on the root element of a document continues in the following documents. A reset on the root element of a following document replaces it, and a reset on another element nests a new counter in it, as in a single document. The `footnote` counter is implicitly reset on the root element of each document. [Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419)
 - [counter-set](https://www.w3.org/TR/css-lists-3/#propdef-counter-set)
 - [cursor](https://www.w3.org/TR/CSS2/ui.html#propdef-cursor)
 - [direction](https://www.w3.org/TR/CSS2/visuren.html#propdef-direction)

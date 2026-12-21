@@ -3958,8 +3958,60 @@ export type CounterValues = {
   [key: string]: number[];
 };
 
+/**
+ * Counters that a document's elements change at the outermost level, shared
+ * by the page context and all the documents of a publication (Issue #2419).
+ * An element's `counter-reset` or `counter-set` of such a counter sets its
+ * single instance instead of creating a nested one.
+ */
+export const publicationCounterNames: ReadonlySet<string> = new Set(["page"]);
+
+/**
+ * The last `counter-reset` or `counter-set` of the outermost instance of a
+ * counter shared with the page context by a document element: `key`
+ * identifies it across documents and relayouts, and `offset` is its element
+ * offset in the current document, or -1 if it was done in a previous document.
+ */
+export type CounterResetRecord = { key: string; offset: number };
+
+export type CounterResetRecords = { [key: string]: CounterResetRecord };
+
+/**
+ * The counter names of a `counter-reset`, `counter-set` or
+ * `counter-increment` value, other than `pages`. Empty for a value not
+ * resolved yet, such as var(), and for keywords such as `none`.
+ */
+export function getCounterNames(propName: string, value: Css.Val): string[] {
+  if (
+    !(value instanceof Css.Ident || value instanceof Css.SpaceList) ||
+    value === Css.ident.none ||
+    Css.isDefaultingValue(value)
+  ) {
+    return [];
+  }
+  const counters = CssProp.toCounters(value, {
+    reset: propName === "counter-reset",
+  });
+  return Object.keys(counters).filter((name) => name !== "pages");
+}
+
+/**
+ * The outermost counters at the end of a document, continued by the next
+ * document of the publication (Issue #2419).
+ */
+export type DocumentCounterState = {
+  counters: CounterValues;
+  resets: CounterResetRecords;
+  /** The counters shared with the page context */
+  pageContextCounterNames: string[];
+};
+
 export interface CounterListener {
-  countersOfId(id: string, counters: CounterValues);
+  countersOfId(
+    id: string,
+    counters: CounterValues,
+    resets?: CounterResetRecords,
+  ): void;
 
   getExprContentListener(): Vtree.ExprContentListener;
 }
@@ -4208,6 +4260,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
   private getCounterStore(): {
     currentPageCounters?: CounterValues;
     currentPageDocCounters?: CounterValues | null;
+    currentPageDocCounterResets?: { [key: string]: { key: string } } | null;
     isPageControlledCounter?: (name: string) => boolean;
     registerPageCounterExpr?: (
       name: string,
@@ -4219,6 +4272,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
       ?.counterStore ?? null) as {
       currentPageCounters?: CounterValues;
       currentPageDocCounters?: CounterValues | null;
+      currentPageDocCounterResets?: { [key: string]: { key: string } } | null;
       isPageControlledCounter?: (name: string) => boolean;
       registerPageCounterExpr?: (
         name: string,
@@ -4337,6 +4391,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
     store: {
       currentPageCounters?: CounterValues;
       currentPageDocCounters?: CounterValues | null;
+      currentPageDocCounterResets?: { [key: string]: { key: string } } | null;
       isPageControlledCounter?: (name: string) => boolean;
     },
     counterName: string,
@@ -4345,6 +4400,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
     separator?: string,
     localCounterResetOrSet: boolean = false,
     localCounterIncrement: boolean = false,
+    elementResetKey?: string,
   ): string {
     const isList = typeof separator === "string";
     const formatCounterValues = (values: number[]): string => {
@@ -4425,6 +4481,18 @@ export class ContentPropVisitor extends Css.FilterVisitor {
           ? pageDocCounters
           : cascadeDocCounters;
 
+    if (
+      this.element &&
+      docCounters.length &&
+      elementResetKey !== undefined &&
+      elementResetKey !== store.currentPageDocCounterResets?.[counterName]?.key
+    ) {
+      // Issue #2419: a counter shared with the page context and reset by an
+      // element after the page start no longer depends on the page value.
+      counterValues = docCounters;
+      storeFootnoteCounterValuesIfNeeded(counterValues);
+      return formatCounterValues(counterValues);
+    }
     if (store.isPageControlledCounter?.(counterName)) {
       const docStartCounters =
         store.currentPageDocCounters?.[counterName] || [];
@@ -4470,6 +4538,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
       !this.element && this.hasLocalCounterResetOrSet(counterName);
     const localCounterIncrement =
       !this.element && this.hasLocalCounterIncrement(counterName);
+    const elementResetKey = this.cascade.counterResets[counterName]?.key;
     // When a counter store is available, return a native expression so
     // page/document counters resolve at layout time.
     const counterStore = this.getCounterStore();
@@ -4489,6 +4558,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
             undefined,
             localCounterResetOrSet,
             localCounterIncrement,
+            elementResetKey,
           ),
         isPageCounter
           ? `page-counter-${counterName}`
@@ -4529,6 +4599,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
       !this.element && this.hasLocalCounterResetOrSet(counterName);
     const localCounterIncrement =
       !this.element && this.hasLocalCounterIncrement(counterName);
+    const elementResetKey = this.cascade.counterResets[counterName]?.key;
     const counterStore = this.getCounterStore();
     if (counterStore) {
       const isPageCounter =
@@ -4546,6 +4617,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
             separator,
             localCounterResetOrSet,
             localCounterIncrement,
+            elementResetKey,
           ),
         isPageCounter
           ? `page-counters-${counterName}`
@@ -5530,6 +5602,30 @@ export class Cascade {
   pagetypes: ActionTable = new Map();
   order: number = 0;
   readonly layerTrees = new Map<string, CascadeLayerTree>();
+  /**
+   * Counters that `@page` rules reset, set or increment (Issue #2419). They
+   * are created in the page context, outside all the documents, so the
+   * elements of the documents see and change them like counters created on
+   * a previous root element.
+   */
+  readonly pageCounterNames = new Set<string>();
+
+  /**
+   * The declarations of `@page` rules that give counter names by var(),
+   * resolved when the root element of a document is styled.
+   */
+  readonly pageCounterVarDeclarations: { propName: string; value: Css.Val }[] =
+    [];
+
+  registerPageCounterNames(propName: string, value: Css.Val): void {
+    if (containsVar(value)) {
+      this.pageCounterVarDeclarations.push({ propName, value });
+      return;
+    }
+    for (const name of getCounterNames(propName, value)) {
+      this.pageCounterNames.add(name);
+    }
+  }
 
   /**
    * Returns the cascade layer for a `@layer` rule of the given origin.
@@ -5615,6 +5711,25 @@ export class CascadeInstance {
     [key: string]: "reset" | "set" | "increment";
   } = Object.create(null);
   counterScoping: ({ [key: string]: boolean } | null)[] = [Object.create(null)];
+  /**
+   * True for the cascade of a document's elements, where the publication
+   * counters and the counters continued from the previous document apply.
+   */
+  isDocumentCascade: boolean = false;
+  documentKey: string = "";
+  /**
+   * The counters shared with the page context: `page` and the counters of
+   * `@page` rules (Issue #2419). The page context continues from the changes
+   * of their outermost instance by the elements.
+   */
+  pageContextCounterNames = new Set<string>(publicationCounterNames);
+  /**
+   * The last reset or set of the outermost instance of each counter shared
+   * with the page context
+   */
+  counterResets: CounterResetRecords = Object.create(null);
+  /** The end offset of the element being popped, while its ::after is processed */
+  private elementEndOffset: number | null = null;
   quotes = defaultQuotes;
   quoteDepth: number = 0;
   lang: string = "";
@@ -5747,6 +5862,172 @@ export class CascadeInstance {
     );
   }
 
+  /**
+   * Continue the outermost counters at the end of the previous document
+   * (Issue #2419). Call before the root element is pushed.
+   *
+   * The root elements of the documents of a publication are taken as
+   * siblings: a counter created on a root element is in the scope of the
+   * following documents, a reset on the root element of a following document
+   * replaces it, and a reset on another element nests a counter in it, as in
+   * a single document.
+   */
+  inheritCounters(state: DocumentCounterState): void {
+    const scoping = this.counterScoping[0];
+    for (const name in state.counters) {
+      const values = state.counters[name];
+      if (!values.length) {
+        continue;
+      }
+      this.counters[name] = [values.at(-1)];
+      scoping[name] = true;
+    }
+    for (const name in state.resets) {
+      this.counterResets[name] = { key: state.resets[name].key, offset: -1 };
+    }
+    for (const name of state.pageContextCounterNames) {
+      this.pageContextCounterNames.add(name);
+    }
+  }
+
+  /**
+   * Create the counters of `@page` rules outside the document, as the page
+   * context does, unless the previous document continues them (Issue #2419).
+   * Call before the root element is pushed. Their values here only count the
+   * changes by the elements, which the page context adds to its own values.
+   * @param names The counters of the `@page` rules of the other documents
+   */
+  initPageContextCounters(names: Iterable<string> = []): void {
+    // Also called for the counters found later, e.g. from var() in @page
+    // rules.
+    const scoping = this.counterScoping[0];
+    for (const name of [...this.code.pageCounterNames, ...names]) {
+      this.pageContextCounterNames.add(name);
+      // A publication counter is created when an element uses it.
+      if (!this.counters[name] && !publicationCounterNames.has(name)) {
+        this.counters[name] = [0];
+        scoping[name] = true;
+      }
+    }
+  }
+
+  /**
+   * Create the counters whose names `@page` rules give by var(), resolved
+   * with the custom properties of the root element (Issue #2419). Called with
+   * the style of the root element before its counters are processed.
+   */
+  initPageContextCountersOfVars(rootStyle: ElementStyle): void {
+    const names: string[] = [];
+    for (const { propName, value } of this.code.pageCounterVarDeclarations) {
+      const style = {} as ElementStyle;
+      style[propName] = new CascadeValue(value, 0);
+      this.applyVarFilter([style, rootStyle], null);
+      const resolved = getProp(style, propName)?.value;
+      if (resolved) {
+        names.push(...getCounterNames(propName, resolved));
+      }
+    }
+    if (names.length) {
+      this.initPageContextCounters(names);
+    }
+  }
+
+  /**
+   * The outermost counters of the document styled so far, to be continued by
+   * the next document (Issue #2419).
+   */
+  getDocumentCounterState(): DocumentCounterState {
+    const counters: CounterValues = Object.create(null);
+    const scoping = this.counterScoping[0];
+    for (const name in scoping) {
+      const values = this.counters[name];
+      if (scoping[name] && values?.length) {
+        counters[name] = [values[0]];
+      }
+    }
+    const resets: CounterResetRecords = Object.create(null);
+    for (const name in this.counterResets) {
+      resets[name] = { ...this.counterResets[name] };
+    }
+    return {
+      counters,
+      resets,
+      pageContextCounterNames: Array.from(this.pageContextCounterNames),
+    };
+  }
+
+  private isPublicationCounter(counterName: string): boolean {
+    return (
+      this.isDocumentCascade &&
+      !!this.currentElement &&
+      publicationCounterNames.has(counterName)
+    );
+  }
+
+  /**
+   * Set the single outermost instance of a publication counter (Issue #2419).
+   * `reset` records a reset or set done by the current element.
+   */
+  private setPublicationCounter(
+    counterName: string,
+    value: number,
+    reset: boolean,
+  ): void {
+    this.counters[counterName] = [value];
+    this.counterScoping[0][counterName] = true;
+    if (reset) {
+      this.recordCounterReset(counterName);
+    }
+  }
+
+  /**
+   * Record a reset or set of the outermost instance of a counter shared with
+   * the page context by the current element, whose value the page context
+   * takes instead of adding the change (Issue #2419).
+   */
+  private recordCounterReset(counterName: string, isInitial = false): void {
+    if (isInitial) {
+      // Before the page start, as if it were before the root element
+      this.counterResets[counterName] = {
+        key: `${this.documentKey}#initial`,
+        offset: -1,
+      };
+      return;
+    }
+    // A deferred ::after is at the end of the element, so it gets the end
+    // offset and its own key.
+    const isAfter = this.elementEndOffset !== null;
+    const offset = isAfter
+      ? this.elementEndOffset
+      : (this.currentElementOffset ?? -1);
+    this.counterResets[counterName] = {
+      key: `${this.documentKey}#${offset}${isAfter ? ":after" : ""}`,
+      offset,
+    };
+  }
+
+  /**
+   * @param initialCounterName A counter that the map initializes before the
+   *     page context changes it, i.e. the implicit reset of footnote
+   */
+  private recordOutermostCounterResets(
+    counterMap: { [key: string]: number } | null,
+    initialCounterName: string | null = null,
+  ): void {
+    if (!counterMap || !this.isDocumentCascade || !this.currentElement) {
+      return;
+    }
+    for (const name in counterMap) {
+      if (
+        this.pageContextCounterNames.has(name) &&
+        !publicationCounterNames.has(name) &&
+        this.counters[name]?.length === 1
+      ) {
+        this.recordCounterReset(name, name === initialCounterName);
+      }
+    }
+  }
+
   defineCounter(counterName: string, value: number) {
     let scoping = this.counterScoping.at(-1);
     if (!scoping) {
@@ -5848,6 +6129,7 @@ export class CascadeInstance {
         setMap["list-item"] = (this.currentElement as any).value;
       }
     }
+    let isImplicitFootnoteReset = false;
     if (
       !marker &&
       this.currentElement?.parentNode?.nodeType === Node.DOCUMENT_NODE
@@ -5858,6 +6140,7 @@ export class CascadeInstance {
       // `counter-reset: footnote 0` is implicitly applied on the root element
       if (resetMap["footnote"] === undefined) {
         resetMap["footnote"] = 0;
+        isImplicitFootnoteReset = !setMap || setMap["footnote"] === undefined;
       }
     }
     if (
@@ -5909,13 +6192,25 @@ export class CascadeInstance {
     }
     if (resetMap) {
       for (const resetCounterName in resetMap) {
-        this.defineCounter(resetCounterName, resetMap[resetCounterName]);
+        if (this.isPublicationCounter(resetCounterName)) {
+          this.setPublicationCounter(
+            resetCounterName,
+            resetMap[resetCounterName],
+            true,
+          );
+        } else {
+          this.defineCounter(resetCounterName, resetMap[resetCounterName]);
+        }
       }
     }
     if (incrementMap) {
       for (const incrementCounterName in incrementMap) {
         if (!this.counters[incrementCounterName]) {
-          this.defineCounter(incrementCounterName, 0);
+          if (this.isPublicationCounter(incrementCounterName)) {
+            this.setPublicationCounter(incrementCounterName, 0, false);
+          } else {
+            this.defineCounter(incrementCounterName, 0);
+          }
         }
         const counterValues = this.counters[incrementCounterName];
         counterValues[counterValues.length - 1] +=
@@ -5924,7 +6219,13 @@ export class CascadeInstance {
     }
     if (setMap) {
       for (const setCounterName in setMap) {
-        if (!this.counters[setCounterName]) {
+        if (this.isPublicationCounter(setCounterName)) {
+          this.setPublicationCounter(
+            setCounterName,
+            setMap[setCounterName],
+            true,
+          );
+        } else if (!this.counters[setCounterName]) {
           this.defineCounter(setCounterName, setMap[setCounterName]);
         } else {
           const counterValues = this.counters[setCounterName];
@@ -5932,6 +6233,14 @@ export class CascadeInstance {
         }
       }
     }
+    // A reset on the root element or a set of the outermost instance. The
+    // implicit reset of footnote initializes it before the page context
+    // changes it, unlike an explicit reset.
+    this.recordOutermostCounterResets(
+      resetMap,
+      isImplicitFootnoteReset ? "footnote" : null,
+    );
+    this.recordOutermostCounterResets(setMap);
     if (Display.isListItem(displayVal)) {
       const listItemCounts = this.counters["list-item"];
       const listItemCount = listItemCounts.at(-1);
@@ -6107,17 +6416,18 @@ export class CascadeInstance {
     elementStyle: ElementStyle,
     pseudoName?: string,
   ): void {
-    // The styler snapshots counters after the leading pseudos. Keep the
-    // footnote increment at the call's source offset even when a subsequent
-    // pseudo only reads it. Deferred ::after content has its own position.
-    const keepFootnoteChanges =
-      !!pseudoName && !!this.lastCounterChangeTypes["footnote"];
+    // The styler snapshots counters after the leading pseudos, so keep the
+    // counter changes of the element and its preceding pseudos, e.g. the
+    // footnote increment at the call's source offset, or the increment of an
+    // element with ::before, which the page-start counters need (Issue #2419).
+    // Deferred ::after content has its own position.
+    const keepCounterChanges = !!pseudoName;
     // The element, not the last element pushed, which is a descendant when
     // ::after is processed at the end of the element (AfterPseudoelementItem)
     this.pushCounters(
       pseudoprops,
       elementStyle,
-      keepFootnoteChanges,
+      keepCounterChanges,
       element,
       pseudoName === "marker",
     );
@@ -6348,6 +6658,10 @@ export class CascadeInstance {
     const itemToPushLast =
       quotes === this.quotes ? null : new QuotesScopeItem(this.quotes);
     this.quotes = quotes;
+    if (isRoot && this.isDocumentCascade) {
+      // Before the counters of the root and its ::before
+      this.initPageContextCountersOfVars(baseStyle);
+    }
     this.pushCounters(baseStyle, baseStyle);
     const id =
       this.currentId || this.currentXmlId || element.getAttribute("name") || "";
@@ -6356,7 +6670,11 @@ export class CascadeInstance {
       Object.keys(this.counters).forEach((name) => {
         counters[name] = Array.from(this.counters[name]);
       });
-      this.counterListener.countersOfId(id, counters);
+      const resets: CounterResetRecords = Object.create(null);
+      for (const name in this.counterResets) {
+        resets[name] = { ...this.counterResets[name] };
+      }
+      this.counterListener.countersOfId(id, counters, resets);
     }
     let pseudos = getStyleMap(baseStyle, "_pseudos");
     if (pseudos) {
@@ -7536,7 +7854,11 @@ export class CascadeInstance {
     this.pop();
   }
 
-  popElement(element: Element): void {
+  /**
+   * @param endOffset The offset of the events at the end of the element, such
+   *     as its deferred ::after
+   */
+  popElement(element: Element, endOffset: number | null = null): void {
     if (VIVLIOSTYLE_DEBUG) {
       const e = this.elementStack.pop();
       if (e !== element) {
@@ -7547,7 +7869,12 @@ export class CascadeInstance {
     this.siblingTypeCountsStack.pop();
     this.followingSiblingOrderStack.pop();
     this.followingSiblingTypeCountsStack.pop();
-    this.pop();
+    this.elementEndOffset = endOffset;
+    try {
+      this.pop();
+    } finally {
+      this.elementEndOffset = null;
+    }
     this.popCounters();
   }
 }

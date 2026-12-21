@@ -1,0 +1,33 @@
+@page {
+  size: 148mm 105mm;
+  margin: 12mm;
+  @bottom-center {
+    content: counter(page);
+    font: 12px/1 sans-serif;
+  }
+}
+html {
+  font: 13px/1.4 sans-serif;
+}
+h1 {
+  font-size: 1.2em;
+  counter-increment: chapter;
+  margin: 0 0 0.4em;
+}
+h1::before {
+  content: "Chapter " counter(chapter) ": ";
+}
+h2 {
+  font-size: 1em;
+  margin: 0.4em 0;
+  counter-increment: section;
+}
+h2::before {
+  content: counters(section, ".") " ";
+}
+.fn {
+  float: footnote;
+}
+.chapters::before {
+  content: counters(chapter, ".");
+}

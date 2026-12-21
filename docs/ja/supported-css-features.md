@@ -170,6 +170,8 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
   - [:blank](https://www.w3.org/TR/css-page-3/#blank-pseudo)
 - [名前付きページ（ページタイプセレクタ）](https://www.w3.org/TR/css-page-3/#page-type-selector)
 - [ページベースカウンタ（page、pages）](https://www.w3.org/TR/css-page-3/#page-based-counters)
+  - 注意: `page` カウンターは、ページコンテキストと出版物のすべての文書の要素で共有される単一のカウンターです。要素での `page` の `counter-reset`、`counter-set`、`counter-increment` は、その要素のあるページ（要素がページの先頭にない場合は次のページ）から後のページと文書に適用されます。[Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419)
+  - 注意: `@page` 規則で `counter-reset`、`counter-set`、`counter-increment` されるカウンター（`page` 以外）は、すべての文書の外側のページコンテキストで、最初の文書の前の文書のルート要素で作られたかのように作られます。ページコンテキスト、ページマージンボックス、すべての文書の要素はこのカウンターを共有します。要素は前の文書から引き継がれたカウンターと同様にこれを変更し、ルート要素以外の要素でのリセットはその中に新しいカウンターを入れ子にします。ページマージンボックスはページの開始時点の値を表示します。[Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419)
 
 参照: [CSS Paged Media 3 のプロパティ](#css-paged-media-3-2)
 
@@ -262,6 +264,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [content](https://www.w3.org/TR/CSS2/generate.html#propdef-content)
 - [counter-increment](https://www.w3.org/TR/CSS2/generate.html#propdef-counter-increment)
 - [counter-reset](https://www.w3.org/TR/CSS2/generate.html#propdef-counter-reset)
+  - 注意: 複数文書からなる出版物では、各文書のルート要素どうしを兄弟要素として扱います。文書のルート要素で作られたカウンターは後続の文書に引き継がれます。後続の文書のルート要素でのリセットはそれを置き換え、それ以外の要素でのリセットは、単一の文書と同様にその中に新しいカウンターを入れ子にします。`footnote` カウンターは各文書のルート要素で暗黙にリセットされます。[Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419)
 - [counter-set](https://www.w3.org/TR/css-lists-3/#propdef-counter-set)
 - [cursor](https://www.w3.org/TR/CSS2/ui.html#propdef-cursor)
 - [direction](https://www.w3.org/TR/CSS2/visuren.html#propdef-direction)

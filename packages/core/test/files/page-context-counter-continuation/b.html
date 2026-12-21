@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!-- Test case for Issue #2419: a counter reset by an @page rule works the same in the page context, the margin boxes and the elements of all the documents -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Document B</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<h1 id="c3">Expected "Chapter 3"</h1>
+<p>The counter continues in this document: the margin box shows chapter 3.</p>
+<h1 id="c4">Expected "Chapter 4"</h1>
+<p>A heading in the middle of the page.</p>
+<p class="break">The margin box shows chapter 4, the value after the heading in the middle of the previous page.</p>
+</body>
+</html>

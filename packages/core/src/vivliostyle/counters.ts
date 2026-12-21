@@ -380,12 +380,21 @@ class CounterListener implements CssCascade.CounterListener {
   ) {}
 
   /** @override */
-  countersOfId(id: string, counters: CssCascade.CounterValues) {
+  countersOfId(
+    id: string,
+    counters: CssCascade.CounterValues,
+    resets?: CssCascade.CounterResetRecords,
+  ) {
     id = this.counterStore.documentURLTransformer.transformFragment(
       id,
       this.baseURL,
     );
     this.counterStore.countersById[id] = counters;
+    if (resets) {
+      this.counterStore.counterResetsById[id] = resets;
+    } else {
+      delete this.counterStore.counterResetsById[id];
+    }
   }
 
   getExprContentListener(): Vtree.ExprContentListener {
@@ -566,6 +575,7 @@ class CounterResolver implements CssCascade.CounterResolver {
       pageCounters,
       docStartCounters,
       this.counterStore.getTargetPageControlledCounterNames(transformedId),
+      ...this.counterStore.getTargetCounterResetKeys(transformedId, name),
     );
   }
 
@@ -596,10 +606,23 @@ class CounterResolver implements CssCascade.CounterResolver {
         const counters = this.getTargetCounters(id, transformedId, true);
 
         if (counters) {
+          const pageCountersOfTarget =
+            this.getTargetPageCounters(transformedId);
+          if (
+            counters[name] &&
+            !pageCountersOfTarget &&
+            this.counterStore.isPageContextCounter(name)
+          ) {
+            // Issue #2419: the document value of a counter shared with the
+            // page context, e.g. the page counter changed by elements, needs
+            // the page of the target that has not been laid out yet.
+            this.counterStore.saveReferenceOfCurrentPage(transformedId, false);
+            return "??";
+          }
           if (counters[name]) {
             const countersOfName = counters[name];
             // Apply cross-scope adjustment for page-controlled counters
-            const pageCounters = this.getTargetPageCounters(transformedId);
+            const pageCounters = pageCountersOfTarget;
             const docStartCounters =
               this.getTargetPageDocCounters(transformedId);
             const adjusted = this.adjustCountersForCrossScope(
@@ -619,11 +642,20 @@ class CounterResolver implements CssCascade.CounterResolver {
               // The target element has already been laid out.
               this.counterStore.resolveReference(transformedId);
 
-              if (pageCounters[name]) {
+              if (
+                pageCounters[name] &&
+                (this.counterStore.isPageContextCounter(name) ||
+                  this.counterStore.getTargetPageControlledCounterNames(
+                    transformedId,
+                  )[name])
+              ) {
                 const pageCountersOfName = pageCounters[name];
                 return format(pageCountersOfName.at(-1) || null);
               } else {
-                // No corresponding counter with the name.
+                // No corresponding counter with the name. The page counters
+                // of a document counter are those of the elements at the
+                // page start, which may not be in the scope of the target
+                // (Issue #2419).
                 return format(0);
               }
             } else {
@@ -691,6 +723,18 @@ class CounterResolver implements CssCascade.CounterResolver {
           );
           if (adjusted.length) {
             return format(adjusted);
+          }
+          if (
+            elementCounters &&
+            !this.counterStore.isPageContextCounter(name) &&
+            !this.counterStore.getTargetPageControlledCounterNames(
+              transformedId,
+            )[name]
+          ) {
+            // A document counter not in the scope of the target: the page
+            // counters are those of the elements at the page start
+            // (Issue #2419).
+            return format([0]);
           }
           // Fall back to page-only counters if no element counters
           const pageCountersOfName = pageCounters[name] || [];
@@ -1122,6 +1166,33 @@ export type Bookmark = {
   id: string;
 };
 
+/**
+ * The last reset or set of the outermost instance of each counter shared with
+ * the page context at a page start, and whether an element starting the page
+ * did it (Issue #2419).
+ */
+export type PageStartCounterResets = {
+  [key: string]: { key: string; atPageStart: boolean };
+};
+
+type PageContextCounterChanges = {
+  /** The value before the elements starting the page */
+  valueBefore: number;
+  /** True if a reset or set before the page start gives the value */
+  resetBefore: boolean;
+  deltaBefore: number;
+  /** The value after the elements starting the page */
+  valueAtStart: number;
+  /** True if a reset or set at the page start gives the value */
+  resetAtStart: boolean;
+  deltaAtStart: number;
+};
+
+export type PageDocCounterState = {
+  counters: CssCascade.CounterValues | null;
+  resets: PageStartCounterResets | null;
+};
+
 export class CounterStore {
   /**
    * Bookmarks of each document (keyed by document URL), in document order.
@@ -1141,6 +1212,13 @@ export class CounterStore {
     [key: string]: { [key: string]: boolean };
   } = Object.create(null);
   pageCountersById: { [key: string]: CssCascade.CounterValues } =
+    Object.create(null);
+  // Issue #2419: the last resets of the counters shared with the page context
+  // at each element with an ID, and at the start of the page where it was
+  // laid out.
+  counterResetsById: { [key: string]: CssCascade.CounterResetRecords } =
+    Object.create(null);
+  pageDocCounterResetsById: { [key: string]: PageStartCounterResets | null } =
     Object.create(null);
   pageDocCountersById: { [key: string]: CssCascade.CounterValues } =
     Object.create(null);
@@ -1172,6 +1250,14 @@ export class CounterStore {
   } = Object.create(null);
   currentPageDocCounters: CssCascade.CounterValues | null = null;
   previousPageDocCounters: CssCascade.CounterValues | null = null;
+  currentPageDocCounterResets: PageStartCounterResets | null = null;
+  previousPageDocCounterResets: PageStartCounterResets | null = null;
+  /**
+   * The outermost counters of the previous document, for the next document
+   * to be styled (Issue #2419).
+   */
+  private inheritedDocumentCounters: CssCascade.DocumentCounterState | null =
+    null;
   currentPageDocCounterChanges: { [key: string]: boolean } =
     Object.create(null);
   currentPageDocCounterChangeTypes: {
@@ -1184,6 +1270,17 @@ export class CounterStore {
   private pageCountersByPage = new WeakMap<
     Vtree.Page,
     CssCascade.CounterValues
+  >();
+  // Issue #2419: the document counters at the start of each finished page.
+  /**
+   * The pages where the page counter takes a value of its own instead of
+   * continuing from the previous page: reset or set by the page context or by
+   * an element (Issue #2419).
+   */
+  private pagesResettingPageCounter = new WeakSet<Vtree.Page>();
+  private pageDocCounterStateByPage = new WeakMap<
+    Vtree.Page,
+    PageDocCounterState
   >();
   // Issue #1999: remember the page-counter base from before a page-local
   // override so later pages can resume the inherited sequence.
@@ -1223,6 +1320,7 @@ export class CounterStore {
     };
   } = Object.create(null);
   currentPageCountersStack: CssCascade.CounterValues[] = [];
+  private pageDocCounterStateStack: PageDocCounterState[] = [];
   pageIndicesById: {
     [key: string]: { spineIndex: number; pageIndex: number };
   } = Object.create(null);
@@ -1255,6 +1353,11 @@ export class CounterStore {
   // True when a page has been written with another number of pages since
   // finishLastPage() and the other pages are left to updateFinishedPages().
   private finishedPagesStale = false;
+  private currentPageDocCountersBeforeStart: CssCascade.CounterValues | null =
+    null;
+  private pageContextCounterNames = new Set<string>(
+    CssCascade.publicationCounterNames,
+  );
   pageControlledCounterNames: { [key: string]: boolean } = Object.assign(
     Object.create(null),
     { page: true },
@@ -1337,17 +1440,69 @@ export class CounterStore {
     this.currentPage = page;
   }
 
+  setInheritedDocumentCounters(
+    state: CssCascade.DocumentCounterState | null,
+  ): void {
+    this.inheritedDocumentCounters = state;
+  }
+
+  takeInheritedDocumentCounters(): CssCascade.DocumentCounterState | null {
+    const state = this.inheritedDocumentCounters;
+    this.inheritedDocumentCounters = null;
+    return state;
+  }
+
+  /**
+   * The document counters at the start of the last page laid out, saved so
+   * that re-rendering a page can restore them (Issue #2419).
+   */
+  getPageDocCounterState(): PageDocCounterState {
+    return {
+      counters: this.currentPageDocCounters
+        ? cloneCounterValues(this.currentPageDocCounters)
+        : null,
+      resets: this.currentPageDocCounterResets
+        ? { ...this.currentPageDocCounterResets }
+        : null,
+    };
+  }
+
+  restorePageDocCounterState(state: PageDocCounterState): void {
+    this.currentPageDocCounters = state.counters
+      ? cloneCounterValues(state.counters)
+      : null;
+    this.currentPageDocCounterResets = state.resets
+      ? { ...state.resets }
+      : null;
+  }
+
+  /**
+   * @param countersBeforeStart The document counters before the elements
+   *     starting the page, whose changes apply after those of the page context
+   *     (Issue #2419)
+   */
   setCurrentPageDocCounters(
     counters: CssCascade.CounterValues | null,
     changes: string[] | null,
     changeTypes?: { [key: string]: "reset" | "set" | "increment" },
+    resets: PageStartCounterResets | null = null,
+    countersBeforeStart: CssCascade.CounterValues | null = null,
   ) {
+    this.currentPageDocCountersBeforeStart = countersBeforeStart
+      ? cloneCounterValues(countersBeforeStart)
+      : null;
     this.previousPageDocCounters = this.currentPageDocCounters
       ? cloneCounterValues(this.currentPageDocCounters)
       : null;
     this.currentPageDocCounters = counters
       ? cloneCounterValues(counters)
       : null;
+    this.previousPageDocCounterResets = this.currentPageDocCounterResets;
+    // A page without a document counter snapshot keeps the last resets, so
+    // that the next page does not take an earlier reset for a new one.
+    this.currentPageDocCounterResets = resets
+      ? { ...resets }
+      : this.currentPageDocCounterResets;
     this.currentPageDocCounterChanges = Object.create(null);
     this.currentPageDocCounterChangeTypes = changeTypes
       ? { ...changeTypes }
@@ -1370,7 +1525,31 @@ export class CounterStore {
   }
 
   isPageControlledCounter(name: string): boolean {
-    return !!this.pageControlledCounterNames[name];
+    return (
+      !!this.pageControlledCounterNames[name] ||
+      this.pageContextCounterNames.has(name)
+    );
+  }
+
+  /**
+   * Register the counters of the `@page` rules of a document (Issue #2419).
+   */
+  registerPageContextCounterNames(names: Iterable<string>): void {
+    for (const name of names) {
+      this.pageContextCounterNames.add(name);
+    }
+  }
+
+  getPageContextCounterNames(): Iterable<string> {
+    return this.pageContextCounterNames;
+  }
+
+  /**
+   * True for a counter shared by the page context and the elements of the
+   * documents: `page` and the counters of `@page` rules (Issue #2419).
+   */
+  isPageContextCounter(name: string): boolean {
+    return this.pageContextCounterNames.has(name);
   }
 
   /**
@@ -1384,8 +1563,22 @@ export class CounterStore {
     pageCounters: CssCascade.CounterValues | null,
     docStartCounters: CssCascade.CounterValues | null,
     pageControlledCounterNames: { [key: string]: boolean },
+    elementResetKey?: string,
+    pageStartResetKey?: string,
   ): number[] {
-    if (!pageControlledCounterNames[name] || !pageCounters) {
+    if (
+      !(pageControlledCounterNames[name] || this.isPageContextCounter(name)) ||
+      !pageCounters
+    ) {
+      return elementCounters;
+    }
+    if (
+      elementCounters.length &&
+      elementResetKey !== undefined &&
+      elementResetKey !== pageStartResetKey
+    ) {
+      // Issue #2419: reset by an element after the page start, so the
+      // element value does not depend on the page counter.
       return elementCounters;
     }
     const pageVals = pageCounters[name] || [];
@@ -1429,6 +1622,24 @@ export class CounterStore {
     } else {
       return this.pageCountersById[transformedId] || null;
     }
+  }
+
+  /**
+   * The keys of the last resets of a counter shared with the page context at
+   * a target element and at the start of its page (Issue #2419).
+   */
+  getTargetCounterResetKeys(
+    transformedId: string,
+    name: string,
+  ): [string | undefined, string | undefined] {
+    const pageStartResets = this.currentPage?.getReferenceTargets(transformedId)
+      .length
+      ? this.currentPageDocCounterResets
+      : this.pageDocCounterResetsById[transformedId];
+    return [
+      this.counterResetsById[transformedId]?.[name]?.key,
+      pageStartResets?.[name]?.key,
+    ];
   }
 
   /**
@@ -1532,7 +1743,8 @@ export class CounterStore {
     if (!pageCounters) {
       return null;
     }
-    const elementCounters = this.countersById[id]?.[name];
+    const counters = this.countersById[id];
+    const elementCounters = counters?.[name];
     if (elementCounters) {
       return this.adjustCountersForCrossScope(
         name,
@@ -1540,7 +1752,17 @@ export class CounterStore {
         pageCounters,
         this.getTargetPageDocCounters(id),
         this.getTargetPageControlledCounterNames(id),
+        ...this.getTargetCounterResetKeys(id, name),
       );
+    }
+    if (
+      counters &&
+      !this.isPageContextCounter(name) &&
+      !this.getTargetPageControlledCounterNames(id)[name]
+    ) {
+      // A document counter not in the scope of the target: the page counters
+      // are those of the elements at the page start (Issue #2419).
+      return [0];
     }
     return pageCounters[name] ?? null;
   }
@@ -1613,6 +1835,12 @@ export class CounterStore {
   }
 
   private definePageCounter(counterName: string, value: number) {
+    if (this.isPageContextCounter(counterName)) {
+      // The page context is outside all the documents, so its reset replaces
+      // the counter instead of nesting one (Issue #2419).
+      this.currentPageCounters[counterName] = [value];
+      return;
+    }
     if (this.currentPageCounters[counterName]) {
       this.currentPageCounters[counterName].push(value);
     } else {
@@ -1650,9 +1878,18 @@ export class CounterStore {
     const docCounterInfo: {
       [key: string]: { delta: number; reset: boolean; value: number };
     } = Object.create(null);
+    const pageContextChanges: { [key: string]: PageContextCounterChanges } =
+      Object.create(null);
     if (this.currentPageDocCounters) {
       const prevDocCounters = this.previousPageDocCounters || {};
       for (const counterName in this.currentPageDocCounters) {
+        if (this.isPageContextCounter(counterName)) {
+          pageContextChanges[counterName] = this.getPageContextCounterChanges(
+            counterName,
+            prevDocCounters,
+          );
+          continue;
+        }
         if (!docChanges[counterName]) {
           continue;
         }
@@ -1725,19 +1962,12 @@ export class CounterStore {
     }
 
     // If 'counter-increment' for the builtin 'page' counter is absent, add it
-    // with value 1.
-    if (incrementMap) {
-      if (
-        !("page" in incrementMap) &&
-        !(docCounterInfo["page"] && docCounterInfo["page"].reset)
-      ) {
-        incrementMap["page"] = 1;
-      }
-    } else {
+    // with value 1. An element resetting it at the page start overrides it.
+    if (!incrementMap) {
       incrementMap = Object.create(null) as { [key: string]: number };
-      if (!(docCounterInfo["page"] && docCounterInfo["page"].reset)) {
-        incrementMap["page"] = 1;
-      }
+    }
+    if (!("page" in incrementMap)) {
+      incrementMap["page"] = 1;
     }
     for (const incrementCounterName in incrementMap) {
       pageControlledNames.push(incrementCounterName);
@@ -1758,6 +1988,21 @@ export class CounterStore {
     }
     if (this.currentPageDocCounters) {
       for (const counterName in this.currentPageDocCounters) {
+        const contextChanges = pageContextChanges[counterName];
+        if (contextChanges) {
+          // The changes before the page start, which precede those of the
+          // page context
+          const counterValues = baseCounters[counterName];
+          if (contextChanges.resetBefore || !counterValues?.length) {
+            // A counter new to the page context starts from the value of
+            // the document, e.g., from a reset on a root element.
+            baseCounters[counterName] = [contextChanges.valueBefore];
+          } else {
+            counterValues[counterValues.length - 1] +=
+              contextChanges.deltaBefore;
+          }
+          continue;
+        }
         if (this.isPageControlledCounter(counterName)) {
           const info = docCounterInfo[counterName];
           if (info) {
@@ -1827,11 +2072,79 @@ export class CounterStore {
         }
       }
     }
+    // The changes of the elements starting the page follow those of the page
+    // context, so these elements show the value of the page.
+    for (const counterName in pageContextChanges) {
+      const { valueAtStart, resetAtStart, deltaAtStart } =
+        pageContextChanges[counterName];
+      const counterValues = this.currentPageCounters[counterName];
+      if (resetAtStart || !counterValues?.length) {
+        this.currentPageCounters[counterName] = [valueAtStart];
+      } else {
+        counterValues[counterValues.length - 1] += deltaAtStart;
+      }
+    }
     for (const counterName in countersBeforeOverride) {
       this.pageCountersBeforeOverride[counterName] = Array.from(
         countersBeforeOverride[counterName],
       );
     }
+    if (this.currentPage) {
+      const pageChanges = pageContextChanges["page"];
+      if (
+        (resetMap && "page" in resetMap) ||
+        (setMap && "page" in setMap) ||
+        pageChanges?.resetBefore ||
+        pageChanges?.resetAtStart
+      ) {
+        this.pagesResettingPageCounter.add(this.currentPage);
+      } else {
+        this.pagesResettingPageCounter.delete(this.currentPage);
+      }
+    }
+  }
+
+  /**
+   * True if the page counter takes a value of its own on any of the pages,
+   * so that a change of the page count before them does not shift its values
+   * on them and after them (Issue #2419).
+   */
+  resetsPageCounterOnAnyPage(pages: Vtree.Page[]): boolean {
+    return pages.some((page) => this.pagesResettingPageCounter.has(page));
+  }
+
+  /**
+   * The changes of the outermost instance of a counter shared with the page
+   * context by the elements since the previous page start (Issue #2419),
+   * split at the elements starting the page: those before it precede the
+   * changes of the page context, and those of these elements follow them.
+   * The elements change it anywhere, e.g., in the middle of the previous page
+   * or at the end of the previous document.
+   */
+  private getPageContextCounterChanges(
+    counterName: string,
+    prevDocCounters: CssCascade.CounterValues,
+  ): PageContextCounterChanges {
+    const outermost = (counters: CssCascade.CounterValues | null): number => {
+      const values = counters?.[counterName];
+      return values?.length ? values[0] : 0;
+    };
+    const valueAtStartOfPage = outermost(this.currentPageDocCounters);
+    const valueBeforeStart = this.currentPageDocCountersBeforeStart
+      ? outermost(this.currentPageDocCountersBeforeStart)
+      : valueAtStartOfPage;
+    const reset = this.currentPageDocCounterResets?.[counterName];
+    const prevReset = this.previousPageDocCounterResets?.[counterName];
+    // A reset or set takes the value instead of adding the change.
+    const isNewReset = !!reset && reset.key !== prevReset?.key;
+    return {
+      valueBefore: valueBeforeStart,
+      resetBefore: isNewReset && !reset.atPageStart,
+      deltaBefore: valueBeforeStart - outermost(prevDocCounters),
+      valueAtStart: valueAtStartOfPage,
+      resetAtStart: isNewReset && reset.atPageStart,
+      deltaAtStart: valueAtStartOfPage - valueBeforeStart,
+    };
   }
 
   /**
@@ -1840,6 +2153,7 @@ export class CounterStore {
    */
   pushPageCounters(counters: CssCascade.CounterValues) {
     this.currentPageCountersStack.push(this.currentPageCounters);
+    this.pageDocCounterStateStack.push(this.getPageDocCounterState());
     this.currentPageCounters = cloneCounterValues(counters);
   }
 
@@ -1848,6 +2162,10 @@ export class CounterStore {
    */
   popPageCounters() {
     this.currentPageCounters = this.currentPageCountersStack.pop();
+    const docState = this.pageDocCounterStateStack.pop();
+    if (docState) {
+      this.restorePageDocCounterState(docState);
+    }
   }
 
   /**
@@ -2125,6 +2443,10 @@ export class CounterStore {
       this.currentPage,
       cloneCounterValues(this.currentPageCounters),
     );
+    this.pageDocCounterStateByPage.set(
+      this.currentPage,
+      this.getPageDocCounterState(),
+    );
     const ids = Object.keys(this.currentPage.elementsById).filter(
       (id) => this.currentPage.getReferenceTargets(id).length > 0,
     );
@@ -2141,6 +2463,7 @@ export class CounterStore {
         if (currentPageDocCounters) {
           this.pageDocCountersById[id] = currentPageDocCounters;
         }
+        this.pageDocCounterResetsById[id] = this.currentPageDocCounterResets;
 
         // Capture text content for target-text()
         const elements = this.currentPage.getReferenceTargets(id);
@@ -2572,6 +2895,30 @@ export class CounterStore {
       return explicitCounters;
     }
     return null;
+  }
+
+  /**
+   * Forget a counter of the document counters at the start of the last page,
+   * e.g. the page counter that the startPage option sets (Issue #2419).
+   */
+  forgetPageDocCounter(name: string): void {
+    if (this.currentPageDocCounters) {
+      delete this.currentPageDocCounters[name];
+    }
+    if (this.currentPageDocCounterResets) {
+      delete this.currentPageDocCounterResets[name];
+    }
+  }
+
+  /**
+   * Continue from the document counters at the start of a finished page,
+   * e.g. the last page of the previous document (Issue #2419).
+   */
+  restoreFinishedPageDocCounterState(page: Vtree.Page): void {
+    const state = this.pageDocCounterStateByPage.get(page);
+    if (state) {
+      this.restorePageDocCounterState(state);
+    }
   }
 
   /**

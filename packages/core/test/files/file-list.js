@@ -1193,6 +1193,46 @@ module.exports = [
           "Page counter reset on the last page of a document, continued in the next document (Issue #2385)",
       },
       {
+        file: [
+          "page-counter-reset-element/toc.html",
+          "page-counter-reset-element/vol1.html",
+          "page-counter-reset-element/vol1-body.html",
+          "page-counter-reset-element/vol2-body.html",
+          "page-counter-reset-element/vol3.html",
+        ],
+        title:
+          "Element-level page counter reset continued across pages and documents (Issue #2419)",
+      },
+      {
+        file: [
+          "page-counter-reset-element/vol1.html",
+          "page-counter-reset-element/vol1-body.html",
+          "page-counter-reset-element/vol1.html",
+          "page-counter-reset-element/vol1-body.html",
+        ],
+        title:
+          "Element-level page counter reset in a document repeated in a publication (Issue #2419)",
+      },
+      {
+        file: [
+          "document-counter-continuation/a.html",
+          "document-counter-continuation/b.html",
+          "document-counter-continuation/c.html",
+          "document-counter-continuation/d.html",
+        ],
+        title:
+          "Counters of the root element continued in the next document (Issue #2419)",
+      },
+      {
+        file: [
+          "page-context-counter-continuation/a.html",
+          "page-context-counter-continuation/b.html",
+          "page-context-counter-continuation/c.html",
+        ],
+        title:
+          "Counter reset by @page shared with margin boxes and elements of all documents (Issue #2419)",
+      },
+      {
         file: "nth-page/nth-of-page.html",
         title: ":nth(An+B of C) page selector (PR #1623)",
       },

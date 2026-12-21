@@ -1,0 +1,80 @@
+/**
+ * Copyright 2026 Vivliostyle Foundation
+ *
+ * Vivliostyle.js is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Vivliostyle.js is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with Vivliostyle.js.  If not, see <http://www.gnu.org/licenses/>.
+ */
+import * as CssStyler from "../../../src/vivliostyle/css-styler";
+
+describe("css-styler", function () {
+  describe("counter snapshots at the end of an element (Issue #2419)", function () {
+    function createStyler(counters) {
+      const styler = Object.create(CssStyler.Styler.prototype);
+      styler.counterSnapshots = [];
+      styler.initialCounters = { chapter: [0] };
+      styler.cascade = {
+        counters,
+        counterResets: Object.create(null),
+      };
+      styler.lastOffset = 0;
+      return styler;
+    }
+
+    it("records the counters when the scope of a nested counter ends", function () {
+      const counters = { chapter: [2, 10] };
+      const styler = createStyler(counters);
+      styler.recordCounterSnapshot(5, counters, ["chapter"]);
+
+      // A child element without counter changes ends.
+      styler.lastOffset = 9;
+      styler["recordCounterSnapshotAtElementEnd"]();
+      expect(styler.counterSnapshots.length).toBe(1);
+
+      // The element that created the nested counter ends.
+      counters["chapter"] = [2];
+      styler.lastOffset = 12;
+      styler["recordCounterSnapshotAtElementEnd"]();
+      expect(styler.counterSnapshots.length).toBe(2);
+      expect(styler.getCounterSnapshotAtOffset(20).counters).toEqual({
+        chapter: [2],
+      });
+      // A page starting inside the element still takes the nested counter.
+      expect(styler.getCounterSnapshotAtOffset(11).counters).toEqual({
+        chapter: [2, 10],
+      });
+    });
+
+    it("puts the end of an element before the next element at the same offset", function () {
+      const counters = { page: [1] };
+      const styler = createStyler(counters);
+      styler.recordCounterSnapshot(5, counters, ["page"]);
+
+      // The ::after of the element sets the counter, and the next element
+      // starts right at the end of the element.
+      counters["page"] = [20];
+      styler.lastOffset = 12;
+      styler["recordCounterSnapshotAtElementEnd"]();
+      styler.recordCounterSnapshot(12, counters, []);
+      expect(styler.counterSnapshots.length).toBe(3);
+      expect(styler.getCountersBeforeOffset(12)).toEqual({ page: [20] });
+    });
+
+    it("gives the counters before an element", function () {
+      const counters = { chapter: [1] };
+      const styler = createStyler(counters);
+      styler.recordCounterSnapshot(5, counters, ["chapter"]);
+      expect(styler.getCountersBeforeOffset(5)).toEqual({ chapter: [0] });
+      expect(styler.getCountersBeforeOffset(6)).toEqual({ chapter: [1] });
+    });
+  });
+});

@@ -1436,6 +1436,7 @@ describe("epub", function () {
             };
           }),
           pageCounterStarts: new Array(17).fill(null),
+          pageDocCounterStarts: new Array(17).fill(null),
           instance: {
             pageNumberOffset: 0,
             viewport: {
@@ -1603,6 +1604,7 @@ describe("epub", function () {
           layoutPositions: [{}, {}, {}],
           pages: [{}, survivingPage],
           pageCounterStarts: [],
+          pageDocCounterStarts: [],
           instance: {
             getPageNumberContextDepth: function () {
               return 0;
@@ -1679,6 +1681,7 @@ describe("epub", function () {
           layoutPositions: [null],
           pages: [],
           pageCounterStarts: [null],
+          pageDocCounterStarts: [null],
           instance: {
             pageNumberOffset: 0,
             viewport: {
