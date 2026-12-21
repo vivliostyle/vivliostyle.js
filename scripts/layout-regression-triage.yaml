@@ -665,8 +665,8 @@
   file: footnotes/footnote-page-counter-reset.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
-  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls; PR #2422 (Issue #2419): sub-pixel shift of the footnote numbers"
+  approvedViewer: https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-page-counter-reset.html&zoom=1&spread=false
@@ -714,3 +714,115 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-fragment/matching_multiple_elements_in_hierarchy.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0259"
+  category: Nth page selector
+  title: "Custom page counter set/reset in page and element contexts (Issue #1978)"
+  file: nth-page/custom-page-counter-set-reset.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2422 (Issue #2419): counters of @page rules are ordinary outer counters shared with the elements, so the element counter-reset in scenario C nests a new counter (test expectations rewritten)"
+  approvedViewer: https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: git-fix-2419-page-counter-reset-persist
+  actualUrl: >-
+    https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/nth-page/custom-page-counter-set-reset.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/nth-page/custom-page-counter-set-reset.html&zoom=1&spread=false
+  diffPages:
+    - 12
+- id: "0262"
+  category: Nth page selector
+  title: "Element-level page counter reset continued across pages and documents (Issue #2419)"
+  file:
+    - page-counter-reset-element/toc.html
+    - page-counter-reset-element/vol1.html
+    - page-counter-reset-element/vol1-body.html
+    - page-counter-reset-element/vol2-body.html
+    - page-counter-reset-element/vol3.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2422 (Issue #2419)"
+  approvedViewer: https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: git-fix-2419-page-counter-reset-persist
+  actualUrl: >-
+    https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/toc.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1-body.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol2-body.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol3.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/toc.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1-body.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol2-body.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol3.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 11
+    - 12
+- id: "0263"
+  category: Nth page selector
+  title: "Element-level page counter reset in a document repeated in a publication (Issue #2419)"
+  file:
+    - page-counter-reset-element/vol1.html
+    - page-counter-reset-element/vol1-body.html
+    - page-counter-reset-element/vol1.html
+    - page-counter-reset-element/vol1-body.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2422 (Issue #2419)"
+  approvedViewer: https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: git-fix-2419-page-counter-reset-persist
+  actualUrl: >-
+    https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1-body.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1-body.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1-body.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1-body.html&zoom=1&spread=false
+  diffPages:
+    - 5
+    - 6
+    - 7
+    - 8
+- id: "0264"
+  category: Nth page selector
+  title: "Counters of the root element continued in the next document (Issue #2419)"
+  file:
+    - document-counter-continuation/a.html
+    - document-counter-continuation/b.html
+    - document-counter-continuation/c.html
+    - document-counter-continuation/d.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2422 (Issue #2419)"
+  approvedViewer: https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: git-fix-2419-page-counter-reset-persist
+  actualUrl: >-
+    https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/a.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/b.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/c.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/d.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/a.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/b.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/c.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/d.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
+    - 4
+- id: "0265"
+  category: Nth page selector
+  title: "Counter reset by @page shared with margin boxes and elements of all documents (Issue #2419)"
+  file:
+    - page-context-counter-continuation/a.html
+    - page-context-counter-continuation/b.html
+    - page-context-counter-continuation/c.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2422 (Issue #2419)"
+  approvedViewer: https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: git-fix-2419-page-counter-reset-persist
+  actualUrl: >-
+    https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-context-counter-continuation/a.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-context-counter-continuation/b.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-context-counter-continuation/c.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-context-counter-continuation/a.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-context-counter-continuation/b.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-context-counter-continuation/c.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
