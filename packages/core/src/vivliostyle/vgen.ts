@@ -714,6 +714,7 @@ export class ViewFactory
 
   private getNormalFlowDisplay(
     style: CssCascade.ElementStyle,
+    inheritedWritingMode?: string,
   ): Css.Ident | null {
     const displayValue = (
       style?.["display"] as CssCascade.CascadeValue
@@ -746,18 +747,34 @@ export class ViewFactory
       floatValue && !Css.isDefaultingValue(floatValue)
         ? floatValue
         : Css.ident.none;
-    return float === Css.ident.none ? display : null;
+    if (float !== Css.ident.none) return null;
+    if (inheritedWritingMode && style["writing-mode"]) {
+      const mode = CssCascade.resolveWritingMode(
+        { "writing-mode": CssCascade.getProp(style, "writing-mode") },
+        this.context,
+        inheritedWritingMode,
+      );
+      return Display.getComputedDisplayValue(
+        display,
+        position as Css.Ident,
+        float,
+        false,
+        mode !== inheritedWritingMode,
+      ).display;
+    }
+    return display;
   }
 
   // An upcoming inline has no shadow tree yet. Inspect its generated
   // content in tree order without evaluating counters or creating views.
   private generatedFirstLetterText(
     style: CssCascade.ElementStyle | undefined,
+    writingMode: string,
   ): boolean | null {
     if (!style) return null;
     const content = CssCascade.getProp(style, "content")?.value;
     if (!Vtree.nonTrivialContent(content)) return null;
-    const display = this.getNormalFlowDisplay(style);
+    const display = this.getNormalFlowDisplay(style, writingMode);
     if (!display) return null;
     if (!isInlineWrapper(display)) return false;
     for (const item of content instanceof Css.SpaceList
@@ -788,6 +805,7 @@ export class ViewFactory
       if (cursor.after) {
         const after = this.generatedFirstLetterText(
           afterStyles.get(cursor.sourceNode),
+          cursor.writingMode,
         );
         if (after !== null) return after;
         continue;
@@ -809,6 +827,7 @@ export class ViewFactory
           this.regionIds,
           this.isFootnote,
         ),
+        cursor.writingMode,
       );
       if (!display) {
         cursor = cursor.modify();
@@ -821,7 +840,10 @@ export class ViewFactory
       } else if (cursor.shadowContext && PseudoElement.getPseudoName(element)) {
         // The slot can resume at an existing ::after whose content has
         // not yet been materialized (e.g. after a whitespace-only child).
-        const generated = this.generatedFirstLetterText(style);
+        const generated = this.generatedFirstLetterText(
+          style,
+          cursor.writingMode,
+        );
         if (generated !== null) return generated;
       } else if (!cursor.nodeShadow) {
         const pseudos = this.getPseudoMap(
@@ -831,7 +853,10 @@ export class ViewFactory
           cursor,
           this.context,
         );
-        const before = this.generatedFirstLetterText(pseudos?.before);
+        const before = this.generatedFirstLetterText(
+          pseudos?.before,
+          cursor.writingMode,
+        );
         if (before !== null) return before;
         if (pseudos?.after) afterStyles.set(element, pseudos.after);
       }
@@ -5817,6 +5842,9 @@ export class ViewFactory
     fontSize: Css.Val | undefined,
     lineHeight: Css.Val | undefined,
   ): number | null {
+    // Inline ancestors can be reused outside ::first-letter. Keep the
+    // relative unit so each fragment resolves it against its own parent.
+    if (this.nodeContext?.parent?.firstPseudo?.count === 0) return null;
     const parentStyle = this.getParentViewStyle();
     const parentMetrics = this.getParentComputedMetrics(parentStyle);
     const parentLineHeight = parentMetrics.lineHeight;
@@ -5923,6 +5951,9 @@ export class ViewFactory
     propName: string,
     fontSize: Css.Val | undefined,
   ): number | null {
+    // Inline ancestors can be reused outside ::first-letter. Keep the
+    // relative unit so each fragment resolves it against its own parent.
+    if (this.nodeContext?.parent?.firstPseudo?.count === 0) return null;
     const parentStyle = this.getParentViewStyle();
     const parentFontSize = this.getParentComputedMetrics(parentStyle).fontSize;
 

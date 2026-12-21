@@ -78,7 +78,14 @@ describe("vgen", function () {
     anchor.lang = "fr";
     anchor.dir = "ltr";
     anchor.href = "#resolved";
-    anchor.style.fontSize = "150%";
+    factory.viewport = { window };
+    factory.xmldoc = { url: document.URL };
+    factory.nodeContext = { parent: { firstPseudo: { count: 0 } } };
+    factory.getParentComputedMetrics = () => ({ fontSize: 32, lineHeight: 40 });
+    factory.applyComputedStyles(anchor, {
+      "font-size": new Css.Numeric(1.5, "em"),
+      "line-height": new Css.Numeric(1.2, "lh"),
+    });
     const note = document.createElement("i");
     const wrapper = factory.wrapFirstLetterSibling(
       { parent: { viewNode: anchor, parent: letter } },
@@ -90,7 +97,8 @@ describe("vgen", function () {
     expect(wrapper.getAttribute("href")).toBe("#resolved");
     expect(wrapper.lang).toBe("fr");
     expect(wrapper.dir).toBe("ltr");
-    expect(wrapper.style.fontSize).toBe("150%");
+    expect(wrapper.style.fontSize).toBe("1.5em");
+    expect(wrapper.style.lineHeight).toBe("1.2lh");
     note.click();
     expect(factory.page.hrefHandler).toHaveBeenCalledTimes(1);
   });

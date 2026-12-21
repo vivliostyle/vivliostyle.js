@@ -113,6 +113,24 @@ describe("layout", function () {
       expect(continues("<span></span>")).toBe(false);
     });
 
+    it("stops when a writing-mode change makes an inline atomic", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = " <span>Test</span>";
+      factory.styler = {
+        getStyle: () => ({
+          "writing-mode": new adapt_csscasc.CascadeValue(
+            adapt_css.getName("vertical-rl"),
+            1,
+          ),
+        }),
+      };
+      const space = firstLetterPosition(paragraph.firstChild);
+      expect(factory.hasFollowingInlineText(space)).toBe(false);
+      space.parent.writingMode = space.writingMode = "vertical-rl";
+      expect(factory.hasFollowingInlineText(space)).toBe(true);
+    });
+
     it("uses the active region when deciding whether an inline is atomic", function () {
       const factory = Object.create(Vgen.ViewFactory.prototype);
       const paragraph = document.createElement("p");
