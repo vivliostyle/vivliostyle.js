@@ -827,16 +827,44 @@ describe("epub", function () {
       ]).get();
       var transformer = opfDoc.createDocumentURLTransformer();
 
-      var illegalCharRegexp = /[^-a-zA-Z0-9_:]/;
-
       describe("transformFragment / restoreURL", function () {
         var baseURL = "http://base.org:9000/baz.html";
         var fragment = "some-fragment";
         var transformed = transformer.transformFragment(fragment, baseURL);
 
-        it("transforms a pair of a fragment and a base URL into an XML ID string", function () {
-          expect(transformed).not.toMatch(illegalCharRegexp);
-          expect(transformed.indexOf(adapt_epub.transformedIdPrefix)).toBe(0);
+        it("transforms a fragment into the document number and the fragment", function () {
+          var number = adapt_epub.OPFDoc.documentNumbers.get(baseURL);
+          expect(transformed).toBe(`viv-id-${number}-${fragment}`);
+          expect(transformer.transformFragment("", baseURL)).toBe(
+            `viv-id-${number}`,
+          );
+        });
+
+        it("numbers the documents in the reading order", function () {
+          var numbers = adapt_epub.OPFDoc.documentNumbers;
+          var saved = Array.from(numbers);
+          numbers.clear();
+          try {
+            var transformer = opfDoc.createDocumentURLTransformer();
+            var ids = [1, 0].map((i) =>
+              transformer.transformFragment("a", opfDoc.items[i].src),
+            );
+            expect(ids).toEqual(["viv-id-2-a", "viv-id-1-a"]);
+
+            // Another viewer in the page continues the numbers.
+            var opfDoc2 = adapt_epub.OPFDoc.fromChapters(null, "", [
+              { url: "http://example.com:8000/other.html", index: 0 },
+              { url: opfDoc.items[1].src, index: 1 },
+            ]).get();
+            expect(
+              opfDoc2.items.map((item) =>
+                opfDoc2.documentURLTransformer.transformFragment("a", item.src),
+              ),
+            ).toEqual(["viv-id-3-a", "viv-id-2-a"]);
+          } finally {
+            numbers.clear();
+            saved.forEach(([url, number]) => numbers.set(url, number));
+          }
         });
 
         it("restores a pair of the original base URL and the original fragment", function () {
@@ -845,6 +873,15 @@ describe("epub", function () {
 
           restored = transformer.restoreURL("#" + transformed);
           expect(restored).toEqual([baseURL, fragment]);
+
+          expect(
+            transformer.restoreURL(transformer.transformFragment("", baseURL)),
+          ).toEqual([baseURL, ""]);
+        });
+
+        it("returns an empty array for an unknown id", function () {
+          expect(transformer.restoreURL("#unknown")).toEqual([]);
+          expect(transformer.restoreURL("#viv-id-999999-a")).toEqual([]);
         });
 
         it("canonicalizes a redirected loaded document URL to the spine source URL", function () {
@@ -873,7 +910,7 @@ describe("epub", function () {
         });
       });
 
-      describe("transformSVGFragment / transformResourceURL", function () {
+      describe("transformId / transformHref", function () {
         var firstURL = opfDoc.items[0].src;
         var secondURL = opfDoc.items[1].src;
         var transformer;
@@ -891,61 +928,84 @@ describe("epub", function () {
           var transformedA = transformer.transformFragment("a", firstURL);
           var transformedB = transformer.transformFragment("b", secondURL);
 
-          expect(transformer.transformSVGFragment("a", secondURL)).toBe("a");
-          expect(transformer.transformSVGFragment("a", firstURL)).toBe(
-            transformedA,
-          );
-          expect(transformer.transformResourceURL("#a", secondURL)).toBe("#a");
-          expect(transformer.transformResourceURL("#a", firstURL)).toBe(
+          expect(transformer.transformId("a", secondURL)).toBe("a");
+          expect(transformer.transformId("a", firstURL)).toBe(transformedA);
+          expect(transformer.transformHref("#a", secondURL)).toBe("#a");
+          expect(transformer.transformHref("#a", firstURL)).toBe(
             "#" + transformedA,
           );
 
           // A reference can come before the element.
-          expect(transformer.transformResourceURL("#b", firstURL)).toBe("#b");
-          expect(transformer.transformSVGFragment("b", secondURL)).toBe(
-            transformedB,
-          );
-          expect(transformer.transformSVGFragment("b", firstURL)).toBe("b");
+          expect(transformer.transformHref("#b", firstURL)).toBe("#b");
+          expect(transformer.transformId("b", secondURL)).toBe(transformedB);
+          expect(transformer.transformId("b", firstURL)).toBe("b");
         });
 
         it("resolves a reference to another document", function () {
           var url = firstURL + "#a";
-          expect(transformer.transformResourceURL(url, secondURL)).toBe("#a");
-          expect(transformer.transformSVGFragment("a", firstURL)).toBe("a");
-          expect(transformer.transformSVGFragment("a", secondURL)).toBe(
+          expect(transformer.transformHref(url, secondURL)).toBe("#a");
+          expect(transformer.transformId("a", firstURL)).toBe("a");
+          expect(transformer.transformId("a", secondURL)).toBe(
             transformer.transformFragment("a", secondURL),
           );
         });
 
-        it("transforms the ids reserved for another document", function () {
-          expect(transformer.reserveId("a", firstURL)).toBe(true);
-          expect(transformer.reserveId("a", secondURL)).toBe(false);
-          expect(transformer.reserveId("a", firstURL)).toBe(true);
-          expect(transformer.transformSVGFragment("a", secondURL)).toBe(
-            transformer.transformFragment("a", secondURL),
+        it("restores the document from the id or the URL", function () {
+          expect(transformer.transformHref("#a", secondURL)).toBe("#a");
+          expect(transformer.restoreURL("#a")).toEqual([secondURL, "a"]);
+          expect(
+            transformer.restoreURL(transformer.transformHref("#a", firstURL)),
+          ).toEqual([firstURL, "a"]);
+          ["\u7b2c1\u7ae0", "p%41", "a b"].forEach(function (id) {
+            var hash = "#" + encodeURIComponent(id);
+            var href = transformer.transformHref(hash, firstURL);
+            expect(transformer.restoreURL(href)).toEqual([firstURL, id]);
+            // The ids in getTOC() are encoded.
+            expect(transformer.restoreURL(hash)).toEqual([firstURL, id]);
+          });
+        });
+
+        it("transforms a URL without a fragment", function () {
+          expect(transformer.transformHref(secondURL, firstURL)).toBe(
+            "#" + transformer.transformFragment("", secondURL),
           );
         });
 
-        it("transforms the ids reserved by another viewer", function () {
+        it("transforms the ids used by another viewer", function () {
           var transformer2 = opfDoc.createDocumentURLTransformer();
-          expect(transformer.transformSVGFragment("a", firstURL)).toBe("a");
-          expect(transformer2.transformSVGFragment("a", secondURL)).toBe(
+          expect(transformer.transformId("a", firstURL)).toBe("a");
+          expect(transformer2.transformId("a", secondURL)).toBe(
             transformer.transformFragment("a", secondURL),
           );
-          expect(transformer2.transformSVGFragment("a", firstURL)).toBe("a");
+          expect(transformer2.transformId("a", firstURL)).toBe("a");
+        });
+
+        it("keeps the original ids after the documents are replaced", function () {
+          var opfDoc2 = adapt_epub.OPFDoc.fromChapters(null, "", [
+            { url: "http://example.com:8000/other.html", index: 0 },
+          ]).get();
+          var otherURL = opfDoc2.items[0].src;
+          var transformer2 = opfDoc2.documentURLTransformer;
+          expect(transformer2.transformId("other", otherURL)).toBe("other");
+          expect(transformer.transformId("a", firstURL)).toBe("a");
+          expect(transformer.transformId("b", secondURL)).toBe("b");
+          opfDoc.releaseIds();
+          expect(transformer2.transformId("a", otherURL)).toBe("a");
+          expect(transformer2.transformId("b", otherURL)).toBe("b");
+          // The ids of the documents in another viewer are not released.
+          expect(transformer.transformId("other", firstURL)).toBe(
+            transformer.transformFragment("other", firstURL),
+          );
         });
 
         it("encodes percent signs in the URL but not in the id", function () {
-          var resourceURL = transformer.transformResourceURL(
-            "#paint%2541",
-            firstURL,
-          );
+          var resourceURL = transformer.transformHref("#paint%2541", firstURL);
           expect(resourceURL).toBe("#paint%2541");
-          expect(transformer.transformSVGFragment("paint%41", firstURL)).toBe(
+          expect(transformer.transformId("paint%41", firstURL)).toBe(
             decodeURIComponent(resourceURL.slice(1)),
           );
           // Firefox does not find non-ASCII ids by an encoded fragment.
-          expect(transformer.transformResourceURL("#%E3%81%82", firstURL)).toBe(
+          expect(transformer.transformHref("#%E3%81%82", firstURL)).toBe(
             "#\u3042",
           );
         });
@@ -958,21 +1018,15 @@ describe("epub", function () {
           document.body.appendChild(host);
           try {
             var transformed = transformer.transformFragment("host", firstURL);
-            expect(transformer.transformSVGFragment("host", firstURL)).toBe(
-              transformed,
-            );
-            expect(transformer.transformSVGFragment("page", firstURL)).toBe(
-              "page",
-            );
+            expect(transformer.transformId("host", firstURL)).toBe(transformed);
+            expect(transformer.transformId("page", firstURL)).toBe("page");
             // The result does not change after the first use of the id.
             host.querySelector("#page").id = "host2";
             host.querySelector("#host").id = "page";
-            expect(transformer.transformResourceURL("#host", firstURL)).toBe(
+            expect(transformer.transformHref("#host", firstURL)).toBe(
               "#" + transformed,
             );
-            expect(transformer.transformResourceURL("#page", firstURL)).toBe(
-              "#page",
-            );
+            expect(transformer.transformHref("#page", firstURL)).toBe("#page");
           } finally {
             host.remove();
           }
@@ -980,8 +1034,8 @@ describe("epub", function () {
 
         it("does not transform an external URL", function () {
           var url = "http://base.org:9000/baz.svg#a";
-          expect(transformer.transformResourceURL(url, firstURL)).toBe(url);
-          expect(transformer.transformResourceURL(url, secondURL)).toBe(url);
+          expect(transformer.transformHref(url, firstURL)).toBe(url);
+          expect(transformer.transformHref(url, secondURL)).toBe(url);
         });
       });
 
@@ -992,12 +1046,14 @@ describe("epub", function () {
           var baseURL = opfDoc.items[1].src;
 
           var transformed = transformer.transformURL("#" + fragment, baseURL);
-          expect(transformed.charAt(0)).toBe("#");
-          expect(transformed.substring(1)).not.toMatch(illegalCharRegexp);
+          expect(transformed).toBe(
+            "#" + transformer.transformFragment(fragment, baseURL),
+          );
 
           transformed = transformer.transformURL(baseURL + "#" + fragment);
-          expect(transformed.charAt(0)).toBe("#");
-          expect(transformed.substring(1)).not.toMatch(illegalCharRegexp);
+          expect(transformed).toBe(
+            "#" + transformer.transformFragment(fragment, baseURL),
+          );
 
           var restored = transformer.restoreURL(transformed);
           expect(restored).toEqual([baseURL, fragment]);

@@ -21,7 +21,7 @@ import * as vivliostyle_urls from "../../../src/vivliostyle/urls";
 describe("urls", function () {
   var module = vivliostyle_urls;
   var transformer = {
-    transformResourceURL: function (m1, baaseUrl) {
+    transformHref: function (m1, baaseUrl) {
       return baaseUrl + "|" + m1 + "|";
     },
   };
@@ -56,7 +56,7 @@ describe("urls", function () {
     it("transform all urls with escape.", function () {
       var captured = [];
       var decodeAwareTransformer = {
-        transformResourceURL: function (m1, baaseUrl) {
+        transformHref: function (m1, baaseUrl) {
           captured.push(m1);
           return baaseUrl + "|" + m1 + "|";
         },
@@ -83,7 +83,7 @@ describe("urls", function () {
 
     it("serializes transformed URLs as safe CSS strings", function () {
       var transformed = module.transformURIs('url("#orig")', "aaa", {
-        transformResourceURL: function () {
+        transformHref: function () {
           return '#safe") red/*\\\u2028\u2029';
         },
       });

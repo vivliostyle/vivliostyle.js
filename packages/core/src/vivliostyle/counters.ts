@@ -1118,10 +1118,9 @@ class CounterResolver implements CssCascade.CounterResolver {
     let id = element.getAttribute("id");
     if (!id) {
       // The bookmark needs a link target. Generate an id before the view of
-      // the element is created, so that the view gets the transformed id
-      // anchor used for navigation and for PDF destinations. The id is not
-      // set on the source element, so that it does not affect selector
-      // matching.
+      // the element is created, so that the view gets the id used for
+      // navigation and for PDF destinations. The id is not set on the source
+      // element, so that it does not affect selector matching.
       id = Base.getGeneratedId(element);
       if (!id) {
         // Avoid an id or name already used in the document.

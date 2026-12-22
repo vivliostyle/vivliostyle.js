@@ -902,9 +902,14 @@ export class OPFDoc {
   documentURLTransformer: Base.DocumentURLTransformer;
 
   /**
-   * The URL of the document that each id is reserved for, or null if the page
-   * that the viewer is embedded in uses the id. This is shared by all viewers
-   * in the page, because they must not use the same ids either.
+   * The number of each document used in the unique ids. This and `idOwners` are
+   * shared by all viewers in the page, because they must not use the same ids.
+   */
+  static readonly documentNumbers = new Map<string, number>();
+
+  /**
+   * The URL of the document that uses each original id, or null if the page
+   * that the viewer is embedded in uses it.
    */
   static readonly idOwners = new Map<string, string | null>();
 
@@ -927,11 +932,42 @@ export class OPFDoc {
     this.documentURLTransformer = this.createDocumentURLTransformer();
   }
 
+  /**
+   * Release the ids used by the documents, when the viewer replaces them.
+   */
+  releaseIds(): void {
+    const documentURLs = this.spine.map((item) =>
+      Base.stripFragment(Base.stripTocBoxURL(item.src)),
+    );
+    for (const [id, owner] of OPFDoc.idOwners) {
+      if (documentURLs.includes(owner)) {
+        OPFDoc.idOwners.delete(id);
+      }
+    }
+  }
+
   // FIXME: TS4055
   createDocumentURLTransformer(): Base.DocumentURLTransformer {
     const self = this;
     class OPFDocumentURLTransformer implements Base.DocumentURLTransformer {
       private canonicalDocumentURLCache = new Map<string, string>();
+
+      constructor() {
+        // Number the documents in the reading order
+        for (const item of self.spine) {
+          this.getDocumentNumber(item.src);
+        }
+      }
+
+      private getDocumentNumber(url: string): number {
+        const documentURL = this.getCanonicalDocumentURL(url);
+        let number = OPFDoc.documentNumbers.get(documentURL);
+        if (!number) {
+          number = OPFDoc.documentNumbers.size + 1;
+          OPFDoc.documentNumbers.set(documentURL, number);
+        }
+        return number;
+      }
 
       private getCanonicalDocumentURL(url: string): string {
         // Issue #2036: a server may redirect a spine item URL (for example,
@@ -962,37 +998,43 @@ export class OPFDoc {
         return strippedURL;
       }
 
+      /**
+       * Get the URL of the document and the id that the URL refers to, or null
+       * if it is not in the book.
+       */
+      private resolveInternalURL(
+        url: string,
+        baseURL: string,
+      ): [string, string] | null {
+        const [, path, fragment] = url.match(/^([^#]*)#?([^]*)$/);
+        const documentURL = this.getCanonicalDocumentURL(
+          path || Base.stripTocBoxURL(baseURL),
+        );
+        return self.spine.some(
+          (item) =>
+            Base.stripFragment(Base.stripTocBoxURL(item.src)) === documentURL,
+        )
+          ? [documentURL, decodeURIComponent(fragment)]
+          : null;
+      }
+
       /** @override */
       transformFragment(fragment: string, baseURL: string): string {
-        const canonicalBaseURL = this.getCanonicalDocumentURL(baseURL);
-        const url = canonicalBaseURL + (fragment ? `#${fragment}` : "");
-        return transformedIdPrefix + Base.escapeNameStrToHex(url, ":");
+        const documentId =
+          transformedIdPrefix + this.getDocumentNumber(baseURL);
+        return fragment ? `${documentId}-${fragment}` : documentId;
       }
 
       /** @override */
       transformURL(url: string, baseURL: string): string {
-        const r = url.match(/^([^#]*)#?(.*)$/);
-        if (r) {
-          const path = this.getCanonicalDocumentURL(
-            r[1] || Base.stripTocBoxURL(baseURL),
-          );
-          const fragment = decodeURIComponent(r[2]);
-          if (path) {
-            if (
-              self.spine.some(
-                (item) =>
-                  Base.stripFragment(Base.stripTocBoxURL(item.src)) === path,
-              )
-            ) {
-              return `#${this.transformFragment(fragment, path)}`;
-            }
-          }
-        }
-        return url;
+        const target = this.resolveInternalURL(url, baseURL);
+        return target
+          ? `#${this.transformFragment(target[1], target[0])}`
+          : url;
       }
 
       /** @override */
-      reserveId(id: string, baseURL: string): boolean {
+      transformId(id: string, baseURL: string): string {
         const documentURL = this.getCanonicalDocumentURL(baseURL);
         let owner = OPFDoc.idOwners.get(id);
         if (owner === undefined) {
@@ -1003,41 +1045,43 @@ export class OPFDoc {
               : documentURL;
           OPFDoc.idOwners.set(id, owner);
         }
-        return owner === documentURL;
+        return owner === documentURL
+          ? id
+          : this.transformFragment(id, documentURL);
       }
 
       /** @override */
-      transformSVGFragment(fragment: string, baseURL: string): string {
-        return this.reserveId(fragment, baseURL)
-          ? fragment
-          : this.transformFragment(fragment, baseURL);
-      }
-
-      /** @override */
-      transformResourceURL(url: string, baseURL: string): string {
-        const transformed = this.transformURL(url, baseURL);
-        if (transformed === url) {
+      transformHref(url: string, baseURL: string): string {
+        const target = this.resolveInternalURL(url, baseURL);
+        if (!target) {
           return url;
         }
-        const [path, fragment] = this.restoreURL(transformed);
+        const [documentURL, fragment] = target;
+        const id = fragment
+          ? this.transformId(fragment, documentURL)
+          : this.transformFragment("", documentURL);
         // Browsers decode the fragment to find the id. Encode only `%`, because
         // Firefox does not find non-ASCII ids by an encoded fragment.
-        return fragment
-          ? `#${this.transformSVGFragment(fragment, path).replace(/%/g, "%25")}`
-          : transformed;
+        return `#${id.replace(/%/g, "%25")}`;
       }
 
       /** @override */
       restoreURL(encoded: string): string[] {
-        if (encoded.startsWith("#")) {
-          encoded = encoded.substring(1);
+        const id = encoded.startsWith("#")
+          ? decodeURIComponent(encoded.slice(1))
+          : encoded;
+        const r = id.startsWith(transformedIdPrefix)
+          ? id.slice(transformedIdPrefix.length).match(/^(\d+)(?:-([^]*))?$/)
+          : null;
+        if (r) {
+          for (const [documentURL, number] of OPFDoc.documentNumbers) {
+            if (number === Number(r[1])) {
+              return [documentURL, r[2] ?? ""];
+            }
+          }
         }
-        if (encoded.startsWith(transformedIdPrefix)) {
-          encoded = encoded.substring(transformedIdPrefix.length);
-        }
-        const decoded = Base.unescapeStrFromHex(encoded, ":");
-        const r = decoded.match(/^([^#]*)#?(.*)$/);
-        return r ? [r[1], r[2]] : [];
+        const owner = OPFDoc.idOwners.get(id);
+        return owner ? [owner, id] : [];
       }
     }
     return new OPFDocumentURLTransformer();
@@ -4185,16 +4229,12 @@ export class OPFView implements Vgen.CustomRendererFactory {
         // CFI fragment is "relative" to OPF.
         path = this.opf.getPathFromURL(this.opf.opfXML.url);
       } else if (href.startsWith("#")) {
-        const restored = this.opf.documentURLTransformer.restoreURL(href);
-        if (this.opf.opfXML) {
-          path = this.opf.getPathFromURL(restored[0]);
-          if (path == null) {
-            path = restored[0];
-          }
-        } else {
-          path = restored[0];
+        const [url, fragment] =
+          this.opf.documentURLTransformer.restoreURL(href);
+        if (url) {
+          path = (this.opf.opfXML && this.opf.getPathFromURL(url)) ?? url;
+          href = url + (fragment ? `#${fragment}` : "");
         }
-        href = restored[0] + (restored[1] ? `#${restored[1]}` : "");
       }
       if (path == null) {
         return Task.newResult(null as PageAndPosition | null);
