@@ -336,6 +336,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-content-none.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0226"
+  category: Counter style and list-style
+  title: "Counter properties: repeated names, display: contents, calc() (Issues #2426, #2427)"
+  file: counter-style/counter-properties.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2457 (Issues #2426, #2427)"
+  approvedViewer: https://vivliostyle-git-claude-hopeful-feistel-476314-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/counter-properties.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/counter-properties.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0222"
   category: Text spacing
   title: "text-transform: full-width (Issue #2393)"
