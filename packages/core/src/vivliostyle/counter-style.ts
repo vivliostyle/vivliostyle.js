@@ -577,16 +577,22 @@ class EmToPxVisitor extends Css.FilterVisitor {
  * Replaces calc() and other math functions with their value as an integer.
  */
 class MathFunctionVisitor extends Css.FilterVisitor {
+  constructor(private readonly minValue: number) {
+    super();
+  }
+
   override visitFunc(func: Css.Func): Css.Val {
     // The expression evaluator also accepts what is not valid in CSS, e.g.
     // floor(3) and sign(1px + 2). z-index is a property that takes an integer.
     if (!CSS.supports("z-index", func.toString())) {
       return func;
     }
+    // The page area is not known here, so that viewport units are left
+    // unresolved and make the descriptor invalid.
     const context = new Exprs.Context(
       new Exprs.LexicalScope(null),
-      window.innerWidth,
-      window.innerHeight,
+      NaN,
+      NaN,
       Exprs.defaultUnitSizes["em"],
       Exprs.defaultUnitSizes["lh"],
     );
@@ -595,17 +601,19 @@ class MathFunctionVisitor extends Css.FilterVisitor {
       new Css.Func("calc", [func.visit(new EmToPxVisitor())]),
     );
     return value instanceof Css.Num && Number.isFinite(value.num)
-      ? new Css.Int(Math.round(value.num))
+      ? new Css.Int(Math.max(this.minValue, Math.round(value.num)))
       : func;
   }
 }
 
 /**
  * Evaluates the math functions in the value of a descriptor, all of which are
- * integers. The other functions are left as they are.
+ * integers. The other functions are left as they are. A result out of the range
+ * of the descriptor is clamped to it, while such a literal is invalid.
  */
-export function evaluateDescriptorValue(value: Css.Val): Css.Val {
-  return value.visit(new MathFunctionVisitor());
+export function evaluateDescriptorValue(name: string, value: Css.Val): Css.Val {
+  const isNonNegative = name === "pad" || name === "additive-symbols";
+  return value.visit(new MathFunctionVisitor(isNonNegative ? 0 : -Infinity));
 }
 
 /**

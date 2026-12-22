@@ -1668,6 +1668,24 @@ describe("css-counter-style", function () {
       );
     });
 
+    it("should clamp calculations to the range of the descriptor", function (done) {
+      parseStylesheet(
+        done,
+        "@counter-style a { system: extends decimal; pad: 2 '0'; pad: calc(-1) '0'; } @counter-style b { system: extends decimal; pad: 2 '0'; pad: -1 '0'; } @counter-style c { system: additive; additive-symbols: 1 a, calc(-1) z; } @counter-style d { system: extends decimal; pad: 3 '0'; range: calc(-2) calc(-1); } @counter-style e { system: fixed calc(-1); symbols: g h; }",
+        function (result, counterStyles) {
+          expect(result).toBeTruthy();
+          expect(counterStyles.format("a", 1)).toBe("1");
+          expect(counterStyles.format("b", 1)).toBe("01");
+          expect(counterStyles.format("c", 0)).toBe("z");
+          expect(counterStyles.format("c", 2)).toBe("aa");
+          expect(counterStyles.format("d", -2)).toBe("-02");
+          expect(counterStyles.format("d", 1)).toBe("1");
+          expect(counterStyles.format("e", -1)).toBe("g");
+          expect(counterStyles.format("e", 0)).toBe("h");
+        },
+      );
+    });
+
     it("should reject calculations that are not an integer", function (done) {
       parseStylesheet(
         done,
@@ -1688,22 +1706,23 @@ describe("css-counter-style", function () {
       "calc(2 + sign(1px + 2))",
       "max(1px, 3)",
       "sign(3, 4)",
+      // depends on the page area, which is not known when parsing
+      "calc(3 + sign(100vw - 1px))",
+      "calc(3 + sign(100vmin - 1px))",
+      "calc(3 + sign(100svh - 1px))",
     ].forEach(function (value) {
-      it(
-        "should reject `" + value + "`, which is not valid in CSS",
-        function (done) {
-          parseStylesheet(
-            done,
-            "@counter-style test { system: extends decimal; pad: 2 '0'; pad: " +
-              value +
-              " '0'; }",
-            function (result, counterStyles) {
-              expect(result).toBeTruthy();
-              expect(counterStyles.format("test", 1)).toBe("01");
-            },
-          );
-        },
-      );
+      it("should reject `" + value + "`", function (done) {
+        parseStylesheet(
+          done,
+          "@counter-style test { system: extends decimal; pad: 2 '0'; pad: " +
+            value +
+            " '0'; }",
+          function (result, counterStyles) {
+            expect(result).toBeTruthy();
+            expect(counterStyles.format("test", 1)).toBe("01");
+          },
+        );
+      });
     });
   });
 
