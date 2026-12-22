@@ -149,6 +149,68 @@ describe("layout-helper", function () {
     });
   });
 
+  describe("findAnnotatedRubyNodeContext", function () {
+    const paragraph = { display: "block", parent: null };
+
+    // Returns the node context of the ruby and the check points in it.
+    function createRuby(rubyDisplay, annotationDisplay, parent = paragraph) {
+      const viewNode = document.createElement("ruby");
+      viewNode.innerHTML = "base<rt>text</rt>";
+      const ruby = { display: rubyDisplay, parent, viewNode };
+      const annotation = {
+        display: annotationDisplay,
+        parent: ruby,
+        viewNode: viewNode.lastChild,
+      };
+      const baseText = { parent: ruby, viewNode: viewNode.firstChild };
+      const annotationText = {
+        parent: annotation,
+        viewNode: viewNode.lastChild.firstChild,
+      };
+      return {
+        ruby,
+        baseText,
+        annotationText,
+        checkPoints: [ruby, baseText, annotation, annotationText],
+      };
+    }
+
+    const find = adapt_layouthelper.findAnnotatedRubyNodeContext;
+
+    it("finds the ruby containing the base text or the annotation text", function () {
+      for (const display of ["ruby", "inline ruby"]) {
+        const { ruby, baseText, annotationText, checkPoints } = createRuby(
+          display,
+          "ruby-text",
+        );
+        expect(find(baseText, checkPoints)).toBe(ruby);
+        expect(find(annotationText, checkPoints)).toBe(ruby);
+      }
+    });
+
+    it("ignores a ruby whose annotation is hidden or laid out as base text", function () {
+      const inline = createRuby("ruby", "inline");
+      expect(find(inline.baseText, inline.checkPoints)).toBe(null);
+      const { ruby, baseText } = createRuby("ruby", "ruby-text");
+      expect(find(baseText, [ruby, baseText])).toBe(null);
+    });
+
+    it("finds the outermost one of nested rubies", function () {
+      const outer = createRuby("ruby", "ruby-text");
+      const inner = createRuby("ruby", "ruby-text", outer.ruby);
+      outer.ruby.viewNode.prepend(inner.ruby.viewNode);
+      expect(
+        find(inner.baseText, [...outer.checkPoints, ...inner.checkPoints]),
+      ).toBe(outer.ruby);
+    });
+
+    it("does not find the ruby from itself or from the text around it", function () {
+      const { ruby, checkPoints } = createRuby("ruby", "ruby-text");
+      expect(find(ruby, checkPoints)).toBe(null);
+      expect(find({ parent: paragraph }, checkPoints)).toBe(null);
+    });
+  });
+
   describe("adjustTextRectsForLineHeight", function () {
     it("shrinks a rect taller than the line-height symmetrically around its center", function () {
       const element = createElement();

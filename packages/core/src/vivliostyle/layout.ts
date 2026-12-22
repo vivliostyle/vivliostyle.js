@@ -3484,9 +3484,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     }
 
     const viewNode = cpNodeContext.viewNode;
+    // The lines of a ruby base and its annotation cannot be divided between
+    // pages or columns: they are separate texts. (Issue #2440)
+    const annotatedRuby = LayoutHelper.findAnnotatedRubyNodeContext(
+      nodeContext,
+      checkPoints,
+    );
     if (
       viewNode.nodeType != 1 &&
-      viewNode.parentElement?.localName !== "viv-ts-inner"
+      viewNode.parentElement?.localName !== "viv-ts-inner" &&
+      !annotatedRuby
     ) {
       const textNode = viewNode as Text;
       const textNodeBreaker = this.resolveTextNodeBreaker(nodeContext);
@@ -3500,7 +3507,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       );
     } else {
       // Fix for issue #821, #885, #1459
-      const p = LayoutHelper.findAncestorSpecialInlineNodeContext(nodeContext);
+      const p =
+        annotatedRuby ??
+        LayoutHelper.findAncestorSpecialInlineNodeContext(nodeContext);
       if (p) {
         if (
           this.breakPositions?.[0] instanceof BoxBreakPosition &&
@@ -3609,10 +3618,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         wentUp = false;
       } else if (
         LayoutHelper.isSpecial(element) ||
-        LayoutHelper.isCssOutOfFlow(element)
+        LayoutHelper.isCssOutOfFlow(element) ||
+        RubyEmphasis.isStartSideAnnotation(element, this.clientLayout)
       ) {
         // Out-of-flow annotations stay in inline traversal (#2162), but their
         // boxes must not participate in line grouping or page-break fitting.
+        // An annotation before its base in the block direction is not a line
+        // either, and does not change the end of the line. (Issue #2440)
         if (node.contains(end)) {
           endNotReached = false;
         }

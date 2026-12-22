@@ -146,6 +146,34 @@ describe("ruby and emphasis boundary leading", () => {
   }
 
   const rtStyle = () => ({ display: Css.getName("ruby-text") });
+  it("finds annotations on the block-start side of the base", () => {
+    const isStartSide = (display, rubyPosition, writingMode, html) => {
+      const ruby = document.createElement("ruby");
+      ruby.innerHTML = html ?? "base<rt>text</rt>";
+      return RubyEmphasis.isStartSideAnnotation(ruby.querySelector("rt"), {
+        getElementComputedStyle: () => ({ display, rubyPosition, writingMode }),
+      });
+    };
+    expect(isStartSide("ruby-text", "over", "horizontal-tb")).toBe(true);
+    expect(isStartSide("ruby-text", "over", "vertical-rl")).toBe(true);
+    expect(isStartSide("ruby-text", "over", "vertical-lr")).toBe(false);
+    expect(isStartSide("ruby-text", "under", "horizontal-tb")).toBe(false);
+    expect(isStartSide("ruby-text", "under", "vertical-lr")).toBe(true);
+    expect(isStartSide("inline", "over", "horizontal-tb")).toBe(false);
+    // Without support for the unprefixed property
+    expect(isStartSide("ruby-text", undefined, "vertical-lr")).toBe(false);
+    // The initial value of Firefox
+    expect(isStartSide("ruby-text", "alternate", "horizontal-tb")).toBe(true);
+    expect(
+      isStartSide(
+        "ruby-text",
+        "alternate",
+        "horizontal-tb",
+        "base<rtc><rt>text</rt></rtc>",
+      ),
+    ).toBe(false);
+  });
+
   it("uses ruby base metrics, ignores normal zero, and honors nonzero/auto margins", () => {
     const element = ruby();
     const rt = element.querySelector("rt");

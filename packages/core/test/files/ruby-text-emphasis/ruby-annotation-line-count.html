@@ -1,0 +1,48 @@
+<!-- Test case for Issue #2440: ruby annotations are not counted as lines -->
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Ruby annotations are not counted as lines</title>
+    <style>
+      @page {
+        size: 300px 300px;
+        margin: 30px;
+        @bottom-center {
+          content: counter(page);
+        }
+      }
+      html {
+        font-family: serif;
+        font-size: 20px;
+        line-height: 40px;
+        orphans: 2;
+        widows: 2;
+      }
+      p {
+        margin: 0;
+      }
+      .first-line::first-line {
+        color: blue;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Only the first line of each paragraph should be blue. -->
+    <p class="first-line">
+      一二<ruby>三四<rt>さんし</rt></ruby>五六七八九十一二三四五六七八九十。
+    </p>
+    <p class="first-line">
+      一二三四五六七<ruby>優先通行帯<rt>ゆうせんつうこうたい</rt></ruby>。
+    </p>
+
+    <!--
+      Because of `orphans: 2`, this paragraph should start on page 2, not in the
+      last line of page 1.
+    -->
+    <p>一二三四五。</p>
+    <p>
+      <ruby>優先<rt>ゆうせん</rt></ruby>三四五六七八九十一二三四五六七八九十一二三四五六七八九十。
+    </p>
+  </body>
+</html>

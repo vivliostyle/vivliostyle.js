@@ -1289,6 +1289,32 @@ export function findAncestorSpecialInlineNodeContext(
 }
 
 /**
+ * Returns the outermost ruby with an annotation that contains the node context.
+ * A ruby whose annotation has `display: none` or `display: inline` is laid out
+ * as plain text.
+ */
+export function findAnnotatedRubyNodeContext(
+  nodeContext: Vtree.NodeContext,
+  checkPoints: Vtree.RenderedNodeContext[],
+): Vtree.ElementNodeContext | null {
+  let found: Vtree.NodeContext | null = null;
+  for (let p = nodeContext.parent; p; p = p.parent) {
+    if (
+      Display.normalizeDisplay(p.display) === "ruby" &&
+      checkPoints.some(
+        (cp) =>
+          (cp.display === "ruby-text" ||
+            cp.display === "ruby-text-container") &&
+          p.viewNode.contains(cp.viewNode),
+      )
+    ) {
+      found = p;
+    }
+  }
+  return found && VtreeImpl.asElementNodeContext(found);
+}
+
+/**
  * Returns the outermost atomic inline (see `findAncestorSpecialInlineNodeContext`)
  * that is the node context itself or one of its ancestors.
  */

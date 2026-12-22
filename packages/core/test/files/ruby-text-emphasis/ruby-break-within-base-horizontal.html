@@ -1,0 +1,73 @@
+<!-- Test case for Issue #2440: line and page breaks within a ruby base (horizontal) -->
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Line and page breaks within a ruby base (horizontal)</title>
+    <style>
+      @page {
+        size: 300px 300px;
+        margin: 30px;
+        @bottom-center {
+          content: counter(page);
+        }
+      }
+      html {
+        font-family: serif;
+        font-size: 20px;
+        line-height: 40px;
+        orphans: 1;
+        widows: 1;
+      }
+      p {
+        margin: 0;
+      }
+      .new-page {
+        break-before: page;
+      }
+      .nowrap {
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      Page 1: In Chromium, the annotations are divided among the lines
+      together with the bases. Firefox and WebKit do not break these rubies.
+    -->
+    <p>
+      一二三四五六七<ruby>優先通行帯<rt>ゆうせんつうこうたい</rt></ruby>。
+    </p>
+    <p>
+      これは<ruby
+        >特定非営利活動促進法施行条例施行規則<rt
+          >とくていひえいりかつどうそくしんほうしこうじょうれいしこうきそく</rt
+        ></ruby
+      >という規則です。
+    </p>
+
+    <!-- Page 2: These rubies are not broken. -->
+    <p class="new-page">
+      一二三四五六七八<ruby class="nowrap"
+        >優先通行帯<rt>ゆうせんつうこうたい</rt></ruby
+      >。
+    </p>
+    <p>
+      一二三四五六七八<ruby
+        ><rb>優先通行帯</rb><rt>ゆうせんつうこうたい</rt></ruby
+      >。
+    </p>
+
+    <!--
+      Page 3: The ruby starts in the last line, and its second line does not
+      fit in the page. The whole ruby should be on page 4.
+    -->
+    <p class="new-page">
+      一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九<ruby
+        >特定非営利活動促進法施行条例施行規則<rt
+          >とくていひえいりかつどうそくしんほうしこうじょうれいしこうきそく</rt
+        ></ruby
+      >という規則です。
+    </p>
+  </body>
+</html>
