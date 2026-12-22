@@ -776,21 +776,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-fragment/matching_multiple_elements_in_hierarchy.html&zoom=1&spread=false
   diffPages:
     - 1
-- id: "0259"
+- id: "0260"
   category: Nth page selector
   title: "Custom page counter set/reset in page and element contexts (Issue #1978)"
   file: nth-page/custom-page-counter-set-reset.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "PR #2422 (Issue #2419): counters of @page rules are ordinary outer counters shared with the elements, so the element counter-reset in scenario C nests a new counter (test expectations rewritten)"
-  approvedViewer: https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
-  actualLabel: git-fix-2419-page-counter-reset-persist
+  notes: "PR #2456 (Issue #2425): page-margin boxes show the counter of the page context, not the one that the element counter-reset nests in scenario C, so it is 3 and 4 (PR #2422 had made it 1 and 1; test expectations rewritten)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2425-root-counter-order-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
   actualUrl: >-
-    https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/nth-page/custom-page-counter-set-reset.html&zoom=1&spread=false
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/custom-page-counter-set-reset.html&zoom=1&spread=false
   baselineLabel: stable
   baselineUrl: >-
-    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/nth-page/custom-page-counter-set-reset.html&zoom=1&spread=false
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/custom-page-counter-set-reset.html&zoom=1&spread=false
   diffPages:
+    - 11
     - 12
 - id: "0262"
   category: Nth page selector
@@ -888,3 +889,26 @@
     - 3
     - 4
     - 5
+- id: "0267"
+  category: Nth page selector
+  title: "Counters reset on the root element and changed by @page, and nested by elements (Issue #2425)"
+  file:
+    - nth-page/page-context-counter-root-reset.html
+    - nth-page/page-context-counter-root-reset.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2456 (Issue #2425)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2425-root-counter-order-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/page-context-counter-root-reset.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/page-context-counter-root-reset.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/page-context-counter-root-reset.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/page-context-counter-root-reset.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
