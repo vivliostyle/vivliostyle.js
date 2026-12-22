@@ -170,8 +170,8 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
   - [:blank](https://www.w3.org/TR/css-page-3/#blank-pseudo)
 - [名前付きページ（ページタイプセレクタ）](https://www.w3.org/TR/css-page-3/#page-type-selector)
 - [ページベースカウンタ（page、pages）](https://www.w3.org/TR/css-page-3/#page-based-counters)
-  - 注意: `page` カウンターは、ページコンテキストと出版物のすべての文書の要素で共有される単一のカウンターです。要素での `page` の `counter-reset`、`counter-set`、`counter-increment` は、その要素のあるページ（要素がページの先頭にない場合は次のページ）から後のページと文書に適用されます。[Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419)
-  - 注意: `@page` 規則で `counter-reset`、`counter-set`、`counter-increment` されるカウンター（`page` 以外）は、すべての文書の外側のページコンテキストで、最初の文書の前の文書のルート要素で作られたかのように作られます。ページコンテキスト、ページマージンボックス、すべての文書の要素はこのカウンターを共有します。要素は前の文書から引き継がれたカウンターと同様にこれを変更し、ルート要素以外の要素でのリセットはその中に新しいカウンターを入れ子にします。ページマージンボックスはページの開始時点の値を表示します。[Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419)
+  - 注意: `page` カウンターは、ページコンテキストと出版物のすべての文書の要素で共有される単一のカウンターです。要素での `page` の `counter-reset`、`counter-set`、`counter-increment` は、その要素のあるページ（要素がページの先頭にない場合は次のページ）から後のページと文書に適用されます。文書のルート要素での変更は、その文書の最初のページより前のものとして扱われるので、`html { counter-reset: page 10 }` では最初のページが 11 になります。最初のページを 10 にするには `@page :first { counter-set: page 10 }` を使います。[Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419)、[Issue #2425](https://github.com/vivliostyle/vivliostyle.js/issues/2425)
+  - 注意: `@page` 規則で `counter-reset`、`counter-set`、`counter-increment` されるカウンター（`page` 以外）は、すべての文書の外側のページコンテキストで、最初の文書の前の文書のルート要素で作られたかのように作られます。ページコンテキスト、ページマージンボックス、すべての文書の要素はこのカウンターを共有します。要素は前の文書から引き継がれたカウンターと同様にこれを変更し、ルート要素以外の要素でのリセットはその中に新しいカウンターを入れ子にします。ページマージンボックスは、その中に入れ子にされたカウンターではなく、ページコンテキストのカウンターの、ページの開始時点の値を表示します。[Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419)、[Issue #2425](https://github.com/vivliostyle/vivliostyle.js/issues/2425)
 
 参照: [CSS Paged Media 3 のプロパティ](#css-paged-media-3-2)
 
