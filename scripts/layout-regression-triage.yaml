@@ -352,6 +352,24 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/counter-properties.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0227"
+  category: Counter style and list-style
+  title: >-
+    @counter-style: names, invalid rules, chained extends, calc(), Chinese styles beyond 9999 (Issues #2436, #2437,
+    #2438, #2443, #2448)
+  file: counter-style/counter-style-rules.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2458 (Issues #2436, #2437, #2438, #2443, #2448)"
+  approvedViewer: https://vivliostyle-git-claude-adoring-carson-07ec38-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/counter-style-rules.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/counter-style-rules.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0222"
   category: Text spacing
   title: "text-transform: full-width (Issue #2393)"
