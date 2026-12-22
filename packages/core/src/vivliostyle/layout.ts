@@ -6698,6 +6698,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 }
 
+function isOverflowingEdge(
+  breakPosition: Layout.BreakPosition | undefined,
+): breakPosition is BreakPosition.EdgeBreakPosition {
+  return (
+    breakPosition instanceof BreakPosition.EdgeBreakPosition &&
+    breakPosition.overflows
+  );
+}
+
 /**
  * Represents a "pseudo"-column nested inside a real column.
  * This class is created to handle parallel fragmented flows (e.g. table columns
@@ -6754,7 +6763,9 @@ export class PseudoColumn {
     return this.column.layout(chunkPosition, leadingEdge);
   }
   findAcceptableBreakPosition(): Layout.BreakPositionAndNodeContext {
-    const p = this.column.findAcceptableBreakPosition();
+    const p = this.findFirstOverflowingBreakPosition(
+      this.column.findAcceptableBreakPosition(),
+    );
     const startNodeContext = this.startNodeContexts[0].copy();
     const bp = new BreakPosition.EdgeBreakPosition(
       startNodeContext,
@@ -6766,6 +6777,29 @@ export class PseudoColumn {
     // start position is the one taken
     bp.findAcceptableBreak(this.column, 0);
     return p ?? { breakPosition: bp, nodeContext: startNodeContext };
+  }
+
+  /**
+   * The pseudo-column does not stop at overflow, so when no break position fits
+   * in the column, e.g. after an image taller than the page, the one found can
+   * be at the end of the contents, and all of them would stay in this fragment,
+   * outside the page. Take the first one that overflows instead, where a column
+   * that stops at overflow breaks.
+   */
+  private findFirstOverflowingBreakPosition(
+    found: Layout.BreakPositionAndNodeContext | null,
+  ): Layout.BreakPositionAndNodeContext | null {
+    if (isOverflowingEdge(found?.breakPosition)) {
+      for (const breakPosition of this.column.breakPositions) {
+        const nodeContext =
+          isOverflowingEdge(breakPosition) &&
+          breakPosition.findAcceptableBreak(this.column, Number.MAX_VALUE);
+        if (nodeContext && !this.isStartNodeContext(nodeContext)) {
+          return { breakPosition, nodeContext };
+        }
+      }
+    }
+    return found;
   }
 
   /**
