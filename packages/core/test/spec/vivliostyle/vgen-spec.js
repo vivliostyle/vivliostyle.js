@@ -103,40 +103,60 @@ describe("vgen", function () {
     expect(factory.page.hrefHandler).toHaveBeenCalledTimes(1);
   });
 
-  it("sets the transformed id on elements inside an inline SVG", function () {
-    const root = document.createElement("div");
-    root.innerHTML =
-      '<svg id="root"><title id="title">Title</title><desc id="desc">Desc</desc>' +
-      '<defs><path id="path"/></defs>' +
-      '<foreignObject><p id="html">HTML</p></foreignObject></svg>';
-    const registered = [];
-    const factory = Object.create(Vgen.ViewFactory.prototype);
-    factory.documentURLTransformer = {
-      transformFragment: (id, url) => `viv-id-${url}-${id}`,
-    };
-    factory.xmldoc = { url: "doc", getElement: () => null };
-    factory.page = {
-      registerElementWithId: (element, id) => registered.push([element, id]),
-    };
-    for (const element of root.querySelectorAll("[id]")) {
-      const id = element.id;
-      const view = element.cloneNode(false);
-      factory.addIdAnchor(element, view, "id", id, {});
+  describe("ids in an inline SVG", function () {
+    const transform = (id) => `viv-id-doc-${id}`;
+    let root, factory;
 
-      // `<use href="#path">` and `url(#path)` must find the element itself.
-      const inSVG = id === "path";
-      const transformedId = `viv-id-doc-${id}`;
-      expect(view.id)
-        .withContext(id)
-        .toBe(inSVG ? transformedId : id);
-      expect(view.getAttribute("data-vivliostyle-id"))
-        .withContext(id)
-        .toBe(inSVG ? null : transformedId);
-      expect(view.querySelector("a")?.id)
-        .withContext(id)
-        .toBe(inSVG ? undefined : transformedId);
-      expect(registered.pop()).toEqual([view, transformedId]);
-    }
+    beforeEach(function () {
+      root = document.createElement("div");
+      root.innerHTML =
+        '<svg id="root"><title id="title">Title</title>' +
+        '<defs><path id="path"/></defs>' +
+        '<foreignObject><p id="html">HTML</p></foreignObject></svg>';
+      factory = Object.create(Vgen.ViewFactory.prototype);
+      factory.documentURLTransformer = {
+        transformFragment: (id, url) => `viv-id-${url}-${id}`,
+      };
+      factory.xmldoc = {
+        url: "doc",
+        getElement: (url) => root.querySelector(url),
+      };
+      factory.page = jasmine.createSpyObj("page", ["registerElementWithId"]);
+    });
+
+    it("sets the transformed id on the elements themselves", function () {
+      for (const element of root.querySelectorAll("[id]")) {
+        const id = element.id;
+        const view = element.cloneNode(false);
+        factory.addIdAnchor(element, view, "id", id, {});
+
+        // `<use href="#path">` and `url(#path)` must find the element itself.
+        const inSVG = id === "path" || id === "title";
+        expect(view.id)
+          .withContext(id)
+          .toBe(inSVG ? transform(id) : id);
+        expect(view.getAttribute("data-vivliostyle-id"))
+          .withContext(id)
+          .toBe(inSVG ? null : transform(id));
+        expect(view.querySelector("a")?.id)
+          .withContext(id)
+          .toBe(inSVG ? undefined : transform(id));
+        expect(factory.page.registerElementWithId).toHaveBeenCalledWith(
+          view,
+          transform(id),
+          true,
+          {},
+        );
+      }
+    });
+
+    it("transforms the references to them in ARIA attributes", function () {
+      expect(factory.transformIdReferences("title")).toBe(transform("title"));
+      expect(factory.transformIdReferences(" html  path\nnone root")).toBe(
+        ` html  ${transform("path")}\nnone root`,
+      );
+      expect(factory.transformIdReferences("")).toBe("");
+    });
   });
 
   describe("orthogonal inline sizing", function () {

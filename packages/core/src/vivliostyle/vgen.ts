@@ -2264,8 +2264,33 @@ export class ViewFactory
   }
 
   /**
-   * Set the transformed id on the view element and add an anchor element
-   * with it, and register the view element with the id on the page.
+   * References to an element in an inline SVG, such as `<use href="#id">` and
+   * `fill="url(#id)"`, are transformed and must find the element itself, so it
+   * has the transformed id instead of the original one. (Issue #1135, #2445)
+   */
+  private hasTransformedId(element: Element): boolean {
+    return (
+      element.namespaceURI === Base.NS.SVG &&
+      element.parentElement?.namespaceURI === Base.NS.SVG
+    );
+  }
+
+  /**
+   * Transform the ids in an attribute such as `aria-labelledby` that refer to
+   * elements with the transformed id.
+   */
+  private transformIdReferences(value: string): string {
+    return value.replace(/\S+/g, (id) => {
+      const target = this.xmldoc.getElement(`#${id}`);
+      return target && this.hasTransformedId(target)
+        ? this.documentURLTransformer.transformFragment(id, this.xmldoc.url)
+        : id;
+    });
+  }
+
+  /**
+   * Set the transformed id on the view element, or on an anchor element added
+   * to it, and register the view element with the id on the page.
    */
   private addIdAnchor(
     element: Element,
@@ -2278,15 +2303,7 @@ export class ViewFactory
       id,
       this.xmldoc.url,
     );
-    if (
-      element.namespaceURI === Base.NS.SVG &&
-      element.parentElement?.namespaceURI === Base.NS.SVG &&
-      element.localName !== "title" && // used by aria-labelledby
-      element.localName !== "desc" // used by aria-describedby
-    ) {
-      // References to an element in an inline SVG, such as `<use href="#id">`
-      // and `fill="url(#id)"`, are transformed and must find the element itself,
-      // not an anchor in it. (Issue #1135, #2445)
+    if (this.hasTransformedId(element)) {
       result.setAttribute(attributeName, transformedValue);
     } else {
       result.setAttribute("data-vivliostyle-id", transformedValue);
@@ -3517,6 +3534,11 @@ export class ViewFactory
             ) {
               // the data attribute is already set in OPFView.makeObjectView()
               continue;
+            } else if (
+              attributeName === "aria-labelledby" ||
+              attributeName === "aria-describedby"
+            ) {
+              attributeValue = this.transformIdReferences(attributeValue);
             }
             if (
               attributeName === "poster" &&
