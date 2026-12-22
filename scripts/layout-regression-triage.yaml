@@ -368,6 +368,29 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/marker-text-spacing.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0247"
+  category: Text spacing
+  title: "Text split for text spacing at the start of a page laid out again (PR #2439)"
+  file: text-spacing/split-text-on-layout-retry.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2439 (6 pages). In stable, the text after the first
+    line of page 2 is lost, and the text after the bold text is repeated.
+  approvedViewer: https://vivliostyle-git-fix-text-lost-on-layout-retry-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/split-text-on-layout-retry.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/split-text-on-layout-retry.html&zoom=1&spread=false
+  pageCountActual: 6
+  pageCountBaseline: 5
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
 - id: "0259"
   category: Named pages
   title: "Named Pages (PR #714)"
