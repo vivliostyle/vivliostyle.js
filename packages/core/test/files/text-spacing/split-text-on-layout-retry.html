@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>Text split for text spacing at the start of a page laid out again</title>
+    <style>
+      @page {
+        size: 248px 250px;
+        margin: 20px;
+        @bottom-center {
+          content: counter(page);
+          font-size: 10px;
+        }
+      }
+      html {
+        font: 20px/30px serif;
+      }
+      body,
+      p {
+        margin: 0;
+      }
+      p {
+        orphans: 1;
+        widows: 1;
+      }
+      section {
+        break-before: page;
+        hanging-punctuation: first allow-end;
+      }
+      .note {
+        height: 180px;
+        font-size: 12px;
+        line-height: 18px;
+      }
+      table {
+        border-collapse: collapse;
+        line-height: 28px;
+      }
+      th,
+      td {
+        border: 1px solid;
+        padding: 0 4px;
+      }
+      .keep {
+        break-before: avoid;
+        break-inside: avoid;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <div class="note">
+        The table on the next page fits, but the text after it does not, so the
+        page is laid out again to break in the table. The text before the table
+        must be 「さしすせそたちつてと、なにぬねの」.
+      </div>
+      <p>あいうえおかきくけこさしすせそたちつてと、なにぬねの</p>
+      <table>
+        <thead>
+          <tr><th>見出</th><th>意味</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>行1</td><td>内容</td></tr>
+          <tr><td>行2</td><td>内容</td></tr>
+          <tr><td>行3</td><td>内容</td></tr>
+        </tbody>
+      </table>
+      <p class="keep">表のあとの文です。ここは分割しない。</p>
+    </section>
+    <section>
+      <div class="note">
+        The same with an opening bracket at the start of the next page. The text
+        after 「さし must not be repeated.
+      </div>
+      <p>あいうえおかきくけこ「さし<b>すせ</b>」そたちつて、とな、にぬねの</p>
+      <table>
+        <thead>
+          <tr><th>見出</th><th>意味</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>行1</td><td>内容</td></tr>
+          <tr><td>行2</td><td>内容</td></tr>
+          <tr><td>行3</td><td>内容</td></tr>
+        </tbody>
+      </table>
+      <p class="keep">表のあとの文です。ここは分割しない。</p>
+    </section>
+  </body>
+</html>

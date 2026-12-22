@@ -1713,6 +1713,7 @@ function splitTextNode(node: Text, offsets: number[]): Text[] {
   });
   node.data = data.slice(0, offsets[0]);
   node.after(fragment);
+  Vtree.setSplitTexts(nodes);
   return nodes;
 }
 

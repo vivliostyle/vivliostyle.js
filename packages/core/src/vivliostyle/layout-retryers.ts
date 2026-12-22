@@ -20,6 +20,7 @@ import * as Asserts from "./asserts";
 import * as Base from "./base";
 import * as Task from "./task";
 import { Layout, Vtree } from "./types";
+import { restoreSplitText, trackSplitText, untrackSplitText } from "./vtree";
 
 /**
  * The number of times a layout is retried before the retries are taken for an
@@ -42,7 +43,19 @@ export abstract class AbstractLayoutRetryer {
     column: Layout.Column,
   ): Task.Result<Vtree.NodeContext | null> {
     this.prepareLayout(nodeContext, column);
-    return this.tryLayout(nodeContext, column);
+    const viewNode = nodeContext.viewNode;
+    // A nested layout can start at the same text, which is then tracked until
+    // the outer layout is accepted.
+    if (
+      viewNode?.nodeType !== Node.TEXT_NODE ||
+      !trackSplitText(viewNode as Text)
+    ) {
+      return this.tryLayout(nodeContext, column);
+    }
+    return this.tryLayout(nodeContext, column).thenAsync((positionAfter) => {
+      untrackSplitText(viewNode as Text);
+      return Task.newResult(positionAfter);
+    });
   }
 
   private tryLayout(
@@ -94,6 +107,14 @@ export abstract class AbstractLayoutRetryer {
       initialPosition.viewNode ?? initialPosition.parent?.viewNode;
     if (!viewNode) {
       return;
+    }
+    if (viewNode.nodeType === Node.TEXT_NODE) {
+      // The layout can resume in the middle of a text. Restore its view node,
+      // which is laid out again without being created again.
+      restoreSplitText(
+        viewNode as Text,
+        initialPosition.parent?.viewNode ?? null,
+      );
     }
     let child: Node | null;
     while ((child = viewNode.lastChild)) {

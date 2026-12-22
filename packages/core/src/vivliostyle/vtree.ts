@@ -505,6 +505,82 @@ export function getUntransformedText(node: Text): string {
   return untransformedText.get(node)?.slice(0, node.length) ?? node.data;
 }
 
+// The text nodes split from a tracked text node, in order, shared by them
+const trackedSplitTexts = new WeakMap<Text, Text[]>();
+
+/**
+ * Keep track of the text nodes split from the text node, for
+ * `restoreSplitText()`, until `untrackSplitText()` is called.
+ * @return false if it is already tracked
+ */
+export function trackSplitText(node: Text): boolean {
+  if (trackedSplitTexts.has(node)) {
+    return false;
+  }
+  trackedSplitTexts.set(node, [node]);
+  return true;
+}
+
+/** Release the text nodes, some of which may have been removed. */
+export function untrackSplitText(node: Text): void {
+  for (const text of trackedSplitTexts.get(node) ?? []) {
+    trackedSplitTexts.delete(text);
+  }
+}
+
+/** Record that a text node was split into the nodes, which start with it. */
+export function setSplitTexts(nodes: Text[]): void {
+  const tracked = trackedSplitTexts.get(nodes[0]);
+  if (!tracked) {
+    return;
+  }
+  tracked.splice(tracked.indexOf(nodes[0]), 1, ...nodes);
+  for (const node of nodes) {
+    trackedSplitTexts.set(node, tracked);
+  }
+}
+
+/**
+ * Undo what the text polyfill did to the text node: take it out of the
+ * elements (`viv-*`) wrapping it in the parent, and put back the text split
+ * from it while it is tracked. White space trimmed since then is not restored.
+ */
+export function restoreSplitText(node: Text, parent: Node | null): void {
+  let outer: ChildNode = node;
+  while (
+    outer.parentElement &&
+    outer.parentElement !== parent &&
+    outer.parentElement.localName.startsWith("viv-")
+  ) {
+    outer = outer.parentElement;
+  }
+  if (outer !== node && outer.parentNode === parent) {
+    outer.replaceWith(node);
+  }
+
+  const tracked = trackedSplitTexts.get(node);
+  const following = tracked?.splice(tracked.indexOf(node) + 1);
+  if (!following?.length) {
+    return;
+  }
+  const nodes = [node, ...following];
+  const data = nodes.map((text) => text.data).join("");
+  if (untransformedText.has(node)) {
+    untransformedText.set(node, nodes.map(getUntransformedText).join(""));
+  }
+  if (caseSources.has(node)) {
+    caseSources.set(
+      node,
+      nodes.flatMap((text) => caseSources.get(text).slice(0, text.length)),
+    );
+  }
+  node.data = data;
+  for (const text of following) {
+    trackedSplitTexts.delete(text);
+    text.remove();
+  }
+}
+
 /**
  * The source text of a view text node, without the text written at a break
  * (Issue #2329).

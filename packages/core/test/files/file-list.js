@@ -1102,6 +1102,11 @@ module.exports = [
         title:
           "No line break before word joiner etc. after line-end punctuation (PR #2250)",
       },
+      {
+        file: "text-spacing/split-text-on-layout-retry.html",
+        title:
+          "Text split for text spacing at the start of a page laid out again (PR #2439)",
+      },
     ],
   },
   {
