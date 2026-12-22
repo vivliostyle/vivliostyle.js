@@ -397,9 +397,9 @@ function validateRange(value: Css.Val): value is RangeDescriptorValue {
 }
 type RangeItem = Readonly<{ lower: number; upper: number }>;
 type Range = readonly [RangeItem, ...RangeItem[]];
-function extractRange(range: RangeDescriptorValue): Range | null {
+function extractRange(range: RangeDescriptorValue): Range | "auto" {
   if (range instanceof Css.Ident) {
-    return null;
+    return "auto";
   }
   // > The range of the counter style is the union of all the ranges defined in the list.
   const tuples = validateRangeTuple(range) ? [range] : range.values;
@@ -704,7 +704,7 @@ abstract class CounterStyle {
   #negative: Negative | null;
   #prefix: string | null;
   #suffix: string | null;
-  #range: Range | null;
+  #range: Range | "auto" | null;
   #pad: Pad | null;
   #fallbackName: string | null;
   #symbols: readonly [string, ...string[]] | null;
@@ -944,7 +944,7 @@ abstract class CounterStyle {
     return style._getAutoRange();
   }
   protected _getRange(): Range | null {
-    return this.#range;
+    return this.#range === "auto" ? this._getAutoRange() : this.#range;
   }
   protected static _getRangeFrom(style: CounterStyle): Range | null {
     return style._getRange();
@@ -965,7 +965,7 @@ abstract class CounterStyle {
 
   protected _getFallback(): CounterStyle | null {
     return this.#fallbackName != null
-      ? (this._store.get(this.#fallbackName) ?? null)
+      ? (this._store.get(this.#fallbackName) ?? getDecimal(this._store))
       : null;
   }
   protected static _getFallbackFrom(style: CounterStyle): CounterStyle | null {

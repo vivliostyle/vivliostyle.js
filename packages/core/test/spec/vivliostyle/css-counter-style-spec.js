@@ -852,6 +852,21 @@ describe("css-counter-style", function () {
       );
     });
 
+    it("should not inherit range or fallback if range is auto or fallback is an unknown name", function (done) {
+      parseStylesheet(
+        done,
+        "@counter-style b { system: extends decimal; range: 1 3; fallback: lower-latin; } @counter-style lower-latin { system: alphabetic; symbols: a b c d e; } @counter-style auto { system: extends b; range: auto; } @counter-style unknown { system: extends b; fallback: foo; } @counter-style inherit-both { system: extends b; } @counter-style c { system: cyclic; symbols: x; range: 1 3; } @counter-style auto-cyclic { system: extends c; range: auto; } @counter-style extends-auto { system: extends auto-cyclic; }",
+        function (result, counterStyles) {
+          expect(result).toBeTruthy();
+          expect(counterStyles.format("auto", 5)).toBe("5");
+          expect(counterStyles.format("unknown", 5)).toBe("5");
+          expect(counterStyles.format("inherit-both", 5)).toBe("e");
+          expect(counterStyles.format("auto-cyclic", 5)).toBe("x");
+          expect(counterStyles.format("extends-auto", -1)).toBe("x");
+        },
+      );
+    });
+
     it("should treat only the styles in a cycle as extending decimal (Issue #2448)", function (done) {
       // WPT css/css-counter-styles/counter-style-at-rule/system-extends-invalid
       parseStylesheet(
