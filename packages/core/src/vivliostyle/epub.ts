@@ -901,6 +901,13 @@ export class OPFDoc {
   pageProgression: Constants.PageProgression | null = null;
   documentURLTransformer: Base.DocumentURLTransformer;
 
+  /**
+   * The URL of the document that each id is reserved for, or null if the page
+   * that the viewer is embedded in uses the id. This is shared by all viewers
+   * in the page, because they must not use the same ids either.
+   */
+  static readonly idOwners = new Map<string, string | null>();
+
   private constructor(
     public readonly store: EPUBDocStore,
     public readonly pubURL: string,
@@ -982,6 +989,42 @@ export class OPFDoc {
           }
         }
         return url;
+      }
+
+      /** @override */
+      reserveId(id: string, baseURL: string): boolean {
+        const documentURL = this.getCanonicalDocumentURL(baseURL);
+        let owner = OPFDoc.idOwners.get(id);
+        if (owner === undefined) {
+          const element = document.getElementById(id);
+          owner =
+            element && !element.closest("[data-vivliostyle-viewer-viewport]")
+              ? null
+              : documentURL;
+          OPFDoc.idOwners.set(id, owner);
+        }
+        return owner === documentURL;
+      }
+
+      /** @override */
+      transformSVGFragment(fragment: string, baseURL: string): string {
+        return this.reserveId(fragment, baseURL)
+          ? fragment
+          : this.transformFragment(fragment, baseURL);
+      }
+
+      /** @override */
+      transformResourceURL(url: string, baseURL: string): string {
+        const transformed = this.transformURL(url, baseURL);
+        if (transformed === url) {
+          return url;
+        }
+        const [path, fragment] = this.restoreURL(transformed);
+        // Browsers decode the fragment to find the id. Encode only `%`, because
+        // Firefox does not find non-ASCII ids by an encoded fragment.
+        return fragment
+          ? `#${this.transformSVGFragment(fragment, path).replace(/%/g, "%25")}`
+          : transformed;
       }
 
       /** @override */

@@ -266,6 +266,13 @@ module.exports = [
       { file: "filter_property.html", title: "Filter property (Issue #220)" },
       { file: "image-resolution.html", title: "image-resolution (PR #260)" },
       { file: "svg_properties.html", title: "SVG properties (PR #296)" },
+      {
+        file: [
+          "svg-fragment-references/first.html",
+          "svg-fragment-references/second.html",
+        ],
+        title: "References to elements in inline SVG (Issue #2445)",
+      },
       { file: "compositing.html", title: "Compositing and Blending (PR #313)" },
       { file: "content-url-element.html", title: "Content URL (PR #213)" },
       {
