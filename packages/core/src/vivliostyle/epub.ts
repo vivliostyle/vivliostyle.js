@@ -925,6 +925,7 @@ export class OPFDoc {
     const self = this;
     class OPFDocumentURLTransformer implements Base.DocumentURLTransformer {
       private canonicalDocumentURLCache = new Map<string, string>();
+      private idOwners = new Map<string, string | null>();
 
       private getCanonicalDocumentURL(url: string): string {
         // Issue #2036: a server may redirect a spine item URL (for example,
@@ -982,6 +983,40 @@ export class OPFDoc {
           }
         }
         return url;
+      }
+
+      /** @override */
+      reserveId(id: string, baseURL: string): boolean {
+        const documentURL = this.getCanonicalDocumentURL(baseURL);
+        let owner = this.idOwners.get(id);
+        if (owner === undefined) {
+          const element = document.getElementById(id);
+          owner =
+            element && !element.closest("[data-vivliostyle-viewer-viewport]")
+              ? null // used by the page that the viewer is embedded in
+              : documentURL;
+          this.idOwners.set(id, owner);
+        }
+        return owner === documentURL;
+      }
+
+      /** @override */
+      transformSVGFragment(fragment: string, baseURL: string): string {
+        return this.reserveId(fragment, baseURL)
+          ? fragment
+          : this.transformFragment(fragment, baseURL);
+      }
+
+      /** @override */
+      transformResourceURL(url: string, baseURL: string): string {
+        const transformed = this.transformURL(url, baseURL);
+        if (transformed === url) {
+          return url;
+        }
+        const [path, fragment] = this.restoreURL(transformed);
+        return fragment
+          ? `#${this.transformSVGFragment(fragment, path)}`
+          : transformed;
       }
 
       /** @override */

@@ -2264,11 +2264,11 @@ export class ViewFactory
   }
 
   /**
-   * References to an element in an inline SVG, such as `<use href="#id">` and
-   * `fill="url(#id)"`, are transformed and must find the element itself, so it
-   * has the transformed id instead of the original one. (Issue #1135, #2445)
+   * Whether the element is in an inline SVG. References to it, such as
+   * `<use href="#id">` and `fill="url(#id)"`, must find the element itself, so
+   * its id is transformed in the same way as they are. (Issue #1135, #2445)
    */
-  private hasTransformedId(element: Element): boolean {
+  private isInsideInlineSVG(element: Element): boolean {
     return (
       element.namespaceURI === Base.NS.SVG &&
       element.parentElement?.namespaceURI === Base.NS.SVG
@@ -2276,21 +2276,33 @@ export class ViewFactory
   }
 
   /**
+   * Transform `href` or `xlink:href`. In SVG, those of elements other than
+   * `a` are not links.
+   */
+  private transformHref(element: Element, href: string): string {
+    const url = this.resolveURL(href);
+    const baseURL = this.xmldoc.url;
+    return element.namespaceURI === Base.NS.SVG && element.localName !== "a"
+      ? this.documentURLTransformer.transformResourceURL(url, baseURL)
+      : this.documentURLTransformer.transformURL(url, baseURL);
+  }
+
+  /**
    * Transform the ids in an attribute such as `aria-labelledby` that refer to
-   * elements with the transformed id.
+   * elements in an inline SVG.
    */
   private transformIdReferences(value: string): string {
-    return value.replace(/\S+/g, (id) => {
+    return value.replace(/[^ \t\n\f\r]+/g, (id) => {
       const target = this.xmldoc.getElement(`#${id}`);
-      return target && this.hasTransformedId(target)
-        ? this.documentURLTransformer.transformFragment(id, this.xmldoc.url)
+      return target && this.isInsideInlineSVG(target)
+        ? this.documentURLTransformer.transformSVGFragment(id, this.xmldoc.url)
         : id;
     });
   }
 
   /**
-   * Set the transformed id on the view element, or on an anchor element added
-   * to it, and register the view element with the id on the page.
+   * Set the transformed id on the view element and add an anchor element
+   * with it, and register the view element with the id on the page.
    */
   private addIdAnchor(
     element: Element,
@@ -2303,10 +2315,18 @@ export class ViewFactory
       id,
       this.xmldoc.url,
     );
-    if (this.hasTransformedId(element)) {
-      result.setAttribute(attributeName, transformedValue);
+    result.setAttribute("data-vivliostyle-id", transformedValue);
+
+    if (this.isInsideInlineSVG(element)) {
+      // An anchor would not be a link target here, and it would keep a
+      // `<pattern href="#id">` from inheriting the content of the other.
+      result.setAttribute(
+        attributeName,
+        this.documentURLTransformer.transformSVGFragment(id, this.xmldoc.url),
+      );
     } else {
-      result.setAttribute("data-vivliostyle-id", transformedValue);
+      // The element keeps the original id
+      this.documentURLTransformer.reserveId(id, this.xmldoc.url);
 
       // Create an anchor element with transformed id, necessary for internal
       // links in output PDF (issue #877)
@@ -3496,13 +3516,10 @@ export class ViewFactory
               attributeName == "href" ||
               attributeName == "poster"
             ) {
-              attributeValue = this.resolveURL(attributeValue);
               if (attributeName === "href") {
-                attributeValue = this.documentURLTransformer.transformURL(
-                  attributeValue,
-                  this.xmldoc.url,
-                );
+                attributeValue = this.transformHref(element, attributeValue);
               } else {
+                attributeValue = this.resolveURL(attributeValue);
                 // Convert WPT raw.githack.com URLs to wpt.live for resource
                 // attributes (src, poster) so dynamic endpoints work.
                 attributeValue = Base.resolveWptResourceURL(attributeValue);
@@ -3535,8 +3552,9 @@ export class ViewFactory
               // the data attribute is already set in OPFView.makeObjectView()
               continue;
             } else if (
-              attributeName === "aria-labelledby" ||
-              attributeName === "aria-describedby"
+              /^aria-(activedescendant|controls|describedby|details|errormessage|flowto|labelledby|owns)$/.test(
+                attributeName,
+              )
             ) {
               attributeValue = this.transformIdReferences(attributeValue);
             }
@@ -3562,10 +3580,7 @@ export class ViewFactory
             continue; // namespace declaration (in Firefox)
           } else if (attributeNS == Base.NS.XLINK) {
             if (attributeName == "href") {
-              attributeValue = this.documentURLTransformer.transformURL(
-                this.resolveURL(attributeValue),
-                this.xmldoc.url,
-              );
+              attributeValue = this.transformHref(element, attributeValue);
             }
           }
           if (this.isSVGUrlAttribute(attributeName)) {

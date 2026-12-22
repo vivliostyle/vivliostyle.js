@@ -81,8 +81,8 @@
         <th>pattern in style</th>
         <td>
           <svg width="60" height="30">
-            <defs><pattern id="f" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="blue" /></pattern></defs>
-            <rect width="60" height="30" style="fill: url(#f)" />
+            <defs><pattern id="f" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="blue" /></pattern><pattern id="k" href="#f" /></defs>
+            <rect width="60" height="30" style="fill: url(#k)" />
           </svg>
         </td>
       </tr>

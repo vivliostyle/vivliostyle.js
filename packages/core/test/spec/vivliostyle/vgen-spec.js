@@ -116,6 +116,10 @@ describe("vgen", function () {
       factory = Object.create(Vgen.ViewFactory.prototype);
       factory.documentURLTransformer = {
         transformFragment: (id, url) => `viv-id-${url}-${id}`,
+        reserveId: jasmine.createSpy("reserveId"),
+        transformSVGFragment: (id, url) => `viv-id-${url}-${id}`,
+        transformURL: (url) => `link:${url}`,
+        transformResourceURL: (url) => `resource:${url}`,
       };
       factory.xmldoc = {
         url: "doc",
@@ -137,7 +141,7 @@ describe("vgen", function () {
           .toBe(inSVG ? transform(id) : id);
         expect(view.getAttribute("data-vivliostyle-id"))
           .withContext(id)
-          .toBe(inSVG ? null : transform(id));
+          .toBe(transform(id));
         expect(view.querySelector("a")?.id)
           .withContext(id)
           .toBe(inSVG ? undefined : transform(id));
@@ -148,6 +152,33 @@ describe("vgen", function () {
           {},
         );
       }
+      // The other elements keep the original ids.
+      expect(factory.documentURLTransformer.reserveId.calls.allArgs()).toEqual([
+        ["root", "doc"],
+        ["html", "doc"],
+      ]);
+    });
+
+    it("keeps the original id if it is not transformed", function () {
+      factory.documentURLTransformer.transformSVGFragment = (id) => id;
+      const element = root.querySelector("path");
+      const view = element.cloneNode(false);
+      factory.addIdAnchor(element, view, "id", "path", {});
+      expect(view.id).toBe("path");
+      expect(view.childNodes.length).toBe(0);
+      expect(view.getAttribute("data-vivliostyle-id")).toBe(transform("path"));
+      expect(factory.transformIdReferences("path")).toBe("path");
+    });
+
+    it("distinguishes references to them from links", function () {
+      factory.resolveURL = (url) => url;
+      root.innerHTML =
+        '<a href="#path"></a><svg><a href="#path"/><use href="#path"/></svg>';
+      expect(
+        Array.from(root.querySelectorAll("[href]"), (element) =>
+          factory.transformHref(element, "#path"),
+        ),
+      ).toEqual(["link:#path", "link:#path", "resource:#path"]);
     });
 
     it("transforms the references to them in ARIA attributes", function () {
@@ -156,6 +187,13 @@ describe("vgen", function () {
         ` html  ${transform("path")}\nnone root`,
       );
       expect(factory.transformIdReferences("")).toBe("");
+      // Only ASCII whitespace separates the ids.
+      root.querySelector("path").id = "a\u00a0b";
+      factory.xmldoc.getElement = (url) =>
+        root.querySelector(`[id="${url.slice(1)}"]`);
+      expect(factory.transformIdReferences("a\u00a0b title")).toBe(
+        `${transform("a\u00a0b")} ${transform("title")}`,
+      );
     });
   });
 
