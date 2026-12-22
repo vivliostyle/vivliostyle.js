@@ -1,0 +1,147 @@
+<!doctype html>
+<!-- Test case for Issue #2459: new names of the CJK counter styles -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>New names of the CJK counter styles (Issue #2459)</title>
+    <style>
+      @page {
+        size: 160mm 200mm;
+        margin: 10mm;
+      }
+      body {
+        margin: 0;
+        font: 14px/1.5 sans-serif;
+        counter-reset: n 6001;
+      }
+      h2 {
+        margin: 0.7em 0 0;
+        font-size: 1em;
+      }
+      ol {
+        margin: 0;
+        padding-left: 6em;
+      }
+      .expected {
+        color: green;
+        list-style-type: none;
+      }
+      .r1 .new {
+        list-style-type: japanese;
+      }
+      .r1 .new::after {
+        content: counter(n, japanese);
+      }
+      .r1 .old {
+        list-style-type: japanese-informal;
+      }
+      .r1 .old::after {
+        content: counter(n, japanese-informal);
+      }
+      .r2 .new {
+        list-style-type: korean-hangul;
+      }
+      .r2 .new::after {
+        content: counter(n, korean-hangul);
+      }
+      .r2 .old {
+        list-style-type: korean-hangul-formal;
+      }
+      .r2 .old::after {
+        content: counter(n, korean-hangul-formal);
+      }
+      .r3 .new {
+        list-style-type: korean-hanja;
+      }
+      .r3 .new::after {
+        content: counter(n, korean-hanja);
+      }
+      .r3 .old {
+        list-style-type: korean-hanja-informal;
+      }
+      .r3 .old::after {
+        content: counter(n, korean-hanja-informal);
+      }
+      .r4 .new {
+        list-style-type: simp-chinese;
+      }
+      .r4 .new::after {
+        content: counter(n, simp-chinese);
+      }
+      .r4 .old {
+        list-style-type: simp-chinese-informal;
+      }
+      .r4 .old::after {
+        content: counter(n, simp-chinese-informal);
+      }
+      .r5 .new {
+        list-style-type: trad-chinese;
+      }
+      .r5 .new::after {
+        content: counter(n, trad-chinese);
+      }
+      .r5 .old {
+        list-style-type: trad-chinese-informal;
+      }
+      .r5 .old::after {
+        content: counter(n, trad-chinese-informal);
+      }
+      .r6 .new {
+        list-style-type: trad-chinese;
+      }
+      .r6 .new::after {
+        content: counter(n, trad-chinese);
+      }
+      .r6 .old {
+        list-style-type: cjk-ideographic;
+      }
+      .r6 .old::after {
+        content: counter(n, cjk-ideographic);
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      In each group, the first line has the new name of a counter style and the
+      second line has its old name. The marker (11) and the value
+      (6001) of both should be the same as the expected ones in green.
+    </p>
+
+    <h2>japanese, japanese-informal</h2>
+    <ol class="r1" start="11">
+      <li class="new"></li>
+      <li class="old" value="11"></li>
+      <li class="expected">十一、 六千一</li>
+    </ol>
+    <h2>korean-hangul, korean-hangul-formal</h2>
+    <ol class="r2" start="11">
+      <li class="new"></li>
+      <li class="old" value="11"></li>
+      <li class="expected">일십일, 육천일</li>
+    </ol>
+    <h2>korean-hanja, korean-hanja-informal</h2>
+    <ol class="r3" start="11">
+      <li class="new"></li>
+      <li class="old" value="11"></li>
+      <li class="expected">十一, 六千一</li>
+    </ol>
+    <h2>simp-chinese, simp-chinese-informal</h2>
+    <ol class="r4" start="11">
+      <li class="new"></li>
+      <li class="old" value="11"></li>
+      <li class="expected">十一、 六千零一</li>
+    </ol>
+    <h2>trad-chinese, trad-chinese-informal</h2>
+    <ol class="r5" start="11">
+      <li class="new"></li>
+      <li class="old" value="11"></li>
+      <li class="expected">十一、 六千零一</li>
+    </ol>
+    <h2>trad-chinese, cjk-ideographic</h2>
+    <ol class="r6" start="11">
+      <li class="new"></li>
+      <li class="old" value="11"></li>
+      <li class="expected">十一、 六千零一</li>
+    </ol>
+  </body>
+</html>
