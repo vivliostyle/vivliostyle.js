@@ -1,0 +1,63 @@
+<!-- Test case for Issue #2475: page-break-* properties in style attributes -->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>page-break-* in style attributes</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 40px;
+        @bottom-center {
+          content: "Page " counter(page) " of 5";
+        }
+      }
+      body {
+        margin: 0;
+        line-height: 20px;
+      }
+      p {
+        margin: 0;
+      }
+      .box {
+        height: 70px;
+        background: #dfd;
+      }
+      .break-before {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p>This should be alone on page 1.</p>
+
+    <p style="page-break-before: always">
+      This should be on page 2 (page-break-before: always).
+    </p>
+    <p class="break-before" style="page-break-before: auto">
+      This should also be on page 2 (page-break-before: auto overrides
+      break-before: page in the style sheet).
+    </p>
+    <p style="page-break-after: always">
+      This should be the last line of page 2 (page-break-after: always).
+    </p>
+
+    <p>This should be on page 3, followed by box A and box B.</p>
+    <div class="box">Box A</div>
+    <div class="box">Box B</div>
+    <div style="page-break-inside: avoid">
+      <div class="box">Box C should be on page 4 with box D
+        (page-break-inside: avoid).</div>
+      <div class="box">Box D</div>
+    </div>
+
+    <!-- Reduced from WPT CSS2/pagination/block-page-break-inside-avoid-9 -->
+    <div style="page-break-inside: avoid">
+      <div class="box">Box E should be on page 4.</div>
+      <div style="page-break-before: always">
+        <div class="box">Box F should be on page 5, with box G.</div>
+        <div class="box">Box G</div>
+      </div>
+    </div>
+  </body>
+</html>

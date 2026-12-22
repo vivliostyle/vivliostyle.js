@@ -18,24 +18,23 @@
 
 import * as vivliostyle_plugin from "../../../../src/vivliostyle/plugin";
 
-// (function() {
-//     var pluginMock = vivliostyle.test.util.mock.plugin;
-
-// FIXME: cannot access to vivliostyle_plugin.hooks
-
+/**
+ * Remove the hooks registered in a test after it, so that they do not affect
+ * other tests.
+ */
 export const setup = function () {
-  var originalHooks;
-  beforeAll(function () {
-    // originalHooks = vivliostyle_plugin.hooks;
-  });
+  const hookNames = Object.values(vivliostyle_plugin.HOOKS);
+  let originalHooks;
   beforeEach(function () {
-    // var hooks = vivliostyle_plugin.hooks = {};
-    // Object.keys(originalHooks).forEach(function(name) {
-    //     hooks[name] = Array.from(originalHooks[name]);
-    // });
+    originalHooks = hookNames.map((name) =>
+      Array.from(vivliostyle_plugin.getHooksForName(name)),
+    );
   });
-  afterAll(function () {
-    // vivliostyle_plugin.hooks = originalHooks;
+  afterEach(function () {
+    hookNames.forEach((name, i) => {
+      // `getHooksForName()` returns the array of the registered hooks itself
+      const hooks = vivliostyle_plugin.getHooksForName(name);
+      hooks.splice(0, hooks.length, ...originalHooks[i]);
+    });
   });
 };
-// })();

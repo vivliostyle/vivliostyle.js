@@ -1692,6 +1692,10 @@ module.exports = [
         title: "Consumed break-before on a flex box at page start (PR #2132)",
       },
       {
+        file: "page_breaks/page-break-in-style-attribute.html",
+        title: "page-break-* in style attributes (Issue #2475)",
+      },
+      {
         file: "page_breaks/break_left_right.html",
         title: "break-before/after: left/right (PR #238)",
       },
