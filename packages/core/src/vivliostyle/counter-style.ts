@@ -107,12 +107,24 @@ function normalizeName(name: string): string {
 }
 
 function validateNameForDefinition(name: string): boolean {
-  return !(
-    name === "none" ||
-    nonOverridableNames.has(
+  return (
+    validateCounterStyleName(Css.getName(name)) &&
+    !nonOverridableNames.has(
       // @ts-expect-error check membership
       name,
     )
+  );
+}
+
+/**
+ * Whether the value is a <custom-ident>, which excludes the CSS-wide keywords
+ * and `default`.
+ */
+function isCustomIdent(value: Css.Val): value is Css.Ident {
+  return (
+    value instanceof Css.Ident &&
+    !Css.isDefaultingValue(value) &&
+    value.name.toLowerCase() !== "default"
   );
 }
 
@@ -146,7 +158,7 @@ type CounterStyleName = Css.Ident & {
   [notCaseInsensitiveMatchForNoneBrand]: unknown;
 };
 function validateCounterStyleName(value: Css.Val): value is CounterStyleName {
-  return value instanceof Css.Ident && value.name.toLowerCase() !== "none";
+  return isCustomIdent(value) && value.name.toLowerCase() !== "none";
 }
 function extractCounterStyleName(name: CounterStyleName): string {
   return normalizeName(name.name);
@@ -298,11 +310,7 @@ function extractExtendsBaseName(descriptors: ExtendsDescriptors): string {
  */
 type SymbolType = Css.Str | Css.Ident;
 function validateSymbol(value: Css.Val): value is SymbolType {
-  return (
-    value instanceof Css.Str ||
-    // <custom-ident>, which excludes the CSS-wide keywords
-    (value instanceof Css.Ident && !Css.isDefaultingValue(value))
-  );
+  return value instanceof Css.Str || isCustomIdent(value);
 }
 function extractSymbol(symbol: SymbolType): string {
   // > Identifiers are rendered as strings containing the same characters.

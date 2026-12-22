@@ -1611,6 +1611,9 @@ describe("css-counter-style", function () {
       "system: alphabetic; symbols: A;",
       "system: alphabetic; symbols: A INHERIT;",
       "system: cyclic; symbols: revert-layer;",
+      "system: cyclic; symbols: Default;",
+      "system: extends inherit;",
+      "system: extends DEFAULT;",
       "system: cyclic; additive-symbols: 1 A;",
       "system: additive;",
       "system: additive; symbols: A B;",
@@ -1626,6 +1629,24 @@ describe("css-counter-style", function () {
             expect(result).toBeTruthy();
             expect(counterStyles.getStyle("test")).toBeNull();
             expect(counterStyles.formatMarker("test", 1)).toBe("1. ");
+          },
+        );
+      });
+    });
+
+    ["inherit", "INITIAL", "revert-layer", "default"].forEach(function (name) {
+      it("should not accept the reserved name `" + name + "`", function (done) {
+        parseStylesheet(
+          done,
+          "@counter-style " +
+            name +
+            " { system: cyclic; symbols: x; } @counter-style a { system: cyclic; symbols: a; } @counter-style test { system: fixed; symbols: b; fallback: a; fallback: " +
+            name +
+            "; }",
+          function (result, counterStyles) {
+            expect(result).toBeTruthy();
+            expect(counterStyles.getStyle(name)).toBeNull();
+            expect(counterStyles.format("test", 2)).toBe("a");
           },
         );
       });
