@@ -2174,6 +2174,10 @@ module.exports = [
         title:
           "Table row broken across more than 100 pages, in the flow and in a page float (PR #2407)",
       },
+      {
+        file: "table/table-cell-content-after-tall-image.html",
+        title: "Table cell content after an image taller than the page",
+      },
     ],
   },
   {

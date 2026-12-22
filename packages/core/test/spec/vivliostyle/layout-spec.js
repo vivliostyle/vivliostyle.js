@@ -16,6 +16,7 @@
  */
 
 import * as Base from "../../../src/vivliostyle/base";
+import * as BreakPosition from "../../../src/vivliostyle/break-position";
 import * as adapt_diff from "../../../src/vivliostyle/diff";
 import * as adapt_layout from "../../../src/vivliostyle/layout";
 import * as adapt_layoutprocessor from "../../../src/vivliostyle/layout-processor";
@@ -487,6 +488,72 @@ describe("layout", function () {
         true,
       );
       expect(parent.childNodes.length).toBe(2);
+    });
+  });
+
+  describe("PseudoColumn#findAcceptableBreakPosition", function () {
+    // Break positions after three blocks, at the given edges, in a column
+    // that ends at 100
+    function findBreak(edges, penalties = []) {
+      const column = Object.create(adapt_layout.Column.prototype);
+      Object.assign(column, {
+        forceNonfitting: true,
+        floatsBeforeBreakPositions: new Map(),
+        isOverflown: (edge) => edge > 100,
+        getBoxDir: () => 1,
+        getOffsetByRepetitiveElements: () => 0,
+        collectElementsOffset: () => [],
+      });
+      const createPosition = (edge, breakPenalty = 0) => {
+        const position = {
+          viewNode: document.createElement("div"),
+          after: true,
+          offsetInNode: 0,
+          overflow: false,
+          parent: { breakPenalty, formattingContext: {} },
+          copy: () => position,
+        };
+        const breakPosition = new BreakPosition.EdgeBreakPosition(
+          position,
+          null,
+          false,
+          0,
+        );
+        breakPosition.edge = edge;
+        breakPosition.isEdgeUpdated = true;
+        return breakPosition;
+      };
+      column.breakPositions = edges.map((edge, i) =>
+        createPosition(edge, penalties[i]),
+      );
+      const pseudoColumn = Object.create(adapt_layout.PseudoColumn.prototype);
+      pseudoColumn.column = column;
+      const start = createPosition(0).position;
+      start.after = false;
+      pseudoColumn.startNodeContexts = [start];
+      // For the break position at the start, created in the method
+      spyOn(
+        BreakPosition.EdgeBreakPosition.prototype,
+        "updateEdge",
+      ).and.callFake(function () {
+        this.isEdgeUpdated = true;
+      });
+      const { nodeContext } = pseudoColumn.findAcceptableBreakPosition();
+      return column.breakPositions.findIndex(
+        (breakPosition) => breakPosition.position === nodeContext,
+      );
+    }
+
+    it("takes the last position that fits", function () {
+      expect(findBreak([50, 90, 110])).toBe(1);
+    });
+
+    it("takes the first position when none of them fits", function () {
+      expect(findBreak([110, 130, 150])).toBe(0);
+    });
+
+    it("prefers not losing contents to avoiding a break", function () {
+      expect(findBreak([110, 130, 150], [1, 0, 0])).toBe(0);
     });
   });
 
