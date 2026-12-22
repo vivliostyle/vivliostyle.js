@@ -15,15 +15,19 @@
   }
 }
 @page :first {
-  counter-reset: bar 5;
+  counter-reset: bar 5 baz;
   @bottom-center {
-    content: "bar " counter(bar);
+    content: "bar " counter(bar) ", baz " counter(baz);
     font: 14px/1 sans-serif;
   }
 }
 html {
-  counter-reset: page 10 foo 20 bar 30;
+  counter-reset: page 10 foo 20 bar 30 baz 40;
   font: 14px/1.5 sans-serif;
+}
+html::before {
+  counter-increment: baz;
+  content: "::before of the root element: baz " counter(baz);
 }
 h1 {
   font-size: 1.2em;
@@ -41,10 +45,10 @@ section {
 </style>
 </head>
 <body>
-<h1>The root element resets the counters to page 10, foo 20 and bar 30</h1>
+<h1>The root element resets the counters to page 10, foo 20, bar 30 and baz 40</h1>
 <p>Expected in the top margin box and here: "page 11, foo 22". Here: "<span class="values"></span>".<br />
 The page context increments the counters after the root element resets them.<br />
-On the first page of the publication, expected in the bottom margin box: "bar 5". The <code>:first</code> page resets the counter after the root element.</p>
+On the first page of the publication, expected in the bottom margin box: "bar 5, baz 1". The <code>:first</code> page resets the counters after the root element, and <code>::before</code> of the root element increments <code>baz</code> after that (expected "baz 1" there).</p>
 <section>
 <p>Expected in the top margin box: "page 12, foo 24".<br />
 Expected here: "page 12, foo 24.100". Here: "<span class="values"></span>".<br />

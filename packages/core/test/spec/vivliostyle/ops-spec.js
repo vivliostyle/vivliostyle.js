@@ -18,21 +18,18 @@ import * as Ops from "../../../src/vivliostyle/ops";
 
 describe("ops", function () {
   describe("counters at the document start (Issue #2425)", function () {
-    // Offsets: html 0, body 5, h1 6
+    // Offsets: html 0, body 5, h1 6. The snapshot of html includes html::before.
     const snapshots = [
-      { offset: 0, counters: { foo: [10] } },
+      { offset: 0, counters: { foo: [11] } },
       { offset: 5, counters: { foo: [20] } },
       { offset: 6, counters: { foo: [21] } },
     ];
 
     function createInstance() {
       const instance = Object.create(Ops.StyleInstance.prototype);
-      const root = document.createElement("html");
-      instance.xmldoc = { root, getElementOffset: () => 0 };
       instance.styler = {
         initialCounters: { foo: [0] },
-        getCounterSnapshotAtOffset: (offset) =>
-          snapshots.filter((s) => s.offset <= offset).at(-1) ?? null,
+        cascade: { rootCounters: { foo: [10] } },
         getCountersBeforeOffset: (offset) =>
           (snapshots.filter((s) => s.offset < offset).at(-1) ?? null)
             ?.counters ?? { foo: [0] },
@@ -62,10 +59,11 @@ describe("ops", function () {
       ).toEqual({ foo: [20] });
     });
 
-    it("takes only the resets of the elements other than the root as at the page start", function () {
+    it("takes the resets as at the page start except those of the root element", function () {
       const instance = createInstance();
       const resets = {
-        root: { key: "a#0", offset: 0 },
+        root: { key: "a#root", offset: -1 },
+        rootBefore: { key: "a#0", offset: 0 },
         body: { key: "a#5", offset: 5 },
         previous: { key: "b#9", offset: -1 },
       };
@@ -82,7 +80,7 @@ describe("ops", function () {
           isDocumentStart: true,
           startingElementOffsets: new Set([0, 5, 6]),
         }),
-      ).toEqual(["body"]);
+      ).toEqual(["rootBefore", "body"]);
       // A blank page, which no element starts
       expect(atPageStart(null)).toEqual([]);
     });

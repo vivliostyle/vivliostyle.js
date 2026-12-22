@@ -6062,6 +6062,7 @@ describe("counters continued across documents (Issue #2419)", function () {
       isPublicationCounter: proto["isPublicationCounter"],
       setPublicationCounter: proto["setPublicationCounter"],
       recordCounterReset: proto["recordCounterReset"],
+      rootCounters: {},
       elementEndOffset: null,
     };
   }
@@ -6183,6 +6184,23 @@ describe("counters continued across documents (Issue #2419)", function () {
     expect(state.counterResets["chapter"]).toEqual({
       key: "doc.html#5",
       offset: 5,
+    });
+
+    // A reset by the root element itself comes before the first page, unlike
+    // one by its ::before (Issue #2425).
+    const root = createCounterState();
+    root.currentElementOffset = 0;
+    root.rootCounters = null;
+    root.setPublicationCounter("page", 10, true);
+    expect(root.counterResets["page"]).toEqual({
+      key: "doc.html#root",
+      offset: -1,
+    });
+    root.rootCounters = { page: [10] };
+    root.setPublicationCounter("page", 5, true);
+    expect(root.counterResets["page"]).toEqual({
+      key: "doc.html#0",
+      offset: 0,
     });
 
     // A deferred ::after at the end of the element has its own identity.

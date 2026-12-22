@@ -1050,10 +1050,7 @@ export class StyleInstance
     const { pageStartOffset, isDocumentStart, startingElementOffsets } =
       pageStartElements;
     if (isDocumentStart) {
-      return (
-        this.styler.getCounterSnapshotAtOffset(this.getRootOffset())
-          ?.counters ?? this.styler.initialCounters
-      );
+      return this.styler.cascade.rootCounters ?? this.styler.initialCounters;
     }
     if (!isFinite(pageStartOffset)) {
       return this.styler.getCountersBeforeOffset(counterOffset);
@@ -1061,10 +1058,6 @@ export class StyleInstance
     return this.styler.getCountersBeforeOffset(
       Math.min(pageStartOffset, counterOffset, ...startingElementOffsets),
     );
-  }
-
-  private getRootOffset(): number {
-    return this.xmldoc.getElementOffset(this.xmldoc.root);
   }
 
   /**
@@ -1081,7 +1074,6 @@ export class StyleInstance
     if (!resets) {
       return null;
     }
-    const rootOffset = this.getRootOffset();
     const result: Counters.PageStartCounterResets = Object.create(null);
     for (const name in resets) {
       const { key, offset } = resets[name];
@@ -1089,7 +1081,7 @@ export class StyleInstance
         key,
         atPageStart:
           !!pageStartElements &&
-          offset > rootOffset &&
+          offset >= 0 &&
           (pageStartElements.isDocumentStart ||
             offset >= pageStartElements.pageStartOffset ||
             pageStartElements.startingElementOffsets.has(offset)),

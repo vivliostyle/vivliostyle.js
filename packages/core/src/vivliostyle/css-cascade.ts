@@ -3970,7 +3970,8 @@ export const publicationCounterNames: ReadonlySet<string> = new Set(["page"]);
  * The last `counter-reset` or `counter-set` of the outermost instance of a
  * counter shared with the page context by a document element: `key`
  * identifies it across documents and relayouts, and `offset` is its element
- * offset in the current document, or -1 if it was done in a previous document.
+ * offset in the current document, or -1 if it was done before the first page of
+ * the document, i.e., in a previous document or by the root element.
  */
 export type CounterResetRecord = { key: string; offset: number };
 
@@ -5734,6 +5735,11 @@ export class CascadeInstance {
    * with the page context
    */
   counterResets: CounterResetRecords = Object.create(null);
+  /**
+   * The counters after the changes of the root element itself, before those of
+   * its ::before. They precede the first page of the document (Issue #2425).
+   */
+  rootCounters: CounterValues | null = null;
   /** The end offset of the element being popped, while its ::after is processed */
   private elementEndOffset: number | null = null;
   quotes = defaultQuotes;
@@ -5992,6 +5998,14 @@ export class CascadeInstance {
    * takes instead of adding the change (Issue #2419).
    */
   private recordCounterReset(counterName: string): void {
+    if (!this.rootCounters) {
+      // By the root element itself, before the first page (Issue #2425)
+      this.counterResets[counterName] = {
+        key: `${this.documentKey}#root`,
+        offset: -1,
+      };
+      return;
+    }
     // A deferred ::after is at the end of the element, so it gets the end
     // offset and its own key.
     const isAfter = this.elementEndOffset !== null;
@@ -6661,6 +6675,9 @@ export class CascadeInstance {
         resets[name] = { ...this.counterResets[name] };
       }
       this.counterListener.countersOfId(id, counters, resets);
+      if (isRoot) {
+        this.rootCounters = counters;
+      }
     }
     let pseudos = getStyleMap(baseStyle, "_pseudos");
     if (pseudos) {
