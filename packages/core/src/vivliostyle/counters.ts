@@ -1918,7 +1918,7 @@ export class CounterStore {
       if (resetVal) {
         resetIsNone = resetVal === Css.ident.none;
         if (!resetIsNone) {
-          resetMap = CssProp.toCounters(resetVal, { reset: true });
+          resetMap = CssProp.toCounters(resetVal, { assign: true });
         }
       }
     }
@@ -1930,7 +1930,7 @@ export class CounterStore {
     if (set) {
       const setVal = set.evaluate(context);
       if (setVal) {
-        setMap = CssProp.toCounters(setVal, { defaultValue: 0 });
+        setMap = CssProp.toCounters(setVal, { assign: true });
       }
     }
     if (setMap && "pages" in setMap) {

@@ -3991,7 +3991,7 @@ export function getCounterNames(propName: string, value: Css.Val): string[] {
     return [];
   }
   const counters = CssProp.toCounters(value, {
-    reset: propName === "counter-reset",
+    assign: propName !== "counter-increment",
   });
   return Object.keys(counters).filter((name) => name !== "pages");
 }
@@ -4285,19 +4285,18 @@ export class ContentPropVisitor extends Css.FilterVisitor {
 
   private hasLocalCounterResetOrSet(counterName: string): boolean {
     return (
-      this.hasLocalCounter(counterName, "counter-reset", { reset: true }) ||
-      this.hasLocalCounter(counterName, "counter-set", { defaultValue: 0 })
+      this.hasLocalCounter(counterName, "counter-reset") ||
+      this.hasLocalCounter(counterName, "counter-set")
     );
   }
 
   private hasLocalCounterIncrement(counterName: string): boolean {
-    return this.hasLocalCounter(counterName, "counter-increment", {});
+    return this.hasLocalCounter(counterName, "counter-increment");
   }
 
   private hasLocalCounter(
     counterName: string,
     propName: "counter-reset" | "counter-set" | "counter-increment",
-    options: { reset?: boolean; defaultValue?: number },
   ): boolean {
     const cascVal = this.elementStyle[propName] as CascadeValue;
     if (!cascVal) {
@@ -4307,8 +4306,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
     if (!value || Css.isDefaultingValue(value)) {
       return false;
     }
-    const counters = CssProp.toCounters(value, options);
-    return Object.hasOwn(counters, counterName);
+    return Object.hasOwn(CssProp.toCounters(value), counterName);
   }
 
   /**
@@ -6064,12 +6062,20 @@ export class CascadeInstance {
       this.lastCounterChangeTypes = Object.create(null);
     }
     const counterChangeTypes = this.lastCounterChangeTypes;
+    const isRoot =
+      !marker &&
+      this.currentElement?.parentNode?.nodeType === Node.DOCUMENT_NODE;
     // For ::marker, only its counter-* properties apply: display and float do
     // not, nor the implicit counter changes of the element (marker = true)
     let displayVal: Css.Val = Css.ident.inline;
     const display = props["display"] as CascadeValue;
     if (display && !marker) {
       displayVal = display.evaluate(this.context);
+    }
+    let floatVal: Css.Val = Css.ident.inline;
+    const float = props["float"] as CascadeValue;
+    if (float && !marker) {
+      floatVal = float.evaluate(this.context);
     }
     // Ignore counter-* on 'display: none' elements and their descendants
     if (displayVal === Css.ident.none) {
@@ -6079,11 +6085,19 @@ export class CascadeInstance {
     } else if (element?.closest("[data-viv-display-none]")) {
       this.counterScoping.push(null);
       return;
-    }
-    let floatVal: Css.Val = Css.ident.inline;
-    const float = props["float"] as CascadeValue;
-    if (float && !marker) {
-      floatVal = float.evaluate(this.context);
+    } else if (
+      displayVal === Css.ident.contents &&
+      floatVal !== Css.ident.footnote &&
+      !isRoot
+    ) {
+      // Ignore counter-* on 'display: contents' elements too, as they have no
+      // box, but not on their descendants. These are in the scope of the parent
+      // box, so share its scoping (Issue #2427). The root element and footnotes
+      // always have a box.
+      const last = this.counterScoping.length - 1;
+      this.counterScoping[last] ??= Object.create(null);
+      this.counterScoping.push(this.counterScoping[last]);
+      return;
     }
     let resetMap: { [key: string]: number } | null = null;
     let incrementMap: { [key: string]: number } | null = null;
@@ -6092,14 +6106,14 @@ export class CascadeInstance {
     if (reset) {
       const resetVal = reset.evaluate(this.context);
       if (resetVal) {
-        resetMap = CssProp.toCounters(resetVal, { reset: true });
+        resetMap = CssProp.toCounters(resetVal, { assign: true });
       }
     }
     const set = props["counter-set"] as CascadeValue;
     if (set) {
       const setVal = set.evaluate(this.context);
       if (setVal) {
-        setMap = CssProp.toCounters(setVal, { defaultValue: 0 });
+        setMap = CssProp.toCounters(setVal, { assign: true });
       }
     }
     const increment = props["counter-increment"] as CascadeValue;
@@ -6133,13 +6147,11 @@ export class CascadeInstance {
         if (!setMap) {
           setMap = Object.create(null) as { [key: string]: number };
         }
-        setMap["list-item"] = (this.currentElement as any).value;
+        // An explicit `counter-set: list-item` has priority over the attribute
+        setMap["list-item"] ??= (this.currentElement as any).value;
       }
     }
-    if (
-      !marker &&
-      this.currentElement?.parentNode?.nodeType === Node.DOCUMENT_NODE
-    ) {
+    if (isRoot) {
       if (!resetMap) {
         resetMap = Object.create(null) as { [key: string]: number };
       }
@@ -6259,7 +6271,8 @@ export class CascadeInstance {
 
   popCounters(): void {
     const scoping = this.counterScoping.pop();
-    if (scoping) {
+    // The scoping shared by a 'display: contents' element is still in use
+    if (scoping && scoping !== this.counterScoping.at(-1)) {
       for (const counterName in scoping) {
         const arr = this.counters[counterName];
         if (arr) {

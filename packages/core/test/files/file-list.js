@@ -1007,6 +1007,11 @@ module.exports = [
         file: "counter-style/list-item-text-spacing.html",
         title: "List-item with text-spacing (Issue #1763)",
       },
+      {
+        file: "counter-style/counter-properties.html",
+        title:
+          "Counter properties: repeated names, display: contents, calc() (Issues #2426, #2427)",
+      },
     ],
   },
   {
