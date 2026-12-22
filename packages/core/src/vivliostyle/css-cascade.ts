@@ -4497,6 +4497,12 @@ export class ContentPropVisitor extends Css.FilterVisitor {
       const docStartCounters =
         store.currentPageDocCounters?.[counterName] || [];
       const pageStartCounters = store.currentPageCounters?.[counterName] || [];
+      if (!this.element && !useLocalPageCounters && pageStartCounters.length) {
+        // The counter of the page context obscures the counters of the same
+        // name that elements nest in it (Issue #2425).
+        // https://drafts.csswg.org/css-page-3/#page-based-counters
+        return formatCounterValues(pageStartCounters);
+      }
       const pageStartVal = pageStartCounters.length
         ? pageStartCounters.at(-1)
         : 0;
@@ -5985,15 +5991,7 @@ export class CascadeInstance {
    * the page context by the current element, whose value the page context
    * takes instead of adding the change (Issue #2419).
    */
-  private recordCounterReset(counterName: string, isInitial = false): void {
-    if (isInitial) {
-      // Before the page start, as if it were before the root element
-      this.counterResets[counterName] = {
-        key: `${this.documentKey}#initial`,
-        offset: -1,
-      };
-      return;
-    }
+  private recordCounterReset(counterName: string): void {
     // A deferred ::after is at the end of the element, so it gets the end
     // offset and its own key.
     const isAfter = this.elementEndOffset !== null;
@@ -6006,13 +6004,8 @@ export class CascadeInstance {
     };
   }
 
-  /**
-   * @param initialCounterName A counter that the map initializes before the
-   *     page context changes it, i.e. the implicit reset of footnote
-   */
   private recordOutermostCounterResets(
     counterMap: { [key: string]: number } | null,
-    initialCounterName: string | null = null,
   ): void {
     if (!counterMap || !this.isDocumentCascade || !this.currentElement) {
       return;
@@ -6023,7 +6016,7 @@ export class CascadeInstance {
         !publicationCounterNames.has(name) &&
         this.counters[name]?.length === 1
       ) {
-        this.recordCounterReset(name, name === initialCounterName);
+        this.recordCounterReset(name);
       }
     }
   }
@@ -6129,7 +6122,6 @@ export class CascadeInstance {
         setMap["list-item"] = (this.currentElement as any).value;
       }
     }
-    let isImplicitFootnoteReset = false;
     if (
       !marker &&
       this.currentElement?.parentNode?.nodeType === Node.DOCUMENT_NODE
@@ -6140,7 +6132,6 @@ export class CascadeInstance {
       // `counter-reset: footnote 0` is implicitly applied on the root element
       if (resetMap["footnote"] === undefined) {
         resetMap["footnote"] = 0;
-        isImplicitFootnoteReset = !setMap || setMap["footnote"] === undefined;
       }
     }
     if (
@@ -6233,13 +6224,8 @@ export class CascadeInstance {
         }
       }
     }
-    // A reset on the root element or a set of the outermost instance. The
-    // implicit reset of footnote initializes it before the page context
-    // changes it, unlike an explicit reset.
-    this.recordOutermostCounterResets(
-      resetMap,
-      isImplicitFootnoteReset ? "footnote" : null,
-    );
+    // A reset on the root element or a set of the outermost instance
+    this.recordOutermostCounterResets(resetMap);
     this.recordOutermostCounterResets(setMap);
     if (Display.isListItem(displayVal)) {
       const listItemCounts = this.counters["list-item"];

@@ -6185,16 +6185,6 @@ describe("counters continued across documents (Issue #2419)", function () {
       offset: 5,
     });
 
-    // The implicit reset of footnote on the root element comes before the
-    // page start.
-    state.pageContextCounterNames.add("footnote");
-    state.counters["footnote"] = [0];
-    proto.recordOutermostCounterResets.call(state, { footnote: 0 }, "footnote");
-    expect(state.counterResets["footnote"]).toEqual({
-      key: "doc.html#initial",
-      offset: -1,
-    });
-
     // A deferred ::after at the end of the element has its own identity.
     state.elementEndOffset = 9;
     proto.recordOutermostCounterResets.call(state, { chapter: 4 });
@@ -6209,5 +6199,48 @@ describe("counters continued across documents (Issue #2419)", function () {
     state.counters["chapter"] = [3, 0];
     proto.recordOutermostCounterResets.call(state, { chapter: 0 });
     expect(state.counterResets["chapter"]).toBeUndefined();
+  });
+});
+
+describe("counters of the page context in page-margin boxes (Issue #2425)", function () {
+  function counterText(element, cascadeCounters, options = {}) {
+    const visitor = new adapt_csscasc.ContentPropVisitor(
+      {
+        counterStyleStore: { format: (type, num) => String(num) },
+      },
+      element,
+      null,
+      {},
+    );
+    const store = {
+      currentPageCounters: { foo: [2] },
+      currentPageDocCounters: { foo: [0, 10] },
+      isPageControlledCounter: (name) => name === "foo",
+    };
+    return visitor["buildCounterText"](
+      store,
+      "foo",
+      "decimal",
+      cascadeCounters,
+      options.separator,
+      !!options.reset,
+      !!options.increment,
+    );
+  }
+
+  it("shows the counter of the page context, not one nested by an element", function () {
+    expect(counterText(null, [])).toBe("2");
+    expect(counterText(null, [], { separator: "." })).toBe("2");
+  });
+
+  it("shows a counter reset or incremented by the page-margin box itself", function () {
+    expect(counterText(null, [5], { reset: true })).toBe("5");
+    expect(counterText(null, [3], { increment: true })).toBe("5");
+  });
+
+  it("shows the nested counter in the elements", function () {
+    const element = document.createElement("p");
+    expect(counterText(element, [0, 10])).toBe("10");
+    expect(counterText(element, [0, 10], { separator: "." })).toBe("2.10");
   });
 });

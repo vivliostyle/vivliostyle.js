@@ -221,13 +221,13 @@
 
     <div class="scenario-c">
       <section class="frontmatter reset-at-element-frontmatter scenario-start">
-        <h1>C. Element counter-reset nests a new counter: 1 then 1</h1>
+        <h1>C. Element counter-reset nests a new counter: 3 then 4</h1>
         <p>Footer sequence should be C i.</p>
         <p class="break-before">Footer sequence should be C ii.</p>
       </section>
       <section class="main reset-at-element-main">
-        <p>Footer sequence should be C 1.</p>
-        <p class="break-before">Footer sequence should be C 1: the page context increments the outer counter, not the nested one, whose scope ends with the enclosing div.</p>
+        <p>Footer sequence should be C 3: the page-margin box shows the counter of the page context, not the nested one.</p>
+        <p class="break-before">Footer sequence should be C 4. The scope of the nested counter ends with the enclosing div.</p>
       </section>
     </div>
 

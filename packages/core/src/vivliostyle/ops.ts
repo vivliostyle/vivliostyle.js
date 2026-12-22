@@ -1038,7 +1038,9 @@ export class StyleInstance
 
   /**
    * The document counters before the elements starting the page, whose
-   * changes follow those of the page context (Issue #2419).
+   * changes follow those of the page context (Issue #2419). The root element
+   * is not one of them: it starts before the first page of the document, so
+   * the page context continues from its changes (Issue #2425).
    * @param counterOffset The offset of the page-start counter snapshot
    */
   private getCountersBeforePageStart(
@@ -1048,9 +1050,10 @@ export class StyleInstance
     const { pageStartOffset, isDocumentStart, startingElementOffsets } =
       pageStartElements;
     if (isDocumentStart) {
-      // The root element resets footnote implicitly before the page context
-      // changes it.
-      return { ...this.styler.initialCounters, footnote: [0] };
+      return (
+        this.styler.getCounterSnapshotAtOffset(this.getRootOffset())
+          ?.counters ?? this.styler.initialCounters
+      );
     }
     if (!isFinite(pageStartOffset)) {
       return this.styler.getCountersBeforeOffset(counterOffset);
@@ -1060,10 +1063,15 @@ export class StyleInstance
     );
   }
 
+  private getRootOffset(): number {
+    return this.xmldoc.getElementOffset(this.xmldoc.root);
+  }
+
   /**
    * The last resets of the counters shared with the page context at the page
    * start, marking those done by the elements starting the page, which give
-   * the counter value of this page itself (Issue #2419).
+   * the counter value of this page itself (Issue #2419), unlike those done by
+   * the root element (Issue #2425).
    * @param pageStartElements null for a blank page, which no element starts
    */
   private getPageStartCounterResets(
@@ -1073,6 +1081,7 @@ export class StyleInstance
     if (!resets) {
       return null;
     }
+    const rootOffset = this.getRootOffset();
     const result: Counters.PageStartCounterResets = Object.create(null);
     for (const name in resets) {
       const { key, offset } = resets[name];
@@ -1080,7 +1089,7 @@ export class StyleInstance
         key,
         atPageStart:
           !!pageStartElements &&
-          offset >= 0 &&
+          offset > rootOffset &&
           (pageStartElements.isDocumentStart ||
             offset >= pageStartElements.pageStartOffset ||
             pageStartElements.startingElementOffsets.has(offset)),

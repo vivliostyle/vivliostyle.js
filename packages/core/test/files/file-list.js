@@ -1238,6 +1238,14 @@ module.exports = [
           "Counter reset by @page shared with margin boxes and elements of all documents (Issue #2419)",
       },
       {
+        file: [
+          "nth-page/page-context-counter-root-reset.html",
+          "nth-page/page-context-counter-root-reset.html",
+        ],
+        title:
+          "Counters reset on the root element and changed by @page, and nested by elements (Issue #2425)",
+      },
+      {
         file: "nth-page/nth-of-page.html",
         title: ":nth(An+B of C) page selector (PR #1623)",
       },
