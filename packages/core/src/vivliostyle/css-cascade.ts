@@ -1936,20 +1936,29 @@ export function evaluateFontWeightMathFunction(
   if (!isSupportedFunctionValue("font-weight", value)) {
     return null;
   }
+  const num = evaluateNumberMathFunction(context, value);
+  // A calculation that overflows to an infinity is clamped to the range of
+  // CSS Fonts 4, like any other out of range result: `font-weight: exp(1000)`
+  // is 1000 for the element itself and for a detached descendant whose
+  // relative keyword resolves against it. (Review)
+  return num == null ? null : new Css.Num(Math.min(1000, Math.max(1, num)));
+}
+
+/**
+ * Evaluate a number-valued math function. Returns null when the value does not
+ * reduce to a number other than `NaN`.
+ */
+function evaluateNumberMathFunction(
+  context: Exprs.Context,
+  value: Css.Val,
+): number | null {
   const reduced = value.visit(new NumberMathFunctionReducer(context));
   // `evaluateValueToNumber()` also evaluates a function that is not wrapped in
   // a `calc()`, e.g. the `round(650, 100)` of a declaration, which the
   // expression evaluator resolves through the math functions of CSS Values 4.
   // (Review)
   const num = evaluateValueToNumber(context, reduced);
-  if (num == null || Number.isNaN(num)) {
-    return null;
-  }
-  // A calculation that overflows to an infinity is clamped to the range of
-  // CSS Fonts 4, like any other out of range result: `font-weight: exp(1000)`
-  // is 1000 for the element itself and for a detached descendant whose
-  // relative keyword resolves against it. (Review)
-  return new Css.Num(Math.min(1000, Math.max(1, num)));
+  return Number.isNaN(num) ? null : num;
 }
 
 function isMathFunction(func: Css.Func): boolean {
@@ -3991,7 +4000,7 @@ export function getCounterNames(propName: string, value: Css.Val): string[] {
     return [];
   }
   const counters = CssProp.toCounters(value, {
-    reset: propName === "counter-reset",
+    assign: propName !== "counter-increment",
   });
   return Object.keys(counters).filter((name) => name !== "pages");
 }
@@ -4285,19 +4294,18 @@ export class ContentPropVisitor extends Css.FilterVisitor {
 
   private hasLocalCounterResetOrSet(counterName: string): boolean {
     return (
-      this.hasLocalCounter(counterName, "counter-reset", { reset: true }) ||
-      this.hasLocalCounter(counterName, "counter-set", { defaultValue: 0 })
+      this.hasLocalCounter(counterName, "counter-reset") ||
+      this.hasLocalCounter(counterName, "counter-set")
     );
   }
 
   private hasLocalCounterIncrement(counterName: string): boolean {
-    return this.hasLocalCounter(counterName, "counter-increment", {});
+    return this.hasLocalCounter(counterName, "counter-increment");
   }
 
   private hasLocalCounter(
     counterName: string,
     propName: "counter-reset" | "counter-set" | "counter-increment",
-    options: { reset?: boolean; defaultValue?: number },
   ): boolean {
     const cascVal = this.elementStyle[propName] as CascadeValue;
     if (!cascVal) {
@@ -4307,8 +4315,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
     if (!value || Css.isDefaultingValue(value)) {
       return false;
     }
-    const counters = CssProp.toCounters(value, options);
-    return Object.hasOwn(counters, counterName);
+    return Object.hasOwn(CssProp.toCounters(value), counterName);
   }
 
   /**
@@ -6064,6 +6071,10 @@ export class CascadeInstance {
       this.lastCounterChangeTypes = Object.create(null);
     }
     const counterChangeTypes = this.lastCounterChangeTypes;
+    // The root element itself, not its pseudo-elements
+    const isRoot =
+      props === elementStyle &&
+      this.currentElement?.parentNode?.nodeType === Node.DOCUMENT_NODE;
     // For ::marker, only its counter-* properties apply: display and float do
     // not, nor the implicit counter changes of the element (marker = true)
     let displayVal: Css.Val = Css.ident.inline;
@@ -6071,19 +6082,32 @@ export class CascadeInstance {
     if (display && !marker) {
       displayVal = display.evaluate(this.context);
     }
+    let floatVal: Css.Val = Css.ident.inline;
+    const float = props["float"] as CascadeValue;
+    if (float && !marker) {
+      floatVal = float.evaluate(this.context);
+    }
     // Ignore counter-* on 'display: none' elements and their descendants
-    if (displayVal === Css.ident.none) {
+    if (hasKeywordName(displayVal, "none")) {
       element?.setAttribute("data-viv-display-none", "true");
       this.counterScoping.push(null);
       return;
     } else if (element?.closest("[data-viv-display-none]")) {
       this.counterScoping.push(null);
       return;
-    }
-    let floatVal: Css.Val = Css.ident.inline;
-    const float = props["float"] as CascadeValue;
-    if (float && !marker) {
-      floatVal = float.evaluate(this.context);
+    } else if (
+      hasKeywordName(displayVal, "contents") &&
+      floatVal !== Css.ident.footnote &&
+      !isRoot
+    ) {
+      // Ignore counter-* on 'display: contents' elements too, as they have no
+      // box, but not on their descendants. These are in the scope of the parent
+      // box, so share its scoping (Issue #2427). The root element and footnotes
+      // always have a box.
+      const last = this.counterScoping.length - 1;
+      this.counterScoping[last] ??= Object.create(null);
+      this.counterScoping.push(this.counterScoping[last]);
+      return;
     }
     let resetMap: { [key: string]: number } | null = null;
     let incrementMap: { [key: string]: number } | null = null;
@@ -6092,14 +6116,14 @@ export class CascadeInstance {
     if (reset) {
       const resetVal = reset.evaluate(this.context);
       if (resetVal) {
-        resetMap = CssProp.toCounters(resetVal, { reset: true });
+        resetMap = CssProp.toCounters(resetVal, { assign: true });
       }
     }
     const set = props["counter-set"] as CascadeValue;
     if (set) {
       const setVal = set.evaluate(this.context);
       if (setVal) {
-        setMap = CssProp.toCounters(setVal, { defaultValue: 0 });
+        setMap = CssProp.toCounters(setVal, { assign: true });
       }
     }
     const increment = props["counter-increment"] as CascadeValue;
@@ -6133,13 +6157,11 @@ export class CascadeInstance {
         if (!setMap) {
           setMap = Object.create(null) as { [key: string]: number };
         }
-        setMap["list-item"] = (this.currentElement as any).value;
+        // An explicit `counter-set: list-item` has priority over the attribute
+        setMap["list-item"] ??= (this.currentElement as any).value;
       }
     }
-    if (
-      !marker &&
-      this.currentElement?.parentNode?.nodeType === Node.DOCUMENT_NODE
-    ) {
+    if (isRoot) {
       if (!resetMap) {
         resetMap = Object.create(null) as { [key: string]: number };
       }
@@ -6259,7 +6281,8 @@ export class CascadeInstance {
 
   popCounters(): void {
     const scoping = this.counterScoping.pop();
-    if (scoping) {
+    // The scoping shared by a 'display: contents' element is still in use
+    if (scoping && scoping !== this.counterScoping.at(-1)) {
       for (const counterName in scoping) {
         const arr = this.counters[counterName];
         if (arr) {
@@ -7502,8 +7525,12 @@ export class CascadeInstance {
       }
       if (value !== cascVal.value) {
         // all variables substituted
-        if (name === "text-transform" && !Css.isDefaultingValue(value)) {
-          // Reject the whole combination if e.g. full-size-kana is unsupported.
+        if (
+          /^(text-transform|counter-(reset|set|increment))$/.test(name) &&
+          !Css.isDefaultingValue(value)
+        ) {
+          // Reject the whole combination if e.g. full-size-kana is unsupported,
+          // or a counter value that is not an integer, e.g. `n 3.5`.
           // A substituted list can be nested, so validate its flat form.
           const text = value.toString();
           const flat = CssParser.parseValue(
@@ -7666,6 +7693,17 @@ export class CascadeInstance {
             value instanceof Css.SpaceList
               ? new Css.SpaceList(value.values.map(evaluateDimension))
               : evaluateDimension(value);
+        }
+        if (name.startsWith("counter-") && value instanceof Css.SpaceList) {
+          // The numbers of counters must be numeric too
+          value = new Css.SpaceList(
+            value.values.map((val) => {
+              const num = needsMathFunctionTypeCheck(val)
+                ? evaluateNumberMathFunction(this.context, val)
+                : null;
+              return num == null ? val : new Css.Num(num);
+            }),
+          );
         }
         if (name === "font-weight") {
           if (value instanceof Css.Func || value instanceof Css.Expr) {
