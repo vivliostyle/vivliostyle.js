@@ -1012,6 +1012,11 @@ module.exports = [
         title:
           "Counter properties: repeated names, display: contents, calc() (Issues #2426, #2427)",
       },
+      {
+        file: "counter-style/counter-style-rules.html",
+        title:
+          "@counter-style: names, invalid rules, chained extends, calc(), Chinese styles beyond 9999 (Issues #2436, #2437, #2438, #2443, #2448)",
+      },
     ],
   },
   {
