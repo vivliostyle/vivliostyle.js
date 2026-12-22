@@ -1105,7 +1105,7 @@ module.exports = [
       {
         file: "text-spacing/split-text-on-layout-retry.html",
         title:
-          "Text split for text spacing at the start of a page laid out again",
+          "Text split for text spacing at the start of a page laid out again (PR #2439)",
       },
     ],
   },
