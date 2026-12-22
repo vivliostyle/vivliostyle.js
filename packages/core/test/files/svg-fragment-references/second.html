@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>References to elements in inline SVG (2)</title>
+    <style>
+      @page {
+        size: 400px 680px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      th {
+        width: 150px;
+        text-align: left;
+      }
+      td {
+        padding: 2px;
+        outline: 1px solid silver;
+      }
+      svg {
+        display: block;
+      }
+      .clip {
+        width: 60px;
+        height: 30px;
+        border-bottom: 30px solid red;
+        background: blue;
+        clip-path: url(#g);
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Every cell must have a blue box or text, and there must be no red. The
+      first document of this book uses the same ids.
+    </p>
+    <table>
+      <tr>
+        <th>use href</th>
+        <td>
+          <svg width="60" height="30">
+            <defs><rect id="a" width="60" height="30" fill="blue" /></defs>
+            <use href="#a" />
+          </svg>
+        </td>
+      </tr>
+      <tr>
+        <th>use xlink:href</th>
+        <td>
+          <svg width="60" height="30">
+            <defs><g id="b"><rect width="60" height="30" fill="blue" /></g></defs>
+            <use xlink:href="#b" />
+          </svg>
+        </td>
+      </tr>
+      <tr>
+        <th>symbol</th>
+        <td>
+          <svg width="60" height="30">
+            <symbol id="c" viewBox="0 0 60 30"><rect width="60" height="30" fill="blue" /></symbol>
+            <use href="#c" width="60" height="30" />
+          </svg>
+        </td>
+      </tr>
+      <tr>
+        <th>linearGradient</th>
+        <td>
+          <svg width="60" height="30">
+            <defs><linearGradient id="d"><stop stop-color="blue" /></linearGradient><linearGradient id="e" xlink:href="#d" /></defs>
+            <rect width="60" height="30" fill="url(#e)" />
+          </svg>
+        </td>
+      </tr>
+      <tr>
+        <th>pattern in style</th>
+        <td>
+          <svg width="60" height="30">
+            <defs><pattern id="f" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="blue" /></pattern></defs>
+            <rect width="60" height="30" style="fill: url(#f)" />
+          </svg>
+        </td>
+      </tr>
+      <tr>
+        <th>clipPath</th>
+        <td>
+          <svg width="60" height="60">
+            <defs><clipPath id="g"><rect width="60" height="30" /></clipPath></defs>
+            <rect width="60" height="30" fill="blue" /><rect y="32" width="60" height="28" fill="red" clip-path="url(#g)" />
+          </svg>
+        </td>
+      </tr>
+      <tr>
+        <th>mask</th>
+        <td>
+          <svg width="60" height="60">
+            <defs><mask id="h"><rect width="60" height="30" fill="white" /></mask></defs>
+            <rect width="60" height="30" fill="blue" /><rect y="32" width="60" height="28" fill="red" mask="url(#h)" />
+          </svg>
+        </td>
+      </tr>
+      <tr>
+        <th>filter</th>
+        <td>
+          <svg width="60" height="30">
+            <defs><filter id="i" x="0" y="0" width="1" height="1"><feFlood flood-color="blue" /></filter></defs>
+            <rect width="60" height="30" fill="red" filter="url(#i)" />
+          </svg>
+        </td>
+      </tr>
+      <tr>
+        <th>textPath</th>
+        <td>
+          <svg width="60" height="30">
+            <defs><path id="j" d="M0,22 L60,22" /></defs>
+            <text fill="blue" font-size="20"><textPath href="#j">Text</textPath></text>
+          </svg>
+        </td>
+      </tr>
+      <tr>
+        <th>clip-path in CSS</th>
+        <td><div class="clip"></div></td>
+      </tr>
+    </table>
+  </body>
+</html>

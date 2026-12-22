@@ -2278,15 +2278,27 @@ export class ViewFactory
       id,
       this.xmldoc.url,
     );
-    result.setAttribute("data-vivliostyle-id", transformedValue);
+    if (
+      element.namespaceURI === Base.NS.SVG &&
+      element.parentElement?.namespaceURI === Base.NS.SVG &&
+      element.localName !== "title" && // used by aria-labelledby
+      element.localName !== "desc" // used by aria-describedby
+    ) {
+      // References to an element in an inline SVG, such as `<use href="#id">`
+      // and `fill="url(#id)"`, are transformed and must find the element itself,
+      // not an anchor in it. (Issue #1135, #2445)
+      result.setAttribute(attributeName, transformedValue);
+    } else {
+      result.setAttribute("data-vivliostyle-id", transformedValue);
 
-    // Create an anchor element with transformed id, necessary for internal
-    // links in output PDF (issue #877)
-    const anchorElem = result.ownerDocument.createElement("a");
-    anchorElem.setAttribute(attributeName, transformedValue);
-    anchorElem.setAttribute(LayoutHelper.SPECIAL_ATTR, "1");
-    anchorElem.style.position = "absolute";
-    result.appendChild(anchorElem);
+      // Create an anchor element with transformed id, necessary for internal
+      // links in output PDF (issue #877)
+      const anchorElem = result.ownerDocument.createElement("a");
+      anchorElem.setAttribute(attributeName, transformedValue);
+      anchorElem.setAttribute(LayoutHelper.SPECIAL_ATTR, "1");
+      anchorElem.style.position = "absolute";
+      result.appendChild(anchorElem);
+    }
 
     // A fragment resolves to the first matching source element.
     // Retain every element for navigation and triggers, but do not
