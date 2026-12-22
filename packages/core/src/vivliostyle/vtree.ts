@@ -505,6 +505,68 @@ export function getUntransformedText(node: Text): string {
   return untransformedText.get(node)?.slice(0, node.length) ?? node.data;
 }
 
+// The text node that follows each text node split by the text polyfill
+const nextSplitTexts = new WeakMap<Text, Text>();
+
+/** Record that the text node was split into the nodes, which start with it. */
+export function setSplitTexts(nodes: Text[]): void {
+  const next = nextSplitTexts.get(nodes[0]);
+  nodes.forEach((node, i) => {
+    const following = nodes[i + 1] ?? next;
+    if (following) {
+      nextSplitTexts.set(node, following);
+    }
+  });
+}
+
+/**
+ * Undo what the text polyfill did to the text node: take it out of the
+ * elements (`viv-*`) wrapping it in the parent, and put back the text split
+ * from it. White space trimmed since then is not restored.
+ */
+export function restoreSplitText(node: Text, parent: Node | null): void {
+  let outer: ChildNode = node;
+  while (
+    outer.parentElement &&
+    outer.parentElement !== parent &&
+    outer.parentElement.localName.startsWith("viv-")
+  ) {
+    outer = outer.parentElement;
+  }
+  if (outer !== node && outer.parentNode === parent) {
+    outer.replaceWith(node);
+  }
+
+  const nodes = [node];
+  for (
+    let next = nextSplitTexts.get(node);
+    next;
+    next = nextSplitTexts.get(next)
+  ) {
+    nodes.push(next);
+  }
+  if (nodes.length === 1) {
+    return;
+  }
+  const data = nodes.map((text) => text.data).join("");
+  if (untransformedText.has(node)) {
+    untransformedText.set(node, nodes.map(getUntransformedText).join(""));
+  }
+  if (caseSources.has(node)) {
+    caseSources.set(
+      node,
+      nodes.flatMap((text) => caseSources.get(text).slice(0, text.length)),
+    );
+  }
+  node.data = data;
+  for (const text of nodes) {
+    nextSplitTexts.delete(text);
+    if (text !== node) {
+      text.remove();
+    }
+  }
+}
+
 /**
  * The source text of a view text node, without the text written at a break
  * (Issue #2329).

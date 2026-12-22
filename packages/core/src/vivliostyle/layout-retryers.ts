@@ -20,6 +20,7 @@ import * as Asserts from "./asserts";
 import * as Base from "./base";
 import * as Task from "./task";
 import { Layout, Vtree } from "./types";
+import { restoreSplitText } from "./vtree";
 
 /**
  * The number of times a layout is retried before the retries are taken for an
@@ -94,6 +95,14 @@ export abstract class AbstractLayoutRetryer {
       initialPosition.viewNode ?? initialPosition.parent?.viewNode;
     if (!viewNode) {
       return;
+    }
+    if (viewNode.nodeType === Node.TEXT_NODE) {
+      // The layout can resume in the middle of a text. Restore its view node,
+      // which is laid out again without being created again.
+      restoreSplitText(
+        viewNode as Text,
+        initialPosition.parent?.viewNode ?? null,
+      );
     }
     let child: Node | null;
     while ((child = viewNode.lastChild)) {
