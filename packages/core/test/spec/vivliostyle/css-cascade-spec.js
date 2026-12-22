@@ -17,6 +17,8 @@
  */
 
 import * as adapt_css from "../../../src/vivliostyle/css";
+// Registers the hook that converts page-break-* properties
+import "../../../src/vivliostyle/break";
 import * as adapt_csscasc from "../../../src/vivliostyle/css-cascade";
 import * as adapt_cssvalid from "../../../src/vivliostyle/css-validator";
 import * as adapt_exprs from "../../../src/vivliostyle/exprs";
@@ -6042,6 +6044,46 @@ describe("css-cascade", function () {
       expect(style["mask-image"].value.url).toBe(
         "http://example.com/book/index.html#mask",
       );
+    });
+
+    describe("legacy page-break-* properties (Issue #2475)", function () {
+      function parse(text) {
+        return adapt_csscasc.parseStyleAttribute(
+          new adapt_exprs.LexicalScope(null),
+          adapt_cssvalid.baseValidatorSet(),
+          "http://example.com/",
+          text,
+          "http://example.com/index.html",
+        );
+      }
+
+      it("are converted to break-* properties", function () {
+        var style = parse(
+          "page-break-before: always; page-break-after: left; page-break-inside: avoid",
+        );
+        expect(style["break-before"].value).toBe(adapt_css.ident.page);
+        expect(style["break-after"].value).toBe(adapt_css.ident.left);
+        expect(style["break-inside"].value).toBe(adapt_css.ident.avoid);
+        expect("page-break-before" in style).toBe(false);
+        expect("page-break-after" in style).toBe(false);
+        expect("page-break-inside" in style).toBe(false);
+      });
+
+      it("share the cascade with break-* properties", function () {
+        expect(
+          parse("break-before: page; page-break-before: auto")["break-before"]
+            .value,
+        ).toBe(adapt_css.ident.auto);
+        expect(
+          parse("page-break-before: always; break-before: auto")["break-before"]
+            .value,
+        ).toBe(adapt_css.ident.auto);
+        expect(
+          parse("page-break-before: always !important; break-before: auto")[
+            "break-before"
+          ].value,
+        ).toBe(adapt_css.ident.page);
+      });
     });
   });
 });

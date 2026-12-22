@@ -613,6 +613,22 @@ export function setPropCascadeValue(
 }
 
 /**
+ * Call the `SIMPLE_PROPERTY` hooks for a declaration, from a style rule or a
+ * `style` attribute, and return the declaration to use instead of it.
+ */
+function applySimplePropertyHooks(
+  name: string,
+  value: Css.Val,
+  important: boolean,
+): { name: string; value: Css.Val; important: boolean } {
+  let declaration = { name, value, important };
+  for (const hook of Plugin.getHooksForName("SIMPLE_PROPERTY")) {
+    declaration = hook(declaration);
+  }
+  return declaration;
+}
+
+/**
  * Property names for which a rollback keyword (`revert`, `revert-layer` or
  * `revert-rule`) has been seen in any parsed style sheet. Resolving such a
  * keyword is the only thing that needs to look below the winner of the
@@ -8690,14 +8706,11 @@ export class CascadeParserHandler
       this.simpleProperty("flow-into", value, important);
       value = Css.ident.block;
     }
-    const hooks = Plugin.getHooksForName("SIMPLE_PROPERTY");
-    hooks.forEach((hook) => {
-      const original = { name: name, value: value, important: important };
-      const converted = hook(original);
-      name = converted["name"];
-      value = converted["value"];
-      important = converted["important"];
-    });
+    ({ name, value, important } = applySimplePropertyHooks(
+      name,
+      value,
+      important,
+    ));
     const specificity = important
       ? this.getImportantSpecificity()
       : this.getBaseSpecificity();
@@ -9190,6 +9203,11 @@ export class PropertyParserHandler
 
   /** @override */
   simpleProperty(name: string, value: Css.Val, important): void {
+    ({ name, value, important } = applySimplePropertyHooks(
+      name,
+      value,
+      important,
+    ));
     let specificity = important
       ? CssParser.SPECIFICITY_STYLE_IMPORTANT
       : CssParser.SPECIFICITY_STYLE;
