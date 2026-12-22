@@ -370,6 +370,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/counter-style-rules.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0228"
+  category: Counter style and list-style
+  title: "New names of the CJK counter styles (Issue #2459)"
+  file: counter-style/cjk-names.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2467 (Issue #2459)"
+  approvedViewer: https://vivliostyle-git-feat-issue-2459-cjk-counter-names-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/cjk-names.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/cjk-names.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0222"
   category: Text spacing
   title: "text-transform: full-width (Issue #2393)"
