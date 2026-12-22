@@ -620,6 +620,27 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-float-whitespace.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0362"
+  category: Page breaks
+  title: "page-break-* in style attributes (Issue #2475)"
+  file: page_breaks/page-break-in-style-attribute.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2481 (Issue #2475)"
+  approvedViewer: https://vivliostyle-git-fix-page-break-in-style-attribute-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/page-break-in-style-attribute.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/page-break-in-style-attribute.html&zoom=1&spread=false
+  pageCountActual: 5
+  pageCountBaseline: 4
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
 - id: "0380"
   category: Positioning and fragmentation
   title: "Absolute positioned boxes not moved to next page (Issue #1869)"
