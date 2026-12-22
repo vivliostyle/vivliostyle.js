@@ -6705,7 +6705,9 @@ export class CascadeInstance {
     const id =
       this.currentId ||
       this.currentXmlId ||
-      (element.localName === "a" && element.getAttribute("name")) ||
+      (element.localName === "a" &&
+        element.namespaceURI === Base.NS.XHTML &&
+        element.getAttribute("name")) ||
       "";
     if (isRoot || id) {
       const counters: CounterValues = Object.create(null);

@@ -3444,12 +3444,20 @@ export class ViewFactory
                 // If parsing fails, leave the attribute as-is.
               }
             }
-            // The name of an `a` element is a link target like an id, but the
-            // names of other elements, such as `input`, are not.
+            // The name of an HTML `a` element is a link target like an id, but
+            // the names of other elements, such as `input`, are not.
             if (
               attributeValue &&
-              (attributeName == "id" || (attributeName == "name" && tag == "a"))
+              (attributeName == "id" ||
+                (attributeName == "name" &&
+                  originalTag == "a" &&
+                  ns == Base.NS.XHTML))
             ) {
+              if (tag != originalTag && !element.hasAttribute("id")) {
+                // An `a` element rendered as a list item is not a link target
+                // by its name.
+                attributeName = "id";
+              }
               result.setAttribute(
                 attributeName,
                 this.documentURLTransformer.transformId(
