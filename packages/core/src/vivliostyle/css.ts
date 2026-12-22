@@ -651,7 +651,6 @@ export const ident: { [key: string]: Ident } = {
   break_all: getName("break-all"),
   break_word: getName("break-word"),
   clip: getName("clip"),
-  contents: getName("contents"),
   crop: getName("crop"),
   cross: getName("cross"),
   column: getName("column"),

@@ -6062,8 +6062,9 @@ export class CascadeInstance {
       this.lastCounterChangeTypes = Object.create(null);
     }
     const counterChangeTypes = this.lastCounterChangeTypes;
+    // The root element itself, not its pseudo-elements
     const isRoot =
-      !marker &&
+      props === elementStyle &&
       this.currentElement?.parentNode?.nodeType === Node.DOCUMENT_NODE;
     // For ::marker, only its counter-* properties apply: display and float do
     // not, nor the implicit counter changes of the element (marker = true)
@@ -6078,7 +6079,7 @@ export class CascadeInstance {
       floatVal = float.evaluate(this.context);
     }
     // Ignore counter-* on 'display: none' elements and their descendants
-    if (displayVal === Css.ident.none) {
+    if (hasKeywordName(displayVal, "none")) {
       element?.setAttribute("data-viv-display-none", "true");
       this.counterScoping.push(null);
       return;
@@ -6086,7 +6087,7 @@ export class CascadeInstance {
       this.counterScoping.push(null);
       return;
     } else if (
-      displayVal === Css.ident.contents &&
+      hasKeywordName(displayVal, "contents") &&
       floatVal !== Css.ident.footnote &&
       !isRoot
     ) {

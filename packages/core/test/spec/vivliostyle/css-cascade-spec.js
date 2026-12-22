@@ -6277,7 +6277,7 @@ describe("counter properties on elements", function () {
 
   /**
    * Process the counters of the elements in tree order, with the declarations
-   * of their data-css attributes.
+   * of their data-css attributes, and of data-before-css for ::before.
    * @returns the values of the counter on each element that has data-css, in
    *     the form of `counters(name, ".")`
    */
@@ -6291,8 +6291,7 @@ describe("counter properties on elements", function () {
       isDocumentCascade: false,
     });
     const texts = [];
-    const visit = (element) => {
-      const css = element.getAttribute("data-css");
+    const parseProps = (css) => {
       const props = {};
       for (const declaration of css?.split(";") ?? []) {
         const [propName, value] = declaration.split(":");
@@ -6301,12 +6300,22 @@ describe("counter properties on elements", function () {
           0,
         );
       }
+      return props;
+    };
+    const visit = (element) => {
+      const css = element.getAttribute("data-css");
+      const beforeCss = element.getAttribute("data-before-css");
+      const props = parseProps(css);
       cascade.currentElement = element;
       cascade.currentLocalName = element.localName;
       cascade.currentNamespace = element.namespaceURI;
       cascade.pushCounters(props, props);
       if (css !== null) {
         texts.push((cascade.counters[name] ?? []).join("."));
+      }
+      if (beforeCss !== null) {
+        cascade.pushCounters(parseProps(beforeCss), props, true, element);
+        cascade.popCounters();
       }
       for (const child of element.children) {
         visit(child);
@@ -6404,6 +6413,30 @@ describe("counter properties on elements", function () {
         "n",
       ),
     ).toEqual(["3", "4"]);
+  });
+
+  it("ignores the counter properties of ::before of the root element with display: contents", function () {
+    expect(
+      getCounterTexts(
+        `<html data-css="counter-reset: n 3"
+            data-before-css="display: contents; counter-increment: n 5"><body>
+          <p data-css="counter-increment: n"></p>`,
+        "n",
+      ),
+    ).toEqual(["3", "4"]);
+  });
+
+  it("matches the keywords of display case-insensitively, as var() keeps their case", function () {
+    expect(
+      getCounterTexts(
+        `<div data-css="display: CONTENTS; counter-reset: n 666">
+          <p data-css="counter-increment: n"></p>
+        </div>
+        <p data-css="display: NONE; counter-increment: n"></p>
+        <p data-css="counter-increment: n"></p>`,
+        "n",
+      ),
+    ).toEqual(["", "1", "1", "2"]);
   });
 
   it("numbers a footnote with display: contents", function () {
