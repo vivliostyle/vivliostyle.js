@@ -37,6 +37,56 @@
     - 5
     - 6
     - 7
+- id: "0033"
+  category: Ruby and text emphasis
+  title: "Ruby annotations are not counted as lines (Issue #2440)"
+  file: ruby-text-emphasis/ruby-annotation-line-count.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2482 (Issue #2440)"
+  approvedViewer: https://vivliostyle-git-fix-ruby-annotation-line-break-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-annotation-line-count.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-annotation-line-count.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0034"
+  category: Ruby and text emphasis
+  title: "Line and page breaks within a ruby base (horizontal, Issue #2440)"
+  file: ruby-text-emphasis/ruby-break-within-base-horizontal.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2482 (Issue #2440)"
+  approvedViewer: https://vivliostyle-git-fix-ruby-annotation-line-break-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-break-within-base-horizontal.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-break-within-base-horizontal.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 4
+- id: "0035"
+  category: Ruby and text emphasis
+  title: "Line and page breaks within a ruby base (vertical, Issue #2440)"
+  file: ruby-text-emphasis/ruby-break-within-base-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2482 (Issue #2440)"
+  approvedViewer: https://vivliostyle-git-fix-ruby-annotation-line-break-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-break-within-base-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-break-within-base-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 4
 - id: "0093"
   category: Fonts and relative units
   title: "Font size declared in a footnote resolved against the source parent (PR #2176)"
