@@ -6151,7 +6151,7 @@ describe("counters continued across documents (Issue #2419)", function () {
       context: {},
       root: document.documentElement,
       scope: new adapt_exprs.LexicalScope(null),
-      validatorSet: { getShorthand: () => null, defaultValues: {} },
+      validatorSet: adapt_cssvalid.baseValidatorSet(),
       styles: { styleOf: () => null },
       applyVarFilter: proto.applyVarFilter,
       initPageContextCounters: proto.initPageContextCounters,
@@ -6460,6 +6460,31 @@ describe("counter properties on elements", function () {
         "list-item",
       ),
     ).toEqual(["4", "99", "4"]);
+  });
+
+  it("rejects a number substituted for var() that is not an integer, but not calc()", function () {
+    const substitute = (cssText) => {
+      const cascade = Object.assign(Object.create(proto), {
+        context: {},
+        root: document.documentElement,
+        scope: new adapt_exprs.LexicalScope(null),
+        validatorSet: adapt_cssvalid.baseValidatorSet(),
+        styles: { styleOf: () => null },
+      });
+      const style = {
+        "--v": new adapt_csscasc.CascadeValue(parseValue(cssText), 0),
+        "counter-set": new adapt_csscasc.CascadeValue(
+          parseValue("n var(--v)"),
+          0,
+        ),
+      };
+      cascade.applyVarFilter([style], null);
+      return style["counter-set"].value.toString();
+    };
+    expect(substitute("3.5")).toBe("unset");
+    expect(substitute("3")).toBe("n 3");
+    expect(substitute("3 m -4")).toBe("n 3 m -4");
+    expect(substitute("calc(3.5)")).toBe("n calc(3.5)");
   });
 
   it("accepts the result of calc(), rounded to the nearest integer", function () {

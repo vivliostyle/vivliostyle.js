@@ -7516,8 +7516,12 @@ export class CascadeInstance {
       }
       if (value !== cascVal.value) {
         // all variables substituted
-        if (name === "text-transform" && !Css.isDefaultingValue(value)) {
-          // Reject the whole combination if e.g. full-size-kana is unsupported.
+        if (
+          /^(text-transform|counter-(reset|set|increment))$/.test(name) &&
+          !Css.isDefaultingValue(value)
+        ) {
+          // Reject the whole combination if e.g. full-size-kana is unsupported,
+          // or a counter value that is not an integer, e.g. `n 3.5`.
           // A substituted list can be nested, so validate its flat form.
           const text = value.toString();
           const flat = CssParser.parseValue(
