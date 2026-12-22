@@ -82,7 +82,9 @@ const chineseLonghandNameList = [
 
 /**
  * The names of the predefined counter styles, and `none`, which are matched
- * case-insensitively while the other names are case-sensitive.
+ * case-insensitively while the other names are case-sensitive. The user agent
+ * style sheet also has `lower-russian` and `upper-russian`, which the
+ * specification does not define.
  * @see https://drafts.csswg.org/css-counter-styles/#typedef-counter-style-name
  */
 const predefinedNames: ReadonlySet<string> = new Set([
@@ -91,13 +93,16 @@ const predefinedNames: ReadonlySet<string> = new Set([
   ...chineseLonghandNameList,
   "ethiopic-numeric",
   ...Array.from(
-    UserAgentCounterStylesCss.matchAll(/^@counter-style (\S+)/gm),
+    UserAgentCounterStylesCss.matchAll(
+      /^@counter-style (?!lower-russian|upper-russian)(\S+)/gm,
+    ),
     (match) => match[1],
   ),
 ]);
 
 function normalizeName(name: string): string {
-  const lowerName = name.toLowerCase();
+  // ASCII case-insensitive, unlike toLowerCase() of the whole name
+  const lowerName = name.replace(/[A-Z]/g, (char) => char.toLowerCase());
   return predefinedNames.has(lowerName) ? lowerName : name;
 }
 
@@ -573,6 +578,11 @@ class EmToPxVisitor extends Css.FilterVisitor {
  */
 class MathFunctionVisitor extends Css.FilterVisitor {
   override visitFunc(func: Css.Func): Css.Val {
+    // The expression evaluator also accepts what is not valid in CSS, e.g.
+    // floor(3) and sign(1px + 2). z-index is a property that takes an integer.
+    if (!CSS.supports("z-index", func.toString())) {
+      return func;
+    }
     const context = new Exprs.Context(
       new Exprs.LexicalScope(null),
       window.innerWidth,

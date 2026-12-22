@@ -1542,6 +1542,31 @@ describe("css-counter-style", function () {
       );
     });
 
+    it("should match names not defined by the specification case-sensitively", function (done) {
+      parseStylesheet(
+        done,
+        "@counter-style lower-russian { system: cyclic; symbols: a; } @counter-style Lower-Russian { system: cyclic; symbols: b; }",
+        function (result, counterStyles) {
+          expect(result).toBeTruthy();
+          expect(counterStyles.format("lower-russian", 1)).toBe("a");
+          expect(counterStyles.format("Lower-Russian", 1)).toBe("b");
+        },
+      );
+    });
+
+    it("should ignore the case of ASCII letters only", function (done) {
+      // U+212A KELVIN SIGN, whose lowercase is "k"
+      parseStylesheet(
+        done,
+        "@counter-style khmer { system: cyclic; symbols: a; } @counter-style \u212Ahmer { system: cyclic; symbols: b; }",
+        function (result, counterStyles) {
+          expect(result).toBeTruthy();
+          expect(counterStyles.format("Khmer", 1)).toBe("a");
+          expect(counterStyles.format("\u212Ahmer", 1)).toBe("b");
+        },
+      );
+    });
+
     it("should not redefine non-overridable names in any case", function (done) {
       parseStylesheet(
         done,
@@ -1650,6 +1675,33 @@ describe("css-counter-style", function () {
         function (result, counterStyles) {
           expect(result).toBeTruthy();
           expect(counterStyles.format("test", 1)).toBe("01");
+        },
+      );
+    });
+
+    [
+      "floor(3)",
+      "ceil(3)",
+      "calc(1 + floor(2))",
+      "max(3, floor(2))",
+      "sign(1px + 2)",
+      "calc(2 + sign(1px + 2))",
+      "max(1px, 3)",
+      "sign(3, 4)",
+    ].forEach(function (value) {
+      it(
+        "should reject `" + value + "`, which is not valid in CSS",
+        function (done) {
+          parseStylesheet(
+            done,
+            "@counter-style test { system: extends decimal; pad: 2 '0'; pad: " +
+              value +
+              " '0'; }",
+            function (result, counterStyles) {
+              expect(result).toBeTruthy();
+              expect(counterStyles.format("test", 1)).toBe("01");
+            },
+          );
         },
       );
     });
