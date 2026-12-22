@@ -2785,6 +2785,7 @@ export class ValidatorSet {
       return;
     }
     if (ruleType === "counter-style") {
+      value = CounterStyle.evaluateDescriptorValue(value);
       if (CounterStyle.validateDescriptorValue(name, value)) {
         receiver.simpleProperty(name, value, important);
       } else {
