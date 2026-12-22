@@ -87,6 +87,41 @@
   diffPages:
     - 1
     - 4
+- id: "0064"
+  category: Backgrounds, images, and effects
+  title: "SVG properties (PR #296)"
+  file: svg_properties.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Improvement by PR #2483 (Issue #2445): references to gradients, markers, clip paths and the mask now work"
+  approvedViewer: https://vivliostyle-git-fix-svg-use-fragment-id-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg_properties.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg_properties.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0065"
+  category: Backgrounds, images, and effects
+  title: "References to elements in inline SVG (Issue #2445)"
+  file:
+    - svg-fragment-references/first.html
+    - svg-fragment-references/second.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2483 (Issue #2445)"
+  approvedViewer: https://vivliostyle-git-fix-svg-use-fragment-id-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-fragment-references/first.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-fragment-references/second.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-fragment-references/first.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-fragment-references/second.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0093"
   category: Fonts and relative units
   title: "Font size declared in a footnote resolved against the source parent (PR #2176)"
