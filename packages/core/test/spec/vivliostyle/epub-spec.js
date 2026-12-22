@@ -856,9 +856,9 @@ describe("epub", function () {
 
       afterEach(function () {
         for (const element of viewportElements.splice(0)) {
-          adapt_epub.OPFDoc.displayed.delete(element);
           element.remove();
         }
+        adapt_epub.OPFDoc.displayed.clear();
       });
 
       describe("transformFragment", function () {
@@ -1043,6 +1043,17 @@ describe("epub", function () {
           } finally {
             host.remove();
           }
+        });
+
+        it("transforms the id of the viewport element", function () {
+          var element = display(opfDoc);
+          element.setAttribute("data-vivliostyle-viewer-viewport", "true");
+          element.id = "preview";
+          element.innerHTML = '<p id="a"></p>';
+          expect(transformer.transformId("preview", firstURL)).toBe(
+            "viv-id-1-preview",
+          );
+          expect(transformer.transformId("a", firstURL)).toBe("a");
         });
 
         it("ignores the ids in the page around an iframe", function () {

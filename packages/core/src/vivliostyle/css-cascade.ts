@@ -6703,7 +6703,10 @@ export class CascadeInstance {
     }
     this.pushCounters(baseStyle, baseStyle);
     const id =
-      this.currentId || this.currentXmlId || element.getAttribute("name") || "";
+      this.currentId ||
+      this.currentXmlId ||
+      (element.localName === "a" && element.getAttribute("name")) ||
+      "";
     if (isRoot || id) {
       const counters: CounterValues = Object.create(null);
       Object.keys(this.counters).forEach((name) => {

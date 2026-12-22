@@ -3444,17 +3444,18 @@ export class ViewFactory
                 // If parsing fails, leave the attribute as-is.
               }
             }
-            if (attributeName == "id" || attributeName == "name") {
-              // The name of an `a` element is a link target like an id, but
-              // the names of other elements, such as `input`, are not.
+            // The name of an `a` element is a link target like an id, but the
+            // names of other elements, such as `input`, are not.
+            if (
+              attributeValue &&
+              (attributeName == "id" || (attributeName == "name" && tag == "a"))
+            ) {
               result.setAttribute(
                 attributeName,
-                attributeName == "id" || tag == "a"
-                  ? this.documentURLTransformer.transformId(
-                      attributeValue,
-                      this.xmldoc.url,
-                    )
-                  : attributeValue,
+                this.documentURLTransformer.transformId(
+                  attributeValue,
+                  this.xmldoc.url,
+                ),
               );
               // Collect ids on the page (only first time).
               if (firstTime) {

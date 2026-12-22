@@ -910,10 +910,10 @@ export class OPFDoc {
   viewportElement: Element | null = null;
 
   /**
-   * The publication shown in each viewport element. The viewers in a page must
-   * not use the same ids.
+   * The publications shown in viewport elements. The viewers in a page must not
+   * use the same ids. Weak references let removed viewers be garbage collected.
    */
-  static readonly displayed = new Map<Element, OPFDoc>();
+  static readonly displayed = new Set<WeakRef<OPFDoc>>();
 
   private constructor(
     public readonly store: EPUBDocStore,
@@ -938,30 +938,36 @@ export class OPFDoc {
    * Show this publication in the viewport element, in place of the previous one.
    */
   setViewportElement(viewportElement: Element): void {
-    for (const element of OPFDoc.displayed.keys()) {
-      if (!element.isConnected || !element.ownerDocument.defaultView) {
-        OPFDoc.displayed.delete(element);
+    for (const ref of OPFDoc.displayed) {
+      const opf = ref.deref();
+      if (!opf || opf.viewportElement === viewportElement) {
+        OPFDoc.displayed.delete(ref);
       }
     }
-    OPFDoc.displayed.set(viewportElement, this);
+    OPFDoc.displayed.add(new WeakRef(this));
     this.viewportElement = viewportElement;
   }
 
   private isIdUsed(id: string): boolean {
     // The viewport element can be in an iframe (see print.ts).
     const doc = this.viewportElement?.ownerDocument ?? document;
-    for (const [viewportElement, opf] of OPFDoc.displayed) {
+    for (const ref of OPFDoc.displayed) {
+      const opf = ref.deref();
       if (
-        viewportElement.isConnected &&
-        viewportElement.ownerDocument === doc &&
+        opf?.viewportElement.isConnected &&
+        opf.viewportElement.ownerDocument === doc &&
         opf.viewIds.has(id)
       ) {
         return true;
       }
     }
-    // Used by the page that the viewer is embedded in?
+    // Used by the page that the viewer is embedded in, or by the viewport
+    // element itself?
     const element = doc.getElementById(id);
-    return !!element && !element.closest("[data-vivliostyle-viewer-viewport]");
+    return (
+      !!element &&
+      !element.parentElement?.closest("[data-vivliostyle-viewer-viewport]")
+    );
   }
 
   // FIXME: TS4055
