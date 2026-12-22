@@ -505,24 +505,45 @@ export function getUntransformedText(node: Text): string {
   return untransformedText.get(node)?.slice(0, node.length) ?? node.data;
 }
 
-// The text node that follows each text node split by the text polyfill
-const nextSplitTexts = new WeakMap<Text, Text>();
+// The text nodes split from a tracked text node, in order, shared by them
+const trackedSplitTexts = new WeakMap<Text, Text[]>();
 
-/** Record that the text node was split into the nodes, which start with it. */
+/**
+ * Keep track of the text nodes split from the text node, for
+ * `restoreSplitText()`, until `untrackSplitText()` is called.
+ * @return false if it is already tracked
+ */
+export function trackSplitText(node: Text): boolean {
+  if (trackedSplitTexts.has(node)) {
+    return false;
+  }
+  trackedSplitTexts.set(node, [node]);
+  return true;
+}
+
+/** Release the text nodes, some of which may have been removed. */
+export function untrackSplitText(node: Text): void {
+  for (const text of trackedSplitTexts.get(node) ?? []) {
+    trackedSplitTexts.delete(text);
+  }
+}
+
+/** Record that a text node was split into the nodes, which start with it. */
 export function setSplitTexts(nodes: Text[]): void {
-  const next = nextSplitTexts.get(nodes[0]);
-  nodes.forEach((node, i) => {
-    const following = nodes[i + 1] ?? next;
-    if (following) {
-      nextSplitTexts.set(node, following);
-    }
-  });
+  const tracked = trackedSplitTexts.get(nodes[0]);
+  if (!tracked) {
+    return;
+  }
+  tracked.splice(tracked.indexOf(nodes[0]), 1, ...nodes);
+  for (const node of nodes) {
+    trackedSplitTexts.set(node, tracked);
+  }
 }
 
 /**
  * Undo what the text polyfill did to the text node: take it out of the
  * elements (`viv-*`) wrapping it in the parent, and put back the text split
- * from it. White space trimmed since then is not restored.
+ * from it while it is tracked. White space trimmed since then is not restored.
  */
 export function restoreSplitText(node: Text, parent: Node | null): void {
   let outer: ChildNode = node;
@@ -537,17 +558,12 @@ export function restoreSplitText(node: Text, parent: Node | null): void {
     outer.replaceWith(node);
   }
 
-  const nodes = [node];
-  for (
-    let next = nextSplitTexts.get(node);
-    next;
-    next = nextSplitTexts.get(next)
-  ) {
-    nodes.push(next);
-  }
-  if (nodes.length === 1) {
+  const tracked = trackedSplitTexts.get(node);
+  const following = tracked?.splice(tracked.indexOf(node) + 1);
+  if (!following?.length) {
     return;
   }
+  const nodes = [node, ...following];
   const data = nodes.map((text) => text.data).join("");
   if (untransformedText.has(node)) {
     untransformedText.set(node, nodes.map(getUntransformedText).join(""));
@@ -559,11 +575,9 @@ export function restoreSplitText(node: Text, parent: Node | null): void {
     );
   }
   node.data = data;
-  for (const text of nodes) {
-    nextSplitTexts.delete(text);
-    if (text !== node) {
-      text.remove();
-    }
+  for (const text of following) {
+    trackedSplitTexts.delete(text);
+    text.remove();
   }
 }
 

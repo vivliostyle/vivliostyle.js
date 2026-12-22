@@ -72,6 +72,7 @@ describe("layout-retryers", function () {
       block = document.createElement("p");
       text = document.createTextNode("あい、う、え");
       block.append(text, document.createElement("b"));
+      expect(adapt_vtree.trackSplitText(text)).toBe(true);
     });
 
     function split(node, offset) {
@@ -103,6 +104,46 @@ describe("layout-retryers", function () {
       split(text, 3);
       clear();
       expect(text.data).toBe("あい、う、え");
+    });
+
+    it("tracks the split text until the layout is accepted", function (done) {
+      adapt_vtree.untrackSplitText(text);
+      let tries = 0;
+      class RetryOnceRetryer extends AbstractLayoutRetryer {
+        resolveLayoutMode() {
+          return {
+            doLayout: (nodeContext) => {
+              expect(text.data).toBe("あい、う、え");
+              expect(adapt_vtree.trackSplitText(text)).toBe(false);
+              const [, rest] = split(text, 2);
+              split(rest, 1);
+              return adapt_task.newResult(nodeContext);
+            },
+            accept: () => ++tries === 2,
+            postLayout: (after, initial, column, accepted) => accepted,
+          };
+        }
+        saveState(nodeContext) {
+          this.initialPosition = nodeContext;
+        }
+        restoreState() {}
+      }
+      adapt_task.start(() => {
+        const position = { viewNode: text, parent: { viewNode: block } };
+        return new RetryOnceRetryer()
+          .layout(position, {})
+          .thenAsync((after) => {
+            expect(after).toBe(position);
+            expect(tries).toBe(2);
+            expect(text.data).toBe("あい");
+            // No longer tracked
+            adapt_vtree.restoreSplitText(text, block);
+            expect(text.data).toBe("あい");
+            expect(adapt_vtree.trackSplitText(text)).toBe(true);
+            done();
+            return adapt_task.newResult(null);
+          });
+      });
     });
 
     it("unwraps the text and removes what follows it", function () {
