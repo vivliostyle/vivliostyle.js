@@ -6500,7 +6500,24 @@ describe("counter properties on elements", function () {
     expect(toCounters([calcResult(-1.5)])).toBe(-1);
     expect(toCounters([calcResult(Infinity)])).toBe(0x7fffffff);
     expect(toCounters([calcResult(-Infinity)])).toBe(-0x80000000);
-    // Not resolved yet
-    expect(toCounters([parseValue("calc(2 * 3)")])).toBe(1);
+    // Not a number
+    expect(toCounters([parseValue("calc(0 / 0)")])).toBe(0);
+    expect(
+      toCounters([
+        calcResult(2),
+        adapt_css.getName("n"),
+        parseValue("calc(0 / 0)"),
+      ]),
+    ).toBe(2);
+  });
+
+  it("takes the counter name in reversed(), which some browsers support", function () {
+    const counters = CssProp.toCounters(parseValue("m 3 reversed(n) 9"), {
+      assign: true,
+    });
+    expect(Object.entries(counters)).toEqual([
+      ["m", 3],
+      ["n", 9],
+    ]);
   });
 });

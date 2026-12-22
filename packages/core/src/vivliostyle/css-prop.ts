@@ -235,7 +235,13 @@ export class CountersVisitor extends Css.Visitor {
   }
 
   override visitFunc(func: Css.Func): Css.Val {
-    // A calc() not resolved yet: do not take its contents for counters
+    if (func.name.toLowerCase() === "reversed") {
+      // The name in `reversed(name)`, taken as a normal counter
+      this.visitValues(func.values);
+    } else if (this.name) {
+      // A calc() that does not result in a number, e.g. `calc(0 / 0)`, is 0
+      this.counters[this.name] = this.base;
+    }
     return func;
   }
 
