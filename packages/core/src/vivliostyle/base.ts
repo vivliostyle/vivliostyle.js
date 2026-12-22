@@ -317,8 +317,8 @@ export function convertSpecialURL(url: string): string {
 
 export interface DocumentURLTransformer {
   /**
-   * Make an id that is unique among all documents from the original id and the
-   * URL of the document.
+   * Make an id that is unique among all documents shown in the page from the
+   * original id and the URL of the document.
    */
   transformFragment(fragment: string, baseURL: string): string;
 
@@ -342,8 +342,8 @@ export interface DocumentURLTransformer {
   transformHref(url: string, baseURL: string): string;
 
   /**
-   * Get the URL of the document and the original id from a unique id, or the
-   * id of a view, with or without `#`.
+   * Get the URL of the document and the original id from the id of a view, with
+   * or without `#`.
    */
   restoreURL(encoded: string): string[];
 }

@@ -3540,10 +3540,8 @@ class LayoutConstraint implements Layout.LayoutConstraint {
     if (!viewNode || viewNode.nodeType !== 1) {
       return null;
     }
-    const id =
-      (viewNode as Element).getAttribute("data-vivliostyle-id") ||
-      (viewNode as Element).getAttribute("id") ||
-      (viewNode as Element).getAttribute("name");
+    // Only the first fragment of an element has this attribute.
+    const id = (viewNode as Element).getAttribute("data-vivliostyle-id");
     if (!id) {
       return null;
     }

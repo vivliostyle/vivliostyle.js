@@ -1000,9 +1000,6 @@ export class AdaptiveViewer {
       tocVisible = this.opfView.tocVisible;
       tocAutohide = this.opfView.tocAutohide;
       this.opfView.removeRenderedPages();
-      if (this.opfView.opf !== this.opf) {
-        this.opfView.opf.releaseIds();
-      }
     }
     this.pageSizes = [];
     this.printPageSizes.clear();

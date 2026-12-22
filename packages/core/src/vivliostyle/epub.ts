@@ -902,16 +902,18 @@ export class OPFDoc {
   documentURLTransformer: Base.DocumentURLTransformer;
 
   /**
-   * The number of each document used in the unique ids. This and `idOwners` are
-   * shared by all viewers in the page, because they must not use the same ids.
+   * The ids of the view elements, and the URL of the document and the original
+   * id (empty for the start of the document) that each of them stands for.
    */
-  static readonly documentNumbers = new Map<string, number>();
+  readonly viewIds = new Map<string, [string, string]>();
+
+  viewportElement: Element | null = null;
 
   /**
-   * The URL of the document that uses each original id, or null if the page
-   * that the viewer is embedded in uses it.
+   * The publication shown in each viewport element. The viewers in a page must
+   * not use the same ids.
    */
-  static readonly idOwners = new Map<string, string | null>();
+  static readonly displayed = new Map<Element, OPFDoc>();
 
   private constructor(
     public readonly store: EPUBDocStore,
@@ -933,17 +935,33 @@ export class OPFDoc {
   }
 
   /**
-   * Release the ids used by the documents, when the viewer replaces them.
+   * Show this publication in the viewport element, in place of the previous one.
    */
-  releaseIds(): void {
-    const documentURLs = this.spine.map((item) =>
-      Base.stripFragment(Base.stripTocBoxURL(item.src)),
-    );
-    for (const [id, owner] of OPFDoc.idOwners) {
-      if (documentURLs.includes(owner)) {
-        OPFDoc.idOwners.delete(id);
+  setViewportElement(viewportElement: Element): void {
+    for (const element of OPFDoc.displayed.keys()) {
+      if (!element.isConnected || !element.ownerDocument.defaultView) {
+        OPFDoc.displayed.delete(element);
       }
     }
+    OPFDoc.displayed.set(viewportElement, this);
+    this.viewportElement = viewportElement;
+  }
+
+  private isIdUsed(id: string): boolean {
+    // The viewport element can be in an iframe (see print.ts).
+    const doc = this.viewportElement?.ownerDocument ?? document;
+    for (const [viewportElement, opf] of OPFDoc.displayed) {
+      if (
+        viewportElement.isConnected &&
+        viewportElement.ownerDocument === doc &&
+        opf.viewIds.has(id)
+      ) {
+        return true;
+      }
+    }
+    // Used by the page that the viewer is embedded in?
+    const element = doc.getElementById(id);
+    return !!element && !element.closest("[data-vivliostyle-viewer-viewport]");
   }
 
   // FIXME: TS4055
@@ -952,21 +970,37 @@ export class OPFDoc {
     class OPFDocumentURLTransformer implements Base.DocumentURLTransformer {
       private canonicalDocumentURLCache = new Map<string, string>();
 
-      constructor() {
-        // Number the documents in the reading order
-        for (const item of self.spine) {
-          this.getDocumentNumber(item.src);
-        }
-      }
+      private documentNumbers = new Map<string, number>();
+      private lastDocumentNumber = 0;
+      /** The id of the view element for each unique id */
+      private viewIdByUniqueId = new Map<string, string>();
 
       private getDocumentNumber(url: string): number {
-        const documentURL = this.getCanonicalDocumentURL(url);
-        let number = OPFDoc.documentNumbers.get(documentURL);
-        if (!number) {
-          number = OPFDoc.documentNumbers.size + 1;
-          OPFDoc.documentNumbers.set(documentURL, number);
+        if (!this.lastDocumentNumber) {
+          // Number the documents in the reading order
+          for (const item of self.spine) {
+            this.addDocumentNumber(
+              Base.stripFragment(Base.stripTocBoxURL(item.src)),
+            );
+          }
         }
-        return number;
+        const documentURL = this.getCanonicalDocumentURL(url);
+        return (
+          this.documentNumbers.get(documentURL) ??
+          this.addDocumentNumber(documentURL)
+        );
+      }
+
+      private addDocumentNumber(documentURL: string): number {
+        if (!this.documentNumbers.has(documentURL)) {
+          let id: string;
+          do {
+            id = transformedIdPrefix + ++this.lastDocumentNumber;
+          } while (self.isIdUsed(id));
+          this.documentNumbers.set(documentURL, this.lastDocumentNumber);
+          self.viewIds.set(id, [documentURL, ""]);
+        }
+        return this.documentNumbers.get(documentURL);
       }
 
       private getCanonicalDocumentURL(url: string): string {
@@ -1035,19 +1069,19 @@ export class OPFDoc {
 
       /** @override */
       transformId(id: string, baseURL: string): string {
-        const documentURL = this.getCanonicalDocumentURL(baseURL);
-        let owner = OPFDoc.idOwners.get(id);
-        if (owner === undefined) {
-          const element = document.getElementById(id);
-          owner =
-            element && !element.closest("[data-vivliostyle-viewer-viewport]")
-              ? null
-              : documentURL;
-          OPFDoc.idOwners.set(id, owner);
+        const uniqueId = this.transformFragment(id, baseURL);
+        let viewId = this.viewIdByUniqueId.get(uniqueId);
+        if (!viewId) {
+          viewId =
+            id.startsWith(transformedIdPrefix) ||
+            self.viewIds.has(id) ||
+            self.isIdUsed(id)
+              ? uniqueId
+              : id;
+          this.viewIdByUniqueId.set(uniqueId, viewId);
+          self.viewIds.set(viewId, [this.getCanonicalDocumentURL(baseURL), id]);
         }
-        return owner === documentURL
-          ? id
-          : this.transformFragment(id, documentURL);
+        return viewId;
       }
 
       /** @override */
@@ -1070,18 +1104,7 @@ export class OPFDoc {
         const id = encoded.startsWith("#")
           ? decodeURIComponent(encoded.slice(1))
           : encoded;
-        const r = id.startsWith(transformedIdPrefix)
-          ? id.slice(transformedIdPrefix.length).match(/^(\d+)(?:-([^]*))?$/)
-          : null;
-        if (r) {
-          for (const [documentURL, number] of OPFDoc.documentNumbers) {
-            if (number === Number(r[1])) {
-              return [documentURL, r[2] ?? ""];
-            }
-          }
-        }
-        const owner = OPFDoc.idOwners.get(id);
-        return owner ? [owner, id] : [];
+        return self.viewIds.get(id) ?? [];
       }
     }
     return new OPFDocumentURLTransformer();
@@ -1815,6 +1838,7 @@ export class OPFView implements Vgen.CustomRendererFactory {
       pageCount: number,
     ) => void = () => {},
   ) {
+    opf.setViewportElement(viewport.root);
     this.pref = Exprs.clonePreferences(pref);
     this.clientLayout = new Vgen.DefaultClientLayout(viewport);
     this.counterStore = new Counters.CounterStore(opf.documentURLTransformer);
