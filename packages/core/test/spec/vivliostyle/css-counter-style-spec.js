@@ -19,6 +19,7 @@ import * as adapt_cssvalid from "../../../src/vivliostyle/css-validator";
 import * as adapt_ops from "../../../src/vivliostyle/ops";
 import * as adapt_cssparse from "../../../src/vivliostyle/css-parser";
 import * as adapt_task from "../../../src/vivliostyle/task";
+import { UserAgentCounterStylesCss } from "../../../src/vivliostyle/assets";
 
 describe("css-counter-style", function () {
   /**
@@ -1404,6 +1405,62 @@ describe("css-counter-style", function () {
           expect(cjk.format(1111)).toBe(trad.format(1111));
           expect(cjk.format(-1)).toBe(trad.format(-1));
         });
+      });
+    });
+
+    describe("names without -informal, and korean-hangul (Issue #2459)", function () {
+      it("should format values", function (done) {
+        parseStylesheet(
+          done,
+          UserAgentCounterStylesCss,
+          function (result, counterStyles) {
+            expect(result).toBeTruthy();
+            var expected = {
+              japanese: ["六千一", "十一、", "マイナス一"],
+              "korean-hangul": ["육천일", "일십일, ", "마이너스 일"],
+              "korean-hanja": ["六千一", "十一, ", "마이너스 一"],
+              "simp-chinese": ["六千零一", "十一、", "负一"],
+              "trad-chinese": ["六千零一", "十一、", "負一"],
+            };
+            for (var name in expected) {
+              expect([
+                counterStyles.format(name, 6001),
+                counterStyles.formatMarker(name, 11),
+                counterStyles.format(name, -1),
+              ])
+                .withContext(name)
+                .toEqual(expected[name]);
+            }
+          },
+        );
+      });
+
+      it("should be matched case-insensitively", function (done) {
+        parseStylesheet(
+          done,
+          UserAgentCounterStylesCss,
+          function (result, counterStyles) {
+            expect(result).toBeTruthy();
+            expect(counterStyles.format("Japanese", 11)).toBe("十一");
+            expect(counterStyles.format("TRAD-CHINESE", 11)).toBe("十一");
+          },
+        );
+      });
+
+      it("should be able to be redefined by extending the old names", function (done) {
+        parseStylesheet(
+          done,
+          UserAgentCounterStylesCss +
+            '@counter-style japanese { system: extends japanese-informal; suffix: ". "; }' +
+            '@counter-style trad-chinese { system: extends cjk-ideographic; suffix: ". "; }',
+          function (result, counterStyles) {
+            expect(result).toBeTruthy();
+            expect(counterStyles.formatMarker("japanese", 11)).toBe("十一. ");
+            expect(counterStyles.formatMarker("trad-chinese", 11)).toBe(
+              "十一. ",
+            );
+          },
+        );
       });
     });
 

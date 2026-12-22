@@ -2054,6 +2054,26 @@ export const UserAgentCounterStylesCss =
   fallback: cjk-decimal;
 }
 ` +
+  // New names in the editor's draft, which makes the old names aliases for them
+  // https://drafts.csswg.org/css-counter-styles-3/#complex-cjk
+  // They extend the old names, so that author style sheets can do the same.
+  `
+@counter-style japanese {
+  system: extends japanese-informal;
+}
+@counter-style korean-hangul {
+  system: extends korean-hangul-formal;
+}
+@counter-style korean-hanja {
+  system: extends korean-hanja-informal;
+}
+@counter-style simp-chinese {
+  system: extends simp-chinese-informal;
+}
+@counter-style trad-chinese {
+  system: extends trad-chinese-informal;
+}
+` +
   // Ready-made Counter Styles
   // https://www.w3.org/TR/predefined-counter-styles/
   // Includes only definitions supported in older versions.

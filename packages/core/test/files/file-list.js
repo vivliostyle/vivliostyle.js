@@ -1017,6 +1017,10 @@ module.exports = [
         title:
           "@counter-style: names, invalid rules, chained extends, calc(), Chinese styles beyond 9999 (Issues #2436, #2437, #2438, #2443, #2448)",
       },
+      {
+        file: "counter-style/cjk-names.html",
+        title: "New names of the CJK counter styles (Issue #2459)",
+      },
     ],
   },
   {
