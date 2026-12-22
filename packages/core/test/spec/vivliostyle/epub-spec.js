@@ -879,7 +879,12 @@ describe("epub", function () {
         var transformer;
 
         beforeEach(function () {
+          adapt_epub.OPFDoc.idOwners.clear();
           transformer = opfDoc.createDocumentURLTransformer();
+        });
+
+        afterEach(function () {
+          adapt_epub.OPFDoc.idOwners.clear();
         });
 
         it("keeps an id only in the first document that uses it", function () {
@@ -918,6 +923,30 @@ describe("epub", function () {
           expect(transformer.reserveId("a", firstURL)).toBe(true);
           expect(transformer.transformSVGFragment("a", secondURL)).toBe(
             transformer.transformFragment("a", secondURL),
+          );
+        });
+
+        it("transforms the ids reserved by another viewer", function () {
+          var transformer2 = opfDoc.createDocumentURLTransformer();
+          expect(transformer.transformSVGFragment("a", firstURL)).toBe("a");
+          expect(transformer2.transformSVGFragment("a", secondURL)).toBe(
+            transformer.transformFragment("a", secondURL),
+          );
+          expect(transformer2.transformSVGFragment("a", firstURL)).toBe("a");
+        });
+
+        it("encodes percent signs in the URL but not in the id", function () {
+          var resourceURL = transformer.transformResourceURL(
+            "#paint%2541",
+            firstURL,
+          );
+          expect(resourceURL).toBe("#paint%2541");
+          expect(transformer.transformSVGFragment("paint%41", firstURL)).toBe(
+            decodeURIComponent(resourceURL.slice(1)),
+          );
+          // Firefox does not find non-ASCII ids by an encoded fragment.
+          expect(transformer.transformResourceURL("#%E3%81%82", firstURL)).toBe(
+            "#\u3042",
           );
         });
 

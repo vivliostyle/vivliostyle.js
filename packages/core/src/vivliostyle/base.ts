@@ -321,8 +321,8 @@ export interface DocumentURLTransformer {
   transformURL(url: string, baseURL: string): string;
 
   /**
-   * Reserve the id for the document if no other document of the book, nor the
-   * page that the viewer is embedded in, has used it.
+   * Reserve the id for the document if no other document, nor the page that
+   * the viewer is embedded in, has used it.
    * @returns whether the id is reserved for the document
    */
   reserveId(id: string, baseURL: string): boolean;
@@ -330,7 +330,7 @@ export interface DocumentURLTransformer {
   /**
    * Transform the id of an element in an inline SVG, unless it is reserved for
    * the document. References such as `<use href="#id">` find only the first
-   * element with the id, which can be in another document of the book.
+   * element with the id, which can be in another document.
    */
   transformSVGFragment(fragment: string, baseURL: string): string;
 
