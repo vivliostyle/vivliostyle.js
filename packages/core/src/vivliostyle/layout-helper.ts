@@ -1289,20 +1289,29 @@ export function findAncestorSpecialInlineNodeContext(
 }
 
 /**
- * Whether the node context is in a ruby with an annotation. A ruby whose
- * annotation has `display: none`, for which no view element is created, is laid
- * out as plain text.
+ * Returns the outermost ruby with an annotation that contains the node context.
+ * A ruby whose annotation has `display: none` or `display: inline` is laid out
+ * as plain text.
  */
-export function isInAnnotatedRuby(nodeContext: Vtree.NodeContext): boolean {
+export function findAnnotatedRubyNodeContext(
+  nodeContext: Vtree.NodeContext,
+  checkPoints: Vtree.RenderedNodeContext[],
+): Vtree.ElementNodeContext | null {
+  let found: Vtree.NodeContext | null = null;
   for (let p = nodeContext.parent; p; p = p.parent) {
     if (
-      p.display === "ruby" &&
-      (p.viewNode as Element).querySelector('rt, [style*="ruby-text"]')
+      Display.normalizeDisplay(p.display) === "ruby" &&
+      checkPoints.some(
+        (cp) =>
+          (cp.display === "ruby-text" ||
+            cp.display === "ruby-text-container") &&
+          p.viewNode.contains(cp.viewNode),
+      )
     ) {
-      return true;
+      found = p;
     }
   }
-  return false;
+  return found && VtreeImpl.asElementNodeContext(found);
 }
 
 /**
