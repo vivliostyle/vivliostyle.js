@@ -6511,6 +6511,31 @@ describe("counter properties on elements", function () {
     ).toBe(2);
   });
 
+  it("evaluates the math functions other than calc()", function () {
+    const evaluate = (cssText) => {
+      const context = new adapt_exprs.Context(
+        new adapt_exprs.LexicalScope(null),
+        800,
+        600,
+        16,
+        20,
+      );
+      const cascade = Object.assign(Object.create(proto), { context });
+      const style = {
+        "counter-set": new adapt_csscasc.CascadeValue(parseValue(cssText), 0),
+      };
+      cascade.applyCalcFilter(style, context);
+      return {
+        ...CssProp.toCounters(style["counter-set"].value, { assign: true }),
+      };
+    };
+    expect(evaluate("n min(5)")).toEqual({ n: 5 });
+    expect(evaluate("n min(5, 3) m max(1, 2.5)")).toEqual({ n: 3, m: 3 });
+    expect(evaluate("n clamp(1, 9, 4)")).toEqual({ n: 4 });
+    expect(evaluate("n calc(min(5, 3) * 2)")).toEqual({ n: 6 });
+    expect(evaluate("n min(0 / 0, 1)")).toEqual({ n: 0 });
+  });
+
   it("takes the counter name in reversed(), which some browsers support", function () {
     const counters = CssProp.toCounters(parseValue("m 3 reversed(n) 9"), {
       assign: true,

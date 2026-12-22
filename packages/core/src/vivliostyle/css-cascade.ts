@@ -1936,20 +1936,29 @@ export function evaluateFontWeightMathFunction(
   if (!isSupportedFunctionValue("font-weight", value)) {
     return null;
   }
+  const num = evaluateNumberMathFunction(context, value);
+  // A calculation that overflows to an infinity is clamped to the range of
+  // CSS Fonts 4, like any other out of range result: `font-weight: exp(1000)`
+  // is 1000 for the element itself and for a detached descendant whose
+  // relative keyword resolves against it. (Review)
+  return num == null ? null : new Css.Num(Math.min(1000, Math.max(1, num)));
+}
+
+/**
+ * Evaluate a number-valued math function. Returns null when the value does not
+ * reduce to a number other than `NaN`.
+ */
+function evaluateNumberMathFunction(
+  context: Exprs.Context,
+  value: Css.Val,
+): number | null {
   const reduced = value.visit(new NumberMathFunctionReducer(context));
   // `evaluateValueToNumber()` also evaluates a function that is not wrapped in
   // a `calc()`, e.g. the `round(650, 100)` of a declaration, which the
   // expression evaluator resolves through the math functions of CSS Values 4.
   // (Review)
   const num = evaluateValueToNumber(context, reduced);
-  if (num == null || Number.isNaN(num)) {
-    return null;
-  }
-  // A calculation that overflows to an infinity is clamped to the range of
-  // CSS Fonts 4, like any other out of range result: `font-weight: exp(1000)`
-  // is 1000 for the element itself and for a detached descendant whose
-  // relative keyword resolves against it. (Review)
-  return new Css.Num(Math.min(1000, Math.max(1, num)));
+  return Number.isNaN(num) ? null : num;
 }
 
 function isMathFunction(func: Css.Func): boolean {
@@ -7684,6 +7693,17 @@ export class CascadeInstance {
             value instanceof Css.SpaceList
               ? new Css.SpaceList(value.values.map(evaluateDimension))
               : evaluateDimension(value);
+        }
+        if (name.startsWith("counter-") && value instanceof Css.SpaceList) {
+          // The numbers of counters must be numeric too
+          value = new Css.SpaceList(
+            value.values.map((val) => {
+              const num = needsMathFunctionTypeCheck(val)
+                ? evaluateNumberMathFunction(this.context, val)
+                : null;
+              return num == null ? val : new Css.Num(num);
+            }),
+          );
         }
         if (name === "font-weight") {
           if (value instanceof Css.Func || value instanceof Css.Expr) {
