@@ -902,11 +902,18 @@ export class OPFDoc {
   documentURLTransformer: Base.DocumentURLTransformer;
 
   /**
-   * The URL of the document that each id is reserved for, or null if the page
-   * that the viewer is embedded in uses the id. This is shared by all viewers
-   * in the page, because they must not use the same ids either.
+   * The ids of the view elements, and the URL of the document and the original
+   * id (empty for the start of the document) that each of them stands for.
    */
-  static readonly idOwners = new Map<string, string | null>();
+  readonly viewIds = new Map<string, [string, string]>();
+
+  viewportElement: Element | null = null;
+
+  /**
+   * The publications shown in viewport elements. The viewers in a page must not
+   * use the same ids. Weak references let removed viewers be garbage collected.
+   */
+  static readonly displayed = new Set<WeakRef<OPFDoc>>();
 
   private constructor(
     public readonly store: EPUBDocStore,
@@ -927,11 +934,80 @@ export class OPFDoc {
     this.documentURLTransformer = this.createDocumentURLTransformer();
   }
 
+  /**
+   * Show this publication in the viewport element, in place of the previous one.
+   */
+  setViewportElement(viewportElement: Element): void {
+    for (const ref of OPFDoc.displayed) {
+      const opf = ref.deref();
+      if (!opf || opf.viewportElement === viewportElement) {
+        OPFDoc.displayed.delete(ref);
+      }
+    }
+    OPFDoc.displayed.add(new WeakRef(this));
+    this.viewportElement = viewportElement;
+  }
+
+  private isIdUsed(id: string): boolean {
+    // The viewport element can be in an iframe (see print.ts).
+    const doc = this.viewportElement?.ownerDocument ?? document;
+    for (const ref of OPFDoc.displayed) {
+      const opf = ref.deref();
+      if (
+        opf?.viewportElement.isConnected &&
+        opf.viewportElement.ownerDocument === doc &&
+        opf.viewIds.has(id)
+      ) {
+        return true;
+      }
+    }
+    // Used by the page that the viewer is embedded in, or by the viewport
+    // element itself?
+    const element = doc.getElementById(id);
+    return (
+      !!element &&
+      !element.parentElement?.closest("[data-vivliostyle-viewer-viewport]")
+    );
+  }
+
   // FIXME: TS4055
   createDocumentURLTransformer(): Base.DocumentURLTransformer {
     const self = this;
     class OPFDocumentURLTransformer implements Base.DocumentURLTransformer {
       private canonicalDocumentURLCache = new Map<string, string>();
+
+      private documentNumbers = new Map<string, number>();
+      private lastDocumentNumber = 0;
+      /** The id of the view element for each unique id */
+      private viewIdByUniqueId = new Map<string, string>();
+
+      private getDocumentNumber(url: string): number {
+        if (!this.lastDocumentNumber) {
+          // Number the documents in the reading order
+          for (const item of self.spine) {
+            this.addDocumentNumber(
+              Base.stripFragment(Base.stripTocBoxURL(item.src)),
+            );
+          }
+        }
+        const documentURL = this.getCanonicalDocumentURL(url);
+        return (
+          this.documentNumbers.get(documentURL) ??
+          this.addDocumentNumber(documentURL)
+        );
+      }
+
+      private addDocumentNumber(documentURL: string): number {
+        if (!this.documentNumbers.has(documentURL)) {
+          let id: string;
+          do {
+            id = transformedIdPrefix + ++this.lastDocumentNumber;
+          } while (self.isIdUsed(id));
+          this.documentNumbers.set(documentURL, this.lastDocumentNumber);
+          self.viewIds.set(id, [documentURL, ""]);
+        }
+        return this.documentNumbers.get(documentURL);
+      }
 
       private getCanonicalDocumentURL(url: string): string {
         // Issue #2036: a server may redirect a spine item URL (for example,
@@ -962,82 +1038,79 @@ export class OPFDoc {
         return strippedURL;
       }
 
+      /**
+       * Get the URL of the document and the id that the URL refers to, or null
+       * if it is not in the book.
+       */
+      private resolveInternalURL(
+        url: string,
+        baseURL: string,
+      ): [string, string] | null {
+        const [, path, fragment] = url.match(/^([^#]*)#?([^]*)$/);
+        const documentURL = this.getCanonicalDocumentURL(
+          path || Base.stripTocBoxURL(baseURL),
+        );
+        return self.spine.some(
+          (item) =>
+            Base.stripFragment(Base.stripTocBoxURL(item.src)) === documentURL,
+        )
+          ? [documentURL, decodeURIComponent(fragment)]
+          : null;
+      }
+
       /** @override */
       transformFragment(fragment: string, baseURL: string): string {
-        const canonicalBaseURL = this.getCanonicalDocumentURL(baseURL);
-        const url = canonicalBaseURL + (fragment ? `#${fragment}` : "");
-        return transformedIdPrefix + Base.escapeNameStrToHex(url, ":");
+        const documentId =
+          transformedIdPrefix + this.getDocumentNumber(baseURL);
+        return fragment ? `${documentId}-${fragment}` : documentId;
       }
 
       /** @override */
       transformURL(url: string, baseURL: string): string {
-        const r = url.match(/^([^#]*)#?(.*)$/);
-        if (r) {
-          const path = this.getCanonicalDocumentURL(
-            r[1] || Base.stripTocBoxURL(baseURL),
-          );
-          const fragment = decodeURIComponent(r[2]);
-          if (path) {
-            if (
-              self.spine.some(
-                (item) =>
-                  Base.stripFragment(Base.stripTocBoxURL(item.src)) === path,
-              )
-            ) {
-              return `#${this.transformFragment(fragment, path)}`;
-            }
-          }
+        const target = this.resolveInternalURL(url, baseURL);
+        return target
+          ? `#${this.transformFragment(target[1], target[0])}`
+          : url;
+      }
+
+      /** @override */
+      transformId(id: string, baseURL: string): string {
+        const uniqueId = this.transformFragment(id, baseURL);
+        let viewId = this.viewIdByUniqueId.get(uniqueId);
+        if (!viewId) {
+          viewId =
+            id.startsWith(transformedIdPrefix) ||
+            self.viewIds.has(id) ||
+            self.isIdUsed(id)
+              ? uniqueId
+              : id;
+          this.viewIdByUniqueId.set(uniqueId, viewId);
+          self.viewIds.set(viewId, [this.getCanonicalDocumentURL(baseURL), id]);
         }
-        return url;
+        return viewId;
       }
 
       /** @override */
-      reserveId(id: string, baseURL: string): boolean {
-        const documentURL = this.getCanonicalDocumentURL(baseURL);
-        let owner = OPFDoc.idOwners.get(id);
-        if (owner === undefined) {
-          const element = document.getElementById(id);
-          owner =
-            element && !element.closest("[data-vivliostyle-viewer-viewport]")
-              ? null
-              : documentURL;
-          OPFDoc.idOwners.set(id, owner);
-        }
-        return owner === documentURL;
-      }
-
-      /** @override */
-      transformSVGFragment(fragment: string, baseURL: string): string {
-        return this.reserveId(fragment, baseURL)
-          ? fragment
-          : this.transformFragment(fragment, baseURL);
-      }
-
-      /** @override */
-      transformResourceURL(url: string, baseURL: string): string {
-        const transformed = this.transformURL(url, baseURL);
-        if (transformed === url) {
+      transformHref(url: string, baseURL: string): string {
+        const target = this.resolveInternalURL(url, baseURL);
+        if (!target) {
           return url;
         }
-        const [path, fragment] = this.restoreURL(transformed);
+        const [documentURL, fragment] = target;
+        const id = fragment
+          ? this.transformId(fragment, documentURL)
+          : this.transformFragment("", documentURL);
         // Browsers decode the fragment to find the id. Encode only `%`, because
         // Firefox does not find non-ASCII ids by an encoded fragment.
-        return fragment
-          ? `#${this.transformSVGFragment(fragment, path).replace(/%/g, "%25")}`
-          : transformed;
+        return `#${id.replace(/%/g, "%25")}`;
       }
 
       /** @override */
       restoreURL(encoded: string): string[] {
-        if (encoded.startsWith("#")) {
-          encoded = encoded.substring(1);
-        }
-        if (encoded.startsWith(transformedIdPrefix)) {
-          encoded = encoded.substring(transformedIdPrefix.length);
-        }
-        const decoded = Base.unescapeStrFromHex(encoded, ":");
-        const r = decoded.match(/^([^#]*)#?(.*)$/);
-        return r ? [r[1], r[2]] : [];
+        const id = encoded.startsWith("#")
+          ? decodeURIComponent(encoded.slice(1))
+          : encoded;
+        return self.viewIds.get(id) ?? [];
       }
     }
     return new OPFDocumentURLTransformer();
@@ -1771,6 +1844,7 @@ export class OPFView implements Vgen.CustomRendererFactory {
       pageCount: number,
     ) => void = () => {},
   ) {
+    opf.setViewportElement(viewport.root);
     this.pref = Exprs.clonePreferences(pref);
     this.clientLayout = new Vgen.DefaultClientLayout(viewport);
     this.counterStore = new Counters.CounterStore(opf.documentURLTransformer);
@@ -4185,16 +4259,12 @@ export class OPFView implements Vgen.CustomRendererFactory {
         // CFI fragment is "relative" to OPF.
         path = this.opf.getPathFromURL(this.opf.opfXML.url);
       } else if (href.startsWith("#")) {
-        const restored = this.opf.documentURLTransformer.restoreURL(href);
-        if (this.opf.opfXML) {
-          path = this.opf.getPathFromURL(restored[0]);
-          if (path == null) {
-            path = restored[0];
-          }
-        } else {
-          path = restored[0];
+        const [url, fragment] =
+          this.opf.documentURLTransformer.restoreURL(href);
+        if (url) {
+          path = (this.opf.opfXML && this.opf.getPathFromURL(url)) ?? url;
+          href = url + (fragment ? `#${fragment}` : "");
         }
-        href = restored[0] + (restored[1] ? `#${restored[1]}` : "");
       }
       if (path == null) {
         return Task.newResult(null as PageAndPosition | null);

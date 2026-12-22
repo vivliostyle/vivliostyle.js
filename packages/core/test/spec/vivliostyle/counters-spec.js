@@ -29,7 +29,7 @@ const documentURLTransformer = {
 
 function createNodeContext(id) {
   const element = document.createElement("h2");
-  element.id = id;
+  element.setAttribute("data-vivliostyle-id", id);
   const nodeContext = new Vtree.NodeContext(
     element,
     null,

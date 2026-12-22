@@ -316,30 +316,35 @@ export function convertSpecialURL(url: string): string {
 }
 
 export interface DocumentURLTransformer {
+  /**
+   * Make an id that is unique among all documents shown in the page from the
+   * original id and the URL of the document.
+   */
   transformFragment(fragment: string, baseURL: string): string;
 
+  /**
+   * Transform a URL that refers to an element in a document of the book to
+   * `#` and its unique id. Other URLs are not changed.
+   */
   transformURL(url: string, baseURL: string): string;
 
   /**
-   * Reserve the id for the document if no other document, nor the page that
-   * the viewer is embedded in, has used it.
-   * @returns whether the id is reserved for the document
+   * Get the id for the view of an element. This is the original id, or the
+   * unique id if another document, or the page that the viewer is embedded in,
+   * already uses the original id.
    */
-  reserveId(id: string, baseURL: string): boolean;
+  transformId(id: string, baseURL: string): string;
 
   /**
-   * Transform the id of an element in an inline SVG, unless it is reserved for
-   * the document. References such as `<use href="#id">` find only the first
-   * element with the id, which can be in another document.
+   * Transform a URL that refers to an element in a document of the book to `#`
+   * and the id of its view. Other URLs are not changed.
    */
-  transformSVGFragment(fragment: string, baseURL: string): string;
+  transformHref(url: string, baseURL: string): string;
 
   /**
-   * Transform a URL that can refer to an element in an inline SVG, such as
-   * `<use href="#id">` and `fill="url(#id)"`, but not a link.
+   * Get the URL of the document and the original id from the id of a view, with
+   * or without `#`.
    */
-  transformResourceURL(url: string, baseURL: string): string;
-
   restoreURL(encoded: string): string[];
 }
 
@@ -1046,25 +1051,6 @@ export function escapeNameStrToHex(str: string, prefix?: string): string {
 
 export function escapeRegExp(str: string): string {
   return escapeNameStrToHex(str);
-}
-
-export function unescapeCharFromHex(str: string, prefix?: string): string {
-  prefix = typeof prefix === "string" ? prefix : "\\u";
-  if (str.startsWith(prefix)) {
-    return String.fromCharCode(parseInt(str.substring(prefix.length), 16));
-  } else {
-    return str;
-  }
-}
-
-export function unescapeStrFromHex(str: string, prefix?: string): string {
-  prefix = typeof prefix === "string" ? prefix : "\\u";
-
-  function unescapeChar(s) {
-    return unescapeCharFromHex(s, prefix);
-  }
-  const regexp = new RegExp(`${escapeRegExp(prefix)}[0-9a-fA-F]{4}`, "g");
-  return str.replace(regexp, unescapeChar);
 }
 
 /**

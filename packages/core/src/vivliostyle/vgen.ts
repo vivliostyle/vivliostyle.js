@@ -2264,78 +2264,32 @@ export class ViewFactory
   }
 
   /**
-   * Whether the element is in an inline SVG. References to it, such as
-   * `<use href="#id">` and `fill="url(#id)"`, must find the element itself, so
-   * its id is transformed in the same way as they are. (Issue #1135, #2445)
+   * Transform the ids in an attribute that refers to elements, such as `for`
+   * and `aria-labelledby`.
    */
-  private isInsideInlineSVG(element: Element): boolean {
-    return (
-      element.namespaceURI === Base.NS.SVG &&
-      element.parentElement?.namespaceURI === Base.NS.SVG
+  private transformIdReferences(value: string): string {
+    return value.replace(/[^ \t\n\f\r]+/g, (id) =>
+      this.xmldoc.getElement(`#${id}`)
+        ? this.documentURLTransformer.transformId(id, this.xmldoc.url)
+        : id,
     );
   }
 
   /**
-   * Transform `href` or `xlink:href`. In SVG, those of elements other than
-   * `a` are not links.
+   * Register the view element with the id on the page, so that references find
+   * it.
    */
-  private transformHref(element: Element, href: string): string {
-    const url = this.resolveURL(href);
-    const baseURL = this.xmldoc.url;
-    return element.namespaceURI === Base.NS.SVG && element.localName !== "a"
-      ? this.documentURLTransformer.transformResourceURL(url, baseURL)
-      : this.documentURLTransformer.transformURL(url, baseURL);
-  }
-
-  /**
-   * Transform the ids in an attribute such as `aria-labelledby` that refer to
-   * elements in an inline SVG.
-   */
-  private transformIdReferences(value: string): string {
-    return value.replace(/[^ \t\n\f\r]+/g, (id) => {
-      const target = this.xmldoc.getElement(`#${id}`);
-      return target && this.isInsideInlineSVG(target)
-        ? this.documentURLTransformer.transformSVGFragment(id, this.xmldoc.url)
-        : id;
-    });
-  }
-
-  /**
-   * Set the transformed id on the view element and add an anchor element
-   * with it, and register the view element with the id on the page.
-   */
-  private addIdAnchor(
+  private registerElementWithId(
     element: Element,
     result: Element,
-    attributeName: string,
     id: string,
     firstLetterOptions: FirstLetterOptions,
   ): void {
-    const transformedValue = this.documentURLTransformer.transformFragment(
+    const uniqueId = this.documentURLTransformer.transformFragment(
       id,
       this.xmldoc.url,
     );
-    result.setAttribute("data-vivliostyle-id", transformedValue);
-
-    if (this.isInsideInlineSVG(element)) {
-      // An anchor would not be a link target here, and it would keep a
-      // `<pattern href="#id">` from inheriting the content of the other.
-      result.setAttribute(
-        attributeName,
-        this.documentURLTransformer.transformSVGFragment(id, this.xmldoc.url),
-      );
-    } else {
-      // The element keeps the original id
-      this.documentURLTransformer.reserveId(id, this.xmldoc.url);
-
-      // Create an anchor element with transformed id, necessary for internal
-      // links in output PDF (issue #877)
-      const anchorElem = result.ownerDocument.createElement("a");
-      anchorElem.setAttribute(attributeName, transformedValue);
-      anchorElem.setAttribute(LayoutHelper.SPECIAL_ATTR, "1");
-      anchorElem.style.position = "absolute";
-      result.appendChild(anchorElem);
-    }
+    result.setAttribute("data-vivliostyle-id", uniqueId);
 
     // A fragment resolves to the first matching source element.
     // Retain every element for navigation and triggers, but do not
@@ -2343,7 +2297,7 @@ export class ViewFactory
     const target = this.xmldoc.getElement(`#${id}`);
     this.page.registerElementWithId(
       result,
-      transformedValue,
+      uniqueId,
       !target || target === element,
       firstLetterOptions,
     );
@@ -3490,24 +3444,35 @@ export class ViewFactory
                 // If parsing fails, leave the attribute as-is.
               }
             }
-            if (attributeName == "id" || attributeName == "name") {
-              // Propagate transformed ids and collect them on the page
-              // (only first time).
-              if (firstTime) {
-                // Keep original id value so that JavaScript can manipulate it
-                result.setAttribute(attributeName, attributeValue);
-                this.addIdAnchor(
-                  element,
-                  result,
-                  attributeName,
-                  attributeValue,
-                  {
-                    lang: nodeContext.lang,
-                    lineBreaksPreserved: nodeContext.lineBreaksPreserved,
-                  },
-                );
-                continue;
+            // The name of an HTML `a` element is a link target like an id, but
+            // the names of other elements, such as `input`, are not.
+            if (
+              attributeValue &&
+              (attributeName == "id" ||
+                (attributeName == "name" &&
+                  originalTag == "a" &&
+                  ns == Base.NS.XHTML))
+            ) {
+              if (tag != originalTag && !element.hasAttribute("id")) {
+                // An `a` element rendered as a list item is not a link target
+                // by its name.
+                attributeName = "id";
               }
+              result.setAttribute(
+                attributeName,
+                this.documentURLTransformer.transformId(
+                  attributeValue,
+                  this.xmldoc.url,
+                ),
+              );
+              // Collect ids on the page (only first time).
+              if (firstTime) {
+                this.registerElementWithId(element, result, attributeValue, {
+                  lang: nodeContext.lang,
+                  lineBreaksPreserved: nodeContext.lineBreaksPreserved,
+                });
+              }
+              continue;
             }
 
             // TODO: understand the element we are working with.
@@ -3516,10 +3481,13 @@ export class ViewFactory
               attributeName == "href" ||
               attributeName == "poster"
             ) {
+              attributeValue = this.resolveURL(attributeValue);
               if (attributeName === "href") {
-                attributeValue = this.transformHref(element, attributeValue);
+                attributeValue = this.documentURLTransformer.transformHref(
+                  attributeValue,
+                  this.xmldoc.url,
+                );
               } else {
-                attributeValue = this.resolveURL(attributeValue);
                 // Convert WPT raw.githack.com URLs to wpt.live for resource
                 // attributes (src, poster) so dynamic endpoints work.
                 attributeValue = Base.resolveWptResourceURL(attributeValue);
@@ -3552,7 +3520,7 @@ export class ViewFactory
               // the data attribute is already set in OPFView.makeObjectView()
               continue;
             } else if (
-              /^aria-(activedescendant|controls|describedby|details|errormessage|flowto|labelledby|owns)$/.test(
+              /^(for|form|headers|list|popovertarget|commandfor|aria-(activedescendant|controls|describedby|details|errormessage|flowto|labelledby|owns))$/.test(
                 attributeName,
               )
             ) {
@@ -3580,7 +3548,10 @@ export class ViewFactory
             continue; // namespace declaration (in Firefox)
           } else if (attributeNS == Base.NS.XLINK) {
             if (attributeName == "href") {
-              attributeValue = this.transformHref(element, attributeValue);
+              attributeValue = this.documentURLTransformer.transformHref(
+                this.resolveURL(attributeValue),
+                this.xmldoc.url,
+              );
             }
           }
           if (this.isSVGUrlAttribute(attributeName)) {
@@ -3645,7 +3616,14 @@ export class ViewFactory
           // Id generated for an element with a CSS bookmark
           const generatedId = Base.getGeneratedId(element);
           if (generatedId) {
-            this.addIdAnchor(element, result, "id", generatedId, {
+            result.setAttribute(
+              "id",
+              this.documentURLTransformer.transformId(
+                generatedId,
+                this.xmldoc.url,
+              ),
+            );
+            this.registerElementWithId(element, result, generatedId, {
               lang: nodeContext.lang,
               lineBreaksPreserved: nodeContext.lineBreaksPreserved,
             });

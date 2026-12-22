@@ -103,94 +103,53 @@ describe("vgen", function () {
     expect(factory.page.hrefHandler).toHaveBeenCalledTimes(1);
   });
 
-  describe("ids in an inline SVG", function () {
-    const transform = (id) => `viv-id-doc-${id}`;
+  describe("ids", function () {
+    const transform = (id) => `viv-id-2-${id}`;
     let root, factory;
 
     beforeEach(function () {
       root = document.createElement("div");
       root.innerHTML =
-        '<svg id="root"><title id="title">Title</title>' +
-        '<defs><path id="path"/></defs>' +
-        '<foreignObject><p id="html">HTML</p></foreignObject></svg>';
+        '<svg id="svg"><title id="title">Title</title></svg>' +
+        '<p id="html">HTML</p><p id="html">HTML</p>';
       factory = Object.create(Vgen.ViewFactory.prototype);
       factory.documentURLTransformer = {
-        transformFragment: (id, url) => `viv-id-${url}-${id}`,
-        reserveId: jasmine.createSpy("reserveId"),
-        transformSVGFragment: (id, url) => `viv-id-${url}-${id}`,
-        transformURL: (url) => `link:${url}`,
-        transformResourceURL: (url) => `resource:${url}`,
+        transformFragment: transform,
+        transformId: transform,
       };
       factory.xmldoc = {
         url: "doc",
-        getElement: (url) => root.querySelector(url),
+        getElement: (url) => root.querySelector(`[id="${url.slice(1)}"]`),
       };
       factory.page = jasmine.createSpyObj("page", ["registerElementWithId"]);
     });
 
-    it("sets the transformed id on the elements themselves", function () {
-      for (const element of root.querySelectorAll("[id]")) {
-        const id = element.id;
+    it("registers the view elements without adding an anchor", function () {
+      Array.from(root.querySelectorAll("[id]"), (element, i) => {
         const view = element.cloneNode(false);
-        factory.addIdAnchor(element, view, "id", id, {});
-
-        // `<use href="#path">` and `url(#path)` must find the element itself.
-        const inSVG = id === "path" || id === "title";
-        expect(view.id)
-          .withContext(id)
-          .toBe(inSVG ? transform(id) : id);
-        expect(view.getAttribute("data-vivliostyle-id"))
-          .withContext(id)
-          .toBe(transform(id));
-        expect(view.querySelector("a")?.id)
-          .withContext(id)
-          .toBe(inSVG ? undefined : transform(id));
+        factory.registerElementWithId(element, view, element.id, {});
+        expect(view.childNodes.length).toBe(0);
+        expect(view.getAttribute("data-vivliostyle-id")).toBe(
+          transform(element.id),
+        );
+        // Only the first element with the id is a reference target.
         expect(factory.page.registerElementWithId).toHaveBeenCalledWith(
           view,
-          transform(id),
-          true,
+          transform(element.id),
+          i < 3,
           {},
         );
-      }
-      // The other elements keep the original ids.
-      expect(factory.documentURLTransformer.reserveId.calls.allArgs()).toEqual([
-        ["root", "doc"],
-        ["html", "doc"],
-      ]);
+      });
     });
 
-    it("keeps the original id if it is not transformed", function () {
-      factory.documentURLTransformer.transformSVGFragment = (id) => id;
-      const element = root.querySelector("path");
-      const view = element.cloneNode(false);
-      factory.addIdAnchor(element, view, "id", "path", {});
-      expect(view.id).toBe("path");
-      expect(view.childNodes.length).toBe(0);
-      expect(view.getAttribute("data-vivliostyle-id")).toBe(transform("path"));
-      expect(factory.transformIdReferences("path")).toBe("path");
-    });
-
-    it("distinguishes references to them from links", function () {
-      factory.resolveURL = (url) => url;
-      root.innerHTML =
-        '<a href="#path"></a><svg><a href="#path"/><use href="#path"/></svg>';
-      expect(
-        Array.from(root.querySelectorAll("[href]"), (element) =>
-          factory.transformHref(element, "#path"),
-        ),
-      ).toEqual(["link:#path", "link:#path", "resource:#path"]);
-    });
-
-    it("transforms the references to them in ARIA attributes", function () {
+    it("transforms the ids in attributes that refer to elements", function () {
       expect(factory.transformIdReferences("title")).toBe(transform("title"));
-      expect(factory.transformIdReferences(" html  path\nnone root")).toBe(
-        ` html  ${transform("path")}\nnone root`,
+      expect(factory.transformIdReferences(" html  svg\nnone title")).toBe(
+        ` ${transform("html")}  ${transform("svg")}\nnone ${transform("title")}`,
       );
       expect(factory.transformIdReferences("")).toBe("");
       // Only ASCII whitespace separates the ids.
-      root.querySelector("path").id = "a\u00a0b";
-      factory.xmldoc.getElement = (url) =>
-        root.querySelector(`[id="${url.slice(1)}"]`);
+      root.querySelector("svg").id = "a\u00a0b";
       expect(factory.transformIdReferences("a\u00a0b title")).toBe(
         `${transform("a\u00a0b")} ${transform("title")}`,
       );

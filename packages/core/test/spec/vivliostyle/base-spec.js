@@ -223,32 +223,6 @@ describe("base", function () {
     });
   });
 
-  describe("unescapeCharFromHex", function () {
-    it("unescape a 4-digit hex code with the specified prefix to the original character", function () {
-      expect(module.unescapeCharFromHex(":0061", ":")).toBe("a");
-      expect(module.unescapeCharFromHex(":003a", ":")).toBe(":");
-    });
-
-    it("unescape a 4-digit hex code with '\\u' prefix to the original character when prefix is not specified", function () {
-      expect(module.unescapeCharFromHex("\\u0061")).toBe("a");
-      expect(module.unescapeCharFromHex("\\u005c")).toBe("\\");
-    });
-  });
-
-  describe("unescapeStrFromHex", function () {
-    it("unescape a string containing 4-digit hex codes with the specified prefix to the original string", function () {
-      expect(module.unescapeStrFromHex("abc-_:003a:0025:002f:005c", ":")).toBe(
-        "abc-_:%/\\",
-      );
-    });
-
-    it("unescape a string containing 4-digit hex codes with '\\u' prefix to the original string when prefix is not specified", function () {
-      expect(
-        module.unescapeStrFromHex("abc-_\\u003a\\u0025\\u002f\\u005c"),
-      ).toBe("abc-_:%/\\");
-    });
-  });
-
   describe("style keys", function () {
     var element;
     var keys = function () {
