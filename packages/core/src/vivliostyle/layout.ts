@@ -3486,7 +3486,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     const viewNode = cpNodeContext.viewNode;
     if (
       viewNode.nodeType != 1 &&
-      viewNode.parentElement?.localName !== "viv-ts-inner"
+      viewNode.parentElement?.localName !== "viv-ts-inner" &&
+      // The lines of a ruby base and its annotation cannot be divided between
+      // pages or columns: they are separate texts. (Issue #2440)
+      !LayoutHelper.isInAnnotatedRuby(nodeContext)
     ) {
       const textNode = viewNode as Text;
       const textNodeBreaker = this.resolveTextNodeBreaker(nodeContext);

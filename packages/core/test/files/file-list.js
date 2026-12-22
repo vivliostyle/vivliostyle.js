@@ -136,6 +136,16 @@ module.exports = [
           "Absolutely positioned rt at a page break (vertical, Issue #2162)",
       },
       {
+        file: "ruby-text-emphasis/ruby-break-within-base-horizontal.html",
+        title:
+          "Line and page breaks within a ruby base (horizontal, Issue #2440)",
+      },
+      {
+        file: "ruby-text-emphasis/ruby-break-within-base-vertical.html",
+        title:
+          "Line and page breaks within a ruby base (vertical, Issue #2440)",
+      },
+      {
         file: "ruby-text-emphasis/text-emphasis-position-root-lang.html",
         title:
           "text-emphasis-position at root with lang attribute (Issue #2167)",

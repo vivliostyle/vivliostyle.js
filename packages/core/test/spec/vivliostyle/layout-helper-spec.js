@@ -149,6 +149,47 @@ describe("layout-helper", function () {
     });
   });
 
+  describe("isInAnnotatedRuby", function () {
+    const paragraph = { display: "block", parent: null };
+
+    function createRuby(html) {
+      const viewNode = document.createElement("ruby");
+      viewNode.innerHTML = html;
+      return { display: "ruby", parent: paragraph, viewNode };
+    }
+
+    it("is true for the base text and the annotation text of a ruby", function () {
+      for (const html of [
+        "base<rt>text</rt>",
+        'base<span style="display: ruby-text">text</span>',
+      ]) {
+        const ruby = createRuby(html);
+        const annotation = { display: "ruby-text", parent: ruby };
+        expect(adapt_layouthelper.isInAnnotatedRuby({ parent: ruby })).toBe(
+          true,
+        );
+        expect(
+          adapt_layouthelper.isInAnnotatedRuby({ parent: annotation }),
+        ).toBe(true);
+      }
+    });
+
+    it("is false for a ruby without a rendered annotation", function () {
+      const ruby = createRuby("base");
+      expect(adapt_layouthelper.isInAnnotatedRuby({ parent: ruby })).toBe(
+        false,
+      );
+    });
+
+    it("is false for the ruby itself and for the text around it", function () {
+      const ruby = createRuby("base<rt>text</rt>");
+      expect(adapt_layouthelper.isInAnnotatedRuby(ruby)).toBe(false);
+      expect(adapt_layouthelper.isInAnnotatedRuby({ parent: paragraph })).toBe(
+        false,
+      );
+    });
+  });
+
   describe("adjustTextRectsForLineHeight", function () {
     it("shrinks a rect taller than the line-height symmetrically around its center", function () {
       const element = createElement();

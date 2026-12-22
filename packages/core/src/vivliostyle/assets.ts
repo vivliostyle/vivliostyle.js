@@ -18,6 +18,8 @@
  * @fileoverview Assets - Bundle resources
  */
 
+import * as Base from "./base";
+
 /** vivliostyle-viewport-screen.css */
 export const VivliostyleViewportScreenCss = `
 @media screen {
@@ -1026,6 +1028,17 @@ export const UserAgentPageCss = `
 }
 `;
 
+/**
+ * Chromium breaks a long ruby base across lines even if its annotation has
+ * `white-space: nowrap`, and then the whole annotation stays on the first of
+ * the lines. Without it, the annotation is divided among the lines, as in the
+ * default style sheet of Chromium. (Issue #2440)
+ * The other browsers do not break a ruby base with no `rb`, and WebKit would
+ * wrap only the annotation.
+ */
+const rubyAnnotationWhiteSpace =
+  Base.browserType === "chromium" ? "inherit" : "nowrap";
+
 /** user-agent-base.css */
 export const UserAgentBaseCss = String.raw`
 @namespace "http://www.w3.org/1999/xhtml";
@@ -1334,7 +1347,7 @@ rt {
 rtc,
 rt {
   text-emphasis: none;
-  white-space: nowrap;
+  white-space: ${rubyAnnotationWhiteSpace};
   line-height: 1;
 }
 rtc,
