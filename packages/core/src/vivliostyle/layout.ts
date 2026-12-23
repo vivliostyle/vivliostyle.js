@@ -5458,7 +5458,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       this.setClearSpacer(spacer, margin, size, -margin);
     }
     nodeContext.clearSpacer = spacer;
-    this.pendingClearances.push({ element, spacer, clearLR, clearEdge });
+    // Not push(), which would change the list of the parent in a pseudo-column
+    this.pendingClearances = [
+      ...this.pendingClearances,
+      { element, spacer, clearLR, clearEdge },
+    ];
     return true;
   }
 
