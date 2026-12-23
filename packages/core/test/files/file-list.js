@@ -1966,6 +1966,20 @@ module.exports = [
         title:
           "Indefinite percentage block sizes in fragmented ancestors (PR #2267)",
       },
+      {
+        file: "percentage-block-size-in-fragmented-box.html",
+        title:
+          "Percentage block sizes in boxes broken between pages (Issue #2687)",
+      },
+      {
+        file: "percentage-block-size-in-fragmented-box-vertical.html",
+        title:
+          "Percentage block sizes in boxes broken between pages, vertical-rl (Issue #2687)",
+      },
+      {
+        file: "fragmented-min-block-size.html",
+        title: "Minimum block size of a box broken between pages (Issue #2687)",
+      },
     ],
   },
   {

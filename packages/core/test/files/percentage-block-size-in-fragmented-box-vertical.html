@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Percentage block sizes in boxes broken between pages, vertical-rl (Issue #2687)</title>
+    <style>
+      @page {
+        size: 240px 360px;
+        margin: 20px;
+      }
+      html {
+        writing-mode: vertical-rl;
+      }
+      html,
+      body {
+        block-size: 100%;
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      section {
+        position: relative;
+        block-size: 100%;
+        background: #dfd;
+      }
+      .end {
+        position: absolute;
+        inset-block-end: 0;
+        inset-inline-end: 0;
+        background: lime;
+      }
+      .half {
+        block-size: 50%;
+        background: #ddf;
+      }
+      .half + .half {
+        background: #fdd;
+      }
+      .calc {
+        block-size: calc(50% + 20px);
+        background: #ffd;
+      }
+      .min {
+        min-block-size: 20%;
+        background: #dff;
+      }
+      .max {
+        block-size: 100px;
+        max-block-size: 20%;
+        overflow: hidden;
+        background: #fdf;
+      }
+      .lines {
+        block-size: 120px;
+      }
+      .broken {
+        block-size: 120px;
+        padding-block: 20px;
+        background: #ddd;
+      }
+    </style>
+  </head>
+  <body>
+    <section>Page 1 is all green.<span class="end">End 1</span></section>
+    <section>Page 2 is all green.<span class="end">End 2</span></section>
+    <section>Page 3 is all green.<span class="end">End 3</span></section>
+    <div class="half">The first half of page 4</div>
+    <div class="half">The second half of page 4</div>
+    <div class="calc">60% of page 5</div>
+    <div class="min">The next 20% of page 5</div>
+    <div class="max">The last 20% of page 5</div>
+    <div class="lines">120px of page 6</div>
+    <div class="broken">
+      <div class="half">60px at the end of page 6</div>
+      <div class="half">60px at the start of page 7</div>
+    </div>
+  </body>
+</html>

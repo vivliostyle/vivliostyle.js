@@ -542,11 +542,41 @@ function isPercentageBlockSizeDefinite(
     }
     const size = Base.getCSSProperty(parent, blockSizeP);
     if (!size.includes("%")) {
-      return /\d/.test(size) && !/content/.test(size);
+      return isDefiniteBlockSize(size);
     }
   }
   // The column has a definite block size.
   return !!parent;
+}
+
+/**
+ * Whether a block size is not `auto` or a content-based keyword. A percentage
+ * is definite only when isPercentageBlockSizeDefinite() returns true.
+ */
+function isDefiniteBlockSize(size: string): boolean {
+  return /\d/.test(size) && !/content/.test(size);
+}
+
+/**
+ * Replace the percentages in the block size properties of a box with lengths.
+ * They are rounded down, so that boxes that fill a page together still do.
+ */
+function resolvePercentageBlockSizes(
+  elem: Element,
+  blockSizeP: string,
+  containingBlockSize: number,
+): void {
+  for (const prop of [blockSizeP, `min-${blockSizeP}`, `max-${blockSizeP}`]) {
+    const value = Base.getCSSProperty(elem, prop);
+    if (value.includes("%")) {
+      const resolved = value.replace(
+        /([\d.]+)%/g,
+        (_, percentage) =>
+          `${Math.floor(Number(percentage) * containingBlockSize) / 100}px`,
+      );
+      Base.setCSSProperty(elem, prop, resolved);
+    }
+  }
 }
 
 let wrapBeforeAfterSupported: boolean | undefined;
@@ -3834,6 +3864,9 @@ export class ViewFactory
           cascadedMargins,
         );
 
+        if (!Display.isAbsolutelyPositioned(computedStyle["position"])) {
+          this.resolvePercentageInFragmentedBlock(result, nodeContext);
+        }
         if (nodeContext.inline) {
           if (!firstTime) {
             Break.setBoxBreakFlag(result, "inline-start");
@@ -3857,6 +3890,7 @@ export class ViewFactory
                 nodeContext.display === "table-row" ? "0.01px" : "",
               );
             }
+            Base.setCSSProperty(result, `min-${blockSizeP}`, "");
             Break.setBoxBreakFlag(result, "block-start");
             if (Break.isCloneBoxDecorationBreak(result)) {
               Break.setBoxBreakFlag(result, "clone");
@@ -6387,7 +6421,10 @@ export class ViewFactory
   ): void {
     const blockSizeP = nodeContext.vertical ? "width" : "height";
     const blockSize = Base.getCSSProperty(elem, blockSizeP);
-    if (!blockSize || blockSize === "auto") {
+    if (
+      (!blockSize || blockSize === "auto") &&
+      !Base.getCSSProperty(elem, `min-${blockSizeP}`)
+    ) {
       return;
     }
     // Boxes of and in tables are still adjusted by the table layout after
@@ -6445,7 +6482,91 @@ export class ViewFactory
         return;
       }
     }
+    if (nodeContext.fragmentedBlockSize !== null) {
+      for (const child of elem.querySelectorAll<HTMLElement>(
+        ":scope > [style*='%']",
+      )) {
+        // This box may not be the containing block of those
+        if (!/^(absolute|fixed)$/.test(child.style.position)) {
+          resolvePercentageBlockSizes(
+            child,
+            blockSizeP,
+            nodeContext.fragmentedBlockSize,
+          );
+        }
+      }
+    }
     Base.setCSSProperty(elem, blockSizeP, "");
+    Base.setCSSProperty(elem, `min-${blockSizeP}`, "");
+  }
+
+  /**
+   * Keep the block size that a box has before it is broken, for the percentage
+   * block sizes of its children in this and the following fragments.
+   */
+  private saveFragmentedBlockSize(
+    elem: HTMLElement,
+    nodeContext: Vtree.NodeContext,
+    column: Layout.Column,
+  ): void {
+    const blockSizeP = nodeContext.vertical ? "width" : "height";
+    const blockSize = Base.getCSSProperty(elem, blockSizeP);
+    if (
+      nodeContext.display?.includes("table") ||
+      !isDefiniteBlockSize(blockSize) ||
+      (blockSize.includes("%") &&
+        !isPercentageBlockSizeDefinite(elem, blockSizeP, column.element))
+    ) {
+      return;
+    }
+    // Not the computed height, which is that of the first browser column in
+    // Firefox when the browser has broken the box between columns
+    const style = this.viewport.window.getComputedStyle(elem);
+    const borderBoxSize = column.clientLayout
+      .getElementClientRects(elem)
+      .reduce(
+        (sum, rect) => sum + (nodeContext.vertical ? rect.width : rect.height),
+        0,
+      );
+    const edges = nodeContext.vertical
+      ? [
+          style.paddingLeft,
+          style.paddingRight,
+          style.borderLeftWidth,
+          style.borderRightWidth,
+        ]
+      : [
+          style.paddingTop,
+          style.paddingBottom,
+          style.borderTopWidth,
+          style.borderBottomWidth,
+        ];
+    nodeContext.fragmentedBlockSize = Math.max(
+      edges.reduce((size, edge) => size - parseFloat(edge), borderBoxSize),
+      0,
+    );
+  }
+
+  /**
+   * Resolve the percentage block sizes of a box whose containing block
+   * continues from the previous fragment, where the containing block has no
+   * block size of its own in the view. (Issue #2687)
+   */
+  private resolvePercentageInFragmentedBlock(
+    elem: Element,
+    nodeContext: Vtree.NodeContext,
+  ): void {
+    let parent = nodeContext.parent;
+    while (parent && (parent.inline || parent.display === "contents")) {
+      parent = parent.parent;
+    }
+    if (parent && parent.fragmentedBlockSize !== null) {
+      resolvePercentageBlockSizes(
+        elem,
+        parent.vertical ? "width" : "height",
+        parent.fragmentedBlockSize,
+      );
+    }
   }
 
   /** @override */
@@ -6500,6 +6621,8 @@ export class ViewFactory
           }
         }
       } else {
+        // Before the flag removes the block-end padding and border
+        this.saveFragmentedBlockSize(elem, nc, column);
         Break.setBoxBreakFlag(elem, "block-end");
         if (Break.isCloneBoxDecorationBreak(elem)) {
           // Set before measuring the box in adjustFragmentedBlockSize(), as
