@@ -18,6 +18,7 @@
 //   sourceBase  source URL of a test = sourceBase + (files[0] ?? name)
 //   viewerUrls  viewer URL templates; "{}" stands for the source URL.
 //               [0] is the default of the actual side, [1] of the baseline side
+//               (in reftest mode: of the references)
 //   outcomes    [{ category, change, actual, baseline }], referred to by index
 //   images      { base, names }. The URL of an image is base + names[index],
 //               relative to the data file. A null name means that the image
@@ -32,7 +33,8 @@
 //     urls             [actual, baseline] indexes of viewerUrls,
 //                      when they differ from [0, 1]
 //     pageCountChanged true when reported so
-//     images           { <capture>: [index of images.names for each page] }
+//     images           { <capture>: [index of images.names for each page] },
+//                      with a null name for a page whose file is missing
 //     pages            { <capture>: [page numbers to compare] }, only when the
 //                      test selects pages (WPT page_ranges)
 //     diffs            { <comparison>: [[n, diffPixels]] } for the pages found to
@@ -68,7 +70,8 @@ const captureDirs = {
 
 /**
  * List the page images of a report.
- * Returns a Map: entry id → { capture: [path relative to the report] }.
+ * Returns a Map: entry id → { capture: [path relative to the report] }, with
+ * the path of page n at index n - 1 and no element for a missing file.
  */
 function listPageImages(reportDir, mode) {
   const images = new Map();
@@ -79,17 +82,17 @@ function listPageImages(reportDir, mode) {
     }
     // <id>-<category>-<title>[-r<reference>]-p<page>.png
     const pattern = key.endsWith("Refs")
-      ? /^(\d+)-.*-r(\d+)-p\d+\.png$/
-      : /^(\d+)-.*-p\d+\.png$/;
-    const matches = fs
-      .readdirSync(absDir)
-      .sort()
-      .map((name) => name.match(pattern))
-      .filter(Boolean);
-    for (const [name, id, reference] of matches) {
+      ? /^(?<id>\d+)-.*-r(?<reference>\d+)-p(?<page>\d+)\.png$/
+      : /^(?<id>\d+)-.*-p(?<page>\d+)\.png$/;
+    for (const name of fs.readdirSync(absDir).sort()) {
+      const match = name.match(pattern);
+      if (!match) {
+        continue;
+      }
+      const { id, reference, page } = match.groups;
       const capture = reference ? `${key[0]}${Number(reference)}` : key;
       const captures = images.get(id) || {};
-      (captures[capture] ||= []).push(`${dir}/${name}`);
+      (captures[capture] ||= [])[Number(page) - 1] = `${dir}/${name}`;
       images.set(id, captures);
     }
   }
@@ -102,8 +105,10 @@ function splitDir(testPath) {
   return [testPath.slice(0, end), testPath.slice(end)];
 }
 
+const isUrl = (text) => /^[a-z][a-z0-9+.-]*:/i.test(text);
+
 function relativeReference(testPath, referencePath) {
-  if (/^[a-z][a-z0-9+.-]*:/i.test(referencePath)) {
+  if (isUrl(referencePath)) {
     return referencePath;
   }
   const [testDir] = splitDir(testPath);
@@ -152,7 +157,32 @@ function findSourceBase(report) {
 const toDiffs = (pages) =>
   pages.map((p) => [p.page, p.dimensionMismatch ? null : p.diffPixels]);
 
-function collectDiffs({ difference, actualStatus }, report) {
+/**
+ * The recorded comparisons with the references, with the capture of the
+ * reference ("a1", "b1"...) added.
+ */
+function listComparisons({ difference, actualStatus }, report) {
+  // Older reports have only the label of the side, and the labels can be the
+  // same. The failing comparisons of the actual side come first in them.
+  let side = actualStatus === "FAIL" ? "a" : "b";
+  let previousIndex = -1;
+  return (difference?.comparisons || []).map((comparison) => {
+    const { referenceIndex, viewer } = comparison;
+    if (viewer) {
+      side = viewer === "actual" ? "a" : "b";
+    } else if (
+      referenceIndex <= previousIndex ||
+      (comparison.side && comparison.side !== report.labels.actual)
+    ) {
+      side = "b";
+    }
+    previousIndex = referenceIndex;
+    return { ...comparison, capture: `${side}${referenceIndex + 1}` };
+  });
+}
+
+function collectDiffs(entry, report) {
+  const { difference } = entry;
   const diffs = {};
   if (!difference) {
     return diffs;
@@ -160,24 +190,30 @@ function collectDiffs({ difference, actualStatus }, report) {
   if (report.options.mode !== "reftest" && difference.pages.length > 0) {
     diffs.ab = toDiffs(difference.pages);
   }
-  // In reftest-diff mode, the failing comparisons of the actual side come first.
-  // The labels alone do not tell the sides apart, since they can be the same.
-  let side = actualStatus === "FAIL" ? "a" : "b";
-  let previousIndex = -1;
-  for (const comparison of difference.comparisons || []) {
-    const { referenceIndex, pages } = comparison;
-    if (
-      referenceIndex <= previousIndex ||
-      (comparison.side && comparison.side !== report.labels.actual)
-    ) {
-      side = "b";
-    }
-    previousIndex = referenceIndex;
+  for (const { capture, pages } of listComparisons(entry, report)) {
     if (pages.length > 0) {
-      diffs[`${side}${referenceIndex + 1}`] = toDiffs(pages);
+      diffs[capture] = toDiffs(pages);
     }
   }
   return diffs;
+}
+
+/** The page counts that the report records, by capture. */
+function collectPageCounts(entry, report) {
+  const { difference } = entry;
+  const counts = {};
+  if (!difference) {
+    return counts;
+  }
+  counts.a = difference.actual?.totalPages;
+  if (report.options.mode !== "reftest") {
+    counts.b = difference.baseline?.totalPages;
+  }
+  for (const comparison of listComparisons(entry, report)) {
+    counts[comparison.capture] =
+      comparison.referenceTotalPages ?? comparison.baselineTotalPages;
+  }
+  return counts;
 }
 
 function collectErrors(entry) {
@@ -226,7 +262,15 @@ export function buildViewerData(
     .map(([key]) => key);
 
   const viewerUrls = [];
-  const viewerUrlIndex = makeIndexer(viewerUrls);
+  // The first URL of each side is its default, even when both are the same.
+  const viewerUrlIndex = (template, side) => {
+    viewerUrls[side] ??= template;
+    if (viewerUrls[side] === template) {
+      return side;
+    }
+    const index = viewerUrls.indexOf(template);
+    return index < 0 ? viewerUrls.push(template) - 1 : index;
+  };
   const imageNames = [];
   const imageIndex = makeIndexer(imageNames);
 
@@ -262,13 +306,22 @@ export function buildViewerData(
       ),
     );
 
-    const urls = [entry.actualUrl];
+    const urls = [toUrlTemplate(entry.actualUrl, entry.sourceUrl)];
     if (mode !== "reftest") {
-      urls.push(entry.baselineUrl);
+      urls.push(toUrlTemplate(entry.baselineUrl, entry.sourceUrl));
+    } else if (entry.references?.length > 0) {
+      // The references are opened in the baseline viewer, all in the same way.
+      const { referenceFile, referenceUrl } = entry.references[0];
+      urls.push(
+        toUrlTemplate(
+          referenceUrl,
+          isUrl(referenceFile)
+            ? referenceFile
+            : new URL(referenceFile, sourceBase).href,
+        ),
+      );
     }
-    const urlIndexes = urls.map((url) =>
-      viewerUrlIndex(toUrlTemplate(url, entry.sourceUrl)),
-    );
+    const urlIndexes = urls.map(viewerUrlIndex);
     if (urlIndexes.some((index, side) => index !== side)) {
       test.urls = urlIndexes;
     }
@@ -278,10 +331,14 @@ export function buildViewerData(
     }
 
     const images = {};
+    const pageCounts = collectPageCounts(entry, report);
     for (const [capture, files] of Object.entries(
       pageImages.get(entry.id) || {},
     )) {
-      const names = files.map(resolveImage);
+      const length = Math.max(files.length, pageCounts[capture] || 0);
+      const names = Array.from({ length }, (_, page) =>
+        files[page] ? resolveImage(files[page]) : null,
+      );
       if (names.some((name) => name !== null)) {
         images[capture] = names.map(imageIndex);
       }

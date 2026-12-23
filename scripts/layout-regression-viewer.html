@@ -326,7 +326,10 @@
         left: 0;
       }
       .slider {
-        --at: 50%;
+        /* In pixels, because percentages in clip-path would be of the size of
+           each image, and the images can have different sizes. */
+        --at: calc(var(--position) * var(--stack-width));
+        --position: 0.5;
       }
       .slider img:first-of-type {
         clip-path: inset(0 calc(100% - var(--at)) 0 0);
@@ -948,7 +951,12 @@
                 status: side === "a" ? test.actual : test.baseline,
                 left: {
                   label: `${prefix}${refLabel}`,
-                  url: viewerUrl(test, side, reference.url),
+                  // Reftest mode opens the references in the baseline viewer.
+                  url: viewerUrl(
+                    test,
+                    report.mode === "reftest" ? "b" : side,
+                    reference.url,
+                  ),
                   pages: selectedPagesOf(test, id),
                 },
                 right: {
@@ -985,7 +993,22 @@
               : "No tests match.";
             return;
           }
+          renderInfo(current);
           const comparisons = getComparisons(current);
+          if (comparisons.length === 0) {
+            // Older reports do not have the references of tests with errors.
+            renderCount += 1;
+            $("toolbar").hidden = true;
+            $("verdict").hidden = true;
+            $("stage").replaceChildren(
+              el(
+                "p",
+                { class: "empty" },
+                "This report does not say what this test is compared to.",
+              ),
+            );
+            return;
+          }
           const comparison =
             comparisons.find(({ id }) => id === state.compare) ||
             comparisons.find(({ isBad }) => isBad) ||
@@ -995,7 +1018,6 @@
             state.page || firstDifferent,
             comparison.pageCount || 1,
           );
-          renderInfo(current);
           renderToolbar(comparisons, comparison, page);
           renderPage(current, comparison, page);
         }
@@ -1284,7 +1306,7 @@
             el("div", { class: "handle" }),
           );
           const update = () =>
-            sheet.style.setProperty("--at", `${input.value}%`);
+            sheet.style.setProperty("--position", input.value / 100);
           input.addEventListener("input", update);
           // Follow the pointer exactly. The range input alone would keep its
           // thumb inside the box and so be off by up to half of its width.
@@ -1362,6 +1384,7 @@
           const stack = stage.querySelector(".stack");
           if (stack) {
             stack.style.width = `${width * scale}px`;
+            stack.style.setProperty("--stack-width", stack.style.width);
             stack.style.height = `${height * scale}px`;
           }
         }

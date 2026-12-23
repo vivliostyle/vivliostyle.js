@@ -4422,11 +4422,13 @@ async function main() {
             ...(actualOutcome?.failingComparisons || []).map((item) => ({
               ...item,
               side: opts.actualLabel,
+              viewer: "actual",
               baselineUrl: item.referenceUrl,
             })),
             ...(baselineOutcome?.failingComparisons || []).map((item) => ({
               ...item,
               side: opts.baselineLabel,
+              viewer: "baseline",
               baselineUrl: item.referenceUrl,
             })),
           ],
