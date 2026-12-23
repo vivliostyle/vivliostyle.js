@@ -2446,6 +2446,18 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * The innermost out-of-flow box that is or contains the node.
+   */
+  private findOutOfFlowBox(nodeContext: Vtree.NodeContext): Node | null {
+    for (let nc: Vtree.NodeContext | null = nodeContext; nc; nc = nc.parent) {
+      if (LayoutHelper.isCssOutOfFlow(nc.viewNode)) {
+        return nc.viewNode;
+      }
+    }
+    return null;
+  }
+
+  /**
    * Whether the node is an empty block, through which the margins before and
    * after it collapse.
    */
@@ -6657,13 +6669,18 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             // are now in place, so the block parents of the floats are at
             // their final positions, after the clearance is adjusted.
             // (Issue #1292, #2618)
-            const { pendingClearances } = this;
+            const { pendingFloats, pendingClearances } = this;
+            const outOfFlowBox = this.findOutOfFlowBox(nodeContext);
+            const isInFlowAfter = ({ element }: { element: Element }) =>
+              !outOfFlowBox || outOfFlowBox.contains(element);
             this.resolvePendingClearances();
-            this.resolvePendingFloats();
-            if (this.isCollapsibleEmptyBlock(nodeContext)) {
-              // More margins may collapse with those of the empty block.
-              this.pendingClearances = pendingClearances;
+            if (pendingFloats.some(isInFlowAfter)) {
+              this.resolvePendingFloats();
             }
+            // More margins may follow an out-of-flow box or an empty block.
+            this.pendingClearances = this.isCollapsibleEmptyBlock(nodeContext)
+              ? pendingClearances
+              : pendingClearances.filter((c) => !isInFlowAfter(c));
           }
           const formattingContext = nodeContext.formattingContext;
           const layoutProcessor =
