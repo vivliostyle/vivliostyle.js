@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Floats at the end of the page (Issue #2506)</title>
+    <style>
+      @page {
+        size: 240px 240px;
+        margin: 20px;
+      }
+      :root {
+        font: 12px/20px sans-serif;
+      }
+      body,
+      h2,
+      p {
+        margin: 0;
+      }
+      h2 {
+        break-before: page;
+        font-size: 12px;
+      }
+      table {
+        width: 100%;
+        border-spacing: 0;
+      }
+      td {
+        padding: 0;
+      }
+      .gallery {
+        background: lightyellow;
+      }
+      .links a {
+        padding: 0 1px;
+      }
+      .float {
+        float: left;
+        box-sizing: border-box;
+        width: 50px;
+        height: 80px;
+        border: 1px solid;
+        background: gold;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Each page takes two rows of floats. The ninth float, or the third one with
+      text, must be at the top of the next page, and no float may be lost.
+    </p>
+
+    <h2>1. display: flow-root</h2>
+    <div class="gallery" style="display: flow-root">
+      <div class="float">1</div>
+      <div class="float">2</div>
+      <div class="float">3</div>
+      <div class="float">4</div>
+      <div class="float">5</div>
+      <div class="float">6</div>
+      <div class="float">7</div>
+      <div class="float">8</div>
+      <div class="float">9</div>
+    </div>
+    <p>After the floats.</p>
+
+    <h2>2. overflow: hidden, a link around each float</h2>
+    <div class="gallery" style="overflow: hidden">
+      <a href="#"><div class="float">1</div></a>
+      <a href="#"><div class="float">2</div></a>
+      <a href="#"><div class="float">3</div></a>
+      <a href="#"><div class="float">4</div></a>
+      <a href="#"><div class="float">5</div></a>
+      <a href="#"><div class="float">6</div></a>
+      <a href="#"><div class="float">7</div></a>
+      <a href="#"><div class="float">8</div></a>
+      <a href="#"><div class="float">9</div></a>
+    </div>
+    <p>After the floats.</p>
+
+    <h2>3. No block formatting context</h2>
+    <div class="gallery">
+      <div class="float">1</div>
+      <div class="float">2</div>
+      <div class="float">3</div>
+      <div class="float">4</div>
+      <div class="float">5</div>
+      <div class="float">6</div>
+      <div class="float">7</div>
+      <div class="float">8</div>
+      <div class="float">9</div>
+    </div>
+    <p>After the floats.</p>
+
+    <h2>4. No block formatting context, a link around each float</h2>
+    <div class="gallery">
+      <a href="#"><div class="float">1</div></a>
+      <a href="#"><div class="float">2</div></a>
+      <a href="#"><div class="float">3</div></a>
+      <a href="#"><div class="float">4</div></a>
+      <a href="#"><div class="float">5</div></a>
+      <a href="#"><div class="float">6</div></a>
+      <a href="#"><div class="float">7</div></a>
+      <a href="#"><div class="float">8</div></a>
+      <a href="#"><div class="float">9</div></a>
+    </div>
+    <p>After the floats.</p>
+
+    <h2>5. Table cell</h2>
+    <table>
+      <tr>
+        <td>
+      <div class="float">1</div>
+      <div class="float">2</div>
+      <div class="float">3</div>
+      <div class="float">4</div>
+      <div class="float">5</div>
+      <div class="float">6</div>
+      <div class="float">7</div>
+      <div class="float">8</div>
+      <div class="float">9</div>
+        </td>
+      </tr>
+    </table>
+    <p>After the floats.</p>
+
+    <h2>6. Floats and text</h2>
+    <div class="gallery" style="display: flow-root">
+      <div class="float" style="clear: left">1</div>
+      <p>Text 1</p>
+      <div class="float" style="clear: left">2</div>
+      <p>Text 2</p>
+      <div class="float" style="clear: left">3</div>
+      <p>Text 3</p>
+    </div>
+    <p>After the floats.</p>
+
+    <h2>7. A link with padding around each float (4 floats on this page)</h2>
+    <div class="gallery links" style="overflow: hidden">
+      <a href="#"><div class="float">1</div></a>
+      <a href="#"><div class="float">2</div></a>
+      <a href="#"><div class="float">3</div></a>
+      <a href="#"><div class="float">4</div></a>
+      <a href="#"><div class="float">5</div></a>
+      <a href="#"><div class="float">6</div></a>
+      <a href="#"><div class="float">7</div></a>
+      <a href="#"><div class="float">8</div></a>
+      <a href="#"><div class="float">9</div></a>
+    </div>
+    <p>After the floats.</p>
+  </body>
+</html>

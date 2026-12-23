@@ -491,6 +491,64 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#getEdgeBetweenCssFloats", function () {
+    function createElement(style) {
+      const element = document.createElement("div");
+      element.setAttribute("style", style);
+      return element;
+    }
+
+    // The edge of a break before `content`, after a float placed by
+    // layoutFloat() and one placed by the browser, which ends at 150
+    function getEdge(content, floatEdge, { after = false, dir = 1 } = {}) {
+      const column = Object.create(adapt_layout.Column.prototype);
+      const breakPosition = { position: { viewNode: content, after } };
+      const placed = createElement("position: absolute");
+      placed.setAttribute("data-viv-float", "left");
+      Object.assign(column, {
+        vertical: dir < 0,
+        writingMode: dir < 0 ? "vertical-rl" : "horizontal-tb",
+        clientLayout: {
+          getElementClientRect: () => ({
+            left: 150,
+            top: 0,
+            right: 200,
+            bottom: 150,
+            width: 50,
+            height: 150,
+          }),
+        },
+        getBoxDir: () => dir,
+        cssFloatAfterEdges: new Map([[placed, floatEdge]]),
+        floatsBeforeBreakPositions: new Map([
+          [breakPosition, [createElement("float: left"), placed]],
+        ]),
+      });
+      return column.getEdgeBetweenCssFloats(breakPosition);
+    }
+
+    it("returns the block-end edge of the floats before the break", function () {
+      const float = createElement("float: left");
+      expect(getEdge(float, 100)).toBe(150);
+      expect(getEdge(float, 170)).toBe(170);
+    });
+
+    it("works in vertical-rl", function () {
+      const float = createElement("float: left");
+      expect(getEdge(float, 170, { dir: -1 })).toBe(150);
+      expect(getEdge(float, 100, { dir: -1 })).toBe(100);
+    });
+
+    it("returns NaN for a break that is not before a float", function () {
+      expect(getEdge(createElement("display: block"), 100)).toBeNaN();
+      expect(getEdge(createElement("position: absolute"), 100)).toBeNaN();
+      expect(getEdge(document.createTextNode("text"), 100)).toBeNaN();
+      expect(
+        getEdge(createElement("float: left"), 100, { after: true }),
+      ).toBeNaN();
+    });
+  });
+
   describe("PseudoColumn#findAcceptableBreakPosition", function () {
     // Break positions after three blocks, at the given edges, in a column
     // that ends at 100

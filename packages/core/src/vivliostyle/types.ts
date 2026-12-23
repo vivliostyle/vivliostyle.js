@@ -425,6 +425,7 @@ export namespace Layout {
       endOfColumn: boolean,
     ): Task.Result<boolean>;
     findAcceptableBreakPosition(): BreakPositionAndNodeContext | null;
+    getEdgeBetweenCssFloats(breakPosition: EdgeBreakPosition): number;
     doFinishBreak(
       nodeContext: Vtree.NodeContext | null,
       overflownNodeContext: Vtree.NodeContext | null,

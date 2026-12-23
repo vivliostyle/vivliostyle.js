@@ -2206,6 +2206,14 @@ module.exports = [
         title: "Float with clear, vertical-rl (Issue #1803)",
       },
       {
+        file: "floats-at-page-end.html",
+        title: "Floats at the end of the page (Issue #2506)",
+      },
+      {
+        file: "floats-at-page-end-vertical.html",
+        title: "Floats at the end of the page, vertical (Issue #2506)",
+      },
+      {
         file: "clear-both-vertical-multicol.html",
         title: "clear: both in vertical multi-column layout (Issue #2271)",
       },

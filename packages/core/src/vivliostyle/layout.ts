@@ -1922,6 +1922,79 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * The edge of a break between CSS floats: the block-end edge of the floats
+   * before the break, or NaN for other breaks. The float after the break is
+   * not measured: when it does not fit in the rest of the column, its client
+   * rect can be in a later column of the browser. (Issue #2506)
+   */
+  getEdgeBetweenCssFloats(bp: Layout.EdgeBreakPosition): number {
+    const floats = this.floatsBeforeBreakPositions.get(bp);
+    const { viewNode, after } = bp.position;
+    if (!floats?.length || after || !LayoutHelper.isCssFloat(viewNode)) {
+      return NaN;
+    }
+    const dir = this.getBoxDir();
+    return (
+      dir *
+      Math.max(
+        ...floats.map(
+          (float) =>
+            dir *
+            (this.cssFloatAfterEdges.get(float) ??
+              this.getClientRectAfterEdge(float)),
+        ),
+      )
+    );
+  }
+
+  /**
+   * Block-end edge of the border box of an element in the client coordinates.
+   */
+  private getClientRectAfterEdge(element: Element): number {
+    return this.getAfterEdge(
+      LayoutHelper.getElementClientRectAdjusted(
+        this.clientLayout,
+        element,
+        this.writingMode,
+      ),
+    );
+  }
+
+  /**
+   * Whether the node is a CSS float, not a page float or footnote, placed by
+   * layoutFloat() or by the browser.
+   */
+  private isCssFloat(nodeContext: Vtree.NodeContext): boolean {
+    return (
+      LayoutHelper.isCssFloat(nodeContext.viewNode) ||
+      (!!nodeContext.floatSide &&
+        nodeContext.floatSide !== "footnote" &&
+        !PageFloats.isPageFloat(nodeContext.floatReference))
+    );
+  }
+
+  /**
+   * Whether the node is a CSS float left to the browser, not placed by
+   * layoutFloat(): one in a block formatting context in the flow, e.g. of an
+   * element with `overflow: hidden`. (Issue #2506)
+   */
+  private isFloatPlacedByBrowser(nodeContext: Vtree.NodeContext): boolean {
+    const { viewNode } = nodeContext;
+    if (
+      !LayoutHelper.isCssFloat(viewNode) ||
+      (viewNode as Element).hasAttribute("data-viv-float")
+    ) {
+      return false;
+    }
+    for (let nc = nodeContext.parent; nc; nc = nc.parent) {
+      if (LayoutHelper.isOutOfFlow(nc.viewNode)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
    * Block-end edge of a box in the client coordinates.
    */
   private getRectAfterEdge(rect: GeometryUtil.Rect): number {
@@ -4448,13 +4521,14 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * positioned element and no running element), or, if they include a CSS
    * float, before the start of the block container or a line break. Inline
    * boxes that add nothing to the line (no content, padding or border) are
-   * looked into like ignorable nodes. A break before such content keeps the out-of-flow elements on the
-   * page (Issue #2296) and moves the content pushed by a float. Without a
-   * float, a break before content at the start of the block container would
-   * leave an empty fragment (e.g., a lone list marker), and one before
-   * content in the middle of a line would split that line, since other
-   * out-of-flow elements (e.g., `position: absolute`) do not push the
-   * content. (Issue #1786, #2285)
+   * looked into like ignorable nodes; before a CSS float, also those with
+   * only padding or border. (Issue #2506) A break before such content keeps
+   * the out-of-flow elements on the page (Issue #2296) and moves the content
+   * pushed by a float. Without a float, a break before content at the start
+   * of the block container would leave an empty fragment (e.g., a lone list
+   * marker), and one before content in the middle of a line would split that
+   * line, since other out-of-flow elements (e.g., `position: absolute`) do
+   * not push the content. (Issue #1786, #2285)
    * @param floats if given, the CSS floats found are added to it.
    */
   private startsLineAfterOutOfFlow(
@@ -4464,6 +4538,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     let sawFloat = false;
     let sawAbsolute = false;
     let sawFixed = false;
+    const isBrowserFloat = this.isFloatPlacedByBrowser(nodeContext);
+    const isFloat = this.isCssFloat(nodeContext);
     // Goes back from `last` through its preceding siblings. Returns whether
     // the content starts a line after out-of-flow elements when this is
     // decided, or null when only ignorable and out-of-flow nodes were found.
@@ -4478,7 +4554,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           } else if (LayoutHelper.isCssOutOfFlow(node)) {
             sawAbsolute = true;
           }
-          if ((node as Element).hasAttribute("data-viv-float")) {
+          if (
+            (node as Element).hasAttribute("data-viv-float") ||
+            (isBrowserFloat && LayoutHelper.isCssFloat(node))
+          ) {
             sawFloat = true;
             floats?.push(node as Element);
           }
@@ -4504,9 +4583,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         }
         if (
           display === "inline" &&
-          this.clientLayout
+          (this.clientLayout
             .getElementClientRects(element)
-            .every((r) => (this.vertical ? r.height : r.width) === 0)
+            .every((r) => (this.vertical ? r.height : r.width) === 0) ||
+            // The padding or border of an inline box around a float, e.g., of
+            // the links in a gallery, does not keep the next float on the
+            // page. (Issue #2506)
+            (isFloat &&
+              !REPLACED_OR_CONTROL.test(element.localName) &&
+              !this.findFirstLineContent(element)))
         ) {
           // An inline box adding nothing to the line: look into it, for an
           // out-of-flow element in it.
@@ -4583,10 +4668,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       if (
         element.localName === "br" ||
         (Display.isInlineLevel(display) &&
-          (display !== "inline" ||
-            /^(img|svg|video|canvas|iframe|object|embed|input|select|textarea|button|audio)$/.test(
-              element.localName,
-            )))
+          (display !== "inline" || REPLACED_OR_CONTROL.test(element.localName)))
       ) {
         // A forced line break or an atomic inline box (a replaced element or
         // an inline-block, etc.)
@@ -5629,8 +5711,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                     // `position: absolute` element at the start of a list
                     // item, a break here would leave an empty fragment (a
                     // lone list marker). (Issue #2285, #2296)
+                    // A float can be in inline boxes, e.g., a link around
+                    // each image of a gallery. (Issue #2506)
                     (!leadingEdge &&
-                      leadingEdgeContexts.length === 0 &&
+                      (this.isCssFloat(nodeContext)
+                        ? leadingEdgeContexts.every((nc) => nc.inline)
+                        : leadingEdgeContexts.length === 0) &&
                       this.startsLineAfterOutOfFlow(nodeContext, floatsBefore)))
               ) {
                 this.saveEdgeBreakPosition(
@@ -5783,6 +5869,29 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 breakAtTheEdge = null;
               }
               onStartEdges = false; // we are now on end edges.
+              if (this.isFloatPlacedByBrowser(nodeContext)) {
+                if (viewElement.contains(lastAfterNodeContext?.viewNode)) {
+                  // The end of the contents of the float is not in the flow.
+                  lastAfterNodeContext = null;
+                  trailingEdgeContexts = [];
+                }
+                const floatAfterEdge = this.getClientRectAfterEdge(viewElement);
+                if (
+                  this.stopAtOverflow &&
+                  (this.breakPositions.length > 0 ||
+                    this.isZeroBlockSizeRegion()) &&
+                  this.isOverflown(floatAfterEdge)
+                ) {
+                  // As in layoutFloat(), the first one is accepted even if it
+                  // overflows, except in a zero block-size region.
+                  nodeContext = nodeContext.modify();
+                  nodeContext.after = false;
+                  nodeContext.overflow = true;
+                  loopFrame.breakLoop();
+                  return;
+                }
+                this.updateMaxReachedAfterEdge(floatAfterEdge);
+              }
               // Do not use CSS-positioned out-of-flow elements
               // (absolute/fixed positioned and CSS floated elements) as
               // lastAfterNodeContext, since their edge positions are not
@@ -6697,6 +6806,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     return repetitiveElements;
   }
 }
+
+/** Elements that are atomic inline boxes also with `display: inline` */
+const REPLACED_OR_CONTROL =
+  /^(img|svg|video|canvas|iframe|object|embed|input|select|textarea|button|audio)$/;
 
 function isOverflowingEdge(
   breakPosition: Layout.BreakPosition | undefined,
