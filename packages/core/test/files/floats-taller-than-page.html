@@ -43,6 +43,14 @@
       td {
         padding: 0;
       }
+      .cover {
+        float: left;
+        width: 200px;
+        height: 200px;
+        margin: -20px;
+        padding: 20px;
+        background: lightgreen;
+      }
       .footnote {
         float: footnote;
       }
@@ -185,5 +193,37 @@
       </div>
     </div>
     <p class="after">After the floats.</p>
+
+    <h2>7. clear: all after the float</h2>
+    <div class="main">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+      <p>Line 10</p>
+      <p>Line 11</p>
+      <p>Line 12</p>
+    </div>
+    <p style="clear: all">After the floats.</p>
+
+    <h2>8. A green page, not divided</h2>
+    <div class="cover">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+      <p>Line 10</p>
+    </div>
+    <p>After the floats.</p>
   </body>
 </html>

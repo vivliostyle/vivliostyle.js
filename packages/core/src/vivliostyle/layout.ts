@@ -1680,7 +1680,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         this.isTallerThanColumn(element) &&
         this.isBreakableFloat(
           nodeContext,
-          this.beforeEdge - this.getBeforeEdge(floatBBox),
+          this.beforeEdge - this.getRectBeforeEdge(floatBox),
         )
       ) {
         // It never fits in a page: divide it. (Issue #2500)
@@ -2025,6 +2025,18 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * Set the CSS clear property for the floats left to the browser.
+   * @param clearSide the clear side in the geometry of the float layout
+   */
+  private setCssClear(element: Element, clearSide: string | null): void {
+    // `clear: all` also clears page floats, and is not a CSS value.
+    const side = clearSide === "all" ? "both" : clearSide;
+    if (side && /^(left|right|both)$/.test(side)) {
+      Base.setCSSProperty(element, "clear", this.floatSideInGeometry(side));
+    }
+  }
+
+  /**
    * Let the browser place a CSS float, instead of layoutFloat().
    */
   private leaveFloatToBrowser(nodeContext: Vtree.NodeContext): void {
@@ -2032,13 +2044,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     const floatSide = this.resolveFloatSide(nodeContext, nodeContext.floatSide);
     const clearSide = this.resolveFloatClearSide(nodeContext, floatSide);
     Base.setCSSProperty(element, "float", this.floatSideInGeometry(floatSide));
-    if (clearSide) {
-      Base.setCSSProperty(
-        element,
-        "clear",
-        this.floatSideInGeometry(clearSide),
-      );
-    }
+    this.setCssClear(element, clearSide);
     Base.setCSSProperty(element, "display", nodeContext.display);
     element.removeAttribute("data-viv-float");
     // Breaks inside a float are avoided only in layoutFloat().
@@ -5253,12 +5259,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           )
         : clear,
     );
-    if (this.leavesFloatsToBrowser && /^(left|right|both)$/.test(clearLR)) {
-      Base.setCSSProperty(
-        nodeContext.viewNode as Element,
-        "clear",
-        this.floatSideInGeometry(clearLR),
-      );
+    if (this.leavesFloatsToBrowser) {
+      this.setCssClear(nodeContext.viewNode as Element, clearLR);
     }
 
     const clearLogical =
