@@ -781,6 +781,73 @@
     - 1
     - 3
     - 7
+- id: "0419"
+  category: Positioning and fragmentation
+  title: "Percentage block sizes in boxes broken between pages (Issue #2687)"
+  file: percentage-block-size-in-fragmented-box.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2702 (Issue #2687)"
+  approvedViewer: https://vivliostyle-git-fix-fragmented-block-size-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/percentage-block-size-in-fragmented-box.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/percentage-block-size-in-fragmented-box.html&zoom=1&spread=false
+  pageCountActual: 10
+  pageCountBaseline: 8
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+- id: "0420"
+  category: Positioning and fragmentation
+  title: "Percentage block sizes in boxes broken between pages, vertical-rl (Issue #2687)"
+  file: percentage-block-size-in-fragmented-box-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2702 (Issue #2687)"
+  approvedViewer: https://vivliostyle-git-fix-fragmented-block-size-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/percentage-block-size-in-fragmented-box-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/percentage-block-size-in-fragmented-box-vertical.html&zoom=1&spread=false
+  pageCountActual: 10
+  pageCountBaseline: 8
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+- id: "0421"
+  category: Positioning and fragmentation
+  title: "Minimum block size of a box broken between pages (Issue #2687)"
+  file: fragmented-min-block-size.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2702 (Issue #2687)"
+  approvedViewer: https://vivliostyle-git-fix-fragmented-block-size-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/fragmented-min-block-size.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/fragmented-min-block-size.html&zoom=1&spread=false
+  pageCountActual: 3
+  pageCountBaseline: 4
+  diffPages:
+    - 2
+    - 3
 - id: "0439"
   category: Table
   title: "Page break at a ::before or ::after with display: table (Issue #2405)"
