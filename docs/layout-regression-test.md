@@ -335,7 +335,8 @@ Each entry has these key fields:
 Recommended workflow:
 
 1. Open `report.md` for a quick summary.
-2. Review `diff/*.png` and per-side screenshots in `actual/` and `baseline/`.
+2. Review the changed pages in `viewer.html`, or the images in `diff/`, `actual/`,
+   and `baseline/`.
 3. Fill in `decision` for each entry:
    - `regression` — a real bug introduced by the change
    - `expected` — an intentional improvement or known difference
@@ -439,6 +440,52 @@ All three modes write `report.html` alongside `report.json` and `report.md`.
   `ERROR` change-type count, an additional `Entry errors` card is shown.
 - When screenshot diffs exist, the Change column also shows page-level diff links
   such as `p1` or `r1-p1`.
+- `Compare images` in the header opens the image comparison viewer.
+
+## Image comparison viewer
+
+All three modes also write `viewer.html`, which shows the page images of each
+test. It works when opened as a local file.
+
+- **What is compared**: the baseline and actual viewers in `version-diff`, the
+  reference and the test in `reftest`, and in `reftest-diff` both of them, with
+  the reference and the test for each viewer.
+- **Views**: side by side, with a slider, or as a difference that is painted red
+  over the faded page. The viewer makes the difference from the two images,
+  without the images in `diff/`. It can also mark differences that are too small
+  to count in the report.
+- **Finding tests**: the same filters as in `report.html`, and a search over test
+  and reference names. `j` / `k` select the next / previous test.
+- A page image that is missing or not included in the report is reported as such.
+
+The hash of the URL keeps the state, so a filter or a test can be linked to:
+
+| Parameter | Value |
+|-----------|-------|
+| `filter` | a change type such as `regression` or `known-fail`, or `entry-errors`, `page-count`, `screenshot`, `timeout` |
+| `q` | search words |
+| `test` | test name (WPT path, or title in `version-diff`) |
+| `compare` | `ab` (baseline vs actual viewer), or `a1` / `b1` (reference 1 vs test in the actual / baseline viewer) |
+| `view` | `side`, `slider`, `diff` |
+| `page` | page number in the comparison |
+| `zoom` | `100` for the original size |
+
+Example: `viewer.html#filter=regression&view=slider`
+
+`viewer.html` is the same file for every report. The results are in
+`viewer-data.js`, a compact form of `report.json` in which URLs and image
+locations are not repeated. To publish several reports with one copy of the page,
+pass the data file as `viewer.html?data=<path>`. It can be a plain `.json` file
+when served over HTTP, and must be on the same site as the page. The data format,
+which also allows images to be stored elsewhere, is described in
+`scripts/layout-regression-viewer.mjs`.
+
+To make the viewer for an existing report that has `report.json` and the page
+images:
+
+```bash
+node scripts/layout-regression-viewer.mjs artifacts/layout-regression
+```
 
 ## npm scripts
 
@@ -507,6 +554,7 @@ All modes write these report files:
   `differences` / `errors` arrays are omitted from the JSON.
 - `report.md` — human-readable summary
 - `report.html` — interactive HTML summary with source/viewer links, row filtering, and page-level diff links
+- `viewer.html`, `viewer-data.js` — image comparison viewer and its data
 - `triage.yaml` — triage template (pre-filled with carried-over decisions)
 
 Screenshot directories depend on mode:
