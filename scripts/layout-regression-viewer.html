@@ -1,0 +1,1446 @@
+<!doctype html>
+<!--
+  Image comparison viewer for layout regression reports.
+
+  The same page is used for every report: it holds no results itself. It shows
+  viewer-data.js next to it, or the file given as ?data=<path>, which can be a
+  .js file like viewer-data.js or a plain .json file (see
+  layout-regression-viewer.mjs for the format). The state is kept in the hash:
+  #filter=<filter>&q=<search>&test=<name>&compare=<comparison>&view=<view>&page=<n>&zoom=100
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Layout regression viewer</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f4ef;
+        --panel: #fffdf8;
+        --head: #f5f0e6;
+        --ink: #222;
+        --muted: #6b665c;
+        --line: #ddd4c4;
+        --accent: #1f5f8b;
+        --pass: #1f7a4d;
+        --fail: #b65f4f;
+        --known-fail: #a9604f;
+        --regression: #8f1d14;
+        --error: #8a2323;
+        --improvement: #0b5d3b;
+        --neutral: #7a6f5a;
+        --row-height: 48px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        font:
+          14px/1.4 ui-sans-serif,
+          system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      h1,
+      h2,
+      p,
+      ul,
+      figure {
+        margin: 0;
+        padding: 0;
+      }
+      a {
+        color: var(--accent);
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--panel);
+        padding: 3px 10px;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        background: var(--head);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button[aria-pressed="true"] {
+        border-color: var(--ink);
+        box-shadow: inset 0 0 0 1px var(--ink);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+
+      header {
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      .heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 14px;
+      }
+      h1 {
+        font-size: 18px;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .filters b {
+        margin-left: 6px;
+      }
+      .dot {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        margin-right: 5px;
+        border-radius: 50%;
+        background: var(--tone, var(--neutral));
+      }
+      .tone-pass {
+        --tone: var(--pass);
+      }
+      .tone-fail {
+        --tone: var(--fail);
+      }
+      .tone-known-fail {
+        --tone: var(--known-fail);
+      }
+      .tone-regression {
+        --tone: var(--regression);
+      }
+      .tone-error {
+        --tone: var(--error);
+      }
+      .tone-improvement {
+        --tone: var(--improvement);
+      }
+      .badge {
+        display: inline-block;
+        padding: 1px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #fff;
+        background: var(--tone, var(--neutral));
+        white-space: nowrap;
+      }
+
+      main {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+      }
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-right: 1px solid var(--line);
+        background: var(--panel);
+      }
+      .search {
+        padding: 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      .search input {
+        width: 100%;
+        padding: 5px 8px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+      }
+      .search p {
+        margin-top: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      /* Only the rows in view are in the DOM: a report can have thousands. */
+      .list {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        position: relative;
+      }
+      .rows {
+        position: absolute;
+        inset: 0 0 auto;
+      }
+      .row {
+        display: block;
+        height: var(--row-height);
+        padding: 5px 10px;
+        border-bottom: 1px solid var(--line);
+        color: inherit;
+        text-decoration: none;
+      }
+      .row:hover {
+        background: var(--head);
+      }
+      .row[aria-current="true"] {
+        background: #e4edf3;
+        box-shadow: inset 3px 0 0 var(--accent);
+      }
+      .row:focus-visible {
+        outline-offset: -2px;
+      }
+      .row div {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .row .where {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .detail {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+      }
+      .info {
+        padding: 10px 16px;
+      }
+      h2 {
+        font-size: 15px;
+        overflow-wrap: anywhere;
+      }
+      .info ul {
+        list-style: none;
+        margin-top: 3px;
+        font-size: 13px;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
+      .info .problem {
+        color: var(--error);
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 18px;
+        padding: 0 16px 10px;
+      }
+      .group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+      }
+      .verdict {
+        padding: 6px 16px;
+        border-block: 1px solid var(--line);
+        background: var(--head);
+        font-size: 13px;
+      }
+      .stage {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 12px 16px;
+      }
+      .empty {
+        padding: 40px 16px;
+        color: var(--muted);
+        text-align: center;
+      }
+      .sides {
+        display: flex;
+        gap: 16px;
+        width: max-content;
+      }
+      figure {
+        width: max-content;
+      }
+      figcaption {
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        height: 24px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .caption {
+        display: flex;
+        gap: 8px;
+      }
+      .size {
+        color: var(--muted);
+      }
+      .sheet {
+        position: relative;
+        background: #fff;
+        outline: 1px solid var(--line);
+      }
+      .sheet img {
+        display: block;
+      }
+      .missing {
+        display: grid;
+        place-items: center;
+        width: 320px;
+        min-height: 200px;
+        padding: 16px;
+        border: 1px dashed var(--neutral);
+        color: var(--muted);
+        text-align: center;
+        overflow-wrap: anywhere;
+      }
+
+      .stack img {
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+      .slider {
+        /* In pixels, because percentages in clip-path would be of the size of
+           each image, and the images can have different sizes. */
+        --at: calc(var(--position) * var(--stack-width));
+        --position: 0.5;
+      }
+      .slider img:first-of-type {
+        clip-path: inset(0 calc(100% - var(--at)) 0 0);
+      }
+      .slider img:last-of-type {
+        clip-path: inset(0 0 0 var(--at));
+      }
+      .slider .handle {
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        bottom: 0;
+        left: var(--at);
+        width: 2px;
+        margin-left: -1px;
+        background: var(--accent);
+        pointer-events: none;
+      }
+      .slider .handle::after {
+        content: "↔";
+        position: sticky;
+        top: 45%;
+        display: block;
+        width: 34px;
+        margin-left: -16px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 18px;
+        line-height: 24px;
+        text-align: center;
+      }
+      .slider input {
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      .slider input:focus-visible ~ .handle {
+        outline: 3px solid var(--ink);
+      }
+
+      /* The difference is made with blending and an SVG filter, because scripts
+         cannot read the pixels of images from file:// or another site. */
+      .diff .faded {
+        opacity: 0.25;
+        filter: grayscale(1);
+      }
+      .diff .marks {
+        position: absolute;
+        inset: 0;
+        filter: url(#mark-differences);
+      }
+      .diff .marks img:last-child {
+        mix-blend-mode: difference;
+      }
+
+      @media (max-width: 760px) {
+        body {
+          height: auto;
+        }
+        main {
+          display: block;
+        }
+        .sidebar {
+          height: 45vh;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+        /* Wrap within the width of the images. */
+        figcaption {
+          flex-wrap: wrap;
+          height: auto;
+          width: 0;
+          min-width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="heading">
+        <h1 id="title">Layout regression viewer</h1>
+        <p class="meta" id="meta"></p>
+      </div>
+      <div class="filters" id="filters" role="group" aria-label="Filter"></div>
+    </header>
+    <p class="empty" id="status" role="status">Loading the report…</p>
+    <main id="main" hidden>
+      <div class="sidebar">
+        <div class="search">
+          <input
+            type="search"
+            id="search"
+            placeholder="Search tests and references"
+            aria-label="Search tests and references" />
+          <p id="count" role="status"></p>
+        </div>
+        <nav class="list" id="list" aria-label="Tests">
+          <div class="rows" id="rows"></div>
+          <div id="list-height"></div>
+        </nav>
+      </div>
+      <section class="detail" aria-label="Selected test">
+        <p class="empty" id="no-test"></p>
+        <div class="info" id="info"></div>
+        <div class="toolbar" id="toolbar"></div>
+        <p class="verdict" id="verdict"></p>
+        <div class="stage" id="stage"></div>
+      </section>
+    </main>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <!-- Paints red where the difference is visible. The dilation keeps a
+           difference of a single pixel noticeable. -->
+      <filter
+        id="mark-differences"
+        x="0"
+        y="0"
+        width="100%"
+        height="100%"
+        color-interpolation-filters="sRGB">
+        <feColorMatrix
+          values="0 0 0 0 0.85  0 0 0 0 0  0 0 0 0 0.1  20 20 20 0 -1.6" />
+        <feMorphology operator="dilate" radius="0.75" />
+      </filter>
+    </svg>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const $ = (id) => document.getElementById(id);
+
+        /** Create an element. Strings in children become text nodes. */
+        function el(tag, props = {}, ...children) {
+          const element = document.createElement(tag);
+          for (const [name, value] of Object.entries(props)) {
+            if (name.startsWith("on")) {
+              element.addEventListener(name.slice(2), value);
+            } else if (value != null) {
+              element.setAttribute(name, value);
+            }
+          }
+          element.append(...children.filter(Boolean));
+          return element;
+        }
+        const link = (href, text) =>
+          el("a", { href, target: "_blank", rel: "noopener" }, text);
+        const number = (n) => n.toLocaleString("en-US");
+
+        /** Replace the children, keeping the focus on the same control. */
+        function replaceControls(container, ...children) {
+          const focused = container.contains(document.activeElement)
+            ? document.activeElement.dataset.control
+            : null;
+          container.replaceChildren(...children.filter(Boolean));
+          if (focused) {
+            container
+              .querySelector(`[data-control="${CSS.escape(focused)}"]`)
+              ?.focus({ preventScroll: true });
+          }
+        }
+
+        // ---- Loading
+
+        function fail(message) {
+          $("status").textContent = message;
+          $("status").hidden = false;
+          $("main").hidden = true;
+        }
+
+        // The data file is trusted, so only accept one of the same site.
+        function findDataUrl() {
+          const params = new URLSearchParams(location.search);
+          const file = params.get("data") || "viewer-data.js";
+          if (!URL.canParse(file, location.href)) {
+            return null;
+          }
+          const url = new URL(file, location.href);
+          return url.protocol === location.protocol &&
+            url.host === location.host
+            ? url
+            : null;
+        }
+
+        const dataUrl = findDataUrl();
+        const notLoaded = () =>
+          fail(`Could not load the report data: ${dataUrl.href}`);
+
+        function load() {
+          if (!dataUrl) {
+            fail("The report data must be a file of this site.");
+          } else if (!/\.json$/i.test(dataUrl.pathname)) {
+            let called = false;
+            window.showReport = (data) => {
+              called = true;
+              start(data);
+            };
+            document.head.append(
+              el("script", {
+                src: dataUrl.href,
+                onerror: notLoaded,
+                onload: () => called || notLoaded(),
+              }),
+            );
+          } else if (location.protocol === "file:") {
+            fail(
+              "A page opened as a file cannot read .json files. Use the .js form of the report data, or a local web server.",
+            );
+          } else {
+            fetch(dataUrl)
+              .then((response) => {
+                if (!response.ok) {
+                  throw new Error(response.statusText);
+                }
+                return response.json();
+              })
+              .then(start, notLoaded);
+          }
+        }
+
+        // ---- Report
+
+        /** The changes in the order of the filters, with their colors. */
+        const changeTones = {
+          pass: "pass",
+          improvement: "improvement",
+          regression: "regression",
+          "known-fail": "known-fail",
+          "changed-fail": "fail",
+          "expected-change": "pass",
+          changed: "fail",
+          unchanged: "pass",
+          fail: "fail",
+          error: "error",
+        };
+        const statusTones = { PASS: "pass", FAIL: "fail", ERROR: "error" };
+        const views = {
+          side: "Side by side",
+          slider: "Slider",
+          diff: "Difference",
+        };
+
+        const changeLabel = (change) =>
+          ["pass", "fail", "error"].includes(change)
+            ? change.toUpperCase()
+            : change;
+        const badge = (label, tone) =>
+          el("span", { class: `badge tone-${tone}` }, label);
+        const changeBadge = (change) =>
+          badge(changeLabel(change), changeTones[change]);
+
+        let report;
+        let tests;
+        let filters;
+        /** The tests that match the filter and the search. */
+        let shown = [];
+        let current = null;
+
+        // `compare` and `page` are null until chosen by the user or the URL.
+        const state = {
+          filter: "",
+          q: "",
+          test: "",
+          compare: null,
+          view: "side",
+          page: null,
+          zoom: "fit",
+        };
+
+        function start(data) {
+          if (data.schema !== 1) {
+            fail(`Unknown format of the report data: ${data.schema}`);
+            return;
+          }
+          report = data;
+          tests = makeTests();
+          filters = makeFilters();
+
+          const { actual, baseline } = report.labels;
+          document.title = `${actual} vs ${baseline} – layout regression viewer`;
+          $("title").textContent = `${actual} vs ${baseline}`;
+          $("meta").append(
+            `${report.mode} mode, generated at ${report.generatedAt}`,
+            ...(report.links || []).flatMap(({ label, href }) => [
+              " · ",
+              el("a", { href: new URL(href, dataUrl).href }, label),
+            ]),
+          );
+          $("status").hidden = true;
+          $("main").hidden = false;
+          readHash();
+          update();
+          window.addEventListener("hashchange", () => {
+            readHash();
+            update();
+          });
+        }
+
+        function makeTests() {
+          const nameCounts = new Map();
+          for (const { name } of report.tests) {
+            nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
+          }
+          return report.tests.map((test, index) => {
+            const id = test.id || String(index + 1).padStart(4, "0");
+            const references = (test.refs || []).map((ref) =>
+              resolveReference(test.name, ref),
+            );
+            return {
+              ...test,
+              ...report.outcomes[test.outcome || 0],
+              id,
+              references,
+              // Titles in version-diff mode are not always unique.
+              key:
+                nameCounts.get(test.name) > 1
+                  ? `${id} ${test.name}`
+                  : test.name,
+              searchText: [
+                test.name,
+                ...(test.files || []),
+                ...references.map(({ name }) => name),
+              ]
+                .join("\n")
+                .toLowerCase(),
+            };
+          });
+        }
+
+        /** See "refs" in the description of the data format. */
+        function resolveReference(testName, ref) {
+          const relation = ref.startsWith("!") ? "!=" : "==";
+          const path = relation === "!=" ? ref.slice(1) : ref;
+          const base = report.sourceBase;
+          const { href } = path.startsWith("/")
+            ? new URL(path.slice(1), base)
+            : new URL(path, new URL(testName, base));
+          const name = href.startsWith(base) ? href.slice(base.length) : href;
+          return { relation, url: href, name };
+        }
+
+        function makeFilters() {
+          const order = Object.keys(changeTones);
+          const changes = [...new Set(tests.map((test) => test.change))].sort(
+            (a, b) => order.indexOf(a) - order.indexOf(b),
+          );
+          const list = [
+            { id: "", label: "All", match: () => true },
+            ...changes.map((change) => ({
+              id: change,
+              label: changeLabel(change),
+              tone: changeTones[change],
+              match: (test) => test.change === change,
+            })),
+            {
+              id: "entry-errors",
+              label: "Entry errors",
+              match: (test) => Boolean(test.errors),
+            },
+            {
+              id: "page-count",
+              label: "Page count changed",
+              match: (test) => Boolean(test.pageCountChanged),
+            },
+            {
+              id: "screenshot",
+              label: "Screenshot mismatches",
+              match: (test) =>
+                Object.values(test.diffs || {}).some(({ length }) => length),
+            },
+            {
+              id: "timeout",
+              label: "Timeouts",
+              match: (test) =>
+                (test.errors || []).some(({ timeout }) => timeout),
+            },
+          ].map((filter) => ({
+            ...filter,
+            count: tests.filter(filter.match).length,
+          }));
+          // Errors that did not decide the outcome of their test.
+          const errorCount = list.find(({ id }) => id === "error")?.count || 0;
+          return list.filter(
+            ({ id, count }) => id !== "entry-errors" || count !== errorCount,
+          );
+        }
+
+        // ---- State and URL
+
+        function readHash() {
+          const params = new URLSearchParams(location.hash.slice(1));
+          const filter = params.get("filter");
+          const view = params.get("view");
+          const page = Number(params.get("page"));
+          Object.assign(state, {
+            filter: filters.some(({ id }) => id === filter) ? filter : "",
+            q: params.get("q") || "",
+            test: params.get("test") || "",
+            compare: params.get("compare"),
+            view: Object.keys(views).includes(view) ? view : "side",
+            page: Number.isInteger(page) && page > 0 ? page : null,
+            zoom: params.get("zoom") === "100" ? "100" : "fit",
+          });
+        }
+
+        function makeHash(changes) {
+          const defaults = { view: "side", zoom: "fit" };
+          return `#${Object.entries({ ...state, ...changes })
+            .filter(([name, value]) => value && value !== defaults[name])
+            .map(
+              ([name, value]) =>
+                // Slashes are allowed in the hash and keep paths readable.
+                `${name}=${encodeURIComponent(value).replace(/%2F/g, "/")}`,
+            )
+            .join("&")}`;
+        }
+
+        /** Selecting a test adds to the browser history, other changes do not. */
+        function go(changes) {
+          const hash = makeHash(changes);
+          if (changes.test && changes.test !== state.test) {
+            history.pushState(null, "", hash);
+          } else {
+            history.replaceState(null, "", hash);
+          }
+          Object.assign(state, changes);
+          update();
+        }
+
+        const selectTest = (test) => go({ test: test.key, page: null });
+
+        function moveSelection(step) {
+          const next = shown[shown.indexOf(current) + step];
+          if (next) {
+            selectTest(next);
+          }
+        }
+
+        function update() {
+          const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+          const { match } = filters.find(({ id }) => id === state.filter);
+          shown = tests.filter(
+            (test) =>
+              match(test) &&
+              words.every((word) => test.searchText.includes(word)),
+          );
+          const previous = current;
+          current = state.test
+            ? tests.find(({ key }) => key === state.test)
+            : shown[0];
+
+          renderFilters();
+          if ($("search").value !== state.q) {
+            $("search").value = state.q;
+          }
+          $("count").textContent =
+            `${number(shown.length)} of ${number(tests.length)} tests`;
+          $("list-height").style.height = `${shown.length * rowHeight}px`;
+          if (current !== previous) {
+            scrollToCurrent();
+          }
+          renderRows();
+          renderTest();
+        }
+
+        // ---- Filters and list
+
+        function renderFilters() {
+          replaceControls(
+            $("filters"),
+            ...filters.map(({ id, label, tone, count }) =>
+              el(
+                "button",
+                {
+                  type: "button",
+                  "data-control": `filter-${id}`,
+                  "aria-pressed": id === state.filter,
+                  onclick: () =>
+                    go({
+                      filter: id === state.filter ? "" : id,
+                      test: "",
+                      page: null,
+                    }),
+                },
+                tone && el("span", { class: `dot tone-${tone}` }),
+                label,
+                el("b", {}, number(count)),
+              ),
+            ),
+          );
+        }
+
+        const rowHeight = parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            "--row-height",
+          ),
+        );
+
+        function scrollToCurrent() {
+          const list = $("list");
+          const top = Math.max(0, shown.indexOf(current)) * rowHeight;
+          if (
+            top < list.scrollTop ||
+            top + rowHeight > list.scrollTop + list.clientHeight
+          ) {
+            list.scrollTop = top - list.clientHeight / 2;
+          }
+        }
+
+        function renderRows() {
+          const list = $("list");
+          const first = Math.max(
+            0,
+            Math.floor(list.scrollTop / rowHeight) - 10,
+          );
+          const count = Math.ceil(list.clientHeight / rowHeight) + 20;
+          $("rows").style.top = `${first * rowHeight}px`;
+          replaceControls(
+            $("rows"),
+            ...shown.slice(first, first + count).map((test) => {
+              const nameStart =
+                report.mode === "version-diff"
+                  ? 0
+                  : test.name.replace(/[?#].*/, "").lastIndexOf("/") + 1;
+              return el(
+                "a",
+                {
+                  class: "row",
+                  "data-control": test.key,
+                  href: makeHash({ test: test.key, page: null }),
+                  title: test.name,
+                  "aria-current": test === current ? "true" : null,
+                  onclick: (event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey) {
+                      return; // Opens in a new tab or window.
+                    }
+                    event.preventDefault();
+                    selectTest(test);
+                  },
+                },
+                el("div", {}, test.name.slice(nameStart)),
+                el(
+                  "div",
+                  { class: "where" },
+                  changeBadge(test.change),
+                  ` ${test.name.slice(0, nameStart) || test.category}`,
+                ),
+              );
+            }),
+          );
+        }
+
+        // ---- Selected test
+
+        const isUrl = (text) => /^[a-z][a-z0-9+.-]*:/i.test(text);
+        const sourceUrl = (file) =>
+          isUrl(file) ? file : report.sourceBase + file;
+        const testUrl = (test) => sourceUrl(test.files?.[0] ?? test.name);
+
+        const labelOf = (side) =>
+          side === "a" ? report.labels.actual : report.labels.baseline;
+
+        function viewerUrl(test, side, url) {
+          const [actual, baseline] = test.urls || [0, 1];
+          const template = report.viewerUrls[side === "a" ? actual : baseline];
+          return template.split("{}").join(url);
+        }
+
+        /** The page images of a capture ("a", "b", "a1"...) as [{ number, name }]. */
+        function pagesOf(test, capture) {
+          return (test.images?.[capture] || []).map((index, i) => ({
+            number: i + 1,
+            name: report.images.names[index],
+          }));
+        }
+
+        /** Like pagesOf, but limited to the pages that the test selects. */
+        function selectedPagesOf(test, capture) {
+          const pages = pagesOf(test, capture);
+          const selected = test.pages?.[capture];
+          return selected
+            ? pages.filter(({ number }) => selected.includes(number))
+            : pages;
+        }
+
+        /**
+         * The result of one comparison with a reference: "PASS", "FAIL", or null
+         * when the report does not tell. It has the outcome of all references
+         * together, and only those of the failed comparisons that decided it.
+         */
+        function referenceOutcome(test, side, index) {
+          const status = side === "a" ? test.actual : test.baseline;
+          if (test.diffs?.[`${side}${index + 1}`]) {
+            return "FAIL";
+          }
+          if (report.mode === "reftest" && test.change === "error") {
+            return null; // Its status is not that of the comparisons.
+          }
+          const isMismatch = test.references[index].relation === "!=";
+          if (status === "PASS") {
+            // All "!=" references must differ, but one equal "==" is enough.
+            const equalCount = test.references.filter(
+              ({ relation }) => relation === "==",
+            ).length;
+            return isMismatch || equalCount === 1 ? "PASS" : null;
+          }
+          // Failed "!=" references are always recorded, unless there was an error.
+          const isRecorded = Object.keys(test.diffs || {}).some(
+            (id) => id !== "ab" && id.startsWith(side),
+          );
+          return status === "FAIL" && isMismatch && isRecorded ? "PASS" : null;
+        }
+
+        /** The comparisons of a test. `left` is what `right` is compared to. */
+        function getComparisons(test) {
+          const comparisons = [];
+          if (report.mode !== "reftest") {
+            const [left, right] = ["b", "a"].map((side) => ({
+              label: labelOf(side),
+              url: viewerUrl(test, side, testUrl(test)),
+              pages: pagesOf(test, side),
+            }));
+            comparisons.push({
+              id: "ab",
+              label: `${left.label} vs ${right.label}`,
+              left,
+              right,
+            });
+          }
+          for (const side of report.mode === "reftest" ? ["a"] : ["a", "b"]) {
+            const prefix = report.mode === "reftest" ? "" : `${labelOf(side)} `;
+            test.references.forEach((reference, index) => {
+              const id = `${side}${index + 1}`;
+              const refLabel =
+                test.references.length > 1
+                  ? `reference ${index + 1}`
+                  : "reference";
+              comparisons.push({
+                id,
+                label: `${prefix}${refLabel} vs test`,
+                reference,
+                outcome: referenceOutcome(test, side, index),
+                left: {
+                  label: `${prefix}${refLabel}`,
+                  // Reftest mode opens the references in the baseline viewer.
+                  url: viewerUrl(
+                    test,
+                    report.mode === "reftest" ? "b" : side,
+                    reference.url,
+                  ),
+                  pages: selectedPagesOf(test, id),
+                },
+                right: {
+                  label: `${prefix}test`,
+                  url: viewerUrl(test, side, testUrl(test)),
+                  pages: selectedPagesOf(test, side),
+                },
+              });
+            });
+          }
+          return comparisons.map((comparison) => {
+            const { id, reference, outcome, left, right } = comparison;
+            const diffs = new Map(test.diffs?.[id] || []);
+            return {
+              ...comparison,
+              diffs,
+              pageCount: Math.max(left.pages.length, right.pages.length),
+              isBad: reference
+                ? outcome === "FAIL"
+                : diffs.size > 0 || left.pages.length !== right.pages.length,
+            };
+          });
+        }
+
+        function renderTest() {
+          for (const id of ["info", "toolbar", "verdict", "stage"]) {
+            $(id).hidden = !current;
+          }
+          $("no-test").hidden = Boolean(current);
+          if (!current) {
+            renderCount += 1; // Drop a page that is still loading.
+            $("no-test").textContent = state.test
+              ? `There is no test named “${state.test}” in this report.`
+              : "No tests match.";
+            return;
+          }
+          renderInfo(current);
+          const comparisons = getComparisons(current);
+          if (comparisons.length === 0) {
+            // Older reports do not have the references of tests with errors.
+            renderCount += 1;
+            $("toolbar").hidden = true;
+            $("verdict").hidden = true;
+            $("stage").replaceChildren(
+              el(
+                "p",
+                { class: "empty" },
+                "This report does not say what this test is compared to.",
+              ),
+            );
+            return;
+          }
+          const comparison =
+            comparisons.find(({ id }) => id === state.compare) ||
+            comparisons.find(({ isBad }) => isBad) ||
+            comparisons[0];
+          const [firstDifferent = 1] = comparison.diffs.keys();
+          const page = Math.min(
+            state.page || firstDifferent,
+            comparison.pageCount || 1,
+          );
+          renderToolbar(comparisons, comparison, page);
+          renderPage(comparison, page);
+        }
+
+        function renderInfo(test) {
+          const files = test.files || [];
+          // In reftest mode, the only status is the same as the change.
+          const sideStatus = (label, status) =>
+            report.mode === "reftest-diff" &&
+            statusTones[status] &&
+            el("span", {}, ` · ${label} `, badge(status, statusTones[status]));
+          $("info").replaceChildren(
+            el("h2", {}, link(testUrl(test), test.name)),
+            el(
+              "ul",
+              {},
+              el(
+                "li",
+                {},
+                changeBadge(test.change),
+                ` #${test.id} · ${test.category}`,
+                sideStatus(report.labels.baseline, test.baseline),
+                sideStatus(report.labels.actual, test.actual),
+                test.pageCountChanged && " · Page count changed",
+              ),
+              files.length > 0 &&
+                el(
+                  "li",
+                  {},
+                  ...files.flatMap((file, index) => [
+                    index > 0 ? ", " : "Source: ",
+                    link(sourceUrl(file), file),
+                  ]),
+                ),
+              ...test.references.map(({ relation, url, name }) =>
+                el("li", {}, `Reference ${relation} `, link(url, name)),
+              ),
+              ...(test.errors || []).map(({ side, ref, message }) =>
+                el(
+                  "li",
+                  { class: "problem" },
+                  `Error in ${side}${ref ? ` (${ref})` : ""}: ${message}`,
+                ),
+              ),
+            ),
+          );
+        }
+
+        function renderToolbar(comparisons, comparison, page) {
+          const { left, right, diffs, pageCount } = comparison;
+          const group = (label, ...children) =>
+            el(
+              "div",
+              { class: "group", role: "group", "aria-label": label },
+              ...children,
+            );
+          const choice = (name, value, changes, ...label) =>
+            el(
+              "button",
+              {
+                type: "button",
+                "data-control": `${name}-${value}`,
+                "aria-pressed":
+                  value === (name === "compare" ? comparison.id : state[name]),
+                onclick: () => go({ [name]: value, ...changes }),
+              },
+              ...label,
+            );
+          const pageButton = (label, text, target) =>
+            el(
+              "button",
+              {
+                type: "button",
+                "data-control": label,
+                "aria-label": label,
+                disabled: target < 1 || target > pageCount ? "" : null,
+                onclick: () => go({ page: target }),
+              },
+              text,
+            );
+          const pageOption = (n) => {
+            const { number } = right.pages[n - 1] || left.pages[n - 1];
+            const isDifferent =
+              diffs.has(n) || !right.pages[n - 1] || !left.pages[n - 1];
+            return el(
+              "option",
+              { value: n, selected: n === page ? "" : null },
+              `Page ${number}${isDifferent ? " ● differs" : ""}`,
+            );
+          };
+
+          replaceControls(
+            $("toolbar"),
+            comparisons.length > 1 &&
+              group(
+                "Compare",
+                ...comparisons.map(({ id, label, reference, outcome, isBad }) =>
+                  choice(
+                    "compare",
+                    id,
+                    { page: null },
+                    el("span", {
+                      class: `dot tone-${isBad ? "fail" : reference && !outcome ? "unknown" : "pass"}`,
+                    }),
+                    label,
+                  ),
+                ),
+              ),
+            group(
+              "View",
+              ...Object.entries(views).map(([id, label]) =>
+                choice("view", id, {}, label),
+              ),
+            ),
+            group(
+              "Zoom",
+              choice("zoom", "fit", {}, "Fit"),
+              choice("zoom", "100", {}, "100%"),
+            ),
+            pageCount > 1 &&
+              group(
+                "Page",
+                pageButton("Previous page", "‹", page - 1),
+                el(
+                  "select",
+                  {
+                    "data-control": "page",
+                    "aria-label": "Page",
+                    onchange: ({ target }) =>
+                      go({ page: Number(target.value) }),
+                  },
+                  ...Array.from({ length: pageCount }, (_, i) =>
+                    pageOption(i + 1),
+                  ),
+                ),
+                pageButton("Next page", "›", page + 1),
+                el("span", { class: "size" }, `of ${pageCount}`),
+              ),
+          );
+        }
+
+        /** What the report says about the shown page. */
+        function describeResult(comparison, page, image) {
+          const { left, right, diffs, reference, outcome } = comparison;
+          const parts = [];
+          // A side without any page has failed; its error is shown above.
+          const isComparable = left.pages.length > 0 && right.pages.length > 0;
+          if (isComparable && left.pages.length !== right.pages.length) {
+            const count = ({ label, pages }) => `${label}: ${pages.length}`;
+            parts.push(`Page counts differ (${count(left)}, ${count(right)}).`);
+          }
+          if (diffs.has(page)) {
+            const pixels = diffs.get(page);
+            const share =
+              image && pixels
+                ? ` (${((100 * pixels) / (image.naturalWidth * image.naturalHeight)).toPrecision(2)}%)`
+                : "";
+            parts.push(
+              pixels === null
+                ? "The page sizes differ."
+                : `${number(pixels)} pixels differ${share}.`,
+            );
+          } else if (reference && !outcome) {
+            parts.push("The report has no result for this comparison.");
+          } else if (reference?.relation === "!=") {
+            parts.push(
+              outcome === "PASS"
+                ? "The test differs from this reference, as it must."
+                : "The test must differ from this reference.",
+            );
+          } else if (
+            left.pages[page - 1] &&
+            right.pages[page - 1] &&
+            left.pages.length === right.pages.length
+          ) {
+            parts.push("No significant difference on this page.");
+          }
+          return parts.join(" ");
+        }
+
+        // ---- Images
+
+        const imageUrl = (name) =>
+          new URL(report.images.base + name, dataUrl).href;
+
+        const loadImage = (name) =>
+          new Promise((resolve) => {
+            const image = el("img", { alt: "", src: imageUrl(name) });
+            image.onload = () => resolve(image);
+            image.onerror = () => resolve(null);
+          });
+
+        let renderCount = 0;
+
+        async function renderPage(comparison, page) {
+          renderCount += 1;
+          const thisRender = renderCount;
+          const sides = await Promise.all(
+            [comparison.left, comparison.right].map(async (side) => {
+              const { name } = side.pages[page - 1] || {};
+              return { ...side, name, image: name && (await loadImage(name)) };
+            }),
+          );
+          if (thisRender !== renderCount) {
+            return; // Another page has been chosen meanwhile.
+          }
+
+          const result = describeResult(comparison, page, sides[1].image);
+          $("verdict").textContent = result;
+          $("verdict").hidden = !result;
+
+          const canOverlay = sides.every(({ image }) => image);
+          $("stage").replaceChildren(
+            canOverlay && state.view === "slider"
+              ? renderSlider(sides)
+              : canOverlay && state.view === "diff"
+                ? renderDifference(sides)
+                : renderSides(sides, page),
+          );
+          $("stage").scrollTo(0, 0);
+          fitImages();
+        }
+
+        const caption = ({ label, url, name, image }) =>
+          el(
+            "span",
+            { class: "caption" },
+            el("b", {}, label),
+            image &&
+              el(
+                "span",
+                { class: "size" },
+                `${image.naturalWidth} × ${image.naturalHeight}`,
+              ),
+            image && link(imageUrl(name), "Image"),
+            link(url, "Open in viewer"),
+          );
+
+        function whyMissing({ name, pages }, page) {
+          if (name) {
+            return `Image not found: ${name}`;
+          }
+          if (pages[page - 1]) {
+            return "The image of this page is not included in this report.";
+          }
+          return pages.length > 0
+            ? `There is no page ${page} here.`
+            : "There are no page images of this side in this report.";
+        }
+
+        const renderSides = (sides, page) =>
+          el(
+            "div",
+            { class: "sides" },
+            ...sides.map((side) =>
+              el(
+                "figure",
+                {},
+                el("figcaption", {}, caption(side)),
+                side.image
+                  ? el("div", { class: "sheet" }, side.image)
+                  : el("div", { class: "missing" }, whyMissing(side, page)),
+              ),
+            ),
+          );
+
+        function renderSlider(sides) {
+          const [left, right] = sides;
+          const input = el("input", {
+            type: "range",
+            min: 0,
+            max: 100,
+            step: 0.1,
+            value: 50,
+            "aria-label": `Boundary between ${left.label} and ${right.label}`,
+          });
+          const sheet = el(
+            "div",
+            { class: "sheet stack slider" },
+            left.image,
+            right.image,
+            input,
+            el("div", { class: "handle" }),
+          );
+          const update = () =>
+            sheet.style.setProperty("--position", input.value / 100);
+          input.addEventListener("input", update);
+          // Follow the pointer exactly. The range input alone would keep its
+          // thumb inside the box and so be off by up to half of its width.
+          const follow = ({ clientX }) => {
+            const { left: start, width } = sheet.getBoundingClientRect();
+            input.value = (100 * (clientX - start)) / width;
+            update();
+          };
+          input.addEventListener("pointerdown", (event) => {
+            if (event.button === 0) {
+              event.preventDefault();
+              input.focus({ preventScroll: true });
+              input.setPointerCapture(event.pointerId);
+              follow(event);
+            }
+          });
+          input.addEventListener("pointermove", (event) => {
+            if (input.hasPointerCapture(event.pointerId)) {
+              follow(event);
+            }
+          });
+          return el(
+            "figure",
+            {},
+            el("figcaption", {}, caption(left), caption(right)),
+            sheet,
+          );
+        }
+
+        function renderDifference([left, right]) {
+          const faded = right.image.cloneNode();
+          faded.className = "faded";
+          return el(
+            "figure",
+            {},
+            el("figcaption", {}, caption(left), caption(right)),
+            el(
+              "div",
+              { class: "sheet stack diff" },
+              faded,
+              el("div", { class: "marks" }, left.image, right.image),
+            ),
+          );
+        }
+
+        /** Show the images at one scale, so that their sizes can be compared. */
+        function fitImages() {
+          const stage = $("stage");
+          const images = [...stage.querySelectorAll("img")];
+          if (images.length === 0) {
+            return;
+          }
+          const width = Math.max(...images.map((i) => i.naturalWidth));
+          const height = Math.max(...images.map((i) => i.naturalHeight));
+          let scale = 1;
+          if (state.zoom === "fit") {
+            const style = getComputedStyle(stage);
+            const columns = stage.querySelector(".sides") ? 2 : 1;
+            const roomX =
+              stage.clientWidth - 2 * parseFloat(style.paddingLeft) - 2;
+            const roomY =
+              stage.clientHeight -
+              2 * parseFloat(style.paddingTop) -
+              stage.querySelector("figcaption").offsetHeight;
+            scale = Math.min(1, (roomX - 16 * (columns - 1)) / columns / width);
+            // On narrow screens the whole page scrolls instead of the stage.
+            if (!matchMedia("(max-width: 760px)").matches) {
+              scale = Math.min(scale, Math.max(roomY, 240) / height);
+            }
+          }
+          for (const image of images) {
+            image.style.width = `${image.naturalWidth * scale}px`;
+            image.style.height = `${image.naturalHeight * scale}px`;
+          }
+          const stack = stage.querySelector(".stack");
+          if (stack) {
+            stack.style.width = `${width * scale}px`;
+            stack.style.setProperty("--stack-width", stack.style.width);
+            stack.style.height = `${height * scale}px`;
+          }
+        }
+
+        // ---- Events
+
+        $("list").addEventListener("scroll", renderRows);
+        $("search").addEventListener("input", ({ target }) =>
+          go({ q: target.value, test: "", page: null }),
+        );
+        new ResizeObserver(() => {
+          if (report) {
+            renderRows();
+            fitImages();
+          }
+        }).observe($("main"));
+        document.addEventListener("keydown", (event) => {
+          const { key, target, ctrlKey, metaKey, altKey } = event;
+          const isTyping = target.matches("input[type=search], select");
+          if (report && !isTyping && !ctrlKey && !metaKey && !altKey) {
+            if (key === "j") {
+              moveSelection(1);
+            } else if (key === "k") {
+              moveSelection(-1);
+            }
+          }
+        });
+
+        load();
+      })();
+    </script>
+  </body>
+</html>

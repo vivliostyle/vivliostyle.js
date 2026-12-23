@@ -331,7 +331,7 @@ yarn test:layout-regression \
 推奨ワークフロー:
 
 1. `report.md` でサマリーを確認。
-2. `diff/*.png` および `actual/`・`baseline/` のスクリーンショットを確認。
+2. `viewer.html`、または `diff/`・`actual/`・`baseline/` の画像で、変化したページを確認。
 3. 各エントリの `decision` を記入:
    - `regression` — 変更によって生じた本物のバグ
    - `expected` — 意図的な改善または既知の差分
@@ -417,6 +417,49 @@ PR 実行時は `--actual-viewer` が自動的に `git-<branch>` に設定され
   change type の件数と異なる場合は、追加で `Entry errors` カードも表示されます。
 - スクリーンショット差分がある場合は、Change 列に `p1` や `r1-p1` のようなページ単位の
   diff 画像リンクが表示されます。
+- ヘッダーの `Compare images` から画像比較ビューアを開けます。
+
+## 画像比較ビューア
+
+3 つのモードすべてで `viewer.html` も出力され、テストごとのページ画像を比較できます。
+ローカルファイルとして直接開いても動作します。
+
+- **比較対象**: `version-diff` では baseline と actual のビューワー、`reftest` では
+  リファレンスとテスト、`reftest-diff` ではビューワー同士に加えて、各ビューワーでの
+  リファレンスとテストを比較できます。
+- **表示方法**: 左右並べ、スライダー、差分（薄く表示したページの上に差分を赤で表示）を
+  切り替えられます。差分は `diff/` の画像を使わず、2 枚の画像からビューア上で作ります。
+  そのため、レポートでは差分と判定されない小さな違いも表示されることがあります。
+- **テストの絞り込み**: `report.html` と同じ条件での絞り込みと、テスト名・リファレンス名の
+  検索ができます。`j` / `k` で次 / 前のテストに移動します。
+- ページ画像が見つからない場合や、レポートに含まれていない場合は、その旨が表示されます。
+
+表示状態は URL のハッシュに保存されるため、特定の絞り込みやテストに直接リンクできます:
+
+| パラメーター | 値 |
+|-------------|-----|
+| `filter` | `regression`、`known-fail` などの change type、または `entry-errors`、`page-count`、`screenshot`、`timeout` |
+| `q` | 検索語 |
+| `test` | テスト名（WPT のパス、`version-diff` ではタイトル） |
+| `compare` | `ab`（baseline と actual のビューワー）、`a1` / `b1`（actual / baseline ビューワーでのリファレンス 1 とテスト） |
+| `view` | `side`、`slider`、`diff` |
+| `page` | 比較対象の中でのページ番号 |
+| `zoom` | `100` で原寸表示 |
+
+例: `viewer.html#filter=regression&view=slider`
+
+`viewer.html` はどのレポートでも同じファイルです。結果は `viewer-data.js` に入っています。
+これは `report.json` をコンパクトにしたもので、URL や画像の場所を繰り返しません。
+1 つのページで複数のレポートを公開するには、`viewer.html?data=<パス>` でデータファイルを
+指定します。データファイルはページと同じサイトに置く必要があり、HTTP で配信する場合は
+通常の `.json` ファイルも使えます。データの形式（画像を別の場所に置く方法を含む）は
+`scripts/layout-regression-viewer.mjs` に記載しています。
+
+`report.json` とページ画像が残っている既存のレポートからも、ビューアを生成できます:
+
+```bash
+node scripts/layout-regression-viewer.mjs artifacts/layout-regression
+```
 
 ## npm スクリプト一覧
 
@@ -485,6 +528,7 @@ PR 実行時は `--actual-viewer` が自動的に `git-<branch>` に設定され
   `differences` / `errors` 配列は JSON から省略されます。
 - `report.md` — 人が読みやすいサマリー
 - `report.html` — source / viewer link、行フィルター、ページ単位 diff link を持つ HTML サマリー
+- `viewer.html`、`viewer-data.js` — 画像比較ビューアとそのデータ
 - `triage.yaml` — トリアージテンプレート（前回の決定を引き継ぎ済み）
 
 スクリーンショット出力ディレクトリはモードごとに異なります:
