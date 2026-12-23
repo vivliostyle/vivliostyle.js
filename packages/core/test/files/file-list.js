@@ -2288,6 +2288,14 @@ module.exports = [
           "Float in a parent whose margin collapses, near the column end (Issue #1292)",
       },
       {
+        file: "clearance-margins.html",
+        title: "Clearance and margins (Issue #2618)",
+      },
+      {
+        file: "clearance-margins-vertical.html",
+        title: "Clearance and margins, vertical-rl (Issue #2618)",
+      },
+      {
         file: "float-inherit-from-inline.html",
         title: "Float inherits from its inline parent (Issue #1479)",
       },

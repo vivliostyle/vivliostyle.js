@@ -452,6 +452,20 @@ type PendingFloat = {
 };
 
 /**
+ * A block with clearance. The clearance depends on the margins of its children
+ * that collapse with its own, which are not known until its in-flow content is
+ * reached. (Issue #2618)
+ */
+type PendingClearance = {
+  element: Element;
+  spacer: HTMLElement;
+  /** The clear side in geometry */
+  clearLR: string;
+  /** The position for the block-start edge of the block */
+  clearEdge: number;
+};
+
+/**
  * The float layout state before the first pending float (Issue #1292).
  */
 type FloatLayoutState = {
@@ -494,6 +508,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    */
   private pendingFloats: PendingFloat[] = [];
   private stateBeforePendingFloats: FloatLayoutState | null = null;
+  private pendingClearances: PendingClearance[] = [];
   stopAtOverflow: boolean = true;
   lastAfterPosition: Vtree.NodePosition | null = null;
   fragmentLayoutConstraints: FragmentLayoutConstraint[] = [];
@@ -2415,6 +2430,56 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   private clearPendingFloats(): void {
     this.pendingFloats = [];
     this.stateBeforePendingFloats = null;
+    this.pendingClearances = [];
+  }
+
+  /**
+   * How far the block parent of the float has moved since the float was laid
+   * out.
+   */
+  private getPendingFloatMove(pendingFloat: PendingFloat): number {
+    const { parentViewNode, parentBlockStart } = pendingFloat;
+    const move = parentViewNode
+      ? this.getFirstBeforeEdge(parentViewNode) - parentBlockStart
+      : 0;
+    return Math.abs(move) < 0.01 ? 0 : move;
+  }
+
+  /**
+   * Whether the node is an empty block, through which the margins before and
+   * after it collapse.
+   */
+  private isCollapsibleEmptyBlock(nodeContext: Vtree.NodeContext): boolean {
+    const { viewNode, formattingContext, flexContainer } = nodeContext;
+    return (
+      viewNode?.nodeType === 1 &&
+      !flexContainer &&
+      LayoutProcessor.isInstanceOfBlockFormattingContext(formattingContext) &&
+      this.getBoxSize(
+        this.clientLayout.getElementClientRect(viewNode as Element),
+      ) === 0
+    );
+  }
+
+  /**
+   * The block-start edge of an element. If the browser breaks the element at
+   * the end of the column, it is that of the first fragment.
+   *
+   * @param raw do not adjust the geometry for column breaking
+   */
+  private getFirstBeforeEdge(element: Element, raw = false): number {
+    const fragments = this.clientLayout.getElementClientRects(element);
+    return this.getBeforeEdge(
+      fragments.length > 1
+        ? fragments[0]
+        : raw
+          ? this.clientLayout.getElementClientRect(element)
+          : LayoutHelper.getElementClientRectAdjusted(
+              this.clientLayout,
+              element,
+              this.writingMode,
+            ),
+    );
   }
 
   /**
@@ -2439,18 +2504,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       return;
     }
     const measureDeltas = () =>
-      pendingFloats.map(({ parentViewNode, parentBlockStart }) => {
-        const delta = parentViewNode
-          ? this.getBeforeEdge(
-              LayoutHelper.getElementClientRectAdjusted(
-                this.clientLayout,
-                parentViewNode,
-                this.writingMode,
-              ),
-            ) - parentBlockStart
-          : 0;
-        return Math.abs(delta) < 0.01 ? 0 : delta;
-      });
+      pendingFloats.map((pendingFloat) =>
+        this.getPendingFloatMove(pendingFloat),
+      );
     // Usually the parents have not moved, which is checked first without
     // touching the exclusion floats.
     let deltas = measureDeltas();
@@ -5252,39 +5308,25 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         : nodeContext.clearSide) ?? "";
     const useRawSpacerGeometry = /^(page|column|region)$/.test(clear);
     // measure where the edge of the element would be without clearance
-    const margin = this.getComputedMargin(nodeContext.viewNode as Element);
-    const spacer = nodeContext.viewNode.ownerDocument.createElement("div");
+    const element = nodeContext.viewNode as Element;
+    const margins = this.getComputedMargin(element);
+    const margin = !this.vertical
+      ? margins.top
+      : this.getBoxDir() < 0
+        ? margins.right
+        : margins.left;
+    const spacer = element.ownerDocument.createElement("div");
     if (this.vertical) {
       spacer.style.bottom = "0px";
-      spacer.style.width = "1px";
-      spacer.style.setProperty(
-        `margin-${CssLogicalUtil.toPhysical("block-start", this.writingMode)}`,
-        `${this.getBoxDir() < 0 ? margin.right : margin.left}px`,
-      );
     } else {
       spacer.style.right = "0px";
-      spacer.style.height = "1px";
-      spacer.style.marginTop = `${margin.top}px`;
     }
-    const getSpacerBox = () =>
-      useRawSpacerGeometry
-        ? this.clientLayout.getElementClientRect(spacer)
-        : LayoutHelper.getElementClientRectAdjusted(
-            this.clientLayout,
-            spacer,
-            this.writingMode,
-          );
-    nodeContext.viewNode.parentNode.insertBefore(spacer, nodeContext.viewNode);
+    this.setClearSpacer(spacer, margin, 1, 0);
+    element.parentNode.insertBefore(spacer, element);
     // Use raw spacer geometry for page/column/region clears. Browser
     // column-breaking adjustment can move the following cleared block outside
     // the page area. (Issue #2010)
-    //
-    // At the end of the column (e.g., below a float that fills it) the browser
-    // can break the spacer: it starts where its first fragment is.
-    const fragments = this.clientLayout.getElementClientRects(spacer);
-    const edge = this.getBeforeEdge(
-      fragments.length > 1 ? fragments[0] : getSpacerBox(),
-    );
+    const edge = this.getFirstBeforeEdge(spacer, useRawSpacerGeometry);
     const dir = this.getBoxDir();
     const clearLR = this.floatSideInGeometry(
       /^(top|bottom|inside|outside|(block|inline)-(start|end))$/.test(clear)
@@ -5297,7 +5339,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         : clear,
     );
     if (this.leavesFloatsToBrowser) {
-      this.setCssClear(nodeContext.viewNode as Element, clearLR);
+      this.setCssClear(element, clearLR);
     }
 
     const clearLogical =
@@ -5357,47 +5399,141 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // The content after it is moved to the next page anyway.
     clearEdge = dir * Math.min(clearEdge * dir, this.footnoteEdge * dir);
 
+    if (!this.needsClearance(element, clearLR, edge, clearEdge)) {
+      spacer.remove();
+      return false;
+    }
+    // The clearance is between the margin of the element and those before it,
+    // which do not collapse then. The spacer ends where the edge of the element
+    // will be, and its negative margin offsets that of the element.
+    this.setClearSpacer(spacer, 0, 1, 0);
+    const spacerEdge = this.getFirstBeforeEdge(spacer, useRawSpacerGeometry);
+    if (spacerEdge * dir < clearEdge * dir) {
+      const size = (clearEdge - spacerEdge) * dir;
+      this.setClearSpacer(spacer, 0, size, -margin);
+    } else {
+      // Only the negative margin of the element moves it before the end of the
+      // floats.
+      const size = (clearEdge - edge) * dir;
+      this.setClearSpacer(spacer, margin, size, -margin);
+    }
+    nodeContext.clearSpacer = spacer;
+    this.pendingClearances.push({ element, spacer, clearLR, clearEdge });
+    return true;
+  }
+
+  /**
+   * Set the block size and the block-start and block-end margins of a spacer
+   * for clearance.
+   */
+  private setClearSpacer(
+    spacer: HTMLElement,
+    marginBefore: number,
+    size: number,
+    marginAfter: number,
+  ): void {
+    const { style } = spacer;
+    const setMargin = (side: string, value: number) =>
+      style.setProperty(
+        `margin-${CssLogicalUtil.toPhysical(side, this.writingMode)}`,
+        `${value}px`,
+      );
+    setMargin("block-start", marginBefore);
+    setMargin("block-end", marginAfter);
+    style.setProperty(this.vertical ? "width" : "height", `${size}px`);
+  }
+
+  /**
+   * Whether an element needs clearance to be past the floats before it.
+   *
+   * @param edge where the element is without clearance
+   * @param clearEdge where the floats to clear end
+   */
+  private needsClearance(
+    element: Element,
+    clearLR: string,
+    edge: number,
+    clearEdge: number,
+  ): boolean {
+    const dir = this.getBoxDir();
+    for (const pendingFloat of this.pendingFloats) {
+      if (
+        (pendingFloat.floatSide === clearLR ||
+          !/^(left|right)$/.test(clearLR)) &&
+        element.compareDocumentPosition(pendingFloat.element) &
+          Node.DOCUMENT_POSITION_PRECEDING
+      ) {
+        // Without clearance, the margin of the element moves also the float at
+        // the start of a parent of the element.
+        clearEdge =
+          dir *
+          Math.max(
+            clearEdge * dir,
+            (this.getRectAfterEdge(pendingFloat.floatBox) +
+              this.getPendingFloatMove(pendingFloat)) *
+              dir,
+          );
+      }
+    }
     // tolerance to avoid unnecessary clearance due to the pixel rounding errors
     // (Issue #1608)
-    const tolerance = this.getFloatLayoutTolerance(floatUnit);
-    if (edge * dir + tolerance > clearEdge * dir) {
-      // No need for clearance
-      nodeContext.viewNode.parentNode.removeChild(spacer);
-      return false;
-    } else {
-      // Need some clearance, determine how much. Add the clearance node,
-      // measure its after edge and adjust after margin (required due to
-      // possible margin collapse before clearance was introduced).
-      const height = (clearEdge - edge) * dir;
-      if (this.vertical) {
-        spacer.style.width = `${height}px`;
-      } else {
-        spacer.style.height = `${height}px`;
+    const tolerance = this.getFloatLayoutTolerance(this.getFloatLayoutUnit());
+    return edge * dir + tolerance <= clearEdge * dir;
+  }
+
+  /**
+   * Adjust the clearance of the blocks whose in-flow content is reached, for
+   * the margins of their children that collapse with theirs. (Issue #2618)
+   */
+  private resolvePendingClearances(): void {
+    const dir = this.getBoxDir();
+    const sizeProp = this.vertical ? "width" : "height";
+    const marginProp = `margin-${CssLogicalUtil.toPhysical("block-end", this.writingMode)}`;
+    let hasKilledFloats = false;
+    // An inner block first, whose margin may collapse with that of an outer one
+    for (const clearance of [...this.pendingClearances].reverse()) {
+      const { element, spacer, clearLR, clearEdge } = clearance;
+      if (
+        !element.isConnected ||
+        !spacer.isConnected ||
+        Math.abs(this.getFirstBeforeEdge(element) - clearEdge) < 0.1
+      ) {
+        continue;
       }
-      const afterEdge = this.getAfterEdge(getSpacerBox());
-      if (!nodeContext.floatSide) {
-        if (this.vertical) {
-          const marginBefore = dir < 0 ? margin.right : margin.left;
-          let wAdj = dir * (clearEdge - afterEdge) - marginBefore;
-          if (wAdj > 0 == marginBefore >= 0) {
-            // In addition to collapsed portion
-            wAdj += marginBefore;
-          }
-          spacer.style.setProperty(
-            `margin-${CssLogicalUtil.toPhysical("block-end", this.writingMode)}`,
-            `${wAdj}px`,
-          );
-        } else {
-          let hAdj = clearEdge - (afterEdge + margin.top);
-          if (hAdj > 0 == margin.top >= 0) {
-            // In addition to collapsed portion
-            hAdj += margin.top;
-          }
-          spacer.style.marginBottom = `${hAdj}px`;
+      if (!hasKilledFloats) {
+        // Measure without the exclusion floats, below which the browser can
+        // push the element.
+        this.killFloats();
+        hasKilledFloats = true;
+      }
+      const { style } = spacer;
+      style.display = "none";
+      const edge = this.getFirstBeforeEdge(element);
+      if (!this.needsClearance(element, clearLR, edge, clearEdge)) {
+        continue;
+      }
+      style.display = "";
+      // Change the margin of the spacer until no margin is left after it. More
+      // than one step is necessary if there are both positive and negative
+      // margins. Shorten the spacer meanwhile, so that the element is not moved
+      // to the next column.
+      const size = style.getPropertyValue(sizeProp);
+      style.setProperty(sizeProp, "1px");
+      for (let i = 0; i < 4; i++) {
+        const margin =
+          (this.getFirstBeforeEdge(element) -
+            this.getAfterEdge(this.clientLayout.getElementClientRect(spacer))) *
+          dir;
+        if (Math.abs(margin) < 0.1) {
+          break;
         }
+        const marginAfter = parseFloat(style.getPropertyValue(marginProp));
+        style.setProperty(marginProp, `${marginAfter - margin}px`);
       }
-      nodeContext.clearSpacer = spacer;
-      return true;
+      style.setProperty(sizeProp, size);
+    }
+    if (hasKilledFloats) {
+      this.createFloats();
     }
   }
 
@@ -5881,16 +6017,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               const clearNodeContext =
                 VtreeImpl.asClearNodeContext(nodeContext);
               if (clearNodeContext) {
-                if (
-                  this.pendingFloats.length > 0 &&
-                  !clearNodeContext.floatSide
-                ) {
-                  // A following block with clear resolves the positions of
-                  // the preceding floats (it is placed with clearance from
-                  // them instead of collapsing its margin with the parent of
-                  // the floats), so they do not move. (Issue #1292)
-                  this.clearPendingFloats();
-                }
                 // clear
                 if (
                   this.applyClearance(clearNodeContext) &&
@@ -6523,14 +6649,21 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           frame.finish(nodeContext);
         } else {
           if (
-            this.pendingFloats.length > 0 &&
-            !this.pseudoParent &&
+            (this.pendingFloats.length > 0 ||
+              this.pendingClearances.length > 0) &&
             (nodeContext.after || !this.asFloatNodeContext(nodeContext))
           ) {
             // The leading edges of the in-flow content following the floats
             // are now in place, so the block parents of the floats are at
-            // their final positions. (Issue #1292)
+            // their final positions, after the clearance is adjusted.
+            // (Issue #1292, #2618)
+            const { pendingClearances } = this;
+            this.resolvePendingClearances();
             this.resolvePendingFloats();
+            if (this.isCollapsibleEmptyBlock(nodeContext)) {
+              // More margins may collapse with those of the empty block.
+              this.pendingClearances = pendingClearances;
+            }
           }
           const formattingContext = nodeContext.formattingContext;
           const layoutProcessor =
