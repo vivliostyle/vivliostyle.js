@@ -6553,6 +6553,12 @@ export class ViewFactory
     ) {
       return;
     }
+    const isClone = Break.isCloneBoxDecorationBreak(elem);
+    if (isClone) {
+      // Browsers differ in whether the padding and border added to each
+      // fragment are part of the block size, so measure without them.
+      Base.setCSSProperty(elem, "box-decoration-break", "slice");
+    }
     // Not the computed height, which is that of the first browser column in
     // Firefox when the browser has broken the box between columns
     const style = this.viewport.window.getComputedStyle(elem);
@@ -6562,6 +6568,9 @@ export class ViewFactory
         (sum, rect) => sum + (nodeContext.vertical ? rect.width : rect.height),
         0,
       );
+    if (isClone) {
+      Base.setCSSProperty(elem, "box-decoration-break", "clone");
+    }
     const edges = nodeContext.vertical
       ? [
           style.paddingLeft,

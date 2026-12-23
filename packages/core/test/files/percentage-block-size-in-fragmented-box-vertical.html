@@ -66,6 +66,22 @@
         padding-block: 20px;
         background: #ddd;
       }
+      .clone {
+        break-before: page;
+        block-size: 280px;
+        padding-block: 10px;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+        background: #ddd;
+      }
+      .quarter {
+        block-size: 25%;
+        background: #dfd;
+      }
+      .quarter + .quarter {
+        margin-block-start: -1px;
+        border-block-start: 1px solid green;
+      }
     </style>
   </head>
   <body>
@@ -86,6 +102,12 @@
     </div>
     <div class="atomic">
       <div class="half">40px on page 8, half of the yellow box</div>
+    </div>
+    <div class="clone">
+      <div class="quarter">70px on page 9</div>
+      <div class="quarter">70px on page 9</div>
+      <div class="quarter">70px on page 10</div>
+      <div class="quarter">70px on page 10</div>
     </div>
   </body>
 </html>
