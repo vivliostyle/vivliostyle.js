@@ -2495,6 +2495,34 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * The leading edges of the content following the floats and the blocks with
+   * clearance are now in place, so the block parents of the floats are at their
+   * final positions, after the clearance is adjusted. (Issue #1292, #2618)
+   */
+  private resolvePendingPositions(nodeContext: Vtree.NodeContext): void {
+    // But more margins may follow an out-of-flow box or an empty block.
+    const isEmptyBlock = this.isCollapsibleEmptyBlock(nodeContext);
+    const outOfFlowBox = this.findOutOfFlowBox(nodeContext);
+    const isInFlowAfter = (element: Element) =>
+      !outOfFlowBox || outOfFlowBox.contains(element);
+
+    const { pendingClearances } = this;
+    this.resolvePendingClearances();
+    if (
+      this.pendingFloats.some(
+        (pendingFloat) =>
+          isInFlowAfter(pendingFloat.element) &&
+          !(isEmptyBlock && this.getPendingFloatMove(pendingFloat) === 0),
+      )
+    ) {
+      this.resolvePendingFloats();
+    }
+    this.pendingClearances = pendingClearances.filter(
+      ({ element }) => isEmptyBlock || !isInFlowAfter(element),
+    );
+  }
+
+  /**
    * Move the floats laid out at the block-start of their block parents
    * if the parents have moved since then due to margin collapsing with the
    * following in-flow content. (Issue #1292)
@@ -6665,22 +6693,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               this.pendingClearances.length > 0) &&
             (nodeContext.after || !this.asFloatNodeContext(nodeContext))
           ) {
-            // The leading edges of the in-flow content following the floats
-            // are now in place, so the block parents of the floats are at
-            // their final positions, after the clearance is adjusted.
-            // (Issue #1292, #2618)
-            const { pendingFloats, pendingClearances } = this;
-            const outOfFlowBox = this.findOutOfFlowBox(nodeContext);
-            const isInFlowAfter = ({ element }: { element: Element }) =>
-              !outOfFlowBox || outOfFlowBox.contains(element);
-            this.resolvePendingClearances();
-            if (pendingFloats.some(isInFlowAfter)) {
-              this.resolvePendingFloats();
-            }
-            // More margins may follow an out-of-flow box or an empty block.
-            this.pendingClearances = this.isCollapsibleEmptyBlock(nodeContext)
-              ? pendingClearances
-              : pendingClearances.filter((c) => !isInFlowAfter(c));
+            this.resolvePendingPositions(nodeContext);
           }
           const formattingContext = nodeContext.formattingContext;
           const layoutProcessor =
