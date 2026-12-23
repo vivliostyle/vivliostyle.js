@@ -2214,6 +2214,14 @@ module.exports = [
         title: "Floats at the end of the page, vertical (Issue #2506)",
       },
       {
+        file: "floats-taller-than-page.html",
+        title: "Floats taller than the page (Issue #2500)",
+      },
+      {
+        file: "floats-taller-than-page-vertical.html",
+        title: "Floats taller than the page, vertical (Issue #2500)",
+      },
+      {
         file: "clear-both-vertical-multicol.html",
         title: "clear: both in vertical multi-column layout (Issue #2271)",
       },

@@ -549,6 +549,27 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#removeBreakPositionsInside", function () {
+    it("keeps the break positions before the float", function () {
+      const root = document.createElement("div");
+      root.innerHTML = "<p></p><div><p></p><p></p></div>";
+      const [before, float] = root.children;
+      const position = (viewNode) => ({
+        getNodeContext: () => viewNode && { viewNode },
+      });
+      const column = Object.create(adapt_layout.Column.prototype);
+      const kept = [position(null), position(before), position(float)];
+      column.breakPositions = [
+        ...kept,
+        position(float.firstChild),
+        position(null),
+        position(float.lastChild),
+      ];
+      column.removeBreakPositionsInside(float);
+      expect(column.breakPositions).toEqual(kept);
+    });
+  });
+
   describe("PseudoColumn#findAcceptableBreakPosition", function () {
     // Break positions after three blocks, at the given edges, in a column
     // that ends at 100
