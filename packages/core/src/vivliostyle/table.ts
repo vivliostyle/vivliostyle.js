@@ -2496,8 +2496,11 @@ function resolvePercentagesInTableCells(
   const vertical = nodeContext.vertical;
   for (const container of containers) {
     const cell = container.closest("[style*='display: table-cell']");
-    const contentSize = vertical ? cell.scrollWidth : cell.scrollHeight;
-    if (contentSize <= (vertical ? cell.clientWidth : cell.clientHeight)) {
+    // The size of the contents out of the cell
+    const overflowSize = vertical
+      ? cell.scrollWidth - cell.clientWidth
+      : cell.scrollHeight - cell.clientHeight;
+    if (overflowSize <= 0) {
       continue;
     }
     const cellRect = LayoutHelper.getElementClientRectAdjusted(
@@ -2512,8 +2515,8 @@ function resolvePercentagesInTableCells(
     if (
       Base.browserType === "firefox" ||
       column.isOverflown(
-        column.getBeforeEdge(cellRect) +
-          column.getBoxDir() * (contentSize + offset),
+        column.getAfterEdge(cellRect) +
+          column.getBoxDir() * (overflowSize + offset),
       )
     ) {
       fixReplacedElementBlockSizes(cell, vertical, column.clientLayout);
