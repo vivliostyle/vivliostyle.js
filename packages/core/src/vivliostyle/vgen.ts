@@ -522,12 +522,18 @@ export interface StylerProducer {
 }
 
 /**
- * Whether a box with the display value can be the containing block of its
- * children: boxless and non-atomic inline elements cannot.
+ * Whether percentage block sizes of the children of an element with the
+ * display value resolve against it: not for boxless and non-atomic inline
+ * elements, which are not containing blocks.
  */
-function isContainingBlockDisplay(display: string | null | undefined): boolean {
-  return !/^(contents|inline|ruby(-.*)?)$/.test(
-    Display.normalizeDisplay(display),
+function isPercentageBasis(
+  elem: Element,
+  display: string | null | undefined,
+): boolean {
+  return (
+    // Has a viewport of its own, although it is inline by default
+    elem.localName === "svg" ||
+    !/^(contents|inline|ruby(-.*)?)$/.test(Display.normalizeDisplay(display))
   );
 }
 
@@ -538,7 +544,8 @@ function getContainingBlockElement(elem: Element): Element | null {
   let parent = elem.parentElement;
   while (
     parent &&
-    !isContainingBlockDisplay(
+    !isPercentageBasis(
+      parent,
       parent.ownerDocument.defaultView?.getComputedStyle(parent).display,
     )
   ) {
@@ -6584,7 +6591,10 @@ export class ViewFactory
     nodeContext: Vtree.NodeContext,
   ): void {
     let parent = nodeContext.parent;
-    while (parent && !isContainingBlockDisplay(parent.display)) {
+    while (
+      parent &&
+      !isPercentageBasis(parent.sourceNode as Element, parent.display)
+    ) {
       parent = parent.parent;
     }
     if (parent && parent.fragmentedBlockSize !== null) {
