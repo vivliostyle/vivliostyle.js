@@ -192,7 +192,41 @@
       </div>
     </article>
     <article>
-      <p>Page 13: green at the end of the page</p>
+      <p>Page 13: green just after the taller float</p>
+      <div class="red" style="inset-block-start: 110px"></div>
+      <div class="float" style="block-size: 30px"></div>
+      <div class="float end" style="block-size: 90px"></div>
+      <section class="clear">
+        <h2 style="clear: both">Clear on both sides</h2>
+        <p>Text</p>
+      </section>
+    </article>
+    <article>
+      <p>Page 14: green just after the taller float</p>
+      <div class="red"></div>
+      <div class="float"></div>
+      <div class="float" style="block-size: 30px; background: gray"></div>
+      <section class="clear">
+        <h2>Floats side by side</h2>
+        <p>Text</p>
+      </section>
+    </article>
+    <article>
+      <p>Page 15: blue just after the float, green 10px after it</p>
+      <div class="red" style="inset-block-start: 90px; inline-size: 60px"></div>
+      <div class="float"></div>
+      <section class="clear">
+        <div
+          class="box"
+          style="margin-block-start: 20px; padding-block-start: 10px"
+        >
+          <div class="float green" style="block-size: 20px"></div>
+          <p>Float in a cleared block</p>
+        </div>
+      </section>
+    </article>
+    <article>
+      <p>Page 16: green at the end of the page</p>
       <div class="red" style="inset-block-start: 240px"></div>
       <div class="box" style="block-size: 160px"></div>
       <div class="float"></div>
@@ -200,11 +234,11 @@
         <div style="margin-block-start: 20px">
           <div class="green" style="inline-size: 200px">Exact fit</div>
         </div>
-        <p>Page 14: only this line</p>
+        <p>Page 17: only this line</p>
       </section>
     </article>
     <article>
-      <p>Page 15: gray float in the blue box, green on the next page</p>
+      <p>Page 18: gray float in the blue box, green on the next page</p>
       <div style="block-size: 60px; margin-block-end: 40px"></div>
       <div class="box">
         <div class="float" style="block-size: 30px"></div>
@@ -213,7 +247,7 @@
             class="green"
             style="margin-block-start: 50px; block-size: 135px; contain: size"
           >
-            Page 16: at the start of the page
+            Page 19: at the start of the page
           </div>
         </section>
       </div>
