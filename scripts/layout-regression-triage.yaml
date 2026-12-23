@@ -894,6 +894,53 @@
     - 3
     - 4
     - 5
+- id: "0476"
+  category: Float and clear
+  title: "Floats taller than the page (Issue #2500)"
+  file: floats-taller-than-page.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2587 (Issue #2500)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2500-tall-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page.html&zoom=1&spread=false
+  pageCountActual: 36
+  pageCountBaseline: 31
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    - 16
+    - 17
+    - 18
+    - 19
+    - 20
+    - 21
+    - 22
+    - 23
+    - 24
+    - 25
+    - 26
+    - 27
+    - 28
+    - 29
+    - 30
+    - 31
 - id: "0477"
   category: Page floats
   title: "Forced break and page floats (PR #324)"
@@ -920,6 +967,47 @@
     - 13
     - 16
     - 19
+- id: "0477"
+  category: Float and clear
+  title: "Floats taller than the page, vertical (Issue #2500)"
+  file: floats-taller-than-page-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2587 (Issue #2500)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2500-tall-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+- id: "0478"
+  category: Float and clear
+  title: "Floats taller than the page, multi-column (Issue #2500)"
+  file: floats-taller-than-page-columns.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2587 (Issue #2500)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2500-tall-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page-columns.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page-columns.html&zoom=1&spread=false
+  pageCountActual: 9
+  pageCountBaseline: 8
+  diffPages:
+    - 6
+    - 7
+    - 8
 - id: "0506"
   category: Footnotes
   title: "Footnote in footnote (Issue #1352)"
