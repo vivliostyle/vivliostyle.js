@@ -522,6 +522,32 @@ export interface StylerProducer {
 }
 
 /**
+ * Whether a box with the display value can be the containing block of its
+ * children: boxless and non-atomic inline elements cannot.
+ */
+function isContainingBlockDisplay(display: string | null | undefined): boolean {
+  return !/^(contents|inline|ruby(-.*)?)$/.test(
+    Display.normalizeDisplay(display),
+  );
+}
+
+/**
+ * The element of the containing block of an in-flow element in the view.
+ */
+function getContainingBlockElement(elem: Element): Element | null {
+  let parent = elem.parentElement;
+  while (
+    parent &&
+    !isContainingBlockDisplay(
+      parent.ownerDocument.defaultView?.getComputedStyle(parent).display,
+    )
+  ) {
+    parent = parent.parentElement;
+  }
+  return parent;
+}
+
+/**
  * Returns whether a percentage block size of the element resolves, i.e. the
  * block sizes of its containing blocks up to the column are definite as
  * specified lengths or resolving percentages. Other block sizes, e.g. auto
@@ -532,14 +558,12 @@ function isPercentageBlockSizeDefinite(
   blockSizeP: string,
   columnElement: Element,
 ): boolean {
-  let parent = elem.parentElement;
-  for (; parent && parent !== columnElement; parent = parent.parentElement) {
-    // Boxless and non-atomic inline ancestors are not containing blocks.
-    const display =
-      parent.ownerDocument.defaultView?.getComputedStyle(parent).display ?? "";
-    if (/^(contents|inline|ruby(-.*)?)$/.test(display)) {
-      continue;
-    }
+  let parent = getContainingBlockElement(elem);
+  for (
+    ;
+    parent && parent !== columnElement;
+    parent = getContainingBlockElement(parent)
+  ) {
     const size = Base.getCSSProperty(parent, blockSizeP);
     if (!size.includes("%")) {
       return isDefiniteBlockSize(size);
@@ -6483,13 +6507,16 @@ export class ViewFactory
       }
     }
     if (nodeContext.fragmentedBlockSize !== null) {
-      for (const child of elem.querySelectorAll<HTMLElement>(
-        ":scope > [style*='%']",
+      for (const descendant of elem.querySelectorAll<HTMLElement>(
+        "[style*='%']",
       )) {
-        // This box may not be the containing block of those
-        if (!/^(absolute|fixed)$/.test(child.style.position)) {
+        if (
+          // This box may not be the containing block of those
+          !/^(absolute|fixed)$/.test(descendant.style.position) &&
+          getContainingBlockElement(descendant) === elem
+        ) {
           resolvePercentageBlockSizes(
-            child,
+            descendant,
             blockSizeP,
             nodeContext.fragmentedBlockSize,
           );
@@ -6557,7 +6584,7 @@ export class ViewFactory
     nodeContext: Vtree.NodeContext,
   ): void {
     let parent = nodeContext.parent;
-    while (parent && (parent.inline || parent.display === "contents")) {
+    while (parent && !isContainingBlockDisplay(parent.display)) {
       parent = parent.parent;
     }
     if (parent && parent.fragmentedBlockSize !== null) {

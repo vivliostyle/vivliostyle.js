@@ -49,7 +49,16 @@
       .lines {
         block-size: 120px;
       }
+      .wrapper {
+        display: contents;
+      }
+      .atomic {
+        display: inline-block;
+        block-size: 80px;
+        background: #ffd;
+      }
       .broken {
+        break-after: page;
         block-size: 120px;
         padding-block: 20px;
         background: #ddd;
@@ -67,8 +76,13 @@
     <div class="max">The last 20% of page 5</div>
     <div class="lines">120px of page 6</div>
     <div class="broken">
-      <div class="half">60px at the end of page 6</div>
-      <div class="half">60px at the start of page 7</div>
+      <div class="wrapper">
+        <div class="half">60px at the end of page 6</div>
+        <div class="half">60px at the start of page 7</div>
+      </div>
+    </div>
+    <div class="atomic">
+      <div class="half">40px on page 8, half of the yellow box</div>
     </div>
   </body>
 </html>
