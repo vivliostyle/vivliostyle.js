@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Minimum block size of a box broken between pages</title>
+    <style>
+      @page {
+        size: 360px 240px;
+        margin: 20px;
+      }
+      body {
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+        background: #dfd;
+        font: 12px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .box {
+        min-height: 100px;
+        background: #ddf;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      This document has three pages, and pages 1 and 2 are full of lines.<br />Line
+      2<br />Line 3<br />Line 4<br />Line 5
+    </p>
+    <p>Line 6<br />Line 7<br />Line 8<br />Line 9<br />Line 10</p>
+    <p>Line 11<br />Line 12<br />Line 13<br />Line 14<br />Line 15</p>
+    <div class="box">
+      Line 16<br />Line 17<br />Line 18<br />Line 19<br />Line 20<br />Line
+      21<br />Line 22
+    </div>
+    <p>Line 23</p>
+  </body>
+</html>

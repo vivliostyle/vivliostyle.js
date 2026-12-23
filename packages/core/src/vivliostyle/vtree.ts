@@ -735,6 +735,7 @@ export function newNodePositionFromNode(node: Node): NodePosition {
     shadowSibling: null,
     formattingContext: null,
     fragmentIndex: 0,
+    fragmentedBlockSize: null,
   };
   return {
     steps: [step],
@@ -759,6 +760,7 @@ export function newNodePositionFromNodeContext(
       initialFragmentIndex != null
         ? initialFragmentIndex
         : nodeContext.fragmentIndex,
+    fragmentedBlockSize: nodeContext.fragmentedBlockSize,
   };
   return {
     steps: [step],
@@ -810,6 +812,7 @@ function applyNodePositionStep(
   nodeContext.shadowContext = step.shadowContext;
   nodeContext.nodeShadow = step.nodeShadow;
   nodeContext.fragmentIndex = step.fragmentIndex + 1;
+  nodeContext.fragmentedBlockSize = step.fragmentedBlockSize;
 }
 
 export function rootStepOfNodePosition(
@@ -946,6 +949,7 @@ export class NodeContext implements Vtree.NodeContext {
     [key: string]: string | number | undefined | null | (number | null)[];
   } = {};
   fragmentIndex: number = 1;
+  fragmentedBlockSize: number | null = null;
   afterIfContinues: Selectors.AfterIfContinues | null = null;
   footnotePolicy: Css.Ident | null = null;
   pageType: string | null;
@@ -1045,6 +1049,7 @@ export class NodeContext implements Vtree.NodeContext {
     this.repeatOnBreak = null;
     this.pluginProps = {};
     this.fragmentIndex = 1;
+    this.fragmentedBlockSize = null;
     this.afterIfContinues = null;
     this.footnotePolicy = null;
     this.pageType = this.parent ? this.parent.pageType : null;
@@ -1094,6 +1099,7 @@ export class NodeContext implements Vtree.NodeContext {
     np.repeatOnBreak = this.repeatOnBreak;
     np.pluginProps = { ...this.pluginProps };
     np.fragmentIndex = this.fragmentIndex;
+    np.fragmentedBlockSize = this.fragmentedBlockSize;
     np.afterIfContinues = this.afterIfContinues;
     np.footnotePolicy = this.footnotePolicy;
     np.pageType = this.pageType;
@@ -1152,6 +1158,7 @@ export class NodeContext implements Vtree.NodeContext {
       // from the view tree by forced break processing. (Issue #1557)
       fragmentIndex:
         this.viewNode?.parentNode === null ? 0 : this.fragmentIndex,
+      fragmentedBlockSize: this.fragmentedBlockSize,
     };
   }
 
