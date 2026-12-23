@@ -82,6 +82,25 @@ function createRect({ left, top, right, bottom }) {
 }
 
 describe("layout-helper", function () {
+  describe("isOutOfPagedFlow", function () {
+    it("is false for in-flow content and a float that can be divided", function () {
+      const element = document.createElement("div");
+      expect(adapt_layouthelper.isOutOfPagedFlow(element)).toBe(false);
+      element.style.float = "left";
+      expect(adapt_layouthelper.isOutOfPagedFlow(element)).toBe(true);
+      adapt_layouthelper.setDividedFloat(element);
+      expect(adapt_layouthelper.isOutOfPagedFlow(element)).toBe(false);
+      expect(adapt_layouthelper.isOutOfFlow(element)).toBe(true);
+    });
+
+    it("is true for absolutely positioned elements", function () {
+      const element = document.createElement("div");
+      element.style.position = "absolute";
+      expect(adapt_layouthelper.isOutOfPagedFlow(element)).toBe(true);
+      expect(adapt_layouthelper.isOutOfPagedFlow(null)).toBe(false);
+    });
+  });
+
   describe("isInTableMovedToLaterColumn", function () {
     function createTableCell() {
       const container = DomUtil.getDummyContainer();

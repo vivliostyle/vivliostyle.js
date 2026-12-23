@@ -79,7 +79,7 @@ export abstract class ColumnBalancer {
     // #1826)
     this.layoutContainer.element.setAttribute(
       "data-vivliostyle-in-column-balancing",
-      "true",
+      `${this.originalContainerBlockSize}`,
     );
     this.preBalance(layoutResult);
     this.savePageFloatLayoutContexts(layoutResult);

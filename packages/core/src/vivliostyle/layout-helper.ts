@@ -1207,6 +1207,31 @@ export function isOutOfFlow(node: Node | null): boolean {
   return isCssOutOfFlow(node);
 }
 
+export const DIVIDED_FLOAT_ATTR = "data-viv-divided-float";
+
+/**
+ * Mark a CSS float placed by the browser as one that can be divided at the page
+ * break like in-flow content, since it is taller than the page. (Issue #2500)
+ */
+export function setDividedFloat(element: Element): void {
+  element.setAttribute(DIVIDED_FLOAT_ATTR, "");
+}
+
+export function isDividedFloat(node: Node | null): boolean {
+  return (
+    node?.nodeType === 1 && (node as Element).hasAttribute(DIVIDED_FLOAT_ATTR)
+  );
+}
+
+/**
+ * Check if the contents of the element cannot be divided at a page break
+ * because it is out-of-flow. Unlike with isOutOfFlow(), a float taller than
+ * the page is not included.
+ */
+export function isOutOfPagedFlow(node: Node | null): boolean {
+  return isOutOfFlow(node) && !isDividedFloat(node);
+}
+
 /**
  * Check if element is `position: absolute` or `fixed` and not a CSS float,
  * which `Column.layoutFloat()` also makes `position: absolute` and marks with
