@@ -1934,19 +1934,28 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
-   * Whether a float is too tall for any page. A float at the end of the column
-   * may be fragmented by the browser, so add up the fragments. While columns
-   * are balanced, they are shorter than usual: use the original block size.
+   * Whether the edge is beyond the end of the column. While columns are
+   * balanced, they are shorter than usual: use the original block size.
    */
-  private isTallerThanColumn(element: Element): boolean {
+  private isBeyondOriginalColumn(edge: number): boolean {
     const originalBlockSize = parseFloat(
       this.element
         .closest("[data-vivliostyle-in-column-balancing]")
         ?.getAttribute("data-vivliostyle-in-column-balancing"),
     );
-    const afterEdge = originalBlockSize
-      ? this.beforeEdge + this.getBoxDir() * originalBlockSize
-      : this.afterEdge;
+    return this.isOverflown(
+      edge,
+      originalBlockSize
+        ? this.beforeEdge + this.getBoxDir() * originalBlockSize
+        : this.afterEdge,
+    );
+  }
+
+  /**
+   * Whether a float is too tall for any page. A float at the end of the column
+   * may be fragmented by the browser, so add up the fragments.
+   */
+  private isTallerThanColumn(element: Element): boolean {
     const extent = this.clientLayout
       .getElementClientRects(element)
       .reduce(
@@ -1955,7 +1964,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       );
     return (
       !this.isZeroBlockSizeRegion() &&
-      this.isOverflown(this.beforeEdge + extent, afterEdge)
+      this.isBeyondOriginalColumn(this.beforeEdge + extent)
     );
   }
 
@@ -2033,7 +2042,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           (rect) =>
             rect.width > 0 &&
             rect.height > 0 &&
-            this.isOverflown(this.getAfterEdge(rect) + offset, this.afterEdge),
+            this.isBeyondOriginalColumn(this.getAfterEdge(rect) + offset),
         )
       ) {
         return true;
