@@ -5577,12 +5577,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       };
       // The largest positive and the largest negative margin are added when
       // margins collapse. Get the positive one with a larger negative margin
-      // than any other, and offset it. If a negative margin is left then, it is
-      // the difference between the two.
-      const largeMargin = 10000;
+      // than any other, and offset it. If a negative margin is left then, not
+      // only a rounding error, it is the difference between the two.
+      const largeMargin = 100000;
       const positiveMargin = setMargin(-largeMargin) + largeMargin;
       const rest = setMargin(-positiveMargin);
-      if (rest < 0) {
+      if (rest < -0.1) {
         setMargin(positiveMargin - rest);
       }
       style.setProperty(sizeProp, size);
