@@ -3339,6 +3339,16 @@ export class ViewFactory
             result.role = "presentation";
           }
         }
+        if (
+          element === this.xmldoc.root &&
+          this.xmldoc.body &&
+          Display.normalizeDisplay(display) === "block"
+        ) {
+          // The html element contains the margins of its children. Not for
+          // other root elements, which may begin with text: the box would take
+          // the text-indent of its first line. (Issue #2616)
+          result.setAttribute("data-viv-contain-margin", "");
+        }
         if (tag == "a") {
           result.addEventListener("click", this.page.hrefHandler, false);
         }

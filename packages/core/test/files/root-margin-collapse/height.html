@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Root element with the height of the page</title>
+    <style>
+      @page {
+        size: 360px 240px;
+        margin: 20px;
+      }
+      html {
+        height: 100%;
+        font: 12px/20px sans-serif;
+      }
+      h1 {
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Root element with height: 100%</h1>
+    <p>
+      This document has only one page: the margin of the heading does not move
+      the root element past the end of the page.
+    </p>
+  </body>
+</html>
