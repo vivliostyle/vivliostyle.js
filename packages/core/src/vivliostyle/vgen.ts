@@ -593,12 +593,11 @@ function isDefiniteBlockSize(size: string): boolean {
  * They are rounded down, so that boxes that fill a page together still do.
  * Absolutely positioned boxes are left as they are, because they may have
  * another containing block.
- * @param containingBlockSize the size in px, or a CSS length
  */
 function resolvePercentageBlockSizes(
   elem: Element,
   blockSizeP: string,
-  containingBlockSize: number | string,
+  containingBlockSize: number,
 ): void {
   if (/^(absolute|fixed)$/.test(Base.getCSSProperty(elem, "position"))) {
     return;
@@ -606,10 +605,10 @@ function resolvePercentageBlockSizes(
   for (const prop of [blockSizeP, `min-${blockSizeP}`, `max-${blockSizeP}`]) {
     const value = Base.getCSSProperty(elem, prop);
     if (value.includes("%")) {
-      const resolved = value.replace(/([\d.]+)%/g, (_, percentage) =>
-        typeof containingBlockSize === "number"
-          ? `${Math.floor(Number(percentage) * containingBlockSize) / 100}px`
-          : `calc(${containingBlockSize} * ${Number(percentage) / 100})`,
+      const resolved = value.replace(
+        /([\d.]+)%/g,
+        (_, percentage) =>
+          `${Math.floor(Number(percentage) * containingBlockSize) / 100}px`,
       );
       Base.setCSSProperty(elem, prop, resolved);
     }
@@ -3916,6 +3915,7 @@ export class ViewFactory
             if (blockSize) {
               if (
                 nodeContext.display === "table-cell" &&
+                isDefiniteBlockSize(blockSize) &&
                 !blockSize.includes("%")
               ) {
                 (result as HTMLElement).style.setProperty(
@@ -6659,9 +6659,12 @@ export class ViewFactory
     ) {
       return;
     }
-    const cellBlockSize = container
-      .closest<HTMLElement>("[style*='display: table-cell']")
-      ?.style.getPropertyValue("--viv-table-cell-block-size");
+    const cell = container.closest<HTMLElement>(
+      "[style*='display: table-cell']",
+    );
+    const cellBlockSize = cell?.style.getPropertyValue(
+      "--viv-table-cell-block-size",
+    );
     if (!cellBlockSize) {
       container.setAttribute(LayoutHelper.PERCENTAGE_IN_TABLE_CELL, "");
       if (
@@ -6677,7 +6680,16 @@ export class ViewFactory
     } else if (isReplaced && container === containingBlock) {
       // The cell continues from the previous fragment without its block size.
       // Other boxes than replaced elements are as high as their contents.
-      resolvePercentageBlockSizes(elem, blockSizeP, cellBlockSize);
+      // Get the size in px from a property that takes any length, since the
+      // size may be relative to the font of the cell.
+      Base.setCSSProperty(cell, "scroll-margin-top", cellBlockSize);
+      const { scrollMarginTop } = this.viewport.window.getComputedStyle(cell);
+      Base.setCSSProperty(cell, "scroll-margin-top", "");
+      resolvePercentageBlockSizes(
+        elem,
+        blockSizeP,
+        parseFloat(scrollMarginTop),
+      );
     }
   }
 
