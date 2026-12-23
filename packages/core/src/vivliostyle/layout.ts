@@ -485,6 +485,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   // A float divided at the end of the page is placed by the browser, and so
   // are the floats after it in the column. (Issue #2500)
   private leavesFloatsToBrowser: boolean = false;
+  // The next layoutNext() lays out a float from its start again.
   private isFloatRestarted: boolean = false;
   /**
    * Floats laid out since the first float that may have to move with its
@@ -1687,6 +1688,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         const nodeContextMod = nodeContext.modify();
         this.leaveFloatToBrowser(nodeContextMod);
         this.resetFloatToDivide(element);
+        this.isFloatRestarted = true;
         frame.finish(nodeContextMod);
         return;
       }
@@ -1933,9 +1935,18 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
 
   /**
    * Whether a float is too tall for any page. A float at the end of the column
-   * may be fragmented by the browser, so add up the fragments.
+   * may be fragmented by the browser, so add up the fragments. While columns
+   * are balanced, they are shorter than usual: use the original block size.
    */
   private isTallerThanColumn(element: Element): boolean {
+    const originalBlockSize = parseFloat(
+      this.element
+        .closest("[data-vivliostyle-in-column-balancing]")
+        ?.getAttribute("data-vivliostyle-in-column-balancing"),
+    );
+    const afterEdge = originalBlockSize
+      ? this.beforeEdge + this.getBoxDir() * originalBlockSize
+      : this.afterEdge;
     const extent = this.clientLayout
       .getElementClientRects(element)
       .reduce(
@@ -1944,7 +1955,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       );
     return (
       !this.isZeroBlockSizeRegion() &&
-      this.isOverflown(this.beforeEdge + extent, this.afterEdge)
+      this.isOverflown(this.beforeEdge + extent, afterEdge)
     );
   }
 
@@ -6074,8 +6085,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                   const isZeroBlockSizeRegion = this.isZeroBlockSizeRegion();
                   const isFirst = this.breakPositions.length === 0;
                   if (
-                    !isZeroBlockSizeRegion &&
-                    (isFirst || this.isTallerThanColumn(viewElement)) &&
+                    this.isTallerThanColumn(viewElement) &&
                     !LayoutHelper.isDividedFloat(viewElement) &&
                     this.isBreakableFloat(nodeContext, 0)
                   ) {
@@ -6462,6 +6472,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     forcedBreakValue?: string | null,
   ): Task.Result<Vtree.NodeContext> {
     const frame: Task.Frame<Vtree.NodeContext> = Task.newFrame("layoutNext");
+    if (this.isFloatRestarted) {
+      // Forced breaks at the start of the float are already satisfied.
+      this.isFloatRestarted = false;
+      leadingEdge = true;
+    }
     this.skipEdges(nodeContext, leadingEdge, forcedBreakValue || null).then(
       (nodeContextParam) => {
         nodeContext = nodeContextParam as Vtree.NodeContext;
@@ -6476,7 +6491,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           frame.finish(nodeContext);
         } else if (this.isFloatRestarted) {
           // Lay out the float again from its start (Issue #2500)
-          this.isFloatRestarted = false;
           frame.finish(nodeContext);
         } else if (
           !nodeContext.after &&
@@ -6578,6 +6592,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     this.rightFloatEdge = this.beforeEdge;
     this.bottommostFloatTop = this.beforeEdge;
     this.leavesFloatsToBrowser = false;
+    this.isFloatRestarted = false;
     this.footnoteEdge = this.afterEdge;
     return GeometryUtil.shapesToBands(
       box,
