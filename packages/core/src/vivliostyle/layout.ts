@@ -5549,28 +5549,44 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       const { style } = spacer;
       style.display = "none";
       const edge = this.getFirstBeforeEdge(element);
-      if (!this.needsClearance(element, clearLR, edge, clearEdge)) {
+      if (
+        // The browser moves a box that does not fit to the next column, also
+        // without clearance. The break before it is found later.
+        !this.isOverflown(edge) &&
+        !this.needsClearance(element, clearLR, edge, clearEdge)
+      ) {
         continue;
       }
       style.display = "";
-      // Change the margin of the spacer until no margin is left after it. More
-      // than one step is necessary if there are both positive and negative
-      // margins. Shorten the spacer meanwhile, so that the element is not moved
-      // to the next column.
+      // Shorten the spacer meanwhile, so that the element is not moved to the
+      // next column.
       const size = style.getPropertyValue(sizeProp);
       style.setProperty(sizeProp, "1px");
-      for (let i = 0; i < 4; i++) {
-        const margin =
+      const setMargin = (margin: number) => {
+        style.setProperty(marginProp, `${margin}px`);
+        // the margin left between the spacer and the element
+        return (
           (this.getFirstBeforeEdge(element) -
             this.getAfterEdge(this.clientLayout.getElementClientRect(spacer))) *
-          dir;
-        if (Math.abs(margin) < 0.1) {
-          break;
-        }
-        const marginAfter = parseFloat(style.getPropertyValue(marginProp));
-        style.setProperty(marginProp, `${marginAfter - margin}px`);
+          dir
+        );
+      };
+      // The largest positive and the largest negative margin are added when
+      // margins collapse. Get the positive one with a larger negative margin
+      // than any other, and offset it. If a negative margin is left then, it is
+      // the difference between the two.
+      const largeMargin = 10000;
+      const positiveMargin = setMargin(-largeMargin) + largeMargin;
+      const rest = setMargin(-positiveMargin);
+      if (rest < 0) {
+        setMargin(positiveMargin - rest);
       }
       style.setProperty(sizeProp, size);
+      if (this.isOverflown(this.getFirstBeforeEdge(element))) {
+        // The element goes to the next page. With a negative margin, Firefox
+        // would move the spacer and the floats before it, too.
+        setMargin(0);
+      }
     }
     if (hasKilledFloats) {
       this.createFloats();

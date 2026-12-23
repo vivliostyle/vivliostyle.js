@@ -160,7 +160,18 @@
       </div>
     </article>
     <article>
-      <p>Page 10: green at the end of the page</p>
+      <p>Page 10: green just after the float</p>
+      <div class="red"></div>
+      <div class="float"></div>
+      <section class="clear">
+        <div style="margin-block-start: -40px">
+          <h2 style="margin-block-start: 49px">Negative margin</h2>
+        </div>
+        <p>Text</p>
+      </section>
+    </article>
+    <article>
+      <p>Page 11: green at the end of the page</p>
       <div class="red" style="inset-block-start: 240px"></div>
       <div class="box" style="block-size: 160px"></div>
       <div class="float"></div>
@@ -168,8 +179,23 @@
         <div style="margin-block-start: 20px">
           <div class="green" style="inline-size: 200px">Exact fit</div>
         </div>
-        <p>Page 11: only this line</p>
+        <p>Page 12: only this line</p>
       </section>
+    </article>
+    <article>
+      <p>Page 13: gray float in the blue box, green on the next page</p>
+      <div style="block-size: 60px; margin-block-end: 40px"></div>
+      <div class="box">
+        <div class="float" style="block-size: 30px"></div>
+        <section class="clear">
+          <div
+            class="green"
+            style="margin-block-start: 50px; block-size: 135px; contain: size"
+          >
+            Page 14: at the start of the page
+          </div>
+        </section>
+      </div>
     </article>
   </body>
 </html>
