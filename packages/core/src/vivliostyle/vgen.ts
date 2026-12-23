@@ -591,12 +591,17 @@ function isDefiniteBlockSize(size: string): boolean {
 /**
  * Replace the percentages in the block size properties of a box with lengths.
  * They are rounded down, so that boxes that fill a page together still do.
+ * Absolutely positioned boxes are left as they are, because they may have
+ * another containing block.
  */
 function resolvePercentageBlockSizes(
   elem: Element,
   blockSizeP: string,
   containingBlockSize: number,
 ): void {
+  if (/^(absolute|fixed)$/.test(Base.getCSSProperty(elem, "position"))) {
+    return;
+  }
   for (const prop of [blockSizeP, `min-${blockSizeP}`, `max-${blockSizeP}`]) {
     const value = Base.getCSSProperty(elem, prop);
     if (value.includes("%")) {
@@ -3895,9 +3900,7 @@ export class ViewFactory
           cascadedMargins,
         );
 
-        if (!Display.isAbsolutelyPositioned(computedStyle["position"])) {
-          this.resolvePercentageInFragmentedBlock(result, nodeContext);
-        }
+        this.resolvePercentageInFragmentedBlock(result, nodeContext);
         if (nodeContext.inline) {
           if (!firstTime) {
             Break.setBoxBreakFlag(result, "inline-start");
@@ -6517,11 +6520,7 @@ export class ViewFactory
       for (const descendant of elem.querySelectorAll<HTMLElement>(
         "[style*='%']",
       )) {
-        if (
-          // This box may not be the containing block of those
-          !/^(absolute|fixed)$/.test(descendant.style.position) &&
-          getContainingBlockElement(descendant) === elem
-        ) {
+        if (getContainingBlockElement(descendant) === elem) {
           resolvePercentageBlockSizes(
             descendant,
             blockSizeP,
