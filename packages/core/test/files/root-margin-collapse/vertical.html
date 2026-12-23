@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Root element in vertical writing mode</title>
+    <style>
+      @page {
+        size: 360px 240px;
+        margin: 20px;
+      }
+      html {
+        writing-mode: vertical-rl;
+        position: relative;
+        width: 100%;
+        font: 12px/20px sans-serif;
+      }
+      h1 {
+        font-size: 12px;
+      }
+      .corner {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 20px;
+        height: 20px;
+        background: lightgreen;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Vertical writing mode</h1>
+    <p>
+      This document has only one page. The green square is at the bottom right
+      corner of the page area.
+    </p>
+    <div class="corner"></div>
+  </body>
+</html>

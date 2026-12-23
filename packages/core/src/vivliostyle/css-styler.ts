@@ -597,6 +597,8 @@ export class Styler implements AbstractStyler {
   primaryStack = [] as boolean[];
   rootBackgroundAssigned: boolean = false;
   rootLayoutAssigned: boolean = false;
+  /** Whether the columns of the page come from the body element. */
+  isBodyLayoutAssigned: boolean = false;
   lastOffset: number;
   breakBeforeValues = new Map<number, string | null>();
   boxStack: BoxStack;
@@ -778,6 +780,7 @@ export class Styler implements AbstractStyler {
         ) {
           this.transferPropsToRoot(elemStyle, this.validatorSet.layoutProps);
           this.rootLayoutAssigned = true;
+          this.isBodyLayoutAssigned = isBody;
           break;
         }
       }

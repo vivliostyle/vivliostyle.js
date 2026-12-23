@@ -1738,6 +1738,16 @@ span[data-viv-leader] {
   display: block;
 }
 
+/* Keep the margins of the children from collapsing with the margin of the
+   element, by an empty box that margins do not collapse through. The element
+   itself must not be a block formatting context, which would be placed beside
+   the exclusion floats as a whole (Issue #2616) */
+[data-viv-contain-margin]::before {
+  content: "";
+  display: flow-root;
+  inline-size: 0;
+}
+
 /* ::marker */
 [data-viv-style~="--viv-marker-content"]::marker {
   content: var(--viv-marker-content);

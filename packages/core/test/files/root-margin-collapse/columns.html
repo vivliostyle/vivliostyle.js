@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Margins in a multi-column body</title>
+    <style>
+      @page {
+        size: 360px 240px;
+        margin: 20px;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      html {
+        font: 12px/20px sans-serif;
+      }
+      body {
+        column-count: 2;
+        column-gap: 20px;
+        column-fill: auto;
+      }
+      h1 {
+        font-size: 12px;
+        margin-block: 40px 20px;
+      }
+      .float {
+        float: left;
+        width: 40px;
+        height: 20px;
+        background: lightgreen;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="float"></div>
+    <h1>Multi-column body</h1>
+    <p>
+      This document has only one page. The green float is at the top of the page
+      area, 40px above the heading.
+    </p>
+  </body>
+</html>

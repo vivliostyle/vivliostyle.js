@@ -3339,6 +3339,15 @@ export class ViewFactory
             result.role = "presentation";
           }
         }
+        if (
+          display === Css.ident.block &&
+          (element === this.xmldoc.root ||
+            (element === this.xmldoc.body && this.styler.isBodyLayoutAssigned))
+        ) {
+          // The root element, and body when its columns are transferred to the
+          // page, contain the margins of their children. (Issue #2616, #2465)
+          result.setAttribute("data-viv-contain-margin", "");
+        }
         if (tag == "a") {
           result.addEventListener("click", this.page.hrefHandler, false);
         }
