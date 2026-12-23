@@ -901,7 +901,7 @@ export const UserAgentXmlCss = `
 }
 
 .-vivliostyle-table-cell-container {
-  display: block;
+  display: flow-root;
 }
 `;
 

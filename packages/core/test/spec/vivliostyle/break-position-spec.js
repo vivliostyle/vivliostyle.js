@@ -68,6 +68,7 @@ function createColumn(rects) {
     },
     writingMode: "horizontal-tb",
     calculateClonedPaddingBorder: () => 0,
+    getEdgeBetweenCssFloats: () => NaN,
     collectElementsOffset: () => [],
     isOverflown: (edge) => edge > 200,
     getBoxDir: () => 1,

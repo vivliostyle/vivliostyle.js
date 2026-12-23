@@ -1244,6 +1244,14 @@ export function isCssOutOfFlow(node: Node): boolean {
 }
 
 /**
+ * Check if element is a CSS float, placed by `Column.layoutFloat()` or by the
+ * browser.
+ */
+export function isCssFloat(node: Node | null): boolean {
+  return !!node && isCssOutOfFlow(node) && !isPositionedOutOfFlow(node);
+}
+
+/**
  * Check if element has position:fixed. Used to identify running elements
  * (position:running() rendered as position:fixed) without matching
  * position:absolute elements. (Issue #1833, #1869, #1870)
