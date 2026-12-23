@@ -742,6 +742,24 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/abspos-page-break-test.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0385"
+  category: Positioning and fragmentation
+  title: "EAL zero-height flow partition takes the empty start of a flow (Issue #391)"
+  file: eal-zero-height-flow-partition.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Chapter 6 added by PR #2586 (Issue #2506); stable loses the float of page 12"
+  approvedViewer: https://vivliostyle-git-fix-float-overflow-in-bfc-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/eal-zero-height-flow-partition.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/eal-zero-height-flow-partition.html&zoom=1&spread=false
+  pageCountActual: 13
+  pageCountBaseline: 12
+  diffPages:
+    - 12
 - id: "0388"
   category: Positioning and fragmentation
   title: "Box decorations of a box fragment before a forced break (Issue #2392)"
@@ -824,6 +842,58 @@
     - 8
     - 9
     - 10
+- id: "0474"
+  category: Float and clear
+  title: "Floats at the end of the page (Issue #2506)"
+  file: floats-at-page-end.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2586 (Issue #2506)"
+  approvedViewer: https://vivliostyle-git-fix-float-overflow-in-bfc-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-at-page-end.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-at-page-end.html&zoom=1&spread=false
+  pageCountActual: 15
+  pageCountBaseline: 17
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+- id: "0475"
+  category: Float and clear
+  title: "Floats at the end of the page, vertical (Issue #2506)"
+  file: floats-at-page-end-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2586 (Issue #2506)"
+  approvedViewer: https://vivliostyle-git-fix-float-overflow-in-bfc-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-at-page-end-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-at-page-end-vertical.html&zoom=1&spread=false
+  pageCountActual: 5
+  pageCountBaseline: 6
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
 - id: "0477"
   category: Page floats
   title: "Forced break and page floats (PR #324)"
