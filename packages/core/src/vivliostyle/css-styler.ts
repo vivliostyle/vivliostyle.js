@@ -597,8 +597,6 @@ export class Styler implements AbstractStyler {
   primaryStack = [] as boolean[];
   rootBackgroundAssigned: boolean = false;
   rootLayoutAssigned: boolean = false;
-  /** Whether the columns of the page come from the body element. */
-  hasBodyColumns: boolean = false;
   lastOffset: number;
   breakBeforeValues = new Map<number, string | null>();
   boxStack: BoxStack;
@@ -683,8 +681,7 @@ export class Styler implements AbstractStyler {
     name: string,
   ): boolean {
     const cascVal = style[name] as CssCascade.CascadeValue;
-    const value = cascVal?.evaluate(this.context);
-    return !!value && !Css.isDefaultingValue(value) && value !== map.get(name);
+    return cascVal && cascVal.evaluate(this.context) !== map.get(name);
   }
 
   transferPropsToRoot(
@@ -750,7 +747,10 @@ export class Styler implements AbstractStyler {
             this.context,
           )
         : null;
-      if (backgroundColor || backgroundImage) {
+      if (
+        (backgroundColor && !Css.isDefaultingValue(backgroundColor)) ||
+        (backgroundImage && !Css.isDefaultingValue(backgroundImage))
+      ) {
         // css-backgrounds-3 §2.11: the element does not paint this background.
         this.transferPropsToRoot(elemStyle, this.validatorSet.backgroundProps);
         // background-position-x/-y are not part of the `background` shorthand
@@ -778,8 +778,6 @@ export class Styler implements AbstractStyler {
         ) {
           this.transferPropsToRoot(elemStyle, this.validatorSet.layoutProps);
           this.rootLayoutAssigned = true;
-          // column-fill, the last one to be checked, alone makes no columns
-          this.hasBodyColumns = isBody && columnProps[i] !== "column-fill";
           break;
         }
       }

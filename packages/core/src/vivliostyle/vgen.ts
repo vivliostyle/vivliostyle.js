@@ -3340,12 +3340,13 @@ export class ViewFactory
           }
         }
         if (
-          (element === this.xmldoc.root ||
-            (element === this.xmldoc.body && this.styler.hasBodyColumns)) &&
+          element === this.xmldoc.root &&
+          this.xmldoc.body &&
           Display.normalizeDisplay(display) === "block"
         ) {
-          // The root element, and body when its columns are transferred to the
-          // page, contain the margins of their children. (Issue #2616, #2465)
+          // The html element contains the margins of its children. Not for
+          // other root elements, which may begin with text: the box would take
+          // the text-indent of its first line. (Issue #2616)
           result.setAttribute("data-viv-contain-margin", "");
         }
         if (tag == "a") {
