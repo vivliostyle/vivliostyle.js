@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Clear after a float at the end of the page</title>
+    <style>
+      @page {
+        size: 240px 240px;
+        margin: 20px;
+      }
+      :root {
+        font: 12px/20px sans-serif;
+        orphans: 1;
+        widows: 1;
+      }
+      body,
+      h2,
+      p {
+        margin: 0;
+      }
+      h2 {
+        break-before: page;
+        font-size: 12px;
+      }
+      .float {
+        float: left;
+        width: 100px;
+        background: lightyellow;
+      }
+      .cover {
+        height: 240px;
+        background: lightgreen;
+      }
+      .clear {
+        clear: both;
+      }
+      table {
+        border-spacing: 0;
+      }
+      td {
+        padding: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The text "After the float" must be on the page after the float, or below it
+      when there is room. No content may be lost and no page may be blank.
+    </p>
+
+    <h2>1. A paragraph</h2>
+    <div class="float">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+    </div>
+    <p class="clear">After the float.</p>
+    <p>More text.</p>
+
+    <h2>2. A section</h2>
+    <div class="float">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+    </div>
+    <section class="clear">
+      <p>After the float.</p>
+    </section>
+
+    <h2>3. An empty block</h2>
+    <div class="float">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+    </div>
+    <div class="clear"></div>
+    <p>After the float.</p>
+
+    <h2>4. An empty block at the end</h2>
+    <div class="float">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+    </div>
+    <div class="clear"></div>
+
+    <h2>5. A float in a box</h2>
+    <div style="background: lightblue">
+      <div class="float">
+        <p>Line 1</p>
+        <p>Line 2</p>
+        <p>Line 3</p>
+        <p>Line 4</p>
+        <p>Line 5</p>
+        <p>Line 6</p>
+        <p>Line 7</p>
+        <p>Line 8</p>
+        <p>Line 9</p>
+      </div>
+      <p class="clear">After the float.</p>
+    </div>
+
+    <h2>6. Exactly enough room</h2>
+    <div class="float">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+    </div>
+    <p class="clear">After the float.</p>
+
+    <div class="float cover" style="break-before: page">
+      <p>7. A float taller than the page</p>
+    </div>
+    <div class="clear"></div>
+
+    <div class="float cover" style="break-before: page">
+      <p>8. The same with text after</p>
+    </div>
+    <p class="clear">After the float.</p>
+
+    <div class="float cover" style="break-before: page">
+      <p>9. The same with a table after</p>
+    </div>
+    <table class="clear">
+      <tr>
+        <td>After the float.</td>
+      </tr>
+    </table>
+
+    <div class="float cover" style="break-before: page; width: 100%">
+      <p>10. A table after a float as wide as the page</p>
+    </div>
+    <table class="clear">
+      <tr>
+        <td>After the float.</td>
+      </tr>
+    </table>
+
+    <div class="float cover" style="break-before: page; width: 100%">
+      <p>11. An empty block after it. This is the last page.</p>
+    </div>
+    <div class="clear"></div>
+  </body>
+</html>

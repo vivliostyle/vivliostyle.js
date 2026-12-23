@@ -2226,6 +2226,14 @@ module.exports = [
         title: "Floats taller than the page, multi-column (Issue #2500)",
       },
       {
+        file: "clear-at-page-end.html",
+        title: "Clear after a float at the end of the page",
+      },
+      {
+        file: "clear-at-page-end-columns.html",
+        title: "Clear after a float in balanced columns",
+      },
+      {
         file: "clear-both-vertical-multicol.html",
         title: "clear: both in vertical multi-column layout (Issue #2271)",
       },
