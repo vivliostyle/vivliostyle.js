@@ -15,15 +15,265 @@
  * along with Vivliostyle.js.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import * as Base from "../../../src/vivliostyle/base";
+import * as BreakPosition from "../../../src/vivliostyle/break-position";
 import * as adapt_diff from "../../../src/vivliostyle/diff";
 import * as adapt_layout from "../../../src/vivliostyle/layout";
 import * as adapt_layoutprocessor from "../../../src/vivliostyle/layout-processor";
+import * as Vgen from "../../../src/vivliostyle/vgen";
 import * as adapt_vtree from "../../../src/vivliostyle/vtree";
 import * as adapt_css from "../../../src/vivliostyle/css";
 import * as adapt_csscasc from "../../../src/vivliostyle/css-cascade";
 import * as vivliostyle_matchers from "../../../src/vivliostyle/matchers";
 
 describe("layout", function () {
+  describe("leading white space and comments", function () {
+    it("ignores comment data even when white space is preserved", function () {
+      const mode = adapt_vtree.Whitespace.PRESERVE;
+      expect(adapt_vtree.canIgnore(document.createComment("note"), mode)).toBe(
+        true,
+      );
+      expect(adapt_vtree.canIgnore(document.createTextNode(" "), mode)).toBe(
+        false,
+      );
+    });
+
+    function firstLetterPosition(sourceNode, lineBreaksPreserved = false) {
+      const parent = new adapt_vtree.NodeContext(
+        sourceNode.parentNode,
+        null,
+        0,
+        null,
+      );
+      parent.firstPseudo = new adapt_vtree.FirstPseudo(null, 0);
+      const position = adapt_vtree.NodeContext.childOf(sourceNode, parent, 1);
+      position.viewNode = sourceNode.cloneNode();
+      position.lineBreaksPreserved = lineBreaksPreserved;
+      return position;
+    }
+
+    it("continues to the first letter across comments without changing the source", function () {
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = " <!--note--><!---->\t<!--more-->Test";
+      const original = paragraph.innerHTML;
+      const column = Object.create(adapt_layout.Column.prototype);
+      const peelOff = jasmine.createSpy("peelOff");
+      column.layoutContext = Object.create(Vgen.ViewFactory.prototype);
+      column.layoutContext.peelOff = peelOff;
+      for (const node of paragraph.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE) continue;
+        const position = firstLetterPosition(node);
+        column.maybePeelOff(position, 0);
+        if (node === paragraph.lastChild) {
+          expect(peelOff).toHaveBeenCalledOnceWith(position, 1);
+          expect(position.viewNode.data).toBe("T");
+        } else {
+          expect(peelOff).not.toHaveBeenCalled();
+        }
+      }
+      expect(paragraph.innerHTML).toBe(original);
+    });
+
+    it("continues through inline wrappers but stops at breaks and atomic boxes", function () {
+      const paragraph = document.createElement("p");
+      const column = Object.create(adapt_layout.Column.prototype);
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      factory.styler = {
+        getStyle: (element) => ({
+          display: {
+            evaluate: () =>
+              adapt_css.getName(element.style.display || "inline"),
+          },
+        }),
+      };
+      column.layoutContext = factory;
+      function continues(html) {
+        paragraph.innerHTML = " " + html;
+        factory.peelOff = jasmine.createSpy("peelOff");
+        column.maybePeelOff(firstLetterPosition(paragraph.firstChild), 0);
+        return !factory.peelOff.calls.any();
+      }
+      expect(continues("<span>TEST</span>")).toBe(true);
+      expect(
+        continues("<!--note--><span></span><em><span>TEST</span></em>"),
+      ).toBe(true);
+      expect(continues('<span style="display:contents">TEST</span>')).toBe(
+        true,
+      );
+      expect(continues('<span style="display:none">Ignored</span>TEST')).toBe(
+        true,
+      );
+      expect(
+        continues('<span style="display:none">Ignored</span><br>TEST'),
+      ).toBe(false);
+      expect(continues("<span><br>TEST</span>")).toBe(false);
+      expect(continues("<img>TEST")).toBe(false);
+      expect(continues('<span style="display:inline-block">TEST</span>')).toBe(
+        false,
+      );
+      expect(continues("<span></span>")).toBe(false);
+    });
+
+    it("stops when a writing-mode change makes an inline atomic", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = " <span>Test</span>";
+      factory.styler = {
+        getStyle: () => ({
+          "writing-mode": new adapt_csscasc.CascadeValue(
+            adapt_css.getName("vertical-rl"),
+            1,
+          ),
+        }),
+      };
+      const space = firstLetterPosition(paragraph.firstChild);
+      expect(factory.hasFollowingInlineText(space)).toBe(false);
+      space.parent.writingMode = space.writingMode = "vertical-rl";
+      expect(factory.hasFollowingInlineText(space)).toBe(true);
+    });
+
+    it("uses the active region when deciding whether an inline is atomic", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = " <span>Test</span>";
+      factory.styler = {
+        getStyle: () => ({
+          _regions: {
+            sidebar: {
+              display: new adapt_csscasc.CascadeValue(
+                adapt_css.ident.inline_block,
+                1,
+              ),
+            },
+          },
+        }),
+      };
+      const space = firstLetterPosition(paragraph.firstChild);
+      factory.regionIds = ["sidebar"];
+      expect(factory.hasFollowingInlineText(space)).toBe(false);
+      factory.regionIds = [];
+      expect(factory.hasFollowingInlineText(space)).toBe(true);
+    });
+
+    it("checks the generated boxes of upcoming inlines in content order", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const paragraph = document.createElement("p");
+      const image = new adapt_css.URL("icon.svg");
+      const text = new adapt_css.Str("Word");
+      function follows(name, content, inner = "") {
+        paragraph.innerHTML = " <span>" + inner + "</span>Test";
+        factory.styler = {
+          getStyle: () => ({
+            _pseudos: {
+              [name]: { content: new adapt_csscasc.CascadeValue(content, 0) },
+            },
+          }),
+        };
+        return factory.hasFollowingInlineText(
+          firstLetterPosition(paragraph.firstChild),
+        );
+      }
+      expect(follows("before", image)).toBe(false);
+      expect(follows("after", image)).toBe(false);
+      expect(follows("after", image, "Inside")).toBe(true);
+      expect(
+        follows(
+          "before",
+          new adapt_css.SpaceList([new adapt_css.Str(" "), image]),
+        ),
+      ).toBe(false);
+      expect(follows("before", new adapt_css.SpaceList([text, image]))).toBe(
+        true,
+      );
+    });
+
+    it("looks through a generated space and the content slot but stops at a generated image", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const owner = document.createElement("p");
+      owner.innerHTML = "<span>Test</span>";
+      const root = document.createElement("span");
+      const before = document.createElement("span");
+      before.textContent = " ";
+      root.append(before, document.createElementNS(Base.NS.SHADOW, "content"));
+      const shadowStyler = {
+        getStyle: jasmine.createSpy().and.returnValue({}),
+      };
+      factory.styler = { getStyle: jasmine.createSpy().and.returnValue({}) };
+      const letter = new adapt_vtree.NodeContext(root, null, 0, null);
+      letter.firstPseudo = new adapt_vtree.FirstPseudo(null, 0);
+      letter.shadowContext = new adapt_vtree.ShadowContext(
+        owner,
+        root,
+        null,
+        null,
+        null,
+        adapt_vtree.ShadowType.ROOTLESS,
+        shadowStyler,
+      );
+      const generated = adapt_vtree.NodeContext.childOf(before, letter, 1);
+      const space = adapt_vtree.NodeContext.childOf(
+        before.firstChild,
+        generated,
+        2,
+      );
+      expect(factory.hasFollowingInlineText(space)).toBe(true);
+      expect(factory.styler.getStyle).toHaveBeenCalledOnceWith(
+        owner.firstChild,
+        false,
+      );
+      expect(shadowStyler.getStyle).not.toHaveBeenCalled();
+      const image = document.createElement("img");
+      before.append(image);
+      expect(factory.hasFollowingInlineText(space)).toBe(false);
+      expect(shadowStyler.getStyle).toHaveBeenCalledOnceWith(image, false);
+      expect(space.after).toBe(false);
+      expect(generated.after).toBe(false);
+    });
+
+    it("recognizes an image in the pending ::after of a whitespace-only inline", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = "<span> </span>Test";
+      const inline = paragraph.firstChild;
+      const letter = firstLetterPosition(inline).parent;
+      const wrapper = adapt_vtree.NodeContext.childOf(inline, letter, 1);
+      const space = adapt_vtree.NodeContext.childOf(
+        inline.firstChild,
+        wrapper,
+        2,
+      );
+      const after = document.createElement("span");
+      after.setAttribute("data-adapt-pseudo", "after");
+      const sibling = adapt_vtree.NodeContext.childOf(after, wrapper, 3);
+      sibling.shadowContext = {
+        styler: {
+          getStyle: () => ({
+            content: new adapt_csscasc.CascadeValue(
+              new adapt_css.URL("icon.svg"),
+              0,
+            ),
+          }),
+        },
+      };
+      space.shadowSibling = sibling;
+      expect(factory.hasFollowingInlineText(space)).toBe(false);
+      expect(space.shadowSibling).toBe(sibling);
+      expect(sibling.parent).toBe(wrapper);
+    });
+
+    it("stops at a preserved line break before a comment", function () {
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = "\n<!--note-->Test";
+      const position = firstLetterPosition(paragraph.firstChild, true);
+      const column = Object.create(adapt_layout.Column.prototype);
+      const peelOff = jasmine.createSpy("peelOff");
+      column.layoutContext = Object.create(Vgen.ViewFactory.prototype);
+      column.layoutContext.peelOff = peelOff;
+      column.maybePeelOff(position, 0);
+      expect(peelOff).toHaveBeenCalledOnceWith(position, 0);
+    });
+  });
+
   describe("adapt_layout.TextNodeBreaker", function () {
     var breaker;
     var textNode, nodeContext;
@@ -238,6 +488,151 @@ describe("layout", function () {
         true,
       );
       expect(parent.childNodes.length).toBe(2);
+    });
+  });
+
+  describe("Column#getEdgeBetweenCssFloats", function () {
+    function createElement(style) {
+      const element = document.createElement("div");
+      element.setAttribute("style", style);
+      return element;
+    }
+
+    // The edge of a break before `content`, after a float placed by
+    // layoutFloat() and one placed by the browser, which ends at 150
+    function getEdge(content, floatEdge, { after = false, dir = 1 } = {}) {
+      const column = Object.create(adapt_layout.Column.prototype);
+      const breakPosition = { position: { viewNode: content, after } };
+      const placed = createElement("position: absolute");
+      placed.setAttribute("data-viv-float", "left");
+      Object.assign(column, {
+        vertical: dir < 0,
+        writingMode: dir < 0 ? "vertical-rl" : "horizontal-tb",
+        clientLayout: {
+          getElementClientRect: () => ({
+            left: 150,
+            top: 0,
+            right: 200,
+            bottom: 150,
+            width: 50,
+            height: 150,
+          }),
+        },
+        getBoxDir: () => dir,
+        cssFloatAfterEdges: new Map([[placed, floatEdge]]),
+        floatsBeforeBreakPositions: new Map([
+          [breakPosition, [createElement("float: left"), placed]],
+        ]),
+      });
+      return column.getEdgeBetweenCssFloats(breakPosition);
+    }
+
+    it("returns the block-end edge of the floats before the break", function () {
+      const float = createElement("float: left");
+      expect(getEdge(float, 100)).toBe(150);
+      expect(getEdge(float, 170)).toBe(170);
+    });
+
+    it("works in vertical-rl", function () {
+      const float = createElement("float: left");
+      expect(getEdge(float, 170, { dir: -1 })).toBe(150);
+      expect(getEdge(float, 100, { dir: -1 })).toBe(100);
+    });
+
+    it("returns NaN for a break that is not before a float", function () {
+      expect(getEdge(createElement("display: block"), 100)).toBeNaN();
+      expect(getEdge(createElement("position: absolute"), 100)).toBeNaN();
+      expect(getEdge(document.createTextNode("text"), 100)).toBeNaN();
+      expect(
+        getEdge(createElement("float: left"), 100, { after: true }),
+      ).toBeNaN();
+    });
+  });
+
+  describe("Column#removeBreakPositionsInside", function () {
+    it("keeps the break positions before the float", function () {
+      const root = document.createElement("div");
+      root.innerHTML = "<p></p><div><p></p><p></p></div>";
+      const [before, float] = root.children;
+      const position = (viewNode) => ({
+        getNodeContext: () => viewNode && { viewNode },
+      });
+      const column = Object.create(adapt_layout.Column.prototype);
+      const kept = [position(null), position(before), position(float)];
+      column.breakPositions = [
+        ...kept,
+        position(float.firstChild),
+        position(null),
+        position(float.lastChild),
+      ];
+      column.removeBreakPositionsInside(float);
+      expect(column.breakPositions).toEqual(kept);
+    });
+  });
+
+  describe("PseudoColumn#findAcceptableBreakPosition", function () {
+    // Break positions after three blocks, at the given edges, in a column
+    // that ends at 100
+    function findBreak(edges, penalties = []) {
+      const column = Object.create(adapt_layout.Column.prototype);
+      Object.assign(column, {
+        forceNonfitting: true,
+        floatsBeforeBreakPositions: new Map(),
+        isOverflown: (edge) => edge > 100,
+        getBoxDir: () => 1,
+        getOffsetByRepetitiveElements: () => 0,
+        collectElementsOffset: () => [],
+      });
+      const createPosition = (edge, breakPenalty = 0) => {
+        const position = {
+          viewNode: document.createElement("div"),
+          after: true,
+          offsetInNode: 0,
+          overflow: false,
+          parent: { breakPenalty, formattingContext: {} },
+          copy: () => position,
+        };
+        const breakPosition = new BreakPosition.EdgeBreakPosition(
+          position,
+          null,
+          false,
+          0,
+        );
+        breakPosition.edge = edge;
+        breakPosition.isEdgeUpdated = true;
+        return breakPosition;
+      };
+      column.breakPositions = edges.map((edge, i) =>
+        createPosition(edge, penalties[i]),
+      );
+      const pseudoColumn = Object.create(adapt_layout.PseudoColumn.prototype);
+      pseudoColumn.column = column;
+      const start = createPosition(0).position;
+      start.after = false;
+      pseudoColumn.startNodeContexts = [start];
+      // For the break position at the start, created in the method
+      spyOn(
+        BreakPosition.EdgeBreakPosition.prototype,
+        "updateEdge",
+      ).and.callFake(function () {
+        this.isEdgeUpdated = true;
+      });
+      const { nodeContext } = pseudoColumn.findAcceptableBreakPosition();
+      return column.breakPositions.findIndex(
+        (breakPosition) => breakPosition.position === nodeContext,
+      );
+    }
+
+    it("takes the last position that fits", function () {
+      expect(findBreak([50, 90, 110])).toBe(1);
+    });
+
+    it("takes the first position when none of them fits", function () {
+      expect(findBreak([110, 130, 150])).toBe(0);
+    });
+
+    it("prefers not losing contents to avoiding a break", function () {
+      expect(findBreak([110, 130, 150], [1, 0, 0])).toBe(0);
     });
   });
 

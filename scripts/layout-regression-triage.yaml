@@ -21,8 +21,8 @@
   file: wrap-before-after.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2401 (Issue #2397), with cases added by PR #2402 and PR #2403; stable does not support wrap-before/wrap-after"
-  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2401 (Issue #2397), with cases added by PR #2402, PR #2403 and PR #2411; stable does not support wrap-before/wrap-after"
+  approvedViewer: https://vivliostyle-git-wrap-avoid-text-autospace-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/wrap-before-after.html&zoom=1&spread=false
@@ -37,6 +37,91 @@
     - 5
     - 6
     - 7
+- id: "0033"
+  category: Ruby and text emphasis
+  title: "Ruby annotations are not counted as lines (Issue #2440)"
+  file: ruby-text-emphasis/ruby-annotation-line-count.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2482 (Issue #2440)"
+  approvedViewer: https://vivliostyle-git-fix-ruby-annotation-line-break-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-annotation-line-count.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-annotation-line-count.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0034"
+  category: Ruby and text emphasis
+  title: "Line and page breaks within a ruby base (horizontal, Issue #2440)"
+  file: ruby-text-emphasis/ruby-break-within-base-horizontal.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2482 (Issue #2440)"
+  approvedViewer: https://vivliostyle-git-fix-ruby-annotation-line-break-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-break-within-base-horizontal.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-break-within-base-horizontal.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 4
+- id: "0035"
+  category: Ruby and text emphasis
+  title: "Line and page breaks within a ruby base (vertical, Issue #2440)"
+  file: ruby-text-emphasis/ruby-break-within-base-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2482 (Issue #2440)"
+  approvedViewer: https://vivliostyle-git-fix-ruby-annotation-line-break-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-break-within-base-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-break-within-base-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 4
+- id: "0064"
+  category: Backgrounds, images, and effects
+  title: "SVG properties (PR #296)"
+  file: svg_properties.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Improvement by PR #2483 (Issue #2445): references to gradients, markers, clip paths and the mask now work"
+  approvedViewer: https://vivliostyle-git-fix-svg-use-fragment-id-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg_properties.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg_properties.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0065"
+  category: Backgrounds, images, and effects
+  title: "References to elements in inline SVG (Issue #2445)"
+  file:
+    - svg-fragment-references/first.html
+    - svg-fragment-references/second.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2483 (Issue #2445)"
+  approvedViewer: https://vivliostyle-git-fix-svg-use-fragment-id-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-fragment-references/first.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-fragment-references/second.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-fragment-references/first.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-fragment-references/second.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0093"
   category: Fonts and relative units
   title: "Font size declared in a footnote resolved against the source parent (PR #2176)"
@@ -202,14 +287,14 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/calc-number-division.html&zoom=1&spread=false
   diffPages:
     - 1
-- id: "0124"
+- id: "0128"
   category: CSS lengths and math functions
   title: "viewport-percentage units (PR #507)"
   file: viewport_unit.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "PR #2409 (Issue #2392): the block-end padding of `body` is removed in the fragments before forced breaks (`box-decoration-break: slice`)"
-  approvedViewer: https://vivliostyle-git-fix-forced-break-box-decoration-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "PR #2409 (Issue #2392): the block-end padding of `body` is removed in the fragments before forced breaks (`box-decoration-break: slice`); PR #2700 (Issue #2616): the outline of `html` includes the block-start margin of `body`"
+  approvedViewer: https://vivliostyle-git-fix-root-margin-collapse-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/viewport_unit.html&zoom=1&spread=false
@@ -219,14 +304,15 @@
   diffPages:
     - 1
     - 2
-- id: "0125"
+    - 3
+- id: "0129"
   category: CSS lengths and math functions
   title: "viewport-percentage units (vertical writing-mode, PR #507)"
   file: viewport_unit_vertical.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "PR #2409 (Issue #2392): the block-end padding of `body` is removed in the fragments before forced breaks (`box-decoration-break: slice`)"
-  approvedViewer: https://vivliostyle-git-fix-forced-break-box-decoration-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "PR #2409 (Issue #2392): the block-end padding of `body` is removed in the fragments before forced breaks (`box-decoration-break: slice`); PR #2700 (Issue #2616): the outline of `html` includes the block-start margin of `body`"
+  approvedViewer: https://vivliostyle-git-fix-root-margin-collapse-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/viewport_unit_vertical.html&zoom=1&spread=false
@@ -235,14 +321,15 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/viewport_unit_vertical.html&zoom=1&spread=false
   diffPages:
     - 1
-- id: "0127"
+    - 2
+- id: "0131"
   category: CSS lengths and math functions
   title: "page viewport-percentage units with calc() (PR #507)"
   file: page_viewport_unit.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "PR #2409 (Issue #2392): the block-end padding of `body` is removed in the fragments before forced breaks (`box-decoration-break: slice`)"
-  approvedViewer: https://vivliostyle-git-fix-forced-break-box-decoration-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "PR #2409 (Issue #2392): the block-end padding of `body` is removed in the fragments before forced breaks (`box-decoration-break: slice`); PR #2700 (Issue #2616): the outline of `html` includes the block-start margin of `body`"
+  approvedViewer: https://vivliostyle-git-fix-root-margin-collapse-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_viewport_unit.html&zoom=1&spread=false
@@ -253,6 +340,25 @@
     - 1
     - 2
     - 3
+    - 4
+- id: "0168"
+  category: Cross-references
+  title: "target-text() with first-letter of a document in another language (PR #2412)"
+  file: target-text-first-letter-document/publication.json
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2412 (2 pages). Stable takes "I" instead of the Dutch "IJ" as the first letter of
+    target-text() for a reference to the document and to an element of it.
+  approvedViewer: https://vivliostyle-git-fix-first-letter-symbols-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-first-letter-document/publication.json&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-first-letter-document/publication.json&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0169"
   category: Cross-references
   title: "Cross-reference relayout of a publication stabilizes (Issue #2327)"
@@ -270,6 +376,104 @@
   diffPages:
     - 1
     - 2
+- id: "0217"
+  category: Counter style and list-style
+  title: "::marker of ::before/::after with display: list-item (PR #2413)"
+  file: counter-style/marker-before-after-list-item.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2413; stable does not support ::before::marker/::after::marker and differs in some list-item counters of ::before/::after"
+  approvedViewer: https://vivliostyle-git-fix-before-after-list-item-marker-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-before-after-list-item.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-before-after-list-item.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0218"
+  category: Counter style and list-style
+  title: "font-variant on ::marker"
+  file: counter-style/marker-font-variant.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2414; stable ignores font-variant-* on the native ::marker"
+  approvedViewer: https://vivliostyle-git-fix-marker-font-variant-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-font-variant.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-font-variant.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0219"
+  category: Counter style and list-style
+  title: "::marker with content: none"
+  file: counter-style/marker-content-none.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2415; stable shows the markers hidden by ::marker { content: none }"
+  approvedViewer: https://vivliostyle-git-fix-marker-content-none-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-content-none.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-content-none.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0226"
+  category: Counter style and list-style
+  title: "Counter properties: repeated names, display: contents, calc() (Issues #2426, #2427)"
+  file: counter-style/counter-properties.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2457 (Issues #2426, #2427)"
+  approvedViewer: https://vivliostyle-git-claude-hopeful-feistel-476314-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/counter-properties.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/counter-properties.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0227"
+  category: Counter style and list-style
+  title: >-
+    @counter-style: names, invalid rules, chained extends, calc(), Chinese styles beyond 9999 (Issues #2436, #2437,
+    #2438, #2443, #2448)
+  file: counter-style/counter-style-rules.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2458 (Issues #2436, #2437, #2438, #2443, #2448)"
+  approvedViewer: https://vivliostyle-git-claude-adoring-carson-07ec38-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/counter-style-rules.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/counter-style-rules.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0228"
+  category: Counter style and list-style
+  title: "New names of the CJK counter styles (Issue #2459)"
+  file: counter-style/cjk-names.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2467 (Issue #2459)"
+  approvedViewer: https://vivliostyle-git-feat-issue-2459-cjk-counter-names-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/cjk-names.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/cjk-names.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0222"
   category: Text spacing
   title: "text-transform: full-width (Issue #2393)"
@@ -302,6 +506,29 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/marker-text-spacing.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0247"
+  category: Text spacing
+  title: "Text split for text spacing at the start of a page laid out again (PR #2439)"
+  file: text-spacing/split-text-on-layout-retry.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2439 (6 pages). In stable, the text after the first
+    line of page 2 is lost, and the text after the bold text is repeated.
+  approvedViewer: https://vivliostyle-git-fix-text-lost-on-layout-retry-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/split-text-on-layout-retry.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/split-text-on-layout-retry.html&zoom=1&spread=false
+  pageCountActual: 6
+  pageCountBaseline: 5
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
 - id: "0259"
   category: Named pages
   title: "Named Pages (PR #714)"
@@ -418,6 +645,90 @@
   diffPages:
     - 3
     - 4
+- id: "0326"
+  category: Generated content and pseudo-elements
+  title: "::first-letter text: first letter, punctuation and white space (PR #2412)"
+  file: first-letter-text.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2412 (6 pages). Stable follows the 2020 draft of CSS Pseudo-Elements 4: no first letter
+    for symbols, and opening punctuation, dashes, word separators and U+3000 handled differently from the current
+    draft.
+  approvedViewer: https://vivliostyle-git-fix-first-letter-symbols-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-text.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-text.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+- id: "0327"
+  category: Generated content and pseudo-elements
+  title: "content(marker) in the ::first-letter of a non-list-item element (PR #2147)"
+  file: pseudo-element-context/first-letter-content-marker.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    PR #2424 keeps the list item's first word intact. The first letter of
+    the generated marker no longer interrupts "This" after the T.
+    The non-list paragraph still has no marker.
+  approvedViewer: https://vivliostyle-git-codex-first-letter-leading-w-e5881a-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/pseudo-element-context/first-letter-content-marker.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/pseudo-element-context/first-letter-content-marker.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0331"
+  category: Generated content and pseudo-elements
+  title: "Floating ::first-letter with leading white space (PR #2420)"
+  file: first-letter-float-whitespace.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    PR #2424 extends the PR #2420 test. The first letter floats after
+    collapsible spaces, comments and out-of-flow content, but not after
+    a preserved line break or an inline image. Positioned notes retain
+    their alignment and styling.
+  approvedViewer: https://vivliostyle-git-codex-first-letter-leading-w-e5881a-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-float-whitespace.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-float-whitespace.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0362"
+  category: Page breaks
+  title: "page-break-* in style attributes (Issue #2475)"
+  file: page_breaks/page-break-in-style-attribute.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2481 (Issue #2475)"
+  approvedViewer: https://vivliostyle-git-fix-page-break-in-style-attribute-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/page-break-in-style-attribute.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/page-break-in-style-attribute.html&zoom=1&spread=false
+  pageCountActual: 5
+  pageCountBaseline: 4
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
 - id: "0380"
   category: Positioning and fragmentation
   title: "Absolute positioned boxes not moved to next page (Issue #1869)"
@@ -434,6 +745,24 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/abspos-page-break-test.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0385"
+  category: Positioning and fragmentation
+  title: "EAL zero-height flow partition takes the empty start of a flow (Issue #391)"
+  file: eal-zero-height-flow-partition.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Chapter 6 added by PR #2586 (Issue #2506); stable loses the float of page 12"
+  approvedViewer: https://vivliostyle-git-fix-float-overflow-in-bfc-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/eal-zero-height-flow-partition.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/eal-zero-height-flow-partition.html&zoom=1&spread=false
+  pageCountActual: 13
+  pageCountBaseline: 12
+  diffPages:
+    - 12
 - id: "0388"
   category: Positioning and fragmentation
   title: "Box decorations of a box fragment before a forced break (Issue #2392)"
@@ -452,6 +781,73 @@
     - 1
     - 3
     - 7
+- id: "0419"
+  category: Positioning and fragmentation
+  title: "Percentage block sizes in boxes broken between pages (Issue #2687)"
+  file: percentage-block-size-in-fragmented-box.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2702 (Issue #2687)"
+  approvedViewer: https://vivliostyle-git-fix-fragmented-block-size-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/percentage-block-size-in-fragmented-box.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/percentage-block-size-in-fragmented-box.html&zoom=1&spread=false
+  pageCountActual: 10
+  pageCountBaseline: 8
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+- id: "0420"
+  category: Positioning and fragmentation
+  title: "Percentage block sizes in boxes broken between pages, vertical-rl (Issue #2687)"
+  file: percentage-block-size-in-fragmented-box-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2702 (Issue #2687)"
+  approvedViewer: https://vivliostyle-git-fix-fragmented-block-size-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/percentage-block-size-in-fragmented-box-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/percentage-block-size-in-fragmented-box-vertical.html&zoom=1&spread=false
+  pageCountActual: 10
+  pageCountBaseline: 8
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+- id: "0421"
+  category: Positioning and fragmentation
+  title: "Minimum block size of a box broken between pages (Issue #2687)"
+  file: fragmented-min-block-size.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2702 (Issue #2687)"
+  approvedViewer: https://vivliostyle-git-fix-fragmented-block-size-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/fragmented-min-block-size.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/fragmented-min-block-size.html&zoom=1&spread=false
+  pageCountActual: 3
+  pageCountBaseline: 4
+  diffPages:
+    - 2
+    - 3
 - id: "0439"
   category: Table
   title: "Page break at a ::before or ::after with display: table (Issue #2405)"
@@ -471,6 +867,182 @@
   errorSide: stable
   errorName: TimeoutError
   errorMessage: "Timeout (30000ms): waiting for viewer ready"
+- id: "0459"
+  category: Float and clear
+  title: "Floats in multi-keyword display values with flow-root (PR #2416)"
+  file: multi-keyword-flow-root.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    New test added by PR #2416 (3 pages). Stable does not contain the floats in flow-root list-item, block flow-root
+    and inline flow-root boxes, including a flow-root list-item continued on the next page (page 3).
+  approvedViewer: https://vivliostyle-git-fix-multi-keyword-flow-root-bfc-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-keyword-flow-root.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-keyword-flow-root.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 3
+- id: "0466"
+  category: Table
+  title: Table cell content after an image taller than the page
+  file: table/table-cell-content-after-tall-image.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2585: the content after a box taller than the page is no longer lost"
+  approvedViewer: https://vivliostyle-git-fix-table-cell-overflow-break-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-content-after-tall-image.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-content-after-tall-image.html&zoom=1&spread=false
+  pageCountActual: 13
+  pageCountBaseline: 10
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+- id: "0472"
+  category: Float and clear
+  title: "Float with clear (Issue #1803)"
+  file: float-clear.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2692: content with clear after a float at the end of the page is no longer lost; clearance without the extra 1/8 px"
+  approvedViewer: https://vivliostyle-git-fix-clear-after-float-at-page-end-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-clear.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-clear.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0473"
+  category: Float and clear
+  title: "Float with clear, vertical-rl (Issue #1803)"
+  file: float-clear-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2692: content with clear after a float at the end of the page is no longer lost; clearance without the extra 1/8 px"
+  approvedViewer: https://vivliostyle-git-fix-clear-after-float-at-page-end-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-clear-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-clear-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0474"
+  category: Float and clear
+  title: "Floats at the end of the page (Issue #2506)"
+  file: floats-at-page-end.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2586 (Issue #2506)"
+  approvedViewer: https://vivliostyle-git-fix-float-overflow-in-bfc-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-at-page-end.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-at-page-end.html&zoom=1&spread=false
+  pageCountActual: 15
+  pageCountBaseline: 17
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+- id: "0475"
+  category: Float and clear
+  title: "Floats at the end of the page, vertical (Issue #2506)"
+  file: floats-at-page-end-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2586 (Issue #2506)"
+  approvedViewer: https://vivliostyle-git-fix-float-overflow-in-bfc-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-at-page-end-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-at-page-end-vertical.html&zoom=1&spread=false
+  pageCountActual: 5
+  pageCountBaseline: 6
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+- id: "0476"
+  category: Float and clear
+  title: "Floats taller than the page (Issue #2500)"
+  file: floats-taller-than-page.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2587 (Issue #2500)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2500-tall-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page.html&zoom=1&spread=false
+  pageCountActual: 36
+  pageCountBaseline: 31
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    - 16
+    - 17
+    - 18
+    - 19
+    - 20
+    - 21
+    - 22
+    - 23
+    - 24
+    - 25
+    - 26
+    - 27
+    - 28
+    - 29
+    - 30
+    - 31
 - id: "0477"
   category: Page floats
   title: "Forced break and page floats (PR #324)"
@@ -497,6 +1069,115 @@
     - 13
     - 16
     - 19
+- id: "0477"
+  category: Float and clear
+  title: "Floats taller than the page, vertical (Issue #2500)"
+  file: floats-taller-than-page-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2587 (Issue #2500)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2500-tall-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+- id: "0478"
+  category: Float and clear
+  title: "Floats taller than the page, multi-column (Issue #2500)"
+  file: floats-taller-than-page-columns.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2587 (Issue #2500)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2500-tall-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page-columns.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page-columns.html&zoom=1&spread=false
+  pageCountActual: 9
+  pageCountBaseline: 8
+  diffPages:
+    - 6
+    - 7
+    - 8
+- id: "0479"
+  category: Float and clear
+  title: Clear after a float at the end of the page
+  file: clear-at-page-end.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2692: content with clear after a float at the end of the page is no longer lost; clearance without the extra 1/8 px"
+  approvedViewer: https://vivliostyle-git-fix-clear-after-float-at-page-end-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-at-page-end.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-at-page-end.html&zoom=1&spread=false
+  pageCountActual: 19
+  pageCountBaseline: 13
+  diffPages:
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+- id: "0479"
+  category: Float and clear
+  title: "Margins of the root element and its children (Issue #2616)"
+  file:
+    - root-margin-collapse/height.html
+    - root-margin-collapse/margin.html
+    - root-margin-collapse/vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2700 (Issue #2616): new test; the margins of the root element do not collapse with its children's"
+  approvedViewer: https://vivliostyle-git-fix-root-margin-collapse-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/root-margin-collapse/height.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/root-margin-collapse/margin.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/root-margin-collapse/vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/root-margin-collapse/height.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/root-margin-collapse/margin.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/root-margin-collapse/vertical.html&zoom=1&spread=false
+  pageCountActual: 3
+  pageCountBaseline: 5
+  diffPages:
+    - 1
+    - 2
+    - 3
+- id: "0480"
+  category: Float and clear
+  title: Clear after a float in balanced columns
+  file: clear-at-page-end-columns.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2692: content with clear after a float at the end of the page is no longer lost; clearance without the extra 1/8 px"
+  approvedViewer: https://vivliostyle-git-fix-clear-after-float-at-page-end-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-at-page-end-columns.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-at-page-end-columns.html&zoom=1&spread=false
+  diffPages:
+    - 3
+    - 4
 - id: "0506"
   category: Footnotes
   title: "Footnote in footnote (Issue #1352)"
@@ -537,8 +1218,8 @@
   file: footnotes/footnote-page-counter-reset.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls"
-  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "PR #2403: the UA default `white-space-trim: discard-before` removes the white space before footnote calls; PR #2422 (Issue #2419): sub-pixel shift of the footnote numbers"
+  approvedViewer: https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-page-counter-reset.html&zoom=1&spread=false
@@ -553,14 +1234,33 @@
     - 6
     - 7
     - 8
+- id: "0546"
+  category: Footnotes
+  title: "Footnote numbers restart on each page (Issue #2273)"
+  file: footnotes/footnote-counter-per-page.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: >-
+    Local macOS only during PR #2424 triage. Eight pixels differ on the
+    "o" in "one" in the second footnote on page 1. Numbering and layout
+    are unchanged on both pages. CI shows no difference.
+  approvedViewer: https://vivliostyle-git-codex-first-letter-leading-w-e5881a-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-counter-per-page.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-counter-per-page.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0554"
   category: Footnotes
   title: "Default white-space-trim and wrap-before on footnote calls (Issue #2396, #2397)"
   file: footnotes/default-footnote-call-white-space.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2403 (Issue #2396, #2397)"
-  approvedViewer: https://vivliostyle-git-footnote-call-ua-trim-wrap-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2403 (Issue #2396, #2397); PR #2411: the text-autospace spacing is kept before a footnote call after an ideograph"
+  approvedViewer: https://vivliostyle-git-wrap-avoid-text-autospace-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/default-footnote-call-white-space.html&zoom=1&spread=false
@@ -586,3 +1286,139 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-fragment/matching_multiple_elements_in_hierarchy.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0260"
+  category: Nth page selector
+  title: "Custom page counter set/reset in page and element contexts (Issue #1978)"
+  file: nth-page/custom-page-counter-set-reset.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2456 (Issue #2425): page-margin boxes show the counter of the page context, not the one that the element counter-reset nests in scenario C, so it is 3 and 4 (PR #2422 had made it 1 and 1; test expectations rewritten)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2425-root-counter-order-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/custom-page-counter-set-reset.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/custom-page-counter-set-reset.html&zoom=1&spread=false
+  diffPages:
+    - 11
+    - 12
+- id: "0262"
+  category: Nth page selector
+  title: "Element-level page counter reset continued across pages and documents (Issue #2419)"
+  file:
+    - page-counter-reset-element/toc.html
+    - page-counter-reset-element/vol1.html
+    - page-counter-reset-element/vol1-body.html
+    - page-counter-reset-element/vol2-body.html
+    - page-counter-reset-element/vol3.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2422 (Issue #2419)"
+  approvedViewer: https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: git-fix-2419-page-counter-reset-persist
+  actualUrl: >-
+    https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/toc.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1-body.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol2-body.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol3.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/toc.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1-body.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol2-body.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol3.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 11
+    - 12
+- id: "0263"
+  category: Nth page selector
+  title: "Element-level page counter reset in a document repeated in a publication (Issue #2419)"
+  file:
+    - page-counter-reset-element/vol1.html
+    - page-counter-reset-element/vol1-body.html
+    - page-counter-reset-element/vol1.html
+    - page-counter-reset-element/vol1-body.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2422 (Issue #2419)"
+  approvedViewer: https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: git-fix-2419-page-counter-reset-persist
+  actualUrl: >-
+    https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1-body.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1-body.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1-body.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-counter-reset-element/vol1-body.html&zoom=1&spread=false
+  diffPages:
+    - 5
+    - 6
+    - 7
+    - 8
+- id: "0264"
+  category: Nth page selector
+  title: "Counters of the root element continued in the next document (Issue #2419)"
+  file:
+    - document-counter-continuation/a.html
+    - document-counter-continuation/b.html
+    - document-counter-continuation/c.html
+    - document-counter-continuation/d.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2422 (Issue #2419)"
+  approvedViewer: https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: git-fix-2419-page-counter-reset-persist
+  actualUrl: >-
+    https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/a.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/b.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/c.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/d.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/a.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/b.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/c.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/document-counter-continuation/d.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
+    - 4
+- id: "0265"
+  category: Nth page selector
+  title: "Counter reset by @page shared with margin boxes and elements of all documents (Issue #2419)"
+  file:
+    - page-context-counter-continuation/a.html
+    - page-context-counter-continuation/b.html
+    - page-context-counter-continuation/c.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2422 (Issue #2419)"
+  approvedViewer: https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: git-fix-2419-page-counter-reset-persist
+  actualUrl: >-
+    https://vivliostyle-git-fix-2419-page-counter-reset-persist-vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-context-counter-continuation/a.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-context-counter-continuation/b.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-context-counter-continuation/c.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-context-counter-continuation/a.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-context-counter-continuation/b.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/fix-2419-page-counter-reset-persist/packages/core/test/files/page-context-counter-continuation/c.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+- id: "0267"
+  category: Nth page selector
+  title: "Counters reset on the root element and changed by @page, and nested by elements (Issue #2425)"
+  file:
+    - nth-page/page-context-counter-root-reset.html
+    - nth-page/page-context-counter-root-reset.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2456 (Issue #2425)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2425-root-counter-order-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/page-context-counter-root-reset.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/page-context-counter-root-reset.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/page-context-counter-root-reset.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/nth-page/page-context-counter-root-reset.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6

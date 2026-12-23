@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!-- Test case for Issue #2425: the page context changes a counter after the root element, and page-margin boxes show the counter of the page context -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Counters of the root element and the page context</title>
+<style>
+@page {
+  size: 148mm 105mm;
+  margin: 14mm 12mm;
+  counter-increment: page foo 2;
+  @top-center {
+    content: "page " counter(page) ", foo " counters(foo, ".");
+    font: 14px/1 sans-serif;
+  }
+}
+@page :first {
+  counter-reset: bar 5 baz;
+  @bottom-center {
+    content: "bar " counter(bar) ", baz " counter(baz);
+    font: 14px/1 sans-serif;
+  }
+}
+html {
+  counter-reset: page 10 foo 20 bar 30 baz 40;
+  font: 14px/1.5 sans-serif;
+}
+html::before {
+  counter-increment: baz;
+  content: "::before of the root element: baz " counter(baz);
+}
+h1 {
+  font-size: 1.2em;
+}
+section,
+h1 + p {
+  break-after: page;
+}
+section {
+  counter-reset: foo 100;
+}
+.values::before {
+  content: "page " counter(page) ", foo " counters(foo, ".");
+}
+</style>
+</head>
+<body>
+<h1>The root element resets the counters to page 10, foo 20, bar 30 and baz 40</h1>
+<p>Expected in the top margin box and here: "page 11, foo 22". Here: "<span class="values"></span>".<br />
+The page context increments the counters after the root element resets them.<br />
+On the first page of the publication, expected in the bottom margin box: "bar 5, baz 1". The <code>:first</code> page resets the counters after the root element, and <code>::before</code> of the root element increments <code>baz</code> after that (expected "baz 1" there).</p>
+<section>
+<p>Expected in the top margin box: "page 12, foo 24".<br />
+Expected here: "page 12, foo 24.100". Here: "<span class="values"></span>".<br />
+The section nests a new counter, which the page-margin boxes do not show.</p>
+</section>
+<p>Expected in the top margin box: "page 13, foo 26".<br />
+Expected here: "page 13, foo 26.100". Here: "<span class="values"></span>".<br />
+The scope of the nested counter includes the following siblings of the section.</p>
+</body>
+</html>

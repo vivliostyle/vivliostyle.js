@@ -32,6 +32,7 @@ import * as CssStyler from "./css-styler";
 import * as Diff from "./diff";
 import * as Display from "./display";
 import * as Exprs from "./exprs";
+import type { FirstLetterOptions } from "./first-letter";
 import * as Font from "./font";
 import { fontMetricProperties, type FontProperties } from "./font-metrics";
 import * as LayoutHelper from "./layout-helper";
@@ -54,7 +55,7 @@ import * as Urls from "./urls";
 import * as Vtree from "./vtree";
 import * as WhiteSpaceTrim from "./white-space-trim";
 import * as Layout from "./layout";
-import { XmlDoc } from "./types";
+import { XmlDoc, type Vtree as VtreeTypes } from "./types";
 
 const namespacePrefixMap: { [key: string]: string } = {};
 const xhtmlElementsRenderedAsDiv = new Set([
@@ -520,6 +521,33 @@ export interface StylerProducer {
   getStylerForDoc(xmldoc: XmlDoc.XMLDocHolder): CssStyler.AbstractStyler;
 }
 
+/**
+ * Replace the percentages in the block size properties of a box with lengths.
+ * They are rounded down, so that boxes that fill a page together still do.
+ * Absolutely positioned boxes are left as they are, because they may have
+ * another containing block.
+ */
+function resolvePercentageBlockSizes(
+  elem: Element,
+  blockSizeP: string,
+  containingBlockSize: number,
+): void {
+  if (/^(absolute|fixed)$/.test(Base.getCSSProperty(elem, "position"))) {
+    return;
+  }
+  for (const prop of [blockSizeP, `min-${blockSizeP}`, `max-${blockSizeP}`]) {
+    const value = Base.getCSSProperty(elem, prop);
+    if (value.includes("%")) {
+      const resolved = value.replace(
+        /([\d.]+)%/g,
+        (_, percentage) =>
+          `${Math.floor(Number(percentage) * containingBlockSize) / 100}px`,
+      );
+      Base.setCSSProperty(elem, prop, resolved);
+    }
+  }
+}
+
 let wrapBeforeAfterSupported: boolean | undefined;
 
 /**
@@ -562,6 +590,12 @@ const atomicInlineTags = new Set([
   "textarea",
   "wbr",
 ]);
+
+function isInlineWrapper(display: Css.Val): boolean {
+  return /^(inline|inline flow|flow inline|contents)$/i.test(
+    display.toString(),
+  );
+}
 
 export class ViewFactory
   extends Base.SimpleEventTarget
@@ -677,21 +711,23 @@ export class ViewFactory
     return !pageType || pageType.toLowerCase() === "auto" ? null : pageType;
   }
 
-  private isNormalFlowElement(element: Element): boolean {
-    const style = this.styler.getStyle(element, false);
+  private getNormalFlowDisplay(
+    style: CssCascade.ElementStyle,
+    inheritedWritingMode?: string,
+  ): Css.Ident | null {
     const displayValue = (
       style?.["display"] as CssCascade.CascadeValue
-    )?.evaluate(this.styler.context, "display");
+    )?.evaluate(this.context, "display");
     const display =
       displayValue && !Css.isDefaultingValue(displayValue)
         ? (displayValue as Css.Ident)
         : Css.ident.inline;
     if (display === Css.ident.none) {
-      return false;
+      return null;
     }
     const positionValue = (
       style?.["position"] as CssCascade.CascadeValue
-    )?.evaluate(this.styler.context, "position");
+    )?.evaluate(this.context, "position");
     const position =
       positionValue && !Css.isDefaultingValue(positionValue)
         ? positionValue
@@ -700,17 +736,131 @@ export class ViewFactory
       Display.isRunning(position) ||
       Display.isAbsolutelyPositioned(position)
     ) {
-      return false;
+      return null;
     }
     const floatValue = (style?.["float"] as CssCascade.CascadeValue)?.evaluate(
-      this.styler.context,
+      this.context,
       "float",
     );
     const float =
       floatValue && !Css.isDefaultingValue(floatValue)
         ? floatValue
         : Css.ident.none;
-    return float === Css.ident.none;
+    if (float !== Css.ident.none) return null;
+    if (inheritedWritingMode && style["writing-mode"]) {
+      const mode = CssCascade.resolveWritingMode(
+        { "writing-mode": CssCascade.getProp(style, "writing-mode") },
+        this.context,
+        inheritedWritingMode,
+      );
+      return Display.getComputedDisplayValue(
+        display,
+        position as Css.Ident,
+        float,
+        false,
+        mode !== inheritedWritingMode,
+      ).display;
+    }
+    return display;
+  }
+
+  // An upcoming inline has no shadow tree yet. Inspect its generated
+  // content in tree order without evaluating counters or creating views.
+  private generatedFirstLetterText(
+    style: CssCascade.ElementStyle | undefined,
+    writingMode: string,
+  ): boolean | null {
+    if (!style) return null;
+    const content = CssCascade.getProp(style, "content")?.value;
+    if (!Vtree.nonTrivialContent(content)) return null;
+    const display = this.getNormalFlowDisplay(style, writingMode);
+    if (!display) return null;
+    if (!isInlineWrapper(display)) return false;
+    for (const item of content instanceof Css.SpaceList
+      ? content.values
+      : [content]) {
+      if (item instanceof Css.URL) return false;
+      if (!(item instanceof Css.Str) || !Vtree.canIgnoreText(item.str))
+        return true;
+    }
+    return null;
+  }
+
+  /** Look past comments and inline wrappers, stopping at atomic boxes and breaks. */
+  hasFollowingInlineText(position: Vtree.NodeContext): boolean {
+    // Follow the same shadow:content slots as layout, without building views
+    // or advancing the live position.
+    const afterStyles = new Map<Node, CssCascade.ElementStyle>();
+    let cursor = position.copy().modify();
+    cursor.after = true;
+    while (cursor.parent?.firstPseudo === position.firstPseudo) {
+      // nextPositionInTree may update the resumed sibling's box offset.
+      cursor.shadowSibling?.copy();
+      const next = this.nextPositionInTree(cursor, null);
+      if (!next || next.firstPseudo !== position.firstPseudo) {
+        return false;
+      }
+      cursor = next;
+      if (cursor.after) {
+        const after = this.generatedFirstLetterText(
+          afterStyles.get(cursor.sourceNode),
+          cursor.writingMode,
+        );
+        if (after !== null) return after;
+        continue;
+      }
+      const node = cursor.sourceNode;
+      if (node.nodeType === Node.TEXT_NODE) {
+        return true;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) {
+        continue;
+      }
+      const element = node as Element;
+      const styler = cursor.shadowContext?.styler ?? this.styler;
+      const style = styler.getStyle(element, false);
+      const display = this.getNormalFlowDisplay(
+        CssCascade.flattenCascadedStyle(
+          style,
+          this.context,
+          this.regionIds,
+          this.isFootnote,
+        ),
+        cursor.writingMode,
+      );
+      if (!display) {
+        cursor = cursor.modify();
+        cursor.after = true;
+      } else if (
+        atomicInlineTags.has(element.localName) ||
+        !isInlineWrapper(display)
+      ) {
+        return false;
+      } else if (cursor.shadowContext && PseudoElement.getPseudoName(element)) {
+        // The slot can resume at an existing ::after whose content has
+        // not yet been materialized (e.g. after a whitespace-only child).
+        const generated = this.generatedFirstLetterText(
+          style,
+          cursor.writingMode,
+        );
+        if (generated !== null) return generated;
+      } else if (!cursor.nodeShadow) {
+        const pseudos = this.getPseudoMap(
+          style,
+          this.regionIds,
+          this.isFootnote,
+          cursor,
+          this.context,
+        );
+        const before = this.generatedFirstLetterText(
+          pseudos?.before,
+          cursor.writingMode,
+        );
+        if (before !== null) return before;
+        if (pseudos?.after) afterStyles.set(element, pseudos.after);
+      }
+    }
+    return false;
   }
 
   private getFirstInFlowChildElement(root: Element): Element | null {
@@ -728,15 +878,10 @@ export class ViewFactory
         continue;
       }
       const element = child as Element;
-      if (this.isNormalFlowElement(element)) {
-        const style = this.styler.getStyle(element, false);
-        const displayValue = (
-          style?.["display"] as CssCascade.CascadeValue
-        )?.evaluate(this.styler.context, "display");
-        const display =
-          displayValue && !Css.isDefaultingValue(displayValue)
-            ? (displayValue as Css.Ident)
-            : Css.ident.inline;
+      const display = this.getNormalFlowDisplay(
+        this.styler.getStyle(element, false),
+      );
+      if (display) {
         if (Display.isInlineLevel(display)) {
           return null;
         }
@@ -889,18 +1034,34 @@ export class ViewFactory
           if (!display || display === Css.ident.inline) {
             continue;
           }
-          const child = element.firstElementChild;
-          if (child && Vtree.canIgnore(child.previousSibling)) {
-            const childStyle = styler.getStyle(child, false);
-            if (childStyle) {
-              const childDisplay = CssCascade.getProp(childStyle, "display");
-              if (
-                childDisplay?.value &&
-                childDisplay.value !== Css.ident.inline
-              ) {
+          let childDisplay: Css.Val | undefined;
+          for (
+            let child = element.firstChild;
+            child;
+            child = child.nextSibling
+          ) {
+            if (Vtree.canIgnore(child)) {
+              continue;
+            }
+            if (child.nodeType === Node.ELEMENT_NODE) {
+              const childStyle = styler.getStyle(child as Element, false);
+              const value =
+                childStyle &&
+                CssCascade.flattenCascadedStyle(
+                  childStyle,
+                  context,
+                  this.regionIds,
+                  this.isFootnote,
+                )["display"]?.value;
+              if (value === Css.ident.none) {
                 continue;
               }
+              childDisplay = value;
             }
+            break;
+          }
+          if (childDisplay && !isInlineWrapper(childDisplay)) {
+            continue;
           }
         }
         if (
@@ -2102,28 +2263,32 @@ export class ViewFactory
   }
 
   /**
-   * Set the transformed id on the view element and add an anchor element
-   * with it, and register the view element with the id on the page.
+   * Transform the ids in an attribute that refers to elements, such as `for`
+   * and `aria-labelledby`.
    */
-  private addIdAnchor(
+  private transformIdReferences(value: string): string {
+    return value.replace(/[^ \t\n\f\r]+/g, (id) =>
+      this.xmldoc.getElement(`#${id}`)
+        ? this.documentURLTransformer.transformId(id, this.xmldoc.url)
+        : id,
+    );
+  }
+
+  /**
+   * Register the view element with the id on the page, so that references find
+   * it.
+   */
+  private registerElementWithId(
     element: Element,
     result: Element,
-    attributeName: string,
     id: string,
+    firstLetterOptions: FirstLetterOptions,
   ): void {
-    const transformedValue = this.documentURLTransformer.transformFragment(
+    const uniqueId = this.documentURLTransformer.transformFragment(
       id,
       this.xmldoc.url,
     );
-    result.setAttribute("data-vivliostyle-id", transformedValue);
-
-    // Create an anchor element with transformed id, necessary for internal
-    // links in output PDF (issue #877)
-    const anchorElem = result.ownerDocument.createElement("a");
-    anchorElem.setAttribute(attributeName, transformedValue);
-    anchorElem.setAttribute(LayoutHelper.SPECIAL_ATTR, "1");
-    anchorElem.style.position = "absolute";
-    result.appendChild(anchorElem);
+    result.setAttribute("data-vivliostyle-id", uniqueId);
 
     // A fragment resolves to the first matching source element.
     // Retain every element for navigation and triggers, but do not
@@ -2131,9 +2296,90 @@ export class ViewFactory
     const target = this.xmldoc.getElement(`#${id}`);
     this.page.registerElementWithId(
       result,
-      transformedValue,
+      uniqueId,
       !target || target === element,
+      firstLetterOptions,
     );
+  }
+
+  /**
+   * Preserve inline ancestry outside the letter's styles, including
+   * inherited properties and effects that apply to the entire subtree.
+   * Avoid duplicating IDs, inline decorations or generated content.
+   */
+  private wrapFirstLetterSibling(
+    node: Vtree.NodeContext,
+    letter: VtreeTypes.NodeContext,
+    view: Element,
+  ): Element {
+    for (let p = node.parent; p && p !== letter; p = p.parent) {
+      const original = p.viewNode as HTMLElement;
+      if (!original?.style) continue;
+      // Use the view's resolved link, including its transformed fragment.
+      const anchor =
+        original.localName === "a" && original.hasAttribute("href");
+      const wrapper = this.document.createElement(anchor ? "a" : "span");
+      for (const name of ["lang", "dir", "title"]) {
+        const value = original.getAttribute(name);
+        if (value !== null) wrapper.setAttribute(name, value);
+      }
+      if (anchor) {
+        for (const name of [
+          "href",
+          "target",
+          "rel",
+          "download",
+          "hreflang",
+          "referrerpolicy",
+        ]) {
+          const value = original.getAttribute(name);
+          if (value !== null) wrapper.setAttribute(name, value);
+        }
+        wrapper.addEventListener("click", this.page.hrefHandler, false);
+      }
+      for (const name of Array.from(original.style)) {
+        if (
+          name === "position" ||
+          name === "display" ||
+          name === "opacity" ||
+          name === "filter" ||
+          name === "clip-path" ||
+          name === "mix-blend-mode" ||
+          name === "isolation" ||
+          name === "z-index" ||
+          name.startsWith("mask-") ||
+          CssCascade.isInherited(name)
+        ) {
+          wrapper.style.setProperty(
+            name,
+            original.style.getPropertyValue(name),
+          );
+        }
+      }
+      if (p.containingBlockForAbsolute) {
+        // Resolve em offsets against the wrapper's own font, not the
+        // enlarged first-letter font of the original fragment.
+        const styler = p.shadowContext?.styler ?? this.styler;
+        const style = CssCascade.flattenCascadedStyle(
+          styler.getStyle(p.sourceNode as Element, false),
+          this.context,
+          this.regionIds,
+          this.isFootnote,
+        );
+        for (const name of Object.keys(
+          Vtree.delayedPropsIfRelativePositioned,
+        )) {
+          const value = style[name]?.evaluate(this.context, name);
+          if (value)
+            this.page.delayedItems.push(
+              new Vtree.DelayedItem(wrapper, name, value),
+            );
+        }
+      }
+      wrapper.appendChild(view);
+      view = wrapper;
+    }
+    return view;
   }
 
   /**
@@ -2479,6 +2725,18 @@ export class ViewFactory
       nodeContext.nodeShadow = shadowParam;
       const position = computedStyle["position"] as Css.Ident;
       let floatSide: Css.Val | null = computedStyle["float"];
+      if (
+        nodeContext.firstPseudo?.count === 0 &&
+        (Display.isAbsolutelyPositioned(position) ||
+          (floatSide &&
+            floatSide !== Css.ident.none &&
+            floatSide !== Css.ident.footnote &&
+            !Css.isDefaultingValue(floatSide)))
+      ) {
+        // Out-of-flow descendants do not supply the originating block's letter.
+        nodeContext.firstPseudo = null;
+        nodeContext.pluginProps["outsideFirstLetter"] = 1;
+      }
       let clearSide: Css.Ident | null = computedStyle["clear"] as Css.Ident;
       const writingMode = Css.getName(nodeContext.writingMode);
       const parentWritingMode = Css.getName(
@@ -2575,7 +2833,9 @@ export class ViewFactory
         if (floatSide === Css.ident.footnote) {
           footnoteDisplay =
             computedStyle["footnote-display"] || footnoteDisplay;
-          usesOutsideFootnoteMarker = !!computedStyle["--viv-marker-content"];
+          usesOutsideFootnoteMarker = Vtree.nonTrivialContent(
+            computedStyle["--viv-marker-content"],
+          );
           if (isFootnoteBodyInFootnoteArea) {
             // Root of the footnote body being rendered in footnote area.
             // Nested footnote inside a footnote area: render as a detached block
@@ -2607,7 +2867,8 @@ export class ViewFactory
         SemanticFootnote.isSemanticFootnoteElement(element)
       ) {
         usesOutsideFootnoteMarker =
-          usesOutsideFootnoteMarker || !!computedStyle["--viv-marker-content"];
+          usesOutsideFootnoteMarker ||
+          Vtree.nonTrivialContent(computedStyle["--viv-marker-content"]);
         const footnoteDisplayName = footnoteDisplay?.toString();
         if (footnoteDisplayName) {
           computedStyle["--viv-footnote-display"] =
@@ -2861,13 +3122,14 @@ export class ViewFactory
       }
       const whiteSpaceCollapse = computedStyle["white-space-collapse"];
       if (whiteSpaceCollapse) {
-        const whitespaceValue = Vtree.whitespaceFromCollapseValue(
+        const collapse =
           whiteSpaceCollapse === Css.ident.initial
             ? "collapse"
-            : whiteSpaceCollapse.toString(),
-        );
+            : whiteSpaceCollapse.toString();
+        const whitespaceValue = Vtree.whitespaceFromCollapseValue(collapse);
         if (whitespaceValue !== null) {
           nodeContext.whitespace = whitespaceValue;
+          nodeContext.lineBreaksPreserved = Vtree.preservesLineBreaks(collapse);
         }
       }
       if (this.whiteSpaceTrimUsed) {
@@ -2957,10 +3219,18 @@ export class ViewFactory
         custom = true;
       }
       if (isListItem) {
+        // `content: none` alone hides the native ::marker, and keeps the
+        // list-style-type that descendants may inherit for their own native
+        // ::marker, e.g., a bullet of a nested list item. WebKit before
+        // Safari 27.3 does not support content on ::marker, and
+        // `list-style-type: none` would be inherited, so make no list item
+        // there.
+        const markerContent = computedStyle["--viv-marker-content"];
+        const markerNone = markerContent === Css.ident.none;
         // Keep display: list-item so the browser's native ::marker is used.
-        if (firstTime) {
+        if (firstTime && !(markerNone && Base.browserType === "webkit")) {
           tag = "li";
-          if (computedStyle["--viv-marker-content"]) {
+          if (markerContent && !markerNone) {
             // We control marker content via --viv-marker-content CSS custom
             // property. WebKit cannot render content on ::marker, so fall
             // back to list-style-* when the resolved marker can be expressed
@@ -2971,10 +3241,15 @@ export class ViewFactory
             }
           }
         } else {
-          // Subsequent fragments: no marker
-          display = Display.isInlineLevel(display)
-            ? Css.ident.inline
-            : Css.ident.block;
+          // Subsequent fragments, or no marker in WebKit: no marker, but
+          // still a flow root for `flow-root list-item` (see establishesBFC())
+          const displayKeyword = Display.normalizeDisplay(display);
+          display =
+            displayKeyword === "flow-root" || displayKeyword === "inline-block"
+              ? Css.getName(displayKeyword)
+              : Display.isInlineLevel(display)
+                ? Css.ident.inline
+                : Css.ident.block;
           computedStyle["display"] = display;
           tag = "div";
         }
@@ -3063,6 +3338,16 @@ export class ViewFactory
             result.role = "presentation";
           }
         }
+        if (
+          element === this.xmldoc.root &&
+          this.xmldoc.body &&
+          Display.normalizeDisplay(display) === "block"
+        ) {
+          // The html element contains the margins of its children. Not for
+          // other root elements, which may begin with text: the box would take
+          // the text-indent of its first line. (Issue #2616)
+          result.setAttribute("data-viv-contain-margin", "");
+        }
         if (tag == "a") {
           result.addEventListener("click", this.page.hrefHandler, false);
         }
@@ -3125,9 +3410,13 @@ export class ViewFactory
             if (attributeName == Base.STYLE_KEYS_ATTR) {
               continue; // the keys come from the styles that we set
             }
-            if (attributeName === "data-viv-float") {
-              // Marks the CSS floats laid out by Column.layoutFloat(); one in
-              // the source must not make an element a float. (Issue #2285)
+            if (
+              attributeName === "data-viv-float" ||
+              attributeName === LayoutHelper.DIVIDED_FLOAT_ATTR
+            ) {
+              // Marks the CSS floats laid out by Column.layoutFloat(), or
+              // divided at the page break; one in the source must not make an
+              // element a float. (Issue #2285)
               continue;
             }
             if (
@@ -3168,20 +3457,35 @@ export class ViewFactory
                 // If parsing fails, leave the attribute as-is.
               }
             }
-            if (attributeName == "id" || attributeName == "name") {
-              // Propagate transformed ids and collect them on the page
-              // (only first time).
-              if (firstTime) {
-                // Keep original id value so that JavaScript can manipulate it
-                result.setAttribute(attributeName, attributeValue);
-                this.addIdAnchor(
-                  element,
-                  result,
-                  attributeName,
-                  attributeValue,
-                );
-                continue;
+            // The name of an HTML `a` element is a link target like an id, but
+            // the names of other elements, such as `input`, are not.
+            if (
+              attributeValue &&
+              (attributeName == "id" ||
+                (attributeName == "name" &&
+                  originalTag == "a" &&
+                  ns == Base.NS.XHTML))
+            ) {
+              if (tag != originalTag && !element.hasAttribute("id")) {
+                // An `a` element rendered as a list item is not a link target
+                // by its name.
+                attributeName = "id";
               }
+              result.setAttribute(
+                attributeName,
+                this.documentURLTransformer.transformId(
+                  attributeValue,
+                  this.xmldoc.url,
+                ),
+              );
+              // Collect ids on the page (only first time).
+              if (firstTime) {
+                this.registerElementWithId(element, result, attributeValue, {
+                  lang: nodeContext.lang,
+                  lineBreaksPreserved: nodeContext.lineBreaksPreserved,
+                });
+              }
+              continue;
             }
 
             // TODO: understand the element we are working with.
@@ -3192,7 +3496,7 @@ export class ViewFactory
             ) {
               attributeValue = this.resolveURL(attributeValue);
               if (attributeName === "href") {
-                attributeValue = this.documentURLTransformer.transformURL(
+                attributeValue = this.documentURLTransformer.transformHref(
                   attributeValue,
                   this.xmldoc.url,
                 );
@@ -3228,6 +3532,12 @@ export class ViewFactory
             ) {
               // the data attribute is already set in OPFView.makeObjectView()
               continue;
+            } else if (
+              /^(for|form|headers|list|popovertarget|commandfor|aria-(activedescendant|controls|describedby|details|errormessage|flowto|labelledby|owns))$/.test(
+                attributeName,
+              )
+            ) {
+              attributeValue = this.transformIdReferences(attributeValue);
             }
             if (
               attributeName === "poster" &&
@@ -3251,7 +3561,7 @@ export class ViewFactory
             continue; // namespace declaration (in Firefox)
           } else if (attributeNS == Base.NS.XLINK) {
             if (attributeName == "href") {
-              attributeValue = this.documentURLTransformer.transformURL(
+              attributeValue = this.documentURLTransformer.transformHref(
                 this.resolveURL(attributeValue),
                 this.xmldoc.url,
               );
@@ -3319,7 +3629,17 @@ export class ViewFactory
           // Id generated for an element with a CSS bookmark
           const generatedId = Base.getGeneratedId(element);
           if (generatedId) {
-            this.addIdAnchor(element, result, "id", generatedId);
+            result.setAttribute(
+              "id",
+              this.documentURLTransformer.transformId(
+                generatedId,
+                this.xmldoc.url,
+              ),
+            );
+            this.registerElementWithId(element, result, generatedId, {
+              lang: nodeContext.lang,
+              lineBreaksPreserved: nodeContext.lineBreaksPreserved,
+            });
           }
         }
         if (delayedSrc) {
@@ -3513,6 +3833,7 @@ export class ViewFactory
           cascadedMargins,
         );
 
+        this.resolvePercentageInFragmentedBlock(result, nodeContext);
         if (nodeContext.inline) {
           if (!firstTime) {
             Break.setBoxBreakFlag(result, "inline-start");
@@ -3536,6 +3857,7 @@ export class ViewFactory
                 nodeContext.display === "table-row" ? "0.01px" : "",
               );
             }
+            Base.setCSSProperty(result, `min-${blockSizeP}`, "");
             Break.setBoxBreakFlag(result, "block-start");
             if (Break.isCloneBoxDecorationBreak(result)) {
               Break.setBoxBreakFlag(result, "clone");
@@ -4168,7 +4490,11 @@ export class ViewFactory
             ? (pFirstLetter.parent.viewNode as Element) // Fix for issue #1175
             : (p.viewNode as Element)
           : this.viewRoot;
-        if (nodeContext.pluginProps["nestedFootnoteDetached"]) {
+        const letter = Vtree.skippedFirstLetter(nodeContext);
+        const before = letter?.viewNode;
+        if (before?.parentElement) {
+          parent = before.parentElement;
+        } else if (nodeContext.pluginProps["nestedFootnoteDetached"]) {
           // Nested footnote, attach to the root (Issue #1352)
           parent = this.viewRoot;
         }
@@ -4182,7 +4508,16 @@ export class ViewFactory
           ) {
             Break.setBoxBreakFlag(parent, "text-start");
           }
-          parent.appendChild(this.viewNode);
+          if (before?.parentElement === parent) {
+            const view = this.wrapFirstLetterSibling(
+              nodeContext,
+              letter,
+              this.viewNode as Element,
+            );
+            parent.insertBefore(view, before);
+          } else {
+            parent.appendChild(this.viewNode);
+          }
           if (
             parent.namespaceURI === Base.NS.SVG &&
             this.viewNode.nodeType === 3 &&
@@ -5549,6 +5884,9 @@ export class ViewFactory
     fontSize: Css.Val | undefined,
     lineHeight: Css.Val | undefined,
   ): number | null {
+    // Inline ancestors can be reused outside ::first-letter. Keep the
+    // relative unit so each fragment resolves it against its own parent.
+    if (this.nodeContext?.parent?.firstPseudo?.count === 0) return null;
     const parentStyle = this.getParentViewStyle();
     const parentMetrics = this.getParentComputedMetrics(parentStyle);
     const parentLineHeight = parentMetrics.lineHeight;
@@ -5655,6 +5993,9 @@ export class ViewFactory
     propName: string,
     fontSize: Css.Val | undefined,
   ): number | null {
+    // Inline ancestors can be reused outside ::first-letter. Keep the
+    // relative unit so each fragment resolves it against its own parent.
+    if (this.nodeContext?.parent?.firstPseudo?.count === 0) return null;
     const parentStyle = this.getParentViewStyle();
     const parentFontSize = this.getParentComputedMetrics(parentStyle).fontSize;
 
@@ -5814,9 +6155,24 @@ export class ViewFactory
           child.shadowType = pn.shadowType;
           child.shadowContext = pn.shadowContext;
           child.nodeShadow = pn.nodeShadow;
-          child.shadowSibling = pn.shadowSibling
-            ? pn.shadowSibling
-            : shadowSibling;
+          child.shadowSibling = pn.shadowSibling ?? shadowSibling;
+          if (
+            firstPseudo?.count === 0 &&
+            child.shadowSibling?.firstPseudo === firstPseudo
+          ) {
+            // Resume generated content under the rebuilt parent. Returning
+            // to the old ::first-letter here can lose the next text node.
+            const old = child.shadowSibling;
+            const sibling = Vtree.NodeContext.siblingOf(
+              old.sourceNode,
+              child,
+              boxOffset,
+            );
+            sibling.shadowContext = old.shadowContext;
+            sibling.shadowType = old.shadowType;
+            sibling.shadowSibling = old.shadowSibling;
+            child.shadowSibling = sibling;
+          }
           shadowSibling = null;
           rebuilt = child;
           i--;
@@ -6032,7 +6388,10 @@ export class ViewFactory
   ): void {
     const blockSizeP = nodeContext.vertical ? "width" : "height";
     const blockSize = Base.getCSSProperty(elem, blockSizeP);
-    if (!blockSize || blockSize === "auto") {
+    if (
+      (!blockSize || blockSize === "auto") &&
+      !Base.getCSSProperty(elem, `min-${blockSizeP}`)
+    ) {
       return;
     }
     // Boxes of and in tables are still adjusted by the table layout after
@@ -6094,7 +6453,111 @@ export class ViewFactory
         return;
       }
     }
+    if (nodeContext.fragmentedBlockSize !== null) {
+      for (const descendant of elem.querySelectorAll<HTMLElement>(
+        "[style*='%']",
+      )) {
+        if (LayoutHelper.getContainingBlockElement(descendant) === elem) {
+          resolvePercentageBlockSizes(
+            descendant,
+            blockSizeP,
+            nodeContext.fragmentedBlockSize,
+          );
+        }
+      }
+    }
     Base.setCSSProperty(elem, blockSizeP, "");
+    Base.setCSSProperty(elem, `min-${blockSizeP}`, "");
+  }
+
+  /**
+   * Keep the block size that a box has before it is broken, for the percentage
+   * block sizes of its children in this and the following fragments.
+   */
+  private saveFragmentedBlockSize(
+    elem: HTMLElement,
+    nodeContext: Vtree.NodeContext,
+    column: Layout.Column,
+  ): void {
+    const blockSizeP = nodeContext.vertical ? "width" : "height";
+    const blockSize = Base.getCSSProperty(elem, blockSizeP);
+    if (
+      // Removed from the view, as it moves to the next fragment as a whole
+      !elem.isConnected ||
+      nodeContext.display?.includes("table") ||
+      !LayoutHelper.isDefiniteBlockSize(blockSize) ||
+      (blockSize.includes("%") &&
+        !LayoutHelper.isPercentageBlockSizeDefinite(
+          elem,
+          blockSizeP,
+          column.element,
+        ))
+    ) {
+      return;
+    }
+    const isClone = Break.isCloneBoxDecorationBreak(elem);
+    if (isClone) {
+      // Browsers differ in whether the padding and border added to each
+      // fragment are part of the block size, so measure without them.
+      Base.setCSSProperty(elem, "box-decoration-break", "slice");
+    }
+    // Not the computed height, which is that of the first browser column in
+    // Firefox when the browser has broken the box between columns
+    const style = this.viewport.window.getComputedStyle(elem);
+    const borderBoxSize = column.clientLayout
+      .getElementClientRects(elem)
+      .reduce(
+        (sum, rect) => sum + (nodeContext.vertical ? rect.width : rect.height),
+        0,
+      );
+    if (isClone) {
+      Base.setCSSProperty(elem, "box-decoration-break", "clone");
+    }
+    const edges = nodeContext.vertical
+      ? [
+          style.paddingLeft,
+          style.paddingRight,
+          style.borderLeftWidth,
+          style.borderRightWidth,
+        ]
+      : [
+          style.paddingTop,
+          style.paddingBottom,
+          style.borderTopWidth,
+          style.borderBottomWidth,
+        ];
+    nodeContext.fragmentedBlockSize = Math.max(
+      edges.reduce((size, edge) => size - parseFloat(edge), borderBoxSize),
+      0,
+    );
+  }
+
+  /**
+   * Resolve the percentage block sizes of a box whose containing block
+   * continues from the previous fragment, where the containing block has no
+   * block size of its own in the view. (Issue #2687)
+   */
+  private resolvePercentageInFragmentedBlock(
+    elem: Element,
+    nodeContext: Vtree.NodeContext,
+  ): void {
+    let parent = nodeContext.parent;
+    while (
+      parent &&
+      !LayoutHelper.isPercentageBasis(
+        parent.sourceNode as Element,
+        parent.display,
+      )
+    ) {
+      parent = parent.parent;
+    }
+    if (parent && parent.fragmentedBlockSize !== null) {
+      resolvePercentageBlockSizes(
+        elem,
+        parent.vertical ? "width" : "height",
+        parent.fragmentedBlockSize,
+      );
+    }
   }
 
   /** @override */
@@ -6149,6 +6612,8 @@ export class ViewFactory
           }
         }
       } else {
+        // Before the flag removes the block-end padding and border
+        this.saveFragmentedBlockSize(elem, nc, column);
         Break.setBoxBreakFlag(elem, "block-end");
         if (Break.isCloneBoxDecorationBreak(elem)) {
           // Set before measuring the box in adjustFragmentedBlockSize(), as

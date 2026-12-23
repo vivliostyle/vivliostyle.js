@@ -31,6 +31,7 @@ import * as Diff from "./diff";
 import * as Display from "./display";
 import * as Base from "./base";
 import * as BreakPosition from "./break-position";
+import * as FirstLetter from "./first-letter";
 import * as CssCascade from "./css-cascade";
 import * as Css from "./css";
 import * as CssLogicalUtil from "./css-logical-util";
@@ -481,6 +482,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   leftFloatEdge: number = 0; // bottom of the bottommost left float
   rightFloatEdge: number = 0; // bottom of the bottommost right float
   bottommostFloatTop: number = 0; // Top of the bottommost float
+  // A float divided at the end of the page is placed by the browser, and so
+  // are the floats after it in the column. (Issue #2500)
+  private leavesFloatsToBrowser: boolean = false;
+  // The next layoutNext() lays out a float from its start again.
+  private isFloatRestarted: boolean = false;
   /**
    * Floats laid out since the first float that may have to move with its
    * block parent (see resolvePendingFloats()), and the float layout state
@@ -645,11 +651,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   private getFloatLayoutTolerance(floatUnit: number): number {
     // Even when compensation is disabled by pixelRatio=0, keep a 1px
     // tolerance so tiny DOM measurement deltas do not create a clearance
-    // spacer via Math.max(1, ...). (Issue #1913)
+    // spacer. (Issue #1913)
     return floatUnit || 1;
   }
 
-  isOverflown(edge: number): boolean {
+  isOverflown(edge: number, afterEdge = this.footnoteEdge): boolean {
     // Prevent incorrect overflow detection due to precision issues,
     // especially when the footnote edge is touching the edge of a
     // multi-column box, getBoundingClientRect() of its child element
@@ -666,14 +672,14 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     const precision = this.isZeroBlockSizeRegion()
       ? 0.01
       : 1.5 / (this.clientLayout.pixelRatio || 1);
-    if (this.almostEquals(edge, this.footnoteEdge, precision)) {
+    if (this.almostEquals(edge, afterEdge, precision)) {
       return false;
     }
 
     if (this.getBoxDir() < 0) {
-      return edge < this.footnoteEdge;
+      return edge < afterEdge;
     } else {
-      return edge > this.footnoteEdge;
+      return edge > afterEdge;
     }
   }
 
@@ -693,6 +699,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       .loop(() => {
         while (stepIndex >= 0) {
           const prevContext = nodeContext;
+          if (prevContext) {
+            // The rest of a float divided at the page break (Issue #2500)
+            if (this.isInlineFloat(prevContext)) {
+              this.leaveFloatToBrowser(prevContext);
+            }
+            if (this.isFloatPlacedByBrowser(prevContext)) {
+              LayoutHelper.setDividedFloat(prevContext.viewNode as Element);
+            }
+          }
           nodeContext = prevContext
             ? VtreeImpl.makeNodeContextFromNodePositionStep(
                 steps[stepIndex],
@@ -758,19 +773,44 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       if (textPosition) {
         const viewNode = textPosition.viewNode;
         const text = viewNode.textContent;
-        const r = text.match(Base.firstLetterPattern);
-        let firstLetterLength = r ? r[0].length : 0;
+        // Leave leading white space in the pseudo-element while traversing
+        // comments and inline wrappers. A preserved break ends the first line.
         if (
-          !r &&
+          VtreeImpl.canIgnoreText(
+            text,
+            position.lineBreaksPreserved
+              ? VtreeImpl.Whitespace.NEWLINE
+              : VtreeImpl.Whitespace.IGNORE,
+          ) &&
+          this.layoutContext.hasFollowingInlineText(position)
+        ) {
+          return Task.newResult(position);
+        }
+        let containingBlock = position.parent;
+        while (containingBlock?.inline && !containingBlock.establishesBFC) {
+          containingBlock = containingBlock.parent;
+        }
+        const firstLetterOptions = {
+          lang: containingBlock?.lang,
+          lineBreaksPreserved: position.lineBreaksPreserved,
+        };
+        let firstLetterLength = FirstLetter.firstLetterText(
+          text,
+          firstLetterOptions,
+        ).length;
+        if (
+          !firstLetterLength &&
           position.sourceNode?.nodeType === 3 &&
           position.sourceNode.nextSibling?.nodeType === 3 &&
           text === position.sourceNode.textContent
         ) {
           // The text '“Foo' may be split to '“' and 'Foo'
           const text2 = text + position.sourceNode.nextSibling.textContent;
-          const r2 = text2.match(Base.firstLetterPattern);
-          if (r2) {
-            const firstLetterText = r2[0];
+          const firstLetterText = FirstLetter.firstLetterText(
+            text2,
+            firstLetterOptions,
+          );
+          if (firstLetterText) {
             firstLetterLength = firstLetterText.length;
             position.sourceNode.textContent = firstLetterText;
             viewNode.textContent = firstLetterText;
@@ -784,7 +824,33 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           const viewText = viewNode.textContent ?? "";
           viewNode.textContent = viewText.slice(0, firstLetterLength);
         }
-        return this.layoutContext.peelOff(textPosition, firstLetterLength);
+        const peeled = this.layoutContext.peelOff(
+          textPosition,
+          firstLetterLength,
+        );
+        if (!firstLetterLength) {
+          let firstLetterContext = position.parent;
+          while (
+            firstLetterContext?.parent?.firstPseudo === position.firstPseudo
+          ) {
+            firstLetterContext = firstLetterContext.parent;
+          }
+          const firstLetterView = firstLetterContext?.viewNode;
+          if (
+            firstLetterView?.nodeType === 1 &&
+            PseudoElement.getPseudoName(firstLetterView as Element) ===
+              "first-letter" &&
+            VtreeImpl.canIgnoreText(
+              firstLetterView.textContent,
+              position.whitespace,
+            )
+          ) {
+            (firstLetterView as Element).replaceWith(
+              ...firstLetterView.childNodes,
+            );
+          }
+        }
+        return peeled;
       }
     }
     return Task.newResult<Vtree.NodeContext>(position);
@@ -987,8 +1053,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             const floatNodeContext = this.asFloatNodeContext(position);
             if (
               floatNodeContext &&
-              // Exclude normal floats (fix for issue #611)
-              (PageFloats.isPageFloat(floatNodeContext.floatReference) ||
+              // A float preceding the first letter belongs to the outer
+              // block, unlike normal nested floats (issue #611).
+              (floatNodeContext.pluginProps["outsideFirstLetter"] ||
+                PageFloats.isPageFloat(floatNodeContext.floatReference) ||
                 floatNodeContext.floatSide === "footnote")
             ) {
               this.layoutFloatOrFootnote(floatNodeContext).then(
@@ -1432,18 +1500,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       // auto in the block axis.
       const specifiedSize = Base.getCSSProperty(box, sizeProp);
       if (
-        specifiedSize &&
-        !/^(auto|min-content|max-content|fit-content(\(.*\))?)$/.test(
-          specifiedSize,
-        ) &&
-        !(
-          specifiedSize.includes("%") &&
-          !LayoutHelper.isPercentageBlockSizeDefinite(
+        LayoutHelper.isDefiniteBlockSize(specifiedSize) &&
+        (!specifiedSize.includes("%") ||
+          LayoutHelper.isPercentageBlockSizeDefinite(
             box,
             sizeProp,
             this.element,
-          )
-        )
+          ))
       ) {
         return false;
       }
@@ -1794,17 +1857,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   layoutFloat(
     nodeContext: Vtree.RenderedNodeContext,
   ): Task.Result<Vtree.NodeContext | null> {
+    if (this.leavesFloatsToBrowser) {
+      const nodeContextMod = nodeContext.modify();
+      this.leaveFloatToBrowser(nodeContextMod);
+      return Task.newResult(nodeContextMod);
+    }
     const frame: Task.Frame<Vtree.NodeContext | null> =
       Task.newFrame("layoutFloat");
     const element = nodeContext.viewNode as Element;
-    const floatSide = this.floatSideInGeometry(
-      PageFloats.resolveInlineFloatDirection(
-        nodeContext.floatSide,
-        nodeContext.writingMode,
-        nodeContext.direction,
-        (this.layoutContext as Vgen.ViewFactory).page.side,
-      ),
-    );
+    const floatSide = this.resolveFloatSide(nodeContext, nodeContext.floatSide);
     // Mark the element as a CSS float: it is made `position: absolute` below,
     // like `position: absolute` elements. (Issue #2285)
     element.setAttribute("data-viv-float", floatSide);
@@ -1812,6 +1873,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     Base.setCSSProperty(element, "display", "inline-block");
     Base.setCSSProperty(element, "vertical-align", "top");
     this.buildDeepElementView(nodeContext).then((nodeContextAfter) => {
+      // maybePeelOff can remove an empty ::first-letter box while building it.
+      if (!element.parentNode) {
+        frame.finish(nodeContextAfter);
+        return;
+      }
       const floatBBox = LayoutHelper.getElementClientRectAdjusted(
         this.clientLayout,
         element,
@@ -1824,9 +1890,26 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         floatBBox.right + margin.right,
         floatBBox.bottom + margin.bottom,
       );
+      if (
+        this.isTallerThanColumn(element) &&
+        this.isBreakableFloat(
+          nodeContext,
+          this.beforeEdge - this.getRectBeforeEdge(floatBox),
+        )
+      ) {
+        // It never fits in a page: divide it. (Issue #2500)
+        const nodeContextMod = nodeContext.modify();
+        this.leaveFloatToBrowser(nodeContextMod);
+        this.resetFloatToDivide(element);
+        this.isFloatRestarted = true;
+        frame.finish(nodeContextMod);
+        return;
+      }
       let x1 = this.getInlineDir() < 0 ? this.endEdge : this.startEdge;
       let x2 = this.getInlineDir() < 0 ? this.startEdge : this.endEdge;
-      let parent = nodeContext.parent;
+      const floatParent =
+        VtreeImpl.skippedFirstLetter(nodeContext)?.parent ?? nodeContext.parent;
+      let parent = floatParent;
       while (parent && parent.inline) {
         parent = parent.parent;
       }
@@ -1880,7 +1963,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         // relative', the absolute positioning of the float gets broken, since
         // the inline parent can be pushed horizontally by exclusion floats
         // after the layout of the float is done.
-        if (parent !== nodeContext.parent && !nodeContext.firstPseudo) {
+        if (parent !== floatParent && !nodeContext.firstPseudo) {
           // Unless float is specified on ::first-letter (Fix for issue #923)
           // The inherited properties of the inline ancestors are set on the
           // float by the view factory (Vgen.ViewFactory#inheritFromSourceParent),
@@ -1910,22 +1993,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         floatHorBox.y2,
       );
       // Handle clear property on inline floats (Issue #1803)
-      const clearLR = nodeContext.clearSide
-        ? this.floatSideInGeometry(
-            /^(top|bottom|inside|outside|(block|inline)-(start|end))$/.test(
-              nodeContext.clearSide,
-            )
-              ? PageFloats.resolveInlineFloatDirection(
-                  nodeContext.clearSide,
-                  nodeContext.writingMode,
-                  nodeContext.direction,
-                  (this.layoutContext as Vgen.ViewFactory).page.side,
-                )
-              : nodeContext.clearSide === "same"
-                ? this.floatSideInGeometry(floatSide)
-                : nodeContext.clearSide,
-          )
-        : null;
+      const clearLR = this.resolveFloatClearSide(nodeContext, floatSide);
       this.placeFloatHorBox(floatHorBox, x1, x2, floatSide, clearLR);
       if (this.vertical) {
         floatBox = GeometryUtil.unrotateBox(floatHorBox, this.getBoxDir());
@@ -2028,6 +2096,205 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * Resolve a side of an inline float to "left" or "right" in the geometry of
+   * the float layout.
+   */
+  private resolveFloatSide(
+    nodeContext: Vtree.NodeContext,
+    side: string,
+  ): string {
+    return this.floatSideInGeometry(
+      PageFloats.resolveInlineFloatDirection(
+        side,
+        nodeContext.writingMode,
+        nodeContext.direction,
+        (this.layoutContext as Vgen.ViewFactory).page.side,
+      ),
+    );
+  }
+
+  /**
+   * Resolve the clear property of an inline float (Issue #1803)
+   */
+  private resolveFloatClearSide(
+    nodeContext: Vtree.NodeContext,
+    floatSide: string,
+  ): string | null {
+    const { clearSide } = nodeContext;
+    return !clearSide
+      ? null
+      : /^(top|bottom|inside|outside|(block|inline)-(start|end))$/.test(
+            clearSide,
+          )
+        ? this.resolveFloatSide(nodeContext, clearSide)
+        : this.floatSideInGeometry(
+            clearSide === "same"
+              ? this.floatSideInGeometry(floatSide)
+              : clearSide,
+          );
+  }
+
+  /**
+   * Whether the node is a CSS float for layoutFloat(), not a page float or
+   * footnote.
+   */
+  private isInlineFloat(nodeContext: Vtree.NodeContext): boolean {
+    return (
+      !!this.asFloatNodeContext(nodeContext) &&
+      nodeContext.floatSide !== "footnote" &&
+      !PageFloats.isPageFloat(nodeContext.floatReference)
+    );
+  }
+
+  /**
+   * Whether the edge is beyond the end of the column. While columns are
+   * balanced, they are shorter than usual: use the original block size.
+   */
+  private isBeyondOriginalColumn(edge: number): boolean {
+    const originalBlockSize = parseFloat(
+      this.element
+        .closest("[data-vivliostyle-in-column-balancing]")
+        ?.getAttribute("data-vivliostyle-in-column-balancing"),
+    );
+    return this.isOverflown(
+      edge,
+      originalBlockSize
+        ? this.beforeEdge + this.getBoxDir() * originalBlockSize
+        : this.afterEdge,
+    );
+  }
+
+  /**
+   * Whether a float is too tall for any page. A float at the end of the column
+   * may be fragmented by the browser, so add up the fragments.
+   */
+  private isTallerThanColumn(element: Element): boolean {
+    const extent = this.clientLayout
+      .getElementClientRects(element)
+      .reduce(
+        (sum, rect) => sum + this.getAfterEdge(rect) - this.getBeforeEdge(rect),
+        0,
+      );
+    return (
+      !this.isZeroBlockSizeRegion() &&
+      this.isBeyondOriginalColumn(this.beforeEdge + extent)
+    );
+  }
+
+  /**
+   * Remove the contents of a float that does not fit in the page, to lay them
+   * out again as those of a float that can be divided at the page break.
+   */
+  private resetFloatToDivide(element: Element): void {
+    element.textContent = "";
+    LayoutHelper.setDividedFloat(element);
+    // Chromium keeps the column break it made in an element before the tall
+    // float, e.g., between the lines of a heading with `break-after: avoid`.
+    // Hide the column once to discard the old layout.
+    const { style } = this.element as HTMLElement;
+    const { display } = style;
+    style.display = "none";
+    this.clientLayout.getElementClientRect(this.element);
+    style.display = display;
+  }
+
+  private removeBreakPositionsInside(element: Element): void {
+    while (this.breakPositions.length > 0) {
+      const viewNode = (
+        this.breakPositions.at(-1) as BreakPosition.AbstractBreakPosition
+      ).getNodeContext()?.viewNode;
+      if (viewNode && (viewNode === element || !element.contains(viewNode))) {
+        break;
+      }
+      this.breakPositions.pop();
+    }
+  }
+
+  /**
+   * Whether the float can be divided and has text or an image that is beyond
+   * the end of the column when the float is moved by `offset`. When only the
+   * box is, e.g., of a cover page extended to the page margins, the float is
+   * kept whole.
+   */
+  private isBreakableFloat(
+    nodeContext: Vtree.NodeContext,
+    offset: number,
+  ): boolean {
+    if (
+      !this.isBFC(nodeContext.formattingContext) ||
+      nodeContext.flexContainer ||
+      (nodeContext.sourceNode as Element).namespaceURI === Base.NS.SVG
+    ) {
+      return false;
+    }
+    const { viewNode } = nodeContext;
+    const walker = viewNode.ownerDocument.createTreeWalker(
+      viewNode,
+      NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    );
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      let rects: Vtree.ClientRect[] = [];
+      if (node.nodeType === 3) {
+        rects = RangeClientRects.getLayoutClientRectsOfNodeContents(
+          this.clientLayout,
+          node,
+        );
+        LayoutHelper.adjustTextRectsForLineHeight(
+          rects,
+          node.parentElement,
+          this.clientLayout,
+          this.writingMode,
+        );
+      } else if (REPLACED_OR_CONTROL.test((node as Element).localName)) {
+        rects = this.clientLayout.getElementClientRects(node as Element);
+      }
+      LayoutHelper.adjustRectsForColumnBreaking(rects, this.writingMode);
+      if (
+        rects.some(
+          (rect) =>
+            rect.width > 0 &&
+            rect.height > 0 &&
+            this.isBeyondOriginalColumn(this.getAfterEdge(rect) + offset),
+        )
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Set the CSS clear property for the floats left to the browser.
+   * @param clearSide the clear side in the geometry of the float layout
+   */
+  private setCssClear(element: Element, clearSide: string | null): void {
+    // `clear: all` also clears page floats, and is not a CSS value.
+    const side = clearSide === "all" ? "both" : clearSide;
+    if (side && /^(left|right|both)$/.test(side)) {
+      Base.setCSSProperty(element, "clear", this.floatSideInGeometry(side));
+    }
+  }
+
+  /**
+   * Let the browser place a CSS float, instead of layoutFloat().
+   */
+  private leaveFloatToBrowser(nodeContext: Vtree.NodeContext): void {
+    const element = nodeContext.viewNode as Element;
+    const floatSide = this.resolveFloatSide(nodeContext, nodeContext.floatSide);
+    const clearSide = this.resolveFloatClearSide(nodeContext, floatSide);
+    Base.setCSSProperty(element, "float", this.floatSideInGeometry(floatSide));
+    this.setCssClear(element, clearSide);
+    Base.setCSSProperty(element, "display", nodeContext.display);
+    element.removeAttribute("data-viv-float");
+    // Breaks inside a float are avoided only in layoutFloat().
+    nodeContext.breakPenalty--;
+    nodeContext.floatSide = null;
+    nodeContext.clearSide = null;
+    this.leavesFloatsToBrowser = true;
+  }
+
+  /**
    * Place a float box (rotated for vertical writing mode) in the inline range
    * x1-x2, below the top of the bottommost float, applying the clear property
    * of the float, and avoiding the floats in the bands.
@@ -2076,6 +2343,79 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       dir * this.afterEdge + this.getFloatLayoutUnit(),
     );
     return GeometryUtil.positionFloat(box, this.bands, floatHorBox, floatSide);
+  }
+
+  /**
+   * The edge of a break between CSS floats: the block-end edge of the floats
+   * before the break, or NaN for other breaks. The float after the break is
+   * not measured: when it does not fit in the rest of the column, its client
+   * rect can be in a later column of the browser. (Issue #2506)
+   */
+  getEdgeBetweenCssFloats(bp: Layout.EdgeBreakPosition): number {
+    const floats = this.floatsBeforeBreakPositions.get(bp);
+    const { viewNode, after } = bp.position;
+    if (!floats?.length || after || !LayoutHelper.isCssFloat(viewNode)) {
+      return NaN;
+    }
+    const dir = this.getBoxDir();
+    return (
+      dir *
+      Math.max(
+        ...floats.map(
+          (float) =>
+            dir *
+            (this.cssFloatAfterEdges.get(float) ??
+              this.getClientRectAfterEdge(float)),
+        ),
+      )
+    );
+  }
+
+  /**
+   * Block-end edge of the border box of an element in the client coordinates.
+   */
+  private getClientRectAfterEdge(element: Element): number {
+    return this.getAfterEdge(
+      LayoutHelper.getElementClientRectAdjusted(
+        this.clientLayout,
+        element,
+        this.writingMode,
+      ),
+    );
+  }
+
+  /**
+   * Whether the node is a CSS float, not a page float or footnote, placed by
+   * layoutFloat() or by the browser.
+   */
+  private isCssFloat(nodeContext: Vtree.NodeContext): boolean {
+    return (
+      LayoutHelper.isCssFloat(nodeContext.viewNode) ||
+      (!!nodeContext.floatSide &&
+        nodeContext.floatSide !== "footnote" &&
+        !PageFloats.isPageFloat(nodeContext.floatReference))
+    );
+  }
+
+  /**
+   * Whether the node is a CSS float left to the browser, not placed by
+   * layoutFloat(): one in a block formatting context in the flow, e.g. of an
+   * element with `overflow: hidden`. (Issue #2506)
+   */
+  private isFloatPlacedByBrowser(nodeContext: Vtree.NodeContext): boolean {
+    const { viewNode } = nodeContext;
+    if (
+      !LayoutHelper.isCssFloat(viewNode) ||
+      (viewNode as Element).hasAttribute("data-viv-float")
+    ) {
+      return false;
+    }
+    for (let nc = nodeContext.parent; nc; nc = nc.parent) {
+      if (LayoutHelper.isOutOfPagedFlow(nc.viewNode)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /**
@@ -3641,9 +3981,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     }
 
     const viewNode = cpNodeContext.viewNode;
+    // The lines of a ruby base and its annotation cannot be divided between
+    // pages or columns: they are separate texts. (Issue #2440)
+    const annotatedRuby = LayoutHelper.findAnnotatedRubyNodeContext(
+      nodeContext,
+      checkPoints,
+    );
     if (
       viewNode.nodeType != 1 &&
-      viewNode.parentElement?.localName !== "viv-ts-inner"
+      viewNode.parentElement?.localName !== "viv-ts-inner" &&
+      !annotatedRuby
     ) {
       const textNode = viewNode as Text;
       const textNodeBreaker = this.resolveTextNodeBreaker(nodeContext);
@@ -3657,7 +4004,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       );
     } else {
       // Fix for issue #821, #885, #1459
-      const p = LayoutHelper.findAncestorSpecialInlineNodeContext(nodeContext);
+      const p =
+        annotatedRuby ??
+        LayoutHelper.findAncestorSpecialInlineNodeContext(nodeContext);
       if (p) {
         if (
           this.breakPositions?.[0] instanceof BoxBreakPosition &&
@@ -3714,6 +4063,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     start: Element | Text,
     end: Element | Text,
   ): Vtree.ClientRect[] {
+    // A saved checkpoint can refer to a view node removed during layout.
+    // An end element that contains the start is reached on the way back up.
+    const order = start.compareDocumentPosition(end);
+    if (
+      !start.isConnected ||
+      order & Node.DOCUMENT_POSITION_DISCONNECTED ||
+      (order & Node.DOCUMENT_POSITION_PRECEDING && !end.contains(start))
+    ) {
+      return [];
+    }
     const arr: Vtree.ClientRect[] = [];
     // The elements' own boxes, collected separately: the merged range
     // measurement this replaces included the border boxes (padding, border) of
@@ -3756,10 +4115,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         wentUp = false;
       } else if (
         LayoutHelper.isSpecial(element) ||
-        LayoutHelper.isCssOutOfFlow(element)
+        LayoutHelper.isCssOutOfFlow(element) ||
+        RubyEmphasis.isStartSideAnnotation(element, this.clientLayout)
       ) {
         // Out-of-flow annotations stay in inline traversal (#2162), but their
         // boxes must not participate in line grouping or page-break fitting.
+        // An annotation before its base in the block direction is not a line
+        // either, and does not change the end of the line. (Issue #2440)
         if (node.contains(end)) {
           endNotReached = false;
         }
@@ -4078,13 +4440,27 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     bp: BoxBreakPosition,
     force: boolean,
   ): Vtree.NodeContext | null {
+    // A footnote retry can remove some of the views saved for this break.
+    // Keep the remaining checkpoints so that their lines can still be fitted.
+    let checkPoints = bp.checkPoints;
+    if (
+      !this.element.contains(checkPoints[0].viewNode) ||
+      !this.element.contains(checkPoints.at(-1).viewNode)
+    ) {
+      checkPoints = checkPoints.filter(({ viewNode }) =>
+        this.element.contains(viewNode),
+      );
+      if (checkPoints.length === 0) {
+        return null;
+      }
+    }
+
     // Workaround for issue #816 (Text with ruby overflowed at column/page break)
     const parentNode = this.element.parentNode;
     const nextSibling = this.element.nextSibling;
     parentNode.removeChild(this.element);
     parentNode.insertBefore(this.element, nextSibling);
 
-    const checkPoints = bp.checkPoints;
     let block: Vtree.NodeContext = checkPoints[0];
     while (block.parent && block.inline) {
       block = block.parent;
@@ -4218,7 +4594,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (forceCutBeforeOverflowing) {
       nodeContext = firstOverflowing.checkPoint;
     } else {
-      nodeContext = this.findAcceptableBreakInside(bp.checkPoints, edge, force);
+      nodeContext = this.findAcceptableBreakInside(checkPoints, edge, force);
     }
     if (nodeContext) {
       // When line-height is small, the edge calculated above (using Range)
@@ -4569,13 +4945,14 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * positioned element and no running element), or, if they include a CSS
    * float, before the start of the block container or a line break. Inline
    * boxes that add nothing to the line (no content, padding or border) are
-   * looked into like ignorable nodes. A break before such content keeps the out-of-flow elements on the
-   * page (Issue #2296) and moves the content pushed by a float. Without a
-   * float, a break before content at the start of the block container would
-   * leave an empty fragment (e.g., a lone list marker), and one before
-   * content in the middle of a line would split that line, since other
-   * out-of-flow elements (e.g., `position: absolute`) do not push the
-   * content. (Issue #1786, #2285)
+   * looked into like ignorable nodes; before a CSS float, also those with
+   * only padding or border. (Issue #2506) A break before such content keeps
+   * the out-of-flow elements on the page (Issue #2296) and moves the content
+   * pushed by a float. Without a float, a break before content at the start
+   * of the block container would leave an empty fragment (e.g., a lone list
+   * marker), and one before content in the middle of a line would split that
+   * line, since other out-of-flow elements (e.g., `position: absolute`) do
+   * not push the content. (Issue #1786, #2285)
    * @param floats if given, the CSS floats found are added to it.
    */
   private startsLineAfterOutOfFlow(
@@ -4585,6 +4962,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     let sawFloat = false;
     let sawAbsolute = false;
     let sawFixed = false;
+    const isBrowserFloat = this.isFloatPlacedByBrowser(nodeContext);
+    const isFloat = this.isCssFloat(nodeContext);
     // Goes back from `last` through its preceding siblings. Returns whether
     // the content starts a line after out-of-flow elements when this is
     // decided, or null when only ignorable and out-of-flow nodes were found.
@@ -4599,7 +4978,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           } else if (LayoutHelper.isCssOutOfFlow(node)) {
             sawAbsolute = true;
           }
-          if ((node as Element).hasAttribute("data-viv-float")) {
+          if (
+            (node as Element).hasAttribute("data-viv-float") ||
+            (isBrowserFloat && LayoutHelper.isCssFloat(node))
+          ) {
             sawFloat = true;
             floats?.push(node as Element);
           }
@@ -4625,9 +5007,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         }
         if (
           display === "inline" &&
-          this.clientLayout
+          (this.clientLayout
             .getElementClientRects(element)
-            .every((r) => (this.vertical ? r.height : r.width) === 0)
+            .every((r) => (this.vertical ? r.height : r.width) === 0) ||
+            // The padding or border of an inline box around a float, e.g., of
+            // the links in a gallery, does not keep the next float on the
+            // page. (Issue #2506)
+            (isFloat &&
+              !REPLACED_OR_CONTROL.test(element.localName) &&
+              !this.findFirstLineContent(element)))
         ) {
           // An inline box adding nothing to the line: look into it, for an
           // out-of-flow element in it.
@@ -4642,7 +5030,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       return null;
     };
     for (let nc = nodeContext; nc.parent; nc = nc.parent) {
-      const result = scan(nc.viewNode?.previousSibling, nc.parent.whitespace);
+      const result = scan(
+        // The clearance is not a block-level box in the source.
+        (nc.clearSpacer ?? nc.viewNode)?.previousSibling,
+        nc.parent.whitespace,
+      );
       if (result !== null) {
         return result;
       }
@@ -4704,10 +5096,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       if (
         element.localName === "br" ||
         (Display.isInlineLevel(display) &&
-          (display !== "inline" ||
-            /^(img|svg|video|canvas|iframe|object|embed|input|select|textarea|button|audio)$/.test(
-              element.localName,
-            )))
+          (display !== "inline" || REPLACED_OR_CONTROL.test(element.localName)))
       ) {
         // A forced line break or an atomic inline box (a replaced element or
         // an inline-block, etc.)
@@ -4811,8 +5200,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (lineStart === null) {
       return false;
     }
-    if (this.isOverflown(lineStart)) {
-      // The content is pushed out of the fragment, as by a float filling it.
+    if (this.getBoxDir() * (this.footnoteEdge - lineStart) < 1) {
+      // The content is pushed to the end of the fragment or out of it, as by
+      // a float filling it.
       return false;
     }
     return floats.some((float) => {
@@ -4828,7 +5218,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    */
   isBreakable(flowPosition: Vtree.NodeContext): boolean {
     for (let nc: Vtree.NodeContext | null = flowPosition; nc; nc = nc.parent) {
-      if (LayoutHelper.isOutOfFlow(nc.viewNode)) {
+      if (LayoutHelper.isOutOfPagedFlow(nc.viewNode)) {
         return false;
       }
     }
@@ -4975,7 +5365,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       return false;
     }
     for (let nc: Vtree.NodeContext | null = nodeContext; nc; nc = nc.parent) {
-      if (LayoutHelper.isOutOfFlow(nc.viewNode)) {
+      if (LayoutHelper.isOutOfPagedFlow(nc.viewNode)) {
         return false;
       }
     }
@@ -5101,8 +5491,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // Use raw spacer geometry for page/column/region clears. Browser
     // column-breaking adjustment can move the following cleared block outside
     // the page area. (Issue #2010)
-    let spacerBox = getSpacerBox();
-    const edge = this.getBeforeEdge(spacerBox);
+    //
+    // At the end of the column (e.g., below a float that fills it) the browser
+    // can break the spacer: it starts where its first fragment is.
+    const fragments = this.clientLayout.getElementClientRects(spacer);
+    const edge = this.getBeforeEdge(
+      fragments.length > 1 ? fragments[0] : getSpacerBox(),
+    );
     const dir = this.getBoxDir();
     const clearLR = this.floatSideInGeometry(
       /^(top|bottom|inside|outside|(block|inline)-(start|end))$/.test(clear)
@@ -5114,6 +5509,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           )
         : clear,
     );
+    if (this.leavesFloatsToBrowser) {
+      this.setCssClear(nodeContext.viewNode as Element, clearLR);
+    }
 
     const clearLogical =
       clearLR === "left" || clearLR === "right"
@@ -5126,7 +5524,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       clearLogical,
       this,
     );
-    const pageFloatClearEdge = clearEdge;
 
     switch (clearLR) {
       case "left":
@@ -5147,13 +5544,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // edge holds the position where element border "before" edge will be
     // without clearance. clearEdge is the "after" edge of the float to clear.
 
-    // Round clearEdge to the next float unit boundary to account for
-    // exclusion float height rounding in createFloats(). Add an extra unit
-    // margin only when the clear edge comes from inline float edges
-    // (leftFloatEdge/rightFloatEdge), which are subject to sub-pixel
-    // rendering differences with exclusion floats. Page/column float clear
-    // edges from getPageFloatClearEdge() are accurate DOM measurements and
-    // don't need the extra margin. (Issue #1803)
+    // Round clearEdge up to the next float unit boundary, counted from the
+    // start of the column as the heights of the exclusion floats are in
+    // createFloats(), so that the content is not beside an exclusion float.
+    // (Issue #1803) Adding more would push content that fits exactly in the
+    // rest of the column to the next one.
     // Only apply rounding when actual inline floats have been laid out
     // (leftFloatEdge or rightFloatEdge moved past beforeEdge). Without this
     // guard, clearEdge equals beforeEdge (since leftFloatEdge/rightFloatEdge
@@ -5165,14 +5560,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       this.leftFloatEdge * dir > this.beforeEdge * dir ||
       this.rightFloatEdge * dir > this.beforeEdge * dir;
     if (floatUnit > 0 && hasInlineFloats) {
-      const inlineFloatEdgeDominates =
-        clearEdge * dir > pageFloatClearEdge * dir;
       clearEdge =
+        this.beforeEdge +
         dir *
-        (Math.ceil((clearEdge * dir) / floatUnit) +
-          (inlineFloatEdgeDominates ? 1 : 0)) *
-        floatUnit;
+          Math.ceil(((clearEdge - this.beforeEdge) * dir) / floatUnit - 0.01) *
+          floatUnit;
     }
+    // The browser would break a spacer that goes past the end of the column.
+    // The content after it is moved to the next page anyway.
+    clearEdge = dir * Math.min(clearEdge * dir, this.footnoteEdge * dir);
 
     // tolerance to avoid unnecessary clearance due to the pixel rounding errors
     // (Issue #1608)
@@ -5185,14 +5581,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       // Need some clearance, determine how much. Add the clearance node,
       // measure its after edge and adjust after margin (required due to
       // possible margin collapse before clearance was introduced).
-      const height = Math.max(1, (clearEdge - edge) * dir);
+      const height = (clearEdge - edge) * dir;
       if (this.vertical) {
         spacer.style.width = `${height}px`;
       } else {
         spacer.style.height = `${height}px`;
       }
-      spacerBox = getSpacerBox();
-      const afterEdge = this.getAfterEdge(spacerBox);
+      const afterEdge = this.getAfterEdge(getSpacerBox());
       if (!nodeContext.floatSide) {
         if (this.vertical) {
           const marginBefore = dir < 0 ? margin.right : margin.left;
@@ -5423,7 +5818,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         // (Issue #1833)
         if (
           nc.parent.viewNode &&
-          LayoutHelper.isOutOfFlow(nc.parent.viewNode)
+          LayoutHelper.isOutOfPagedFlow(nc.parent.viewNode)
         ) {
           continue;
         }
@@ -5431,7 +5826,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         while (
           node &&
           (VtreeImpl.canIgnore(node, nc.parent.whitespace) ||
-            LayoutHelper.isOutOfFlow(node))
+            LayoutHelper.isOutOfPagedFlow(node))
         ) {
           node = node.previousSibling;
         }
@@ -5453,22 +5848,22 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         nodeContext.after ||
         nodeContext.floatSide ||
         !nodeContext.parent?.viewNode ||
-        LayoutHelper.isOutOfFlow(nodeContext.parent.viewNode)
+        LayoutHelper.isOutOfPagedFlow(nodeContext.parent.viewNode)
       ) {
         return false;
       }
       let sawOutOfFlowSibling = false;
       for (let nc = nodeContext; nc?.parent && !nc.after; nc = nc.parent) {
-        if (nc !== nodeContext && LayoutHelper.isOutOfFlow(nc.viewNode)) {
+        if (nc !== nodeContext && LayoutHelper.isOutOfPagedFlow(nc.viewNode)) {
           return false;
         }
         let node = nc.viewNode?.previousSibling;
         while (
           node &&
           (VtreeImpl.canIgnore(node, nc.parent.whitespace) ||
-            LayoutHelper.isOutOfFlow(node))
+            LayoutHelper.isOutOfPagedFlow(node))
         ) {
-          if (LayoutHelper.isOutOfFlow(node)) {
+          if (LayoutHelper.isOutOfPagedFlow(node)) {
             sawOutOfFlowSibling = true;
           }
           node = node.previousSibling;
@@ -5750,8 +6145,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                     // `position: absolute` element at the start of a list
                     // item, a break here would leave an empty fragment (a
                     // lone list marker). (Issue #2285, #2296)
+                    // A float can be in inline boxes, e.g., a link around
+                    // each image of a gallery. (Issue #2506)
                     (!leadingEdge &&
-                      leadingEdgeContexts.length === 0 &&
+                      (this.isCssFloat(nodeContext)
+                        ? leadingEdgeContexts.every((nc) => nc.inline)
+                        : leadingEdgeContexts.length === 0) &&
                       this.startsLineAfterOutOfFlow(nodeContext, floatsBefore)))
               ) {
                 this.saveEdgeBreakPosition(
@@ -5904,6 +6303,46 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 breakAtTheEdge = null;
               }
               onStartEdges = false; // we are now on end edges.
+              if (this.isFloatPlacedByBrowser(nodeContext)) {
+                if (viewElement.contains(lastAfterNodeContext?.viewNode)) {
+                  // The end of the contents of the float is not in the flow.
+                  lastAfterNodeContext = null;
+                  trailingEdgeContexts = [];
+                }
+                const floatAfterEdge = this.getClientRectAfterEdge(viewElement);
+                if (this.isOverflown(floatAfterEdge)) {
+                  const isZeroBlockSizeRegion = this.isZeroBlockSizeRegion();
+                  const isFirst = this.breakPositions.length === 0;
+                  if (
+                    this.isTallerThanColumn(viewElement) &&
+                    !LayoutHelper.isDividedFloat(viewElement) &&
+                    this.isBreakableFloat(nodeContext, 0)
+                  ) {
+                    // Lay out the float again, so that it can be divided also
+                    // inside a paragraph. (Issue #2500)
+                    this.removeBreakPositionsInside(viewElement);
+                    this.resetFloatToDivide(viewElement);
+                    this.isFloatRestarted = true;
+                    nodeContext = nodeContext.modify();
+                    nodeContext.after = false;
+                    loopFrame.breakLoop();
+                    return;
+                  }
+                  if (
+                    this.stopAtOverflow &&
+                    (!isFirst || isZeroBlockSizeRegion)
+                  ) {
+                    // As in layoutFloat(), the first one is accepted even if it
+                    // overflows, except in a zero block-size region.
+                    nodeContext = nodeContext.modify();
+                    nodeContext.after = false;
+                    nodeContext.overflow = true;
+                    loopFrame.breakLoop();
+                    return;
+                  }
+                }
+                this.updateMaxReachedAfterEdge(floatAfterEdge);
+              }
               // Do not use CSS-positioned out-of-flow elements
               // (absolute/fixed positioned and CSS floated elements) as
               // lastAfterNodeContext, since their edge positions are not
@@ -6262,6 +6701,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     forcedBreakValue?: string | null,
   ): Task.Result<Vtree.NodeContext> {
     const frame: Task.Frame<Vtree.NodeContext> = Task.newFrame("layoutNext");
+    if (this.isFloatRestarted) {
+      // Forced breaks at the start of the float are already satisfied.
+      this.isFloatRestarted = false;
+      leadingEdge = true;
+    }
     this.skipEdges(nodeContext, leadingEdge, forcedBreakValue || null).then(
       (nodeContextParam) => {
         nodeContext = nodeContextParam as Vtree.NodeContext;
@@ -6273,6 +6717,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           // finished all content, explicit page break or overflow (automatic
           // page break)
           this.clearPendingFloats();
+          frame.finish(nodeContext);
+        } else if (this.isFloatRestarted) {
+          // Lay out the float again from its start (Issue #2500)
           frame.finish(nodeContext);
         } else if (
           !nodeContext.after &&
@@ -6373,6 +6820,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     this.leftFloatEdge = this.beforeEdge;
     this.rightFloatEdge = this.beforeEdge;
     this.bottommostFloatTop = this.beforeEdge;
+    this.leavesFloatsToBrowser = false;
+    this.isFloatRestarted = false;
     this.footnoteEdge = this.afterEdge;
     return GeometryUtil.shapesToBands(
       box,
@@ -6819,6 +7268,19 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 }
 
+/** Elements that are atomic inline boxes also with `display: inline` */
+const REPLACED_OR_CONTROL =
+  /^(img|svg|video|canvas|iframe|object|embed|input|select|textarea|button|audio)$/;
+
+function isOverflowingEdge(
+  breakPosition: Layout.BreakPosition | undefined,
+): breakPosition is BreakPosition.EdgeBreakPosition {
+  return (
+    breakPosition instanceof BreakPosition.EdgeBreakPosition &&
+    breakPosition.overflows
+  );
+}
+
 /**
  * Represents a "pseudo"-column nested inside a real column.
  * This class is created to handle parallel fragmented flows (e.g. table columns
@@ -6875,7 +7337,9 @@ export class PseudoColumn {
     return this.column.layout(chunkPosition, leadingEdge);
   }
   findAcceptableBreakPosition(): Layout.BreakPositionAndNodeContext {
-    const p = this.column.findAcceptableBreakPosition();
+    const p = this.findFirstOverflowingBreakPosition(
+      this.column.findAcceptableBreakPosition(),
+    );
     const startNodeContext = this.startNodeContexts[0].copy();
     const bp = new BreakPosition.EdgeBreakPosition(
       startNodeContext,
@@ -6887,6 +7351,29 @@ export class PseudoColumn {
     // start position is the one taken
     bp.findAcceptableBreak(this.column, 0);
     return p ?? { breakPosition: bp, nodeContext: startNodeContext };
+  }
+
+  /**
+   * The pseudo-column does not stop at overflow, so when no break position fits
+   * in the column, e.g. after an image taller than the page, the one found can
+   * be at the end of the contents, and all of them would stay in this fragment,
+   * outside the page. Take the first one that overflows instead, where a column
+   * that stops at overflow breaks.
+   */
+  private findFirstOverflowingBreakPosition(
+    found: Layout.BreakPositionAndNodeContext | null,
+  ): Layout.BreakPositionAndNodeContext | null {
+    if (isOverflowingEdge(found?.breakPosition)) {
+      for (const breakPosition of this.column.breakPositions) {
+        const nodeContext =
+          isOverflowingEdge(breakPosition) &&
+          breakPosition.findAcceptableBreak(this.column, Number.MAX_VALUE);
+        if (nodeContext && !this.isStartNodeContext(nodeContext)) {
+          return { breakPosition, nodeContext };
+        }
+      }
+    }
+    return found;
   }
 
   /**
@@ -7482,10 +7969,9 @@ export class PageFloatArea extends Column implements Layout.PageFloatArea {
         style,
         "footnote-display",
       )?.value?.toString();
-      const usesOutsideFootnoteMarker = !!CssCascade.getProp(
-        style,
-        "--viv-marker-content",
-      )?.value;
+      const usesOutsideFootnoteMarker = VtreeImpl.nonTrivialContent(
+        CssCascade.getProp(style, "--viv-marker-content")?.value,
+      );
       return footnoteDisplay === "compact" && !usesOutsideFootnoteMarker;
     }) as HTMLElement[];
     if (compactFootnotes.length === 0) {

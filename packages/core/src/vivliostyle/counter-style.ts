@@ -33,6 +33,8 @@
 
 import * as Css from "./css";
 import * as CssCascade from "./css-cascade";
+import * as Exprs from "./exprs";
+import { UserAgentCounterStylesCss } from "./assets";
 
 type SetElement<T> = T extends ReadonlySet<infer U> ? U : never;
 
@@ -70,15 +72,59 @@ const nonOverridableNames: ReadonlySet<
   (typeof nonOverridableNameList)[number]
 > = new Set(nonOverridableNameList);
 
+const chineseLonghandNameList = [
+  "simp-chinese-informal",
+  "simp-chinese-formal",
+  "trad-chinese-informal",
+  "trad-chinese-formal",
+  "cjk-ideographic",
+] as const;
+
+/**
+ * The names of the predefined counter styles, and `none`, which are matched
+ * case-insensitively while the other names are case-sensitive. The user agent
+ * style sheet also has `lower-russian` and `upper-russian`, which the
+ * specification does not define.
+ * @see https://drafts.csswg.org/css-counter-styles/#typedef-counter-style-name
+ */
+const predefinedNames: ReadonlySet<string> = new Set([
+  "none",
+  ...nonOverridableNameList,
+  ...chineseLonghandNameList,
+  "ethiopic-numeric",
+  ...Array.from(
+    UserAgentCounterStylesCss.matchAll(
+      /^@counter-style (?!lower-russian|upper-russian)(\S+)/gm,
+    ),
+    (match) => match[1],
+  ),
+]);
+
+function normalizeName(name: string): string {
+  // ASCII case-insensitive, unlike toLowerCase() of the whole name
+  const lowerName = name.replace(/[A-Z]/g, (char) => char.toLowerCase());
+  return predefinedNames.has(lowerName) ? lowerName : name;
+}
+
 function validateNameForDefinition(name: string): boolean {
-  // case-insensitive for none
-  // case-sensitive for non-overridable
-  return !(
-    name.toLowerCase() === "none" ||
-    nonOverridableNames.has(
+  return (
+    validateCounterStyleName(Css.getName(name)) &&
+    !nonOverridableNames.has(
       // @ts-expect-error check membership
       name,
     )
+  );
+}
+
+/**
+ * Whether the value is a <custom-ident>, which excludes the CSS-wide keywords
+ * and `default`.
+ */
+function isCustomIdent(value: Css.Val): value is Css.Ident {
+  return (
+    value instanceof Css.Ident &&
+    !Css.isDefaultingValue(value) &&
+    value.name.toLowerCase() !== "default"
   );
 }
 
@@ -112,10 +158,10 @@ type CounterStyleName = Css.Ident & {
   [notCaseInsensitiveMatchForNoneBrand]: unknown;
 };
 function validateCounterStyleName(value: Css.Val): value is CounterStyleName {
-  return value instanceof Css.Ident && value.name.toLowerCase() !== "none";
+  return isCustomIdent(value) && value.name.toLowerCase() !== "none";
 }
 function extractCounterStyleName(name: CounterStyleName): string {
-  return name.name;
+  return normalizeName(name.name);
 }
 
 /**
@@ -264,7 +310,7 @@ function extractExtendsBaseName(descriptors: ExtendsDescriptors): string {
  */
 type SymbolType = Css.Str | Css.Ident;
 function validateSymbol(value: Css.Val): value is SymbolType {
-  return value instanceof Css.Str || value instanceof Css.Ident;
+  return value instanceof Css.Str || isCustomIdent(value);
 }
 function extractSymbol(symbol: SymbolType): string {
   // > Identifiers are rendered as strings containing the same characters.
@@ -359,9 +405,9 @@ function validateRange(value: Css.Val): value is RangeDescriptorValue {
 }
 type RangeItem = Readonly<{ lower: number; upper: number }>;
 type Range = readonly [RangeItem, ...RangeItem[]];
-function extractRange(range: RangeDescriptorValue): Range | null {
+function extractRange(range: RangeDescriptorValue): Range | "auto" {
   if (range instanceof Css.Ident) {
-    return null;
+    return "auto";
   }
   // > The range of the counter style is the union of all the ranges defined in the list.
   const tuples = validateRangeTuple(range) ? [range] : range.values;
@@ -524,6 +570,61 @@ function validateSpeakAs(value: Css.Val): value is SpeakAsDescriptorValue {
 }
 
 /**
+ * Replaces the em unit with px. It is relative to the initial font size, as a
+ * descriptor does not belong to an element.
+ */
+class EmToPxVisitor extends Css.FilterVisitor {
+  override visitNumeric(numeric: Css.Numeric): Css.Val {
+    return numeric.unit === "em"
+      ? new Css.Numeric(numeric.num * Exprs.defaultUnitSizes["em"], "px")
+      : numeric;
+  }
+}
+
+/**
+ * Replaces calc() and other math functions with their value as an integer.
+ */
+class MathFunctionVisitor extends Css.FilterVisitor {
+  constructor(private readonly minValue: number) {
+    super();
+  }
+
+  override visitFunc(func: Css.Func): Css.Val {
+    // The expression evaluator also accepts what is not valid in CSS, e.g.
+    // floor(3) and sign(1px + 2). z-index is a property that takes an integer.
+    if (!CSS.supports("z-index", func.toString())) {
+      return func;
+    }
+    // The page area is not known here, so that viewport units are left
+    // unresolved and make the descriptor invalid.
+    const context = new Exprs.Context(
+      new Exprs.LexicalScope(null),
+      NaN,
+      NaN,
+      Exprs.defaultUnitSizes["em"],
+      Exprs.defaultUnitSizes["lh"],
+    );
+    const value = CssCascade.evaluateCSSToCSS(
+      context,
+      new Css.Func("calc", [func.visit(new EmToPxVisitor())]),
+    );
+    return value instanceof Css.Num && Number.isFinite(value.num)
+      ? new Css.Int(Math.max(this.minValue, Math.round(value.num)))
+      : func;
+  }
+}
+
+/**
+ * Evaluates the math functions in the value of a descriptor, all of which are
+ * integers. The other functions are left as they are. A result out of the range
+ * of the descriptor is clamped to it, while such a literal is invalid.
+ */
+export function evaluateDescriptorValue(name: string, value: Css.Val): Css.Val {
+  const isNonNegative = name === "pad" || name === "additive-symbols";
+  return value.visit(new MathFunctionVisitor(isNonNegative ? 0 : -Infinity));
+}
+
+/**
  * @see https://drafts.csswg.org/css-counter-styles/
  */
 export function validateDescriptorValue(name: string, value: Css.Val): boolean {
@@ -566,6 +667,29 @@ function getDescriptorValue(
   return cascadeValue;
 }
 
+/**
+ * Whether a `@counter-style` rule has the symbols that its system needs.
+ * Otherwise, the rule does not define a counter style.
+ * @see https://drafts.csswg.org/css-counter-styles/#counter-style-system
+ */
+function hasRequiredSymbols(descriptors: CssCascade.ElementStyle): boolean {
+  const symbols = getDescriptorValue(descriptors, "symbols");
+  const additiveSymbols = getDescriptorValue(descriptors, "additive-symbols");
+  if (isExtendsDescriptors(descriptors)) {
+    return !symbols && !additiveSymbols;
+  }
+  if (isAdditiveDescriptors(descriptors)) {
+    return !!additiveSymbols;
+  }
+  const count =
+    symbols instanceof Css.SpaceList ? symbols.values.length : symbols ? 1 : 0;
+  const minCount =
+    isAlphabeticDescriptors(descriptors) || isNumericDescriptors(descriptors)
+      ? 2
+      : 1;
+  return count >= minCount;
+}
+
 function isInRange(value: number, range: Range): boolean {
   // > The range of the counter style is the union of all the ranges defined in the list.
   return range.some(({ lower, upper }) => value >= lower && value <= upper);
@@ -588,7 +712,7 @@ abstract class CounterStyle {
   #negative: Negative | null;
   #prefix: string | null;
   #suffix: string | null;
-  #range: Range | null;
+  #range: Range | "auto" | null;
   #pad: Pad | null;
   #fallbackName: string | null;
   #symbols: readonly [string, ...string[]] | null;
@@ -828,7 +952,7 @@ abstract class CounterStyle {
     return style._getAutoRange();
   }
   protected _getRange(): Range | null {
-    return this.#range;
+    return this.#range === "auto" ? this._getAutoRange() : this.#range;
   }
   protected static _getRangeFrom(style: CounterStyle): Range | null {
     return style._getRange();
@@ -849,7 +973,7 @@ abstract class CounterStyle {
 
   protected _getFallback(): CounterStyle | null {
     return this.#fallbackName != null
-      ? (this._store.get(this.#fallbackName) ?? null)
+      ? (this._store.get(this.#fallbackName) ?? getDecimal(this._store))
       : null;
   }
   protected static _getFallbackFrom(style: CounterStyle): CounterStyle | null {
@@ -862,20 +986,10 @@ abstract class CounterStyle {
   protected _getSymbols(): readonly [string, ...string[]] | null {
     return this.#symbols;
   }
-  protected static _getSymbolsFrom(
-    style: CounterStyle,
-  ): readonly [string, ...string[]] | null {
-    return style._getSymbols();
-  }
 
   protected _getAdditiveSymbols():
     readonly [AdditiveSymbol, ...AdditiveSymbol[]] | null {
     return this.#additiveSymbols;
-  }
-  protected static _getAdditiveSymbolsFrom(
-    style: CounterStyle,
-  ): readonly [AdditiveSymbol, ...AdditiveSymbol[]] | null {
-    return style._getAdditiveSymbols();
   }
 
   /**
@@ -1220,115 +1334,76 @@ class Extends extends CounterStyle {
 
   constructor(store: CounterStyleStoreMap, descriptors: ExtendsDescriptors) {
     super(store, descriptors);
-    const baseName = extractExtendsBaseName(descriptors);
-    // > If the specified <counter-style-name> is an ASCII case-insensitive match
-    // > for disc, circle, square, disclosure-open, or disclosure-closed ...
-    const lowerName = baseName.toLowerCase();
-    if (
-      lowerName === "disc" ||
-      lowerName === "circle" ||
-      lowerName === "square" ||
-      lowerName === "disclosure-open" ||
-      lowerName === "disclosure-closed"
-    ) {
-      this.#baseName = lowerName;
-    } else {
-      this.#baseName = baseName;
-    }
+    this.#baseName = extractExtendsBaseName(descriptors);
   }
 
-  #resolveBaseStyle(visited: Set<CounterStyle> = new Set()): CounterStyle {
-    // Detect cycle
-    if (visited.has(this)) {
-      return getDecimal(this._store);
+  /**
+   * The style that this one directly extends, which may extend another style
+   * in turn. It is `decimal` if the name is unknown or this style is part of a
+   * cycle.
+   */
+  #getBaseStyle(): CounterStyle {
+    const baseStyle = this._store.get(this.#baseName);
+    const visited = new Set<CounterStyle>();
+    let style = baseStyle;
+    while (style instanceof Extends && !visited.has(style)) {
+      if (style === this) {
+        return getDecimal(this._store);
+      }
+      visited.add(style);
+      style = this._store.get(style.#baseName);
     }
-    visited.add(this);
-
-    const targetStyle = this._store.get(this.#baseName);
-    if (!targetStyle) {
-      return getDecimal(this._store);
-    }
-
-    if (targetStyle instanceof Extends) {
-      return targetStyle.#resolveBaseStyle(visited);
-    }
-
-    return targetStyle;
+    return baseStyle ?? getDecimal(this._store);
   }
 
   protected override _getNegative(): Negative | null {
     return (
       super._getNegative() ??
-      CounterStyle._getNegativeFrom(this.#resolveBaseStyle())
+      CounterStyle._getNegativeFrom(this.#getBaseStyle())
     );
   }
 
   protected override _getPrefix(): string | null {
     return (
-      super._getPrefix() ??
-      CounterStyle._getPrefixFrom(this.#resolveBaseStyle())
+      super._getPrefix() ?? CounterStyle._getPrefixFrom(this.#getBaseStyle())
     );
   }
 
   protected override _getSuffix(): string | null {
     return (
-      super._getSuffix() ??
-      CounterStyle._getSuffixFrom(this.#resolveBaseStyle())
+      super._getSuffix() ?? CounterStyle._getSuffixFrom(this.#getBaseStyle())
     );
   }
 
   protected override _getAutoRange(): Range {
-    return CounterStyle._getAutoRangeFrom(this.#resolveBaseStyle());
+    return CounterStyle._getAutoRangeFrom(this.#getBaseStyle());
   }
   protected override _getRange(): Range | null {
     return (
-      super._getRange() ?? CounterStyle._getRangeFrom(this.#resolveBaseStyle())
+      super._getRange() ?? CounterStyle._getRangeFrom(this.#getBaseStyle())
     );
   }
 
   protected override _getPad(): Pad | null {
-    return (
-      super._getPad() ?? CounterStyle._getPadFrom(this.#resolveBaseStyle())
-    );
+    return super._getPad() ?? CounterStyle._getPadFrom(this.#getBaseStyle());
   }
 
   protected override _getFallback(): CounterStyle | null {
     return (
       super._getFallback() ??
-      CounterStyle._getFallbackFrom(this.#resolveBaseStyle())
-    );
-  }
-
-  protected override _getSymbols(): readonly [string, ...string[]] | null {
-    return (
-      super._getSymbols() ??
-      CounterStyle._getSymbolsFrom(this.#resolveBaseStyle())
-    );
-  }
-
-  protected override _getAdditiveSymbols():
-    readonly [AdditiveSymbol, ...AdditiveSymbol[]] | null {
-    return (
-      super._getAdditiveSymbols() ??
-      CounterStyle._getAdditiveSymbolsFrom(this.#resolveBaseStyle())
+      CounterStyle._getFallbackFrom(this.#getBaseStyle())
     );
   }
 
   protected override _usesNegativeSign(value: number): boolean {
-    return CounterStyle._useNegativeSignFrom(this.#resolveBaseStyle(), value);
+    return CounterStyle._useNegativeSignFrom(this.#getBaseStyle(), value);
   }
 
   protected override _generateInitialRepresentation(
     value: number,
   ): string | null {
-    // > If a @counter-style uses the extends system, it must not contain a symbols or additive-symbols descriptor,
-    // > otherwise the rule does not define a counter style (but is still a valid rule).
-    if (super._getSymbols() || super._getAdditiveSymbols()) {
-      return null;
-    }
-
     return CounterStyle._generateInitialRepresentationFrom(
-      this.#resolveBaseStyle(),
+      this.#getBaseStyle(),
       value,
     );
   }
@@ -1349,18 +1424,11 @@ type ChineseLonghandSetting = Readonly<{
       string,
     ];
     markers: readonly [string, string, string, string];
+    groupMarkers: readonly [string, string, string, string];
     informal: boolean;
   }>;
   descriptors: CssCascade.ElementStyle;
 }>;
-
-const chineseLonghandNameList = [
-  "simp-chinese-informal",
-  "simp-chinese-formal",
-  "trad-chinese-informal",
-  "trad-chinese-formal",
-  "cjk-ideographic",
-] as const;
 
 function createChineseLonghandDescriptors(
   negative: string,
@@ -1368,16 +1436,13 @@ function createChineseLonghandDescriptors(
   return {
     suffix: new CssCascade.CascadeValue(new Css.Str("\u3001"), 0),
     fallback: new CssCascade.CascadeValue(Css.getName("cjk-decimal"), 0),
-    range: new CssCascade.CascadeValue(
-      new Css.SpaceList([new Css.Int(-9999), new Css.Int(9999)]),
-      0,
-    ),
     negative: new CssCascade.CascadeValue(new Css.Str(negative), 0),
   };
 }
 
 /**
  * @see https://drafts.csswg.org/css-counter-styles-3/#limited-chinese
+ * @see https://drafts.csswg.org/css-counter-styles-3/#extended-range-optional
  */
 class ChineseLonghand extends CounterStyle {
   static readonly #SIMP_CHINESE_INFORMAL_CHARS = {
@@ -1394,6 +1459,7 @@ class ChineseLonghand extends CounterStyle {
       "\u4E5D",
     ],
     markers: ["", "\u5341", "\u767E", "\u5343"],
+    groupMarkers: ["", "\u4E07", "\u4EBF", "\u4E07\u4EBF"],
     informal: true,
   } as const;
   static readonly #SIMP_CHINESE_FORMAL_CHARS = {
@@ -1410,6 +1476,7 @@ class ChineseLonghand extends CounterStyle {
       "\u7396",
     ],
     markers: ["", "\u62FE", "\u4F70", "\u4EDF"],
+    groupMarkers: ["", "\u4E07", "\u4EBF", "\u4E07\u4EBF"],
     informal: false,
   } as const;
   static readonly #TRAD_CHINESE_INFORMAL_CHARS = {
@@ -1426,6 +1493,7 @@ class ChineseLonghand extends CounterStyle {
       "\u4E5D",
     ],
     markers: ["", "\u5341", "\u767E", "\u5343"],
+    groupMarkers: ["", "\u842C", "\u5104", "\u5146"],
     informal: true,
   } as const;
   static readonly #TRAD_CHINESE_FORMAL_CHARS = {
@@ -1442,6 +1510,7 @@ class ChineseLonghand extends CounterStyle {
       "\u7396",
     ],
     markers: ["", "\u62FE", "\u4F70", "\u4EDF"],
+    groupMarkers: ["", "\u842C", "\u5104", "\u5146"],
     informal: false,
   } as const;
   static readonly NAMES: ReadonlySet<(typeof chineseLonghandNameList)[number]> =
@@ -1505,7 +1574,7 @@ class ChineseLonghand extends CounterStyle {
   }
 
   protected override _getAutoRange(): Range {
-    return [{ lower: -9999, upper: 9999 }];
+    return [{ lower: -Infinity, upper: Infinity }];
   }
 
   protected override _usesNegativeSign(value: number): boolean {
@@ -1515,61 +1584,45 @@ class ChineseLonghand extends CounterStyle {
   protected override _generateInitialRepresentation(
     value: number,
   ): string | null {
-    const chars = this.#chars;
+    // Defined for less than 10^16. The fallback style is used for the others.
+    if (value >= 1e16) {
+      return null;
+    }
 
-    // Step 1: If the counter value is 0, return the character for 0
+    const { digits, markers, groupMarkers, informal } = this.#chars;
     if (value === 0) {
-      return chars.digits[0];
+      return digits[0];
     }
 
-    // Build representation with digit markers
-    // Process each digit from thousands to ones
-    const digits: { digit: number; position: number }[] = [];
-    let pos = 0;
-    let temp = value;
-    while (temp > 0) {
-      digits.unshift({ digit: temp % 10, position: pos });
-      temp = Math.floor(temp / 10);
-      pos++;
-    }
-
-    // For informal styles, if value is 10-19, remove tens digit (leave marker)
-    const removeTensDigit = chars.informal && value >= 10 && value <= 19;
-
-    // Build the result string
     let result = "";
-    let lastWasZero = false;
-
-    for (let i = 0; i < digits.length; i++) {
-      const { digit, position } = digits[i];
-      const isLastDigit = i === digits.length - 1;
-
-      if (digit === 0) {
-        // Collapse consecutive zeros and drop trailing zeros
-        if (!isLastDigit && !lastWasZero) {
-          // Mark that we encountered a zero (will add it if followed by non-zero)
-          lastWasZero = true;
+    let pendingZero = false;
+    // Groups of four digits, from the most significant one
+    const groups = String(value).padStart(16, "0").match(/\d{4}/g)!;
+    groups.forEach((group, i) => {
+      for (let j = 0; j < 4; j++) {
+        const digit = Number(group[j]);
+        if (digit === 0) {
+          pendingZero = result !== "";
+          continue;
         }
-      } else {
-        // Add collapsed zero if needed
-        if (lastWasZero) {
-          result += chars.digits[0];
-          lastWasZero = false;
+        // Collapse consecutive zeros, also across groups, into one
+        if (pendingZero) {
+          result += digits[0];
+          pendingZero = false;
         }
-
-        // Skip tens digit for informal 10-19
-        if (removeTensDigit && position === 1) {
-          // Add only the marker, not the digit
-          result += chars.markers[position];
-        } else {
-          // Add digit + marker
-          result += chars.digits[digit];
-          if (position > 0) {
-            result += chars.markers[position];
-          }
+        // For informal styles, remove the tens digit of a group with a value
+        // of 10-19 (leave the marker)
+        if (!(informal && j === 2 && group.startsWith("001"))) {
+          result += digits[digit];
         }
+        result += markers[3 - j];
       }
-    }
+      if (group !== "0000") {
+        // Drop the trailing zeros of the group
+        pendingZero = false;
+        result += groupMarkers[3 - i];
+      }
+    });
 
     return result;
   }
@@ -1753,7 +1806,8 @@ export class CounterStyleStore {
     descriptors: CssCascade.ElementStyle,
     priority?: CssCascade.CascadePriority,
   ): CounterStyle | null {
-    if (!validateNameForDefinition(name)) {
+    name = normalizeName(name);
+    if (!validateNameForDefinition(name) || !hasRequiredSymbols(descriptors)) {
       return null;
     }
     const counterStyle = CounterStyle.create(this.#store, descriptors);
@@ -1773,7 +1827,7 @@ export class CounterStyleStore {
   }
 
   getStyle(name: string): CounterStyle | null {
-    return this.#store.get(name) ?? null;
+    return this.#store.get(normalizeName(name)) ?? null;
   }
 
   /**

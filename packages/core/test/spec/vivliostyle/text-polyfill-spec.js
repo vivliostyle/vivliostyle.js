@@ -29,11 +29,14 @@ import * as Task from "../../../src/vivliostyle/task";
 import * as TextTransform from "../../../src/vivliostyle/text-transform";
 import { ViewFactory } from "../../../src/vivliostyle/vgen";
 import * as Vtree from "../../../src/vivliostyle/vtree";
+import notoSerifCjkJpSubset from "../../files/fonts/NotoSerifCJKjp/noto-serif-cjk-jp-subset.woff2";
 
 describe("text-polyfill", function () {
   const polyfill = new TextSpacingPolyfill();
   // The inline style is not kept if the browser does not support it
   const hasTrimProperty = CSS.supports("text-spacing-trim", "normal");
+  const cjkFontFamily = "Noto Serif CJK JP Subset";
+  let cjkFontFace;
   let element;
 
   const defaultProps = {
@@ -41,6 +44,8 @@ describe("text-polyfill", function () {
     "text-spacing-trim": "space-all",
     "hanging-punctuation": "none",
   };
+
+  const textRunRoundingAllowance = "1px";
 
   /**
    * Create check points for the view element, whose children are text nodes
@@ -109,10 +114,24 @@ describe("text-polyfill", function () {
     return points;
   }
 
+  beforeAll(async function () {
+    cjkFontFace = document.createElement("style");
+    cjkFontFace.textContent = `@font-face {
+      font-family: "${cjkFontFamily}";
+      src: url("${notoSerifCjkJpSubset}") format("woff2");
+    }`;
+    document.head.appendChild(cjkFontFace);
+    await document.fonts.load(`16px "${cjkFontFamily}"`);
+  });
+
+  afterAll(function () {
+    cjkFontFace.remove();
+  });
+
   beforeEach(function () {
     element = document.createElement("p");
     element.lang = "ja";
-    element.style.cssText = 'font:16px "Hiragino Mincho ProN",serif;width:20em';
+    element.style.cssText = `font:16px "${cjkFontFamily}",serif;width:20em`;
     document.body.appendChild(element);
   });
 
@@ -303,8 +322,9 @@ describe("text-polyfill", function () {
         const range = document.createRange();
         range.setStart(element.firstChild, 0);
         range.setEnd(element.firstChild, 1);
+        const firstCharacter = range.getBoundingClientRect();
         expect(close.getBoundingClientRect().top).toBeGreaterThan(
-          range.getBoundingClientRect().bottom,
+          (firstCharacter.top + firstCharacter.bottom) / 2,
         );
       } finally {
         style.remove();
@@ -1055,18 +1075,7 @@ describe("text-polyfill", function () {
       style.remove();
     });
 
-    function checkFullWidthFont() {
-      element.textContent = "（・";
-      const width = element.firstChild.length;
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      if (range.getBoundingClientRect().width < width * 16 * 0.9) {
-        pending("full-width punctuation font unavailable");
-      }
-    }
-
     it("sets all the fullwidth punctuation half-width by the polyfill", function () {
-      checkFullWidthFont();
       layout("「国（国）国、国・国。国：国」", {
         "text-spacing-trim": "trim-all",
       });
@@ -1101,7 +1110,6 @@ describe("text-polyfill", function () {
     });
 
     it("classifies the fullwidth colon and dot punctuation by language", function () {
-      checkFullWidthFont();
       element.lang = "zh-Hans";
       element.innerHTML = "国：国、国";
       const { blockContext, points } = createCheckPoints(
@@ -1114,7 +1122,6 @@ describe("text-polyfill", function () {
     });
 
     it("does not trim the fullwidth colon punctuation not rotated in vertical text", function () {
-      checkFullWidthFont();
       element.style.writingMode = "vertical-rl";
       element.style.height = element.style.width;
       element.style.width = "";
@@ -1142,7 +1149,6 @@ describe("text-polyfill", function () {
     });
 
     it("does not trim the fullwidth colon punctuation not rotated in vertical text with trim-both", function () {
-      checkFullWidthFont();
       // Vivliostyle's own implementation
       spyOn(CSS, "supports").and.returnValue(false);
       for (const vertical of [false, true]) {
@@ -1167,7 +1173,6 @@ describe("text-polyfill", function () {
     });
 
     it("trims the fullwidth colon punctuation set sideways in vertical text", function () {
-      checkFullWidthFont();
       element.style.writingMode = "vertical-rl";
       element.style.textOrientation = "sideways";
       element.style.height = element.style.width;
@@ -1194,7 +1199,6 @@ describe("text-polyfill", function () {
     });
 
     it("does not trim the half-width punctuation at the end of the block that does not hang", function () {
-      checkFullWidthFont();
       element.style.fontFeatureSettings = '"palt"';
       for (const value of ["trim-all", "trim-both"]) {
         layout("あいうえお。", {
@@ -1225,7 +1229,6 @@ describe("text-polyfill", function () {
     });
 
     it("accepts keywords in any case, as substituted by var()", function () {
-      checkFullWidthFont();
       layout("国（国）国・国", {
         "text-spacing-trim": Css.getName("TRIM-ALL"),
       });
@@ -1240,8 +1243,7 @@ describe("text-polyfill", function () {
     });
 
     it("sets the punctuation that hangs half-width where it does not hang after the line is fitted again", function () {
-      checkFullWidthFont();
-      element.style.width = "4em";
+      element.style.width = `calc(4em + ${textRunRoundingAllowance})`;
       for (const value of ["force-end", "allow-end"]) {
         layout("国国。国。", {
           "text-spacing-trim": "trim-all",
@@ -1288,7 +1290,6 @@ describe("text-polyfill", function () {
     });
 
     it("centers the fullwidth dot punctuation in Traditional Chinese that does not hang", function () {
-      checkFullWidthFont();
       element.lang = "zh-Hant";
       element.innerHTML = "國。國";
       const { blockContext, points } = createCheckPoints(
@@ -1312,7 +1313,6 @@ describe("text-polyfill", function () {
     });
 
     it("does not trim the half-width punctuation that does not hang", function () {
-      checkFullWidthFont();
       element.style.fontFeatureSettings = '"palt"';
       layout("あいうえお、かきくけこ。", {
         "text-spacing-trim": "trim-all",
@@ -1337,7 +1337,6 @@ describe("text-polyfill", function () {
     });
 
     it("centers the middle dot punctuation in the half-width advance", function () {
-      checkFullWidthFont();
       layout("国・国", { "text-spacing-trim": "trim-all" });
       const middle = element.querySelector("viv-ts-middle");
       const inner = middle.firstChild;
@@ -2106,17 +2105,8 @@ describe("text-polyfill", function () {
     });
 
     it("checks the line position of punctuation next to an inline-block", async function () {
-      // The lines break at the expected positions only with a font whose
-      // ideographs and punctuation are full-width (e.g., not on Linux without
-      // CJK fonts)
-      element.textContent = "国「。";
-      const textRange = document.createRange();
-      textRange.selectNodeContents(element);
-      if (Math.abs(textRange.getBoundingClientRect().width - 48) > 1) {
-        pending("full-width CJK font unavailable");
-      }
       spyOn(CSS, "supports").and.returnValue(false);
-      element.style.width = "10em";
+      element.style.width = `calc(10em + ${textRunRoundingAllowance})`;
       const style = document.createElement("style");
       style.textContent = VivliostylePolyfillCss;
       document.head.appendChild(style);

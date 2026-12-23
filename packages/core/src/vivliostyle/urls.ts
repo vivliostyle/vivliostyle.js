@@ -34,7 +34,7 @@ const serializeUrlForCssString = (url) => `"${escapeUrlForCssString(url)}"`;
 
 const transformUrlForCss = (url, baseUrl, documentURLTransformer) =>
   serializeUrlForCssString(
-    documentURLTransformer.transformURL(escapeParse(String(url)), baseUrl),
+    documentURLTransformer.transformHref(escapeParse(String(url)), baseUrl),
   );
 
 export const transformURIs = (

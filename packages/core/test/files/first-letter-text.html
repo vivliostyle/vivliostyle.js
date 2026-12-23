@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>::first-letter text</title>
+    <style>
+      @page {
+        size: A5;
+        margin: 10mm;
+      }
+      body {
+        font-family: sans-serif;
+        font-size: 11pt;
+        line-height: 1.5;
+      }
+      h1 {
+        font-size: 13pt;
+        margin: 0 0 4pt;
+      }
+      h2 {
+        font-size: 11pt;
+        margin: 8pt 0 2pt;
+        break-after: avoid;
+      }
+      p {
+        margin: 0;
+      }
+      .case {
+        margin: 0 0 4pt;
+        break-inside: avoid;
+      }
+      .label {
+        font-size: 7pt;
+        color: #666;
+      }
+      .test::first-letter,
+      .ref > span {
+        color: #c00;
+        background: #fd6;
+        border: 1px solid #c00;
+        padding: 0 1px;
+      }
+      .pre {
+        white-space: pre;
+      }
+      .pre-line {
+        white-space: pre-line;
+      }
+      .preserve-spaces {
+        white-space-collapse: preserve-spaces;
+      }
+      .target-text {
+        color: inherit;
+        text-decoration: none;
+      }
+      .target-text::after {
+        content: target-text(attr(href url), first-letter);
+      }
+      .content-in-after::after {
+        content: " [" content(first-letter) "]";
+      }
+      .inline-block {
+        display: inline-block;
+      }
+      .footnote {
+        float: footnote;
+      }
+      @page named-string {
+        @top-left {
+          content: "content(first-letter): [" string(preserved-line-break) "]";
+        }
+      }
+      .named-string {
+        page: named-string;
+      }
+      .named-string .pre {
+        string-set: preserved-line-break content(first-letter);
+      }
+      img {
+        width: 9pt;
+        height: 9pt;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>::first-letter text</h1>
+    <p>
+      Each case has a line styled with ::first-letter and a reference line
+      styled with a span. The test passes if the two lines of every case look
+      the same.
+    </p>
+
+    <h2>First letter</h2>
+    <div class="case">
+      <p class="label">Letter</p>
+      <p class="test">Abc def</p>
+      <p class="ref"><span>A</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">Number</p>
+      <p class="test">67 million</p>
+      <p class="ref"><span>6</span>7 million</p>
+    </div>
+    <div class="case">
+      <p class="label">Symbol (So)</p>
+      <p class="test">■見出し</p>
+      <p class="ref"><span>■</span>見出し</p>
+    </div>
+    <div class="case">
+      <p class="label">Symbol (Sc)</p>
+      <p class="test">$100</p>
+      <p class="ref"><span>$</span>100</p>
+    </div>
+    <div class="case">
+      <p class="label">Symbol (Sm)</p>
+      <p class="test">+1</p>
+      <p class="ref"><span>+</span>1</p>
+    </div>
+
+    <h2>Punctuation before the first letter</h2>
+    <div class="case">
+      <p class="label">Opening bracket</p>
+      <p class="test">「見出し」</p>
+      <p class="ref"><span>「見</span>出し」</p>
+    </div>
+    <div class="case">
+      <p class="label">Two quotation marks</p>
+      <p class="test">“‘Abc’ def”</p>
+      <p class="ref"><span>“‘A</span>bc’ def”</p>
+    </div>
+    <div class="case">
+      <p class="label">Punctuation before a symbol</p>
+      <p class="test">「■見出し」</p>
+      <p class="ref"><span>「■</span>見出し」</p>
+    </div>
+    <div class="case">
+      <p class="label">Space (U+0020) in between</p>
+      <p class="test">« Abc »</p>
+      <p class="ref"><span>« A</span>bc »</p>
+    </div>
+    <div class="case">
+      <p class="label">No-break space (U+00A0) in between</p>
+      <p class="test">«&#xA0;Abc&#xA0;»</p>
+      <p class="ref"><span>«&#xA0;A</span>bc&#xA0;»</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        Ideographic space (U+3000) in between: no first-letter text
+      </p>
+      <p class="test">「&#x3000;見出し」</p>
+      <p class="ref">「&#x3000;見出し」</p>
+    </div>
+
+    <h2>Punctuation after the first letter</h2>
+    <div class="case">
+      <p class="label">Full stop</p>
+      <p class="test">A.bc def</p>
+      <p class="ref"><span>A.</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">Closing bracket and full stop</p>
+      <p class="test">見」。出し</p>
+      <p class="ref"><span>見」。</span>出し</p>
+    </div>
+    <div class="case">
+      <p class="label">Punctuation after a symbol</p>
+      <p class="test">■。見出し</p>
+      <p class="ref"><span>■。</span>見出し</p>
+    </div>
+    <div class="case">
+      <p class="label">Opening punctuation (Ps): not included</p>
+      <p class="test">A(bc) def</p>
+      <p class="ref"><span>A</span>(bc) def</p>
+    </div>
+    <div class="case">
+      <p class="label">Dash punctuation (Pd): not included</p>
+      <p class="test">A-bc A&#x2014;bc</p>
+      <p class="ref"><span>A</span>-bc A&#x2014;bc</p>
+    </div>
+    <div class="case">
+      <p class="label">Narrow no-break space (U+202F) in between</p>
+      <p class="test">A&#x202F;! bc def</p>
+      <p class="ref"><span>A&#x202F;!</span> bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">Word separator (U+0020) in between: not included</p>
+      <p class="test">A !bc def</p>
+      <p class="ref"><span>A</span> !bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        Ideographic space (U+3000) in between: not included
+      </p>
+      <p class="test">見&#x3000;。出し</p>
+      <p class="ref"><span>見</span>&#x3000;。出し</p>
+    </div>
+
+    <h2>White space before the first-letter text</h2>
+    <div class="case">
+      <p class="label">Line break and indentation in the source</p>
+      <p class="test">&#10;&#x20;&#x20;&#x20;&#x20;Abc def</p>
+      <p class="ref"><span>A</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">No-break space (U+00A0)</p>
+      <p class="test">&#xA0;Abc def</p>
+      <p class="ref"><span>&#xA0;A</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">Ideographic space (U+3000)</p>
+      <p class="test">&#x3000;吾輩は猫である</p>
+      <p class="ref"><span>&#x3000;吾</span>輩は猫である</p>
+    </div>
+    <div class="case">
+      <p class="label">Preserved spaces (white-space: pre)</p>
+      <p class="test pre">&#x20;&#x20;&#x20;Abc def</p>
+      <p class="ref pre"><span>&#x20;&#x20;&#x20;A</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        Preserved line break (white-space: pre): no first-letter text
+      </p>
+      <p class="test pre">&#10;Abc def</p>
+      <p class="ref pre">&#10;Abc def</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        Preserved line break (white-space: pre-line): no first-letter text
+      </p>
+      <p class="test pre-line">&#10;Abc def</p>
+      <p class="ref pre-line">&#10;Abc def</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        Line break turned into a space (white-space-collapse: preserve-spaces)
+      </p>
+      <p class="test preserve-spaces">&#10;Abc def</p>
+      <p class="ref preserve-spaces"><span>&#10;A</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        target-text() with first-letter of an element with a preserved line
+        break: the last two lines are the same
+      </p>
+      <p class="pre" id="preserved-line-break">&#10;Abc def</p>
+      <p>[<a class="target-text" href="#preserved-line-break"></a>]</p>
+      <p>[]</p>
+    </div>
+
+    <h2>Content before the first-letter text</h2>
+    <div class="case">
+      <p class="label">
+        Image before text without a first letter: no first-letter text, and
+        the image is kept
+      </p>
+      <p class="test"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Crect width='12' height='12' fill='green'/%3E%3C/svg%3E" />!</p>
+      <p class="ref"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Crect width='12' height='12' fill='green'/%3E%3C/svg%3E" />!</p>
+    </div>
+
+    <h2>Typographic character units</h2>
+    <div class="case">
+      <p class="label">Letter with a nonspacing mark (Mn)</p>
+      <p class="test">e&#x301;bc def</p>
+      <p class="ref"><span>e&#x301;</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">Letter with a spacing mark (Mc)</p>
+      <p class="test">काम</p>
+      <p class="ref"><span>का</span>म</p>
+    </div>
+    <div class="case">
+      <p class="label">Letter with an enclosing mark (Me)</p>
+      <p class="test">A&#x20DD;bc def</p>
+      <p class="ref"><span>A&#x20DD;</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">Emoji sequence joined with U+200D</p>
+      <p class="test">&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467;abc def</p>
+      <p class="ref"><span>&#x1F468;&#x200D;&#x1F469;&#x200D;&#x1F467;</span>abc def</p>
+    </div>
+    <div class="case">
+      <p class="label">Punctuation with a variation selector</p>
+      <p class="test">&#x203C;&#xFE0F;Abc def</p>
+      <p class="ref"><span>&#x203C;&#xFE0F;A</span>bc def</p>
+    </div>
+    <div class="case">
+      <p class="label">No-break space with a combining mark: a symbol</p>
+      <p class="test">&#xA0;&#x301;Abc def</p>
+      <p class="ref"><span>&#xA0;&#x301;</span>Abc def</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        Combining mark without a base: no first-letter text
+      </p>
+      <p class="test">&#x301;Abc def</p>
+      <p class="ref">&#x301;Abc def</p>
+    </div>
+
+    <h2>First letter of the content language</h2>
+    <div class="case">
+      <p class="label">Dutch IJ (lang="nl")</p>
+      <p class="test" lang="nl">IJsselmeer</p>
+      <p class="ref" lang="nl"><span>IJ</span>sselmeer</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        target-text() with first-letter of a Dutch element (lang="nl"): the
+        last two lines are the same
+      </p>
+      <p lang="nl" id="dutch">IJsselmeer</p>
+      <p><a class="target-text" href="#dutch"></a></p>
+      <p>IJ</p>
+    </div>
+    <div class="case" lang="nl">
+      <p class="label">
+        target-text() with first-letter of a Dutch footnote, with the language
+        of an ancestor (lang="nl"): the last two lines are the same
+      </p>
+      <p>Voetnoot<span class="footnote" id="dutch-footnote">IJsselmeer</span></p>
+      <p><a class="target-text" href="#dutch-footnote"></a></p>
+      <p>IJ</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        content(first-letter) in the ::after of a Dutch element (lang="nl"):
+        the two lines are the same
+      </p>
+      <p class="content-in-after" lang="nl">IJsselmeer</p>
+      <p>IJsselmeer [IJ]</p>
+    </div>
+    <div class="case" lang="nl-NL">
+      <p class="label">
+        Dutch ij after punctuation, with the language of the parent
+        (lang="nl-NL")
+      </p>
+      <p class="test">“ijsselmeer”</p>
+      <p class="ref"><span>“ij</span>sselmeer”</p>
+    </div>
+    <div class="case">
+      <p class="label">Mixed case Ij in Dutch (lang="nl"): only the I</p>
+      <p class="test" lang="nl">Ijotalen</p>
+      <p class="ref" lang="nl"><span>I</span>jotalen</p>
+    </div>
+    <div class="case">
+      <p class="label">IJ in English (lang="en"): only the I</p>
+      <p class="test" lang="en">IJsselmeer</p>
+      <p class="ref" lang="en"><span>I</span>Jsselmeer</p>
+    </div>
+    <div class="case">
+      <p class="label">
+        Dutch inline-block (lang="nl") in an English block (lang="en")
+      </p>
+      <p lang="en"><span class="test inline-block" lang="nl">IJsselmeer</span></p>
+      <p lang="en"><span class="ref inline-block" lang="nl"><span>IJ</span>sselmeer</span></p>
+    </div>
+
+    <div class="case named-string">
+      <h2>content(first-letter) in a named string</h2>
+      <p class="label">
+        Element with a preserved line break: the header of this page is
+        "content(first-letter): []"
+      </p>
+      <p class="pre">&#10;Abc def</p>
+    </div>
+  </body>
+</html>

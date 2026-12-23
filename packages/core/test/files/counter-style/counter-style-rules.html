@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      @counter-style: names, invalid rules, chained extends, calc(), and Chinese
+      styles beyond 9999
+    </title>
+    <style>
+      @page {
+        size: 600px 1200px;
+        margin: 40px;
+      }
+      body {
+        font: 16px/1.5 sans-serif;
+      }
+      h2 {
+        margin: 1em 0 0;
+        font-size: 1em;
+      }
+      ol {
+        margin: 0;
+        list-style-position: inside;
+      }
+      table {
+        border-spacing: 1em 0;
+      }
+      .expected {
+        color: green;
+      }
+
+      /* Names */
+      @counter-style Decimal-Leading-Zero {
+        system: extends decimal;
+        pad: 3 "0";
+      }
+      @counter-style custom {
+        system: cyclic;
+        symbols: "*";
+      }
+      @counter-style extends-hiragana {
+        system: extends HiRaGaNa;
+        suffix: ") ";
+      }
+      @counter-style fallback-hiragana {
+        system: fixed;
+        symbols: x;
+        fallback: Hiragana;
+      }
+
+      /* Rules that do not define a counter style */
+      @counter-style cyclic-no-symbols {
+        system: cyclic;
+        suffix: ":";
+      }
+      @counter-style alphabetic-one-symbol {
+        system: alphabetic;
+        symbols: A;
+        suffix: ":";
+      }
+      @counter-style alphabetic-wide-keyword {
+        system: alphabetic;
+        symbols: A inherit;
+        suffix: ":";
+      }
+      @counter-style additive-no-symbols {
+        system: additive;
+        suffix: ":";
+      }
+      @counter-style extends-with-symbols {
+        system: extends upper-roman;
+        symbols: A B;
+        suffix: ":";
+      }
+
+      /* Chained extends */
+      @counter-style base {
+        system: extends decimal;
+        pad: 3 "0";
+        suffix: "] ";
+      }
+      @counter-style middle {
+        system: extends base;
+        prefix: "[";
+      }
+      @counter-style chained {
+        system: extends middle;
+        negative: "~";
+      }
+      @counter-style a {
+        system: extends b;
+        prefix: a;
+      }
+      @counter-style b {
+        system: extends c;
+        suffix: b;
+      }
+      @counter-style c {
+        system: extends b;
+        pad: 2 c;
+      }
+
+      /* Calculated integers */
+      @counter-style calc-range {
+        system: extends upper-roman;
+        range: calc(3 - 1) calc(2 + sign(100em - 1px));
+        pad: calc(2 * 2) "*";
+      }
+      @counter-style calc-fixed {
+        system: fixed calc(1 + 1);
+        symbols: g h;
+      }
+      @counter-style calc-additive {
+        system: additive;
+        additive-symbols: calc(1 + 2) c, 2 b, 1 a;
+      }
+
+      .si::before {
+        content: counter(n, simp-chinese-informal);
+      }
+      .sf::before {
+        content: counter(n, simp-chinese-formal);
+      }
+      .ti::before {
+        content: counter(n, trad-chinese-informal);
+      }
+      .tf::before {
+        content: counter(n, trad-chinese-formal);
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The markers and values should be the same as the expected ones in green.
+    </p>
+
+    <h2>Predefined names are case-insensitive, custom names are not</h2>
+    <ol>
+      <li style="list-style-type: Hiragana" class="expected">← あ、</li>
+      <li style="list-style-type: decimal-leading-zero" class="expected">
+        ← 002.
+      </li>
+      <li style="list-style-type: custom" class="expected">← *.</li>
+      <li style="list-style-type: Custom" class="expected">← 4.</li>
+      <li style="list-style-type: extends-hiragana" class="expected">← お)</li>
+      <li style="list-style-type: fallback-hiragana" class="expected">
+        ← か.
+      </li>
+      <li style="list-style-type: Simp-Chinese-Formal" class="expected">
+        ← 柒、
+      </li>
+      <li style="list-style-type: None" class="expected">← no marker</li>
+    </ol>
+
+    <h2>Rules that do not define a counter style</h2>
+    <ol>
+      <li style="list-style-type: cyclic-no-symbols" class="expected">← 1.</li>
+      <li style="list-style-type: alphabetic-one-symbol" class="expected">
+        ← 2.
+      </li>
+      <li style="list-style-type: alphabetic-wide-keyword" class="expected">
+        ← 3.
+      </li>
+      <li style="list-style-type: additive-no-symbols" class="expected">
+        ← 4.
+      </li>
+      <li style="list-style-type: extends-with-symbols" class="expected">
+        ← 5.
+      </li>
+    </ol>
+
+    <h2>Chained extends</h2>
+    <ol start="-1">
+      <li style="list-style-type: chained" class="expected">← [~01]</li>
+      <li style="list-style-type: middle" class="expected">← [000]</li>
+      <li style="list-style-type: a" class="expected">← a1b</li>
+      <li style="list-style-type: b" class="expected">← 2b</li>
+      <li style="list-style-type: c" class="expected">← c3.</li>
+    </ol>
+
+    <h2>Calculated integers</h2>
+    <ol>
+      <li style="list-style-type: calc-range" class="expected">← 1.</li>
+      <li style="list-style-type: calc-range" class="expected">← **II.</li>
+      <li style="list-style-type: calc-range" class="expected">← *III.</li>
+      <li style="list-style-type: calc-range" class="expected">← 4.</li>
+    </ol>
+    <ol>
+      <li style="list-style-type: calc-fixed" class="expected">← 1.</li>
+      <li style="list-style-type: calc-fixed" class="expected">← g.</li>
+      <li style="list-style-type: calc-additive" class="expected">← c.</li>
+    </ol>
+
+    <h2>Chinese styles beyond 9999</h2>
+    <table>
+      <tr style="counter-reset: n 10000">
+        <td class="si"></td>
+        <td class="sf"></td>
+        <td class="ti"></td>
+        <td class="tf"></td>
+      </tr>
+      <tr class="expected">
+        <td>一万</td>
+        <td>壹万</td>
+        <td>一萬</td>
+        <td>壹萬</td>
+      </tr>
+      <tr style="counter-reset: n 100010">
+        <td class="si"></td>
+        <td class="sf"></td>
+        <td class="ti"></td>
+        <td class="tf"></td>
+      </tr>
+      <tr class="expected">
+        <td>十万零十</td>
+        <td>壹拾万零壹拾</td>
+        <td>十萬零十</td>
+        <td>壹拾萬零壹拾</td>
+      </tr>
+      <tr style="counter-reset: n -200000003">
+        <td class="si"></td>
+        <td class="sf"></td>
+        <td class="ti"></td>
+        <td class="tf"></td>
+      </tr>
+      <tr class="expected">
+        <td>负二亿零三</td>
+        <td>负贰亿零叁</td>
+        <td>負二億零三</td>
+        <td>負貳億零參</td>
+      </tr>
+    </table>
+  </body>
+</html>

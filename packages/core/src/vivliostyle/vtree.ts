@@ -26,6 +26,7 @@ import * as CssLogicalUtil from "./css-logical-util";
 import * as CssProp from "./css-prop";
 import * as Diff from "./diff";
 import * as Exprs from "./exprs";
+import type { FirstLetterOptions } from "./first-letter";
 import * as GeometryUtil from "./geometry-util";
 import * as TaskUtil from "./task-util";
 import { assert } from "./asserts";
@@ -125,6 +126,7 @@ export class Page extends Base.SimpleEventTarget {
   hrefHandler: (e: Event) => void;
   elementsById: { [key: string]: Element[] } = {};
   private nonReferenceTargets = new WeakMap<Element, Set<string>>();
+  private firstLetterOptions = new WeakMap<Element, FirstLetterOptions>();
   dimensions: { width: number; height: number } = { width: 0, height: 0 };
   isFirstPage: boolean = false;
   isLastPage: boolean = false;
@@ -190,10 +192,17 @@ export class Page extends Base.SimpleEventTarget {
     }
   }
 
+  /**
+   * @param firstLetterOptions The properties of the source element that the
+   *     first-letter text of its content depends on. The view element can be
+   *     laid out away from the ancestors that they are inherited from, e.g.
+   *     as a page float or a footnote.
+   */
   registerElementWithId(
     element: Element,
     id: string,
     isReferenceTarget = true,
+    firstLetterOptions: FirstLetterOptions | null = null,
   ) {
     const arr = this.elementsById[id];
     if (!arr) {
@@ -209,10 +218,21 @@ export class Page extends Base.SimpleEventTarget {
       }
       ids.add(id);
     }
+    if (firstLetterOptions) {
+      this.firstLetterOptions.set(element, firstLetterOptions);
+    }
   }
 
   isReferenceTarget(element: Element, id: string): boolean {
     return !this.nonReferenceTargets.get(element)?.has(id);
+  }
+
+  /**
+   * Returns the properties for the first-letter text that the element was
+   * registered with, or an empty object if it was registered without them.
+   */
+  getFirstLetterOptions(element: Element): FirstLetterOptions {
+    return this.firstLetterOptions.get(element) ?? {};
   }
 
   /**
@@ -336,6 +356,17 @@ export function whitespaceFromCollapseValue(
 }
 
 /**
+ * Whether a value of the 'white-space-collapse' property preserves the line
+ * breaks in the text as forced line breaks.
+ * @param collapse The value of 'white-space-collapse' property
+ */
+export function preservesLineBreaks(collapse: string): boolean {
+  return ["preserve", "preserve-breaks", "break-spaces"].includes(
+    collapse.trim().toLowerCase(),
+  );
+}
+
+/**
  * Resolves a legacy `white-space` shorthand keyword from the values of its
  * `white-space-collapse` and `text-wrap-mode` longhands. Returns null when the
  * combination has no legacy keyword (for example, `preserve-breaks nowrap`).
@@ -384,7 +415,7 @@ export function legacyWhiteSpaceValue(
 }
 
 export function canIgnore(node: Node | null, whitespace?: Whitespace): boolean {
-  if (!node) {
+  if (!node || node.nodeType === Node.COMMENT_NODE) {
     return true;
   }
   if (node.nodeType == 1) {
@@ -472,6 +503,82 @@ export const untransformedText = new WeakMap<Text, string>();
 // Width conversion preserves UTF-16 offsets, including after truncation.
 export function getUntransformedText(node: Text): string {
   return untransformedText.get(node)?.slice(0, node.length) ?? node.data;
+}
+
+// The text nodes split from a tracked text node, in order, shared by them
+const trackedSplitTexts = new WeakMap<Text, Text[]>();
+
+/**
+ * Keep track of the text nodes split from the text node, for
+ * `restoreSplitText()`, until `untrackSplitText()` is called.
+ * @return false if it is already tracked
+ */
+export function trackSplitText(node: Text): boolean {
+  if (trackedSplitTexts.has(node)) {
+    return false;
+  }
+  trackedSplitTexts.set(node, [node]);
+  return true;
+}
+
+/** Release the text nodes, some of which may have been removed. */
+export function untrackSplitText(node: Text): void {
+  for (const text of trackedSplitTexts.get(node) ?? []) {
+    trackedSplitTexts.delete(text);
+  }
+}
+
+/** Record that a text node was split into the nodes, which start with it. */
+export function setSplitTexts(nodes: Text[]): void {
+  const tracked = trackedSplitTexts.get(nodes[0]);
+  if (!tracked) {
+    return;
+  }
+  tracked.splice(tracked.indexOf(nodes[0]), 1, ...nodes);
+  for (const node of nodes) {
+    trackedSplitTexts.set(node, tracked);
+  }
+}
+
+/**
+ * Undo what the text polyfill did to the text node: take it out of the
+ * elements (`viv-*`) wrapping it in the parent, and put back the text split
+ * from it while it is tracked. White space trimmed since then is not restored.
+ */
+export function restoreSplitText(node: Text, parent: Node | null): void {
+  let outer: ChildNode = node;
+  while (
+    outer.parentElement &&
+    outer.parentElement !== parent &&
+    outer.parentElement.localName.startsWith("viv-")
+  ) {
+    outer = outer.parentElement;
+  }
+  if (outer !== node && outer.parentNode === parent) {
+    outer.replaceWith(node);
+  }
+
+  const tracked = trackedSplitTexts.get(node);
+  const following = tracked?.splice(tracked.indexOf(node) + 1);
+  if (!following?.length) {
+    return;
+  }
+  const nodes = [node, ...following];
+  const data = nodes.map((text) => text.data).join("");
+  if (untransformedText.has(node)) {
+    untransformedText.set(node, nodes.map(getUntransformedText).join(""));
+  }
+  if (caseSources.has(node)) {
+    caseSources.set(
+      node,
+      nodes.flatMap((text) => caseSources.get(text).slice(0, text.length)),
+    );
+  }
+  node.data = data;
+  for (const text of following) {
+    trackedSplitTexts.delete(text);
+    text.remove();
+  }
 }
 
 /**
@@ -628,6 +735,7 @@ export function newNodePositionFromNode(node: Node): NodePosition {
     shadowSibling: null,
     formattingContext: null,
     fragmentIndex: 0,
+    fragmentedBlockSize: null,
   };
   return {
     steps: [step],
@@ -652,6 +760,7 @@ export function newNodePositionFromNodeContext(
       initialFragmentIndex != null
         ? initialFragmentIndex
         : nodeContext.fragmentIndex,
+    fragmentedBlockSize: nodeContext.fragmentedBlockSize,
   };
   return {
     steps: [step],
@@ -703,6 +812,7 @@ function applyNodePositionStep(
   nodeContext.shadowContext = step.shadowContext;
   nodeContext.nodeShadow = step.nodeShadow;
   nodeContext.fragmentIndex = step.fragmentIndex + 1;
+  nodeContext.fragmentedBlockSize = step.fragmentedBlockSize;
 }
 
 export function rootStepOfNodePosition(
@@ -801,6 +911,7 @@ export class NodeContext implements Vtree.NodeContext {
   blockBorderSpacing: number = 0;
   flexContainer: boolean = false;
   whitespace: Whitespace;
+  lineBreaksPreserved: boolean;
   /**
    * Resolved white-space-trim keywords for this element, or null when none.
    * This property is not inherited; it is used only to resolve an explicit
@@ -838,6 +949,7 @@ export class NodeContext implements Vtree.NodeContext {
     [key: string]: string | number | undefined | null | (number | null)[];
   } = {};
   fragmentIndex: number = 1;
+  fragmentedBlockSize: number | null = null;
   afterIfContinues: Selectors.AfterIfContinues | null = null;
   footnotePolicy: Css.Ident | null = null;
   pageType: string | null;
@@ -885,6 +997,7 @@ export class NodeContext implements Vtree.NodeContext {
     this.breakPenalty = parent ? parent.breakPenalty : 0;
     this.floatReference = PageFloats.FloatReference.INLINE;
     this.whitespace = parent ? parent.whitespace : Whitespace.IGNORE;
+    this.lineBreaksPreserved = parent ? parent.lineBreaksPreserved : false;
     this.hyphenateCharacter = parent ? parent.hyphenateCharacter : null;
     this.breakWord = parent ? parent.breakWord : false;
     this.inheritedProps = parent ? parent.inheritedProps : {};
@@ -896,6 +1009,9 @@ export class NodeContext implements Vtree.NodeContext {
   }
 
   resetView(): void {
+    if (this.pluginProps["outsideFirstLetter"]) {
+      this.firstPseudo = this.parent?.firstPseudo ?? null;
+    }
     this.inline = true;
     this.breakPenalty = this.parent ? this.parent.breakPenalty : 0;
     this.viewNode = null;
@@ -910,6 +1026,9 @@ export class NodeContext implements Vtree.NodeContext {
     this.columnSpan = null;
     this.flexContainer = false;
     this.whitespace = this.parent ? this.parent.whitespace : Whitespace.IGNORE;
+    this.lineBreaksPreserved = this.parent
+      ? this.parent.lineBreaksPreserved
+      : false;
     this.whiteSpaceTrim = null;
     this.hyphenateCharacter = this.parent
       ? this.parent.hyphenateCharacter
@@ -930,6 +1049,7 @@ export class NodeContext implements Vtree.NodeContext {
     this.repeatOnBreak = null;
     this.pluginProps = {};
     this.fragmentIndex = 1;
+    this.fragmentedBlockSize = null;
     this.afterIfContinues = null;
     this.footnotePolicy = null;
     this.pageType = this.parent ? this.parent.pageType : null;
@@ -963,6 +1083,7 @@ export class NodeContext implements Vtree.NodeContext {
     np.containingBlockForAbsolute = this.containingBlockForAbsolute;
     np.flexContainer = this.flexContainer;
     np.whitespace = this.whitespace;
+    np.lineBreaksPreserved = this.lineBreaksPreserved;
     np.whiteSpaceTrim = this.whiteSpaceTrim;
     np.hyphenateCharacter = this.hyphenateCharacter;
     np.breakWord = this.breakWord;
@@ -978,6 +1099,7 @@ export class NodeContext implements Vtree.NodeContext {
     np.repeatOnBreak = this.repeatOnBreak;
     np.pluginProps = { ...this.pluginProps };
     np.fragmentIndex = this.fragmentIndex;
+    np.fragmentedBlockSize = this.fragmentedBlockSize;
     np.afterIfContinues = this.afterIfContinues;
     np.footnotePolicy = this.footnotePolicy;
     np.pageType = this.pageType;
@@ -1036,6 +1158,7 @@ export class NodeContext implements Vtree.NodeContext {
       // from the view tree by forced break processing. (Issue #1557)
       fragmentIndex:
         this.viewNode?.parentNode === null ? 0 : this.fragmentIndex,
+      fragmentedBlockSize: this.fragmentedBlockSize,
     };
   }
 
@@ -1087,7 +1210,7 @@ export class NodeContext implements Vtree.NodeContext {
   }
 
   isInsideBFC(): boolean {
-    let parent = this.parent;
+    let parent = skippedFirstLetter(this)?.parent ?? this.parent;
     while (parent) {
       if (parent.establishesBFC) {
         return true;
@@ -1148,6 +1271,22 @@ export function toRootNodePositionStep(
 }
 
 export type TextNodeContext = NodeContext & Vtree.TextNodeContext;
+
+/** The ::first-letter box bypassed by a preceding out-of-flow element.
+ * Keep the source ancestry intact so traversal resumes inside the pseudo.
+ */
+export function skippedFirstLetter(
+  node: Vtree.NodeContext,
+): Vtree.NodeContext | null {
+  if (!node.pluginProps["outsideFirstLetter"]) {
+    return null;
+  }
+  let letter = node.parent;
+  while (letter?.parent && letter.parent.firstPseudo === letter.firstPseudo) {
+    letter = letter.parent;
+  }
+  return letter;
+}
 
 export function asTextNodeContext(
   nc: Vtree.NodeContext,

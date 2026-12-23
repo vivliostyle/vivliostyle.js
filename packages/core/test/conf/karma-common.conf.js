@@ -62,6 +62,10 @@ module.exports = function (config) {
             test: /\.(css|txt|xml)$/,
             type: "asset/source",
           },
+          {
+            test: /\.woff2$/,
+            type: "asset/inline",
+          },
         ],
       },
       plugins: [

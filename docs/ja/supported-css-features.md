@@ -114,6 +114,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 ### [CSS Pseudo-Elements 4](https://www.w3.org/TR/css-pseudo-4/)
 
 - [`::marker` 擬似要素](https://www.w3.org/TR/css-pseudo-4/#marker-pseudo)
+  - `display: list-item` を指定した `::before` と `::after` のマーカーである `::before::marker` と `::after::marker` にも対応します
 
 ### [CSS Generated Content for Paged Media (GCPM) 3](https://www.w3.org/TR/css-gcpm-3/)
 
@@ -169,6 +170,8 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
   - [:blank](https://www.w3.org/TR/css-page-3/#blank-pseudo)
 - [名前付きページ（ページタイプセレクタ）](https://www.w3.org/TR/css-page-3/#page-type-selector)
 - [ページベースカウンタ（page、pages）](https://www.w3.org/TR/css-page-3/#page-based-counters)
+  - 注意: `page` カウンターは、ページコンテキストと出版物のすべての文書の要素で共有される単一のカウンターです。要素での `page` の `counter-reset`、`counter-set`、`counter-increment` は、その要素のあるページ（要素がページの先頭にない場合は次のページ）から後のページと文書に適用されます。文書のルート要素での変更は、その文書の最初のページより前のものとして扱われるので、`html { counter-reset: page 10 }` では最初のページが 11 になります。最初のページを 10 にするには `@page :first { counter-set: page 10 }` を使います。[Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419)、[Issue #2425](https://github.com/vivliostyle/vivliostyle.js/issues/2425)
+  - 注意: `@page` 規則で `counter-reset`、`counter-set`、`counter-increment` されるカウンター（`page` 以外）は、すべての文書の外側のページコンテキストで、最初の文書の前の文書のルート要素で作られたかのように作られます。ページコンテキスト、ページマージンボックス、すべての文書の要素はこのカウンターを共有します。要素は前の文書から引き継がれたカウンターと同様にこれを変更し、ルート要素以外の要素でのリセットはその中に新しいカウンターを入れ子にします。ページマージンボックスは、その中に入れ子にされたカウンターではなく、ページコンテキストのカウンターの、ページの開始時点の値を表示します。[Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419)、[Issue #2425](https://github.com/vivliostyle/vivliostyle.js/issues/2425)
 
 参照: [CSS Paged Media 3 のプロパティ](#css-paged-media-3-2)
 
@@ -202,6 +205,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [@counter-style](https://www.w3.org/TR/css-counter-styles-3/#the-counter-style-rule)
 - [`list-style-type`・`counter()`・`counters()` の拡張](https://www.w3.org/TR/css-counter-styles-3/#extending-css2)
 - [定義済みカウンタスタイル](https://www.w3.org/TR/css-counter-styles-3/#predefined-counters)
+  - [編集者草案](https://drafts.csswg.org/css-counter-styles-3/#complex-cjk)の新しい名前 `japanese`・`korean-hangul`・`korean-hanja`・`simp-chinese`・`trad-chinese` も、旧名（`japanese-informal`・`korean-hangul-formal`・`korean-hanja-informal`・`simp-chinese-informal`・`trad-chinese-informal`・`cjk-ideographic`）とともにサポートしています。
 
 ## メディアクエリ
 
@@ -261,6 +265,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [content](https://www.w3.org/TR/CSS2/generate.html#propdef-content)
 - [counter-increment](https://www.w3.org/TR/CSS2/generate.html#propdef-counter-increment)
 - [counter-reset](https://www.w3.org/TR/CSS2/generate.html#propdef-counter-reset)
+  - 注意: 複数文書からなる出版物では、各文書のルート要素どうしを兄弟要素として扱います。文書のルート要素で作られたカウンターは後続の文書に引き継がれます。後続の文書のルート要素でのリセットはそれを置き換え、それ以外の要素でのリセットは、単一の文書と同様にその中に新しいカウンターを入れ子にします。`footnote` カウンターは各文書のルート要素で暗黙にリセットされます。[Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419)
 - [counter-set](https://www.w3.org/TR/css-lists-3/#propdef-counter-set)
 - [cursor](https://www.w3.org/TR/CSS2/ui.html#propdef-cursor)
 - [direction](https://www.w3.org/TR/CSS2/visuren.html#propdef-direction)
@@ -532,7 +537,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
   - 値: `auto | avoid | avoid-line | avoid-flex | line | flex`
   - ブラウザがこれらのプロパティをサポートしていない場合、アトミックでないインラインボックス（`display: inline`、`avoid` と `avoid-line` は `display: ruby` も）の `avoid`、`avoid-line`、`line` を Vivliostyle 独自の実装で処理します。`avoid` と `avoid-line` はボックスの先頭または末尾に U+2060 WORD JOINER を入れ、`line` はボックスの前または後で強制改行します（行頭では空行を作りません）。`avoid-flex` と `flex` はブラウザがサポートしている場合のみ有効で、ブラウザに任せます。[Issue #2397](https://github.com/vivliostyle/vivliostyle.js/issues/2397) を参照
   - たとえば `::footnote-call { wrap-before: avoid-line; }` で、脚注合印が行頭に来ないようにできます。これは脚注合印のデフォルトスタイルに含まれています（[`::footnote-call`](#css-generated-content-for-paged-media-gcpm-3) を参照）。
-  - WORD JOINER と同様に、改行を避ける境界には `text-autospace` が適用されませんが、隣接する約物は `text-spacing-trim` で詰められます。また、ブラウザはスペースの後では WORD JOINER の前でも改行するため、ボックスに隣接するスペースでは改行することがあります。`inherit` キーワードは `auto` として扱います。
+  - 改行を避ける境界にも `text-autospace` のスペースは入り、隣接する約物は `text-spacing-trim` で詰められます。また、ブラウザはスペースの後では WORD JOINER の前でも改行するため、ボックスに隣接するスペースでは改行することがあります。その境界でボックスの内側と外側の両方にスペースがあると、間に WORD JOINER が入るため 1 つに畳まれません。`inherit` キーワードは `auto` として扱います。
   - `line` の強制改行はボックスの内側に入るため、ボックスの行頭側（`wrap-before`）または行末側（`wrap-after`）のマージン、ボーダー、パディングは改行の反対側に残り、ブロックの先頭または末尾ではそれだけで 1 行になります。
 
 ### [CSS Text Decoration 3](https://www.w3.org/TR/css-text-decor-3/)
@@ -597,6 +602,14 @@ Vivliostyle は CSS マルチカラムレイアウトをサポートしていま
 - [unicode-bidi](https://www.w3.org/TR/css-writing-modes-3/#propdef-unicode-bidi)
 - [writing-mode](https://www.w3.org/TR/css-writing-modes-4/#propdef-writing-mode)
   - `horizontal-tb`、`vertical-rl`、`vertical-lr`、`sideways-rl`、`sideways-lr` をサポートします。
+
+### [CSS Writing Modes 4](https://www.w3.org/TR/css-writing-modes-4/)
+
+- [text-combine-upright](https://www.w3.org/TR/css-writing-modes-4/#propdef-text-combine-upright)
+  - 値: `none | all | [ digits <integer [2,4]>? ]`
+  - `digits` はブラウザが未サポートのため、Vivliostyle 独自の実装で処理されます。縦書きの typographic mode において、連続する ASCII 数字（0–9）の桁数が指定された桁数（デフォルトは 2）以内であれば、`text-combine-upright: all` と同様に縦中横になります。それより長い数字の並びは縦中横になりません。縦中横になった数字は `text-autospace` と `text-spacing-trim` の処理で 1 文字として扱われます。隣接するテキストも `digits` を持ち、数字がそこへ続いている場合は、要素の境界をまたぐため縦中横になりません。隣接するテキストが `digits` を持たない場合は縦中横を妨げません（例: `12<span style="text-combine-upright: digits">34</span>` では `34` が縦中横になります）。`text-transform: full-width` が指定されている場合、2 桁以上の縦中横の数字は ASCII 数字のまま縦中横になり、1 桁の数字は縦中横にならずに全角に変換されます（CSS Writing Modes 4 § 9.1.3.1）。[Issue #2394](https://github.com/vivliostyle/vivliostyle.js/issues/2394) を参照してください。
+  - `digits` はリスト項目のマーカー（例: 縦書きリストの `10.`）にも適用されます。マーカーのテキストに `digits` または `text-spacing-trim` の処理が必要な場合、ブラウザのネイティブのマーカーの代わりに `::marker` を要素として生成します。ただし、リスト項目の先頭がマーカーを入れられないもの（表、入れ子のリスト、フレックスコンテナ、置換要素や外部要素（SVG、canvas、MathML など）、フロー外のブロック、ブロックの `::before`、書字方向や `direction` の異なるブロック）である場合は、ネイティブの外側マーカーが使われ、`digits` は効きません。
+  - 制限事項: ページマージンボックスと `@footnote::before` の生成コンテンツには `digits` が効きません。また、2–4 の範囲外の整数を指定した `digits` は、無効な宣言ではなく `none` として扱われます。
 
 ### [CSS Flexible Box 1](https://www.w3.org/TR/css-flexbox-1/)
 

@@ -1207,6 +1207,31 @@ export function isOutOfFlow(node: Node | null): boolean {
   return isCssOutOfFlow(node);
 }
 
+export const DIVIDED_FLOAT_ATTR = "data-viv-divided-float";
+
+/**
+ * Mark a CSS float placed by the browser as one that can be divided at the page
+ * break like in-flow content, since it is taller than the page. (Issue #2500)
+ */
+export function setDividedFloat(element: Element): void {
+  element.setAttribute(DIVIDED_FLOAT_ATTR, "");
+}
+
+export function isDividedFloat(node: Node | null): boolean {
+  return (
+    node?.nodeType === 1 && (node as Element).hasAttribute(DIVIDED_FLOAT_ATTR)
+  );
+}
+
+/**
+ * Check if the contents of the element cannot be divided at a page break
+ * because it is out-of-flow. Unlike with isOutOfFlow(), a float taller than
+ * the page is not included.
+ */
+export function isOutOfPagedFlow(node: Node | null): boolean {
+  return isOutOfFlow(node) && !isDividedFloat(node);
+}
+
 /**
  * Check if element is `position: absolute` or `fixed` and not a CSS float,
  * which `Column.layoutFloat()` also makes `position: absolute` and marks with
@@ -1241,6 +1266,14 @@ export function isCssOutOfFlow(node: Node): boolean {
     float === "inline-start" ||
     float === "inline-end"
   );
+}
+
+/**
+ * Check if element is a CSS float, placed by `Column.layoutFloat()` or by the
+ * browser.
+ */
+export function isCssFloat(node: Node | null): boolean {
+  return !!node && isCssOutOfFlow(node) && !isPositionedOutOfFlow(node);
 }
 
 /**
@@ -1286,6 +1319,32 @@ export function findAncestorSpecialInlineNodeContext(
     }
   }
   return null;
+}
+
+/**
+ * Returns the outermost ruby with an annotation that contains the node context.
+ * A ruby whose annotation has `display: none` or `display: inline` is laid out
+ * as plain text.
+ */
+export function findAnnotatedRubyNodeContext(
+  nodeContext: Vtree.NodeContext,
+  checkPoints: Vtree.RenderedNodeContext[],
+): Vtree.ElementNodeContext | null {
+  let found: Vtree.NodeContext | null = null;
+  for (let p = nodeContext.parent; p; p = p.parent) {
+    if (
+      Display.normalizeDisplay(p.display) === "ruby" &&
+      checkPoints.some(
+        (cp) =>
+          (cp.display === "ruby-text" ||
+            cp.display === "ruby-text-container") &&
+          p.viewNode.contains(cp.viewNode),
+      )
+    ) {
+      found = p;
+    }
+  }
+  return found && VtreeImpl.asElementNodeContext(found);
 }
 
 /**
@@ -1337,6 +1396,39 @@ export function findLastTextNodeInElement(element: Node): Node | null {
 }
 
 /**
+ * Whether percentage block sizes of the children of an element with the
+ * display value resolve against it: not for boxless and non-atomic inline
+ * elements, which are not containing blocks.
+ */
+export function isPercentageBasis(
+  elem: Element,
+  display: string | null | undefined,
+): boolean {
+  return (
+    // Has a viewport of its own, although it is inline by default
+    elem.localName === "svg" ||
+    !/^(contents|inline|ruby(-.*)?)$/.test(Display.normalizeDisplay(display))
+  );
+}
+
+/**
+ * The element of the containing block of an in-flow element in the view.
+ */
+export function getContainingBlockElement(elem: Element): Element | null {
+  let parent = elem.parentElement;
+  while (
+    parent &&
+    !isPercentageBasis(
+      parent,
+      parent.ownerDocument.defaultView?.getComputedStyle(parent).display,
+    )
+  ) {
+    parent = parent.parentElement;
+  }
+  return parent;
+}
+
+/**
  * Returns whether a percentage block size of the element resolves, i.e. the
  * block sizes of its containing blocks up to the column are definite as
  * specified lengths or resolving percentages. Other block sizes, e.g. auto
@@ -1347,19 +1439,25 @@ export function isPercentageBlockSizeDefinite(
   blockSizeP: string,
   columnElement: Element,
 ): boolean {
-  let parent = elem.parentElement;
-  for (; parent && parent !== columnElement; parent = parent.parentElement) {
-    // Boxless and non-atomic inline ancestors are not containing blocks.
-    const display =
-      parent.ownerDocument.defaultView?.getComputedStyle(parent).display ?? "";
-    if (/^(contents|inline|ruby(-.*)?)$/.test(display)) {
-      continue;
-    }
+  let parent = getContainingBlockElement(elem);
+  for (
+    ;
+    parent && parent !== columnElement;
+    parent = getContainingBlockElement(parent)
+  ) {
     const size = Base.getCSSProperty(parent, blockSizeP);
     if (!size.includes("%")) {
-      return /\d/.test(size) && !/content/.test(size);
+      return isDefiniteBlockSize(size);
     }
   }
   // The column has a definite block size.
   return !!parent;
+}
+
+/**
+ * Whether a block size is not `auto` or a content-based keyword. A percentage
+ * is definite only when isPercentageBlockSizeDefinite() returns true.
+ */
+export function isDefiniteBlockSize(size: string): boolean {
+  return /\d/.test(size) && !/content/.test(size);
 }

@@ -351,7 +351,9 @@ export class XMLDocHolder implements XmlDoc.XMLDocHolder {
     const id = m[2];
     let r: Element | null = this.document.getElementById(id);
     if (!r && this.document.getElementsByName) {
-      r = this.document.getElementsByName(id)[0];
+      r = Array.from(this.document.getElementsByName(id)).find(
+        (e) => e.localName === "a",
+      );
     }
     if (!r) {
       if (!this.idMap) {

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!-- Test case for Issue #2419: counters of the root element continue in the next documents, as if the root elements were siblings -->
+<html lang="en" style="counter-reset: chapter">
+<head>
+<meta charset="UTF-8" />
+<title>Document A</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<h1>Expected "Chapter 1"</h1>
+<p>Only this document resets the <code>chapter</code> counter, on its root element. The following documents continue it.<span class="fn">Footnote 1 of document A.</span></p>
+<h1>Expected "Chapter 2"</h1>
+<p>Footnote numbers restart in each document.<span class="fn">Footnote 2 of document A.</span></p>
+</body>
+</html>

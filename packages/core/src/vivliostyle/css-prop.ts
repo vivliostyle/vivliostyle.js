@@ -210,31 +210,39 @@ export function toShape(
 export class CountersVisitor extends Css.Visitor {
   counters: { [key: string]: number } = Object.create(null);
   name: string | null = null;
+  /** The value that the number of the current name is added to */
+  base: number = 0;
 
-  constructor(
-    public readonly reset: boolean,
-    public readonly defaultValue: number,
-  ) {
+  constructor(public readonly assign: boolean) {
     super();
   }
 
   override visitIdent(ident: Css.Ident): Css.Val {
     this.name = ident.toString();
-    if (this.reset) {
-      this.counters[this.name] = 0;
-    } else {
-      this.counters[this.name] =
-        (this.counters[this.name] || 0) + this.defaultValue;
-    }
+    this.base = this.assign ? 0 : (this.counters[this.name] ?? 0);
+    this.counters[this.name] = this.base + (this.assign ? 0 : 1);
     return ident;
   }
 
-  override visitInt(num: Css.Int): Css.Val {
+  // Also called for Css.Int. A calc() results in Css.Num, and is rounded to the
+  // nearest integer, and clamped as it can be infinite.
+  override visitNum(num: Css.Num): Css.Val {
     if (this.name) {
-      this.counters[this.name] +=
-        num.num - (this.reset ? 0 : this.defaultValue);
+      const value = Math.min(Math.max(num.num, -0x80000000), 0x7fffffff);
+      this.counters[this.name] = this.base + Math.round(value);
     }
     return num;
+  }
+
+  override visitFunc(func: Css.Func): Css.Val {
+    if (func.name.toLowerCase() === "reversed") {
+      // The name in `reversed(name)`, taken as a normal counter
+      this.visitValues(func.values);
+    } else if (this.name) {
+      // A calc() that does not result in a number, e.g. `calc(0 / 0)`, is 0
+      this.counters[this.name] = this.base;
+    }
+    return func;
   }
 
   override visitSpaceList(list: Css.SpaceList): Css.Val | null {
@@ -243,13 +251,19 @@ export class CountersVisitor extends Css.Visitor {
   }
 }
 
+/**
+ * Convert the value of a counter property to a map from the counter names to
+ * the numbers.
+ * @param options.assign True for `counter-reset` and `counter-set`: the number
+ *     is 0 if omitted, and the last one of a repeated name is taken. Otherwise,
+ *     for `counter-increment`, it is 1 if omitted, and those of a repeated name
+ *     are added.
+ */
 export function toCounters(
   val: Css.Val,
-  options?: { reset?: boolean; defaultValue?: number },
+  options?: { assign?: boolean },
 ): { [key: string]: number } {
-  const reset = options?.reset ?? false;
-  const defaultValue = options?.defaultValue ?? (reset ? 0 : 1);
-  const visitor = new CountersVisitor(reset, defaultValue);
+  const visitor = new CountersVisitor(options?.assign ?? false);
   try {
     val.visit(visitor);
   } catch (err) {
@@ -269,7 +283,7 @@ export class UrlTransformVisitor extends Css.FilterVisitor {
   override visitURL(url: Css.URL): Css.Val {
     return new Css.URL(
       Base.resolveWptResourceURL(
-        this.transformer.transformURL(url.url, this.baseUrl),
+        this.transformer.transformHref(url.url, this.baseUrl),
       ),
     );
   }

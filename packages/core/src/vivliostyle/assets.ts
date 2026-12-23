@@ -18,6 +18,8 @@
  * @fileoverview Assets - Bundle resources
  */
 
+import * as Base from "./base";
+
 /** vivliostyle-viewport-screen.css */
 export const VivliostyleViewportScreenCss = `
 @media screen {
@@ -899,7 +901,7 @@ export const UserAgentXmlCss = `
 }
 
 .-vivliostyle-table-cell-container {
-  display: block;
+  display: flow-root;
 }
 `;
 
@@ -1025,6 +1027,17 @@ export const UserAgentPageCss = `
   }
 }
 `;
+
+/**
+ * Chromium breaks a long ruby base across lines even if its annotation has
+ * `white-space: nowrap`, and then the whole annotation stays on the first of
+ * the lines. Without it, the annotation is divided among the lines, as in the
+ * default style sheet of Chromium. (Issue #2440)
+ * The other browsers do not break a ruby base with no `rb`, and WebKit would
+ * wrap only the annotation.
+ */
+const rubyAnnotationWhiteSpace =
+  Base.browserType === "chromium" ? "inherit" : "nowrap";
 
 /** user-agent-base.css */
 export const UserAgentBaseCss = String.raw`
@@ -1334,7 +1347,7 @@ rt {
 rtc,
 rt {
   text-emphasis: none;
-  white-space: nowrap;
+  white-space: ${rubyAnnotationWhiteSpace};
   line-height: 1;
 }
 rtc,
@@ -1678,6 +1691,13 @@ viv-ts-thin-sp::after {
   text-orientation: mixed;
   visibility: hidden;
 }
+/* No line break after the spacing where the word joiner polyfilled for
+   wrap-before or wrap-after avoids it (see
+   TextSpacingPolyfill.processTextSpacing()) */
+viv-ts-thin-sp.viv-ts-nobreak::after {
+  /* U+00A0 NO-BREAK SPACE */
+  content: "\\a0";
+}
 /* Stops the native spacing and the ruby annotation overhang without spacing
    (see TextSpacingPolyfill.processTextSpacing()) */
 viv-ts-thin-sp.viv-ts-zero::after {
@@ -1716,6 +1736,16 @@ span[data-viv-leader] {
 [data-viv-wrap-after="line"]:not([data-viv-box-break~="inline-end"])::after {
   content: "";
   display: block;
+}
+
+/* Keep the margins of the children from collapsing with the margin of the
+   element, by an empty box that margins do not collapse through. The element
+   itself must not be a block formatting context, which would be placed beside
+   the exclusion floats as a whole (Issue #2616) */
+[data-viv-contain-margin]::before {
+  content: "";
+  display: flow-root;
+  inline-size: 0;
 }
 
 /* ::marker */
@@ -1767,8 +1797,18 @@ span[data-viv-leader] {
 [data-viv-style~="--viv-marker-font-weight"]::marker {
   font-weight: var(--viv-marker-font-weight);
 }
-[data-viv-style~="--viv-marker-font-variant"]::marker {
-  font-variant: var(--viv-marker-font-variant);
+[data-viv-style~="--viv-marker-font-variant-ligatures"]::marker {
+  font-variant-ligatures: var(--viv-marker-font-variant-ligatures);
+}
+[data-viv-style~="--viv-marker-font-variant-caps"]::marker {
+  font-variant-caps: var(--viv-marker-font-variant-caps);
+}
+/* Overrides the default tabular-nums of the rules above */
+[data-viv-style~="--viv-marker-font-variant-numeric"]::marker {
+  font-variant-numeric: var(--viv-marker-font-variant-numeric);
+}
+[data-viv-style~="--viv-marker-font-variant-east-asian"]::marker {
+  font-variant-east-asian: var(--viv-marker-font-variant-east-asian);
 }
 [data-viv-style~="--viv-marker-unicode-bidi"]::marker {
   unicode-bidi: var(--viv-marker-unicode-bidi);
@@ -2035,6 +2075,26 @@ export const UserAgentCounterStylesCss =
   suffix: ', ';
   negative: "마이너스 ";
   fallback: cjk-decimal;
+}
+` +
+  // New names in the editor's draft, which makes the old names aliases for them
+  // https://drafts.csswg.org/css-counter-styles-3/#complex-cjk
+  // They extend the old names, so that author style sheets can do the same.
+  `
+@counter-style japanese {
+  system: extends japanese-informal;
+}
+@counter-style korean-hangul {
+  system: extends korean-hangul-formal;
+}
+@counter-style korean-hanja {
+  system: extends korean-hanja-informal;
+}
+@counter-style simp-chinese {
+  system: extends simp-chinese-informal;
+}
+@counter-style trad-chinese {
+  system: extends trad-chinese-informal;
 }
 ` +
   // Ready-made Counter Styles

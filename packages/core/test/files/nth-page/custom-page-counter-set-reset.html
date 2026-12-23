@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <title>Custom page counter set/reset in page and element contexts</title>
     <!-- Test case for Issue #1978: custom page counter set/reset in page and element contexts -->
+    <!-- Issue #2419: a counter of @page rules is an ordinary counter, so a counter-reset on an element other than the root element nests a new counter that the page context does not increment -->
     <style>
       @page :first {
         counter-reset: my-page;
@@ -218,15 +219,17 @@
       <p class="break-before">Footer sequence should be B 2.</p>
     </section>
 
-    <section class="frontmatter reset-at-element-frontmatter scenario-start">
-      <h1>C. Element counter-reset should show 1 then 2</h1>
-      <p>Footer sequence should be C i.</p>
-      <p class="break-before">Footer sequence should be C ii.</p>
-    </section>
-    <section class="main reset-at-element-main">
-      <p>Footer sequence should be C 1.</p>
-      <p class="break-before">Footer sequence should be C 2.</p>
-    </section>
+    <div class="scenario-c">
+      <section class="frontmatter reset-at-element-frontmatter scenario-start">
+        <h1>C. Element counter-reset nests a new counter: 3 then 4</h1>
+        <p>Footer sequence should be C i.</p>
+        <p class="break-before">Footer sequence should be C ii.</p>
+      </section>
+      <section class="main reset-at-element-main">
+        <p>Footer sequence should be C 3: the page-margin box shows the counter of the page context, not the nested one.</p>
+        <p class="break-before">Footer sequence should be C 4. The scope of the nested counter ends with the enclosing div.</p>
+      </section>
+    </div>
 
     <section class="frontmatter set-at-element-frontmatter scenario-start">
       <h1>D. Element counter-set should show 1 then 2</h1>

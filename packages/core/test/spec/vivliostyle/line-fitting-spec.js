@@ -38,6 +38,7 @@ describe("line fitting with inline elements", function () {
           window,
         });
         column = Object.create(Column.prototype);
+        column.element = container;
         column.clientLayout = clientLayout;
         column.vertical = vertical;
       });
@@ -78,6 +79,53 @@ describe("line fitting with inline elements", function () {
           expect(value).toBeCloseTo(expected[index], 2),
         );
       }
+
+      it("ignores line checkpoints whose view nodes were detached (Issue #2418)", function () {
+        block.innerHTML = "<span>First line</span><br>Last line";
+        const start = block.firstChild.firstChild;
+        const end = block.lastChild;
+        expect(
+          column.findLinePositionsInRange(start, end).length,
+        ).toBeGreaterThan(0);
+        expectSamePositions(
+          column.findLinePositionsInRange(start, block),
+          column.findLinePositionsInRange(start, end),
+        );
+        expect(column.findLinePositionsInRange(end, start)).toEqual([]);
+
+        start.parentNode.remove();
+        expect(column.findLinePositionsInRange(start, end)).toEqual([]);
+        expect(column.findLinePositionsInRange(end, start)).toEqual([]);
+      });
+
+      it("fits the remaining checkpoints after a footnote retry (Issue #2418)", function () {
+        block.innerHTML =
+          "<span>Removed</span><span>First line</span><br>Last line";
+        const removed = { viewNode: block.firstChild, inheritedProps: {} };
+        const remaining = [block.children[1].firstChild, block.lastChild].map(
+          (viewNode) => ({ viewNode, inheritedProps: {} }),
+        );
+        removed.viewNode.remove();
+        const breakPosition = { checkPoints: [removed, ...remaining] };
+        const expected = remaining.at(-1);
+        column.footnoteEdge = column.getBoxDir() * 1000;
+        spyOn(column, "calculateClonedPaddingBorder").and.returnValue(0);
+        spyOn(column, "getOffsetByRepetitiveElements").and.returnValue(0);
+        spyOn(column, "findFirstOverflowingEdgeAndCheckPoint").and.returnValue({
+          edge: NaN,
+        });
+        spyOn(column, "findLinePositions").and.callThrough();
+        spyOn(column, "findAcceptableBreakInside").and.returnValue(expected);
+        spyOn(column, "getAfterEdgeOfBlockContainer").and.returnValue(NaN);
+
+        expect(column.findBoxBreakPosition(breakPosition, true)).toBe(expected);
+        expect(column.findLinePositions).toHaveBeenCalledOnceWith(remaining);
+        expect(column.findAcceptableBreakInside).toHaveBeenCalledOnceWith(
+          remaining,
+          jasmine.any(Number),
+          true,
+        );
+      });
 
       it("keeps line positions when an undecorated span is inserted", function () {
         block.textContent = "a".repeat(80);

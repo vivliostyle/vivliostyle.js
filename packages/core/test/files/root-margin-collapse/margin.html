@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Margins of the root element and its child</title>
+    <style>
+      @page {
+        size: 360px 240px;
+        margin: 20px;
+        /* where the bar has to be, 1px smaller on each side */
+        background: linear-gradient(red, red) 21px 61px / 98px 18px no-repeat;
+      }
+      html {
+        margin-top: 20px;
+        font: 12px/20px sans-serif;
+      }
+      div {
+        width: 100px;
+        height: 20px;
+        margin-top: 20px;
+        background: green;
+      }
+    </style>
+  </head>
+  <body>
+    <div></div>
+    <p>
+      The margins of the root element and the bar are added: the green bar
+      covers the red one.
+    </p>
+  </body>
+</html>

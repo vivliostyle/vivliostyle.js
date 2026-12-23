@@ -152,7 +152,10 @@ export class EdgeBreakPosition
             column.writingMode,
           )
         : NaN;
-    if (!isNaN(edgeBeforeBoxInLaterColumn)) {
+    const edgeBetweenCssFloats = column.getEdgeBetweenCssFloats(this);
+    if (!isNaN(edgeBetweenCssFloats)) {
+      this.edge = edgeBetweenCssFloats + clonedPaddingBorder;
+    } else if (!isNaN(edgeBeforeBoxInLaterColumn)) {
       // The box was moved to a later column as a whole by the browser's
       // column breaking (e.g., it starts exactly at the end of the column):
       // measure the break before it at the end of the preceding box.

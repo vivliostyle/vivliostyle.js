@@ -33,6 +33,129 @@ function expectFontMetricLength(actual, expected) {
 }
 
 describe("vgen", function () {
+  it("checks all text before a block child when creating first-line and first-letter", function () {
+    const factory = Object.create(Vgen.ViewFactory.prototype);
+    const element = document.createElement("div");
+    const styler = {
+      getStyle: (element) => ({
+        display: { value: element.hidden ? Css.ident.none : Css.ident.block },
+      }),
+    };
+    function shadow(name, leading) {
+      element.innerHTML = leading + "<div>Block</div>";
+      factory.getPseudoMap = () => ({ [name]: {} });
+      return factory.createPseudoelementShadow(
+        {},
+        element,
+        false,
+        {},
+        { display: Css.ident.block },
+        styler,
+        null,
+        null,
+        null,
+      );
+    }
+    for (const name of ["first-letter", "first-line"]) {
+      expect(shadow(name, " <!--note-->")).toBeNull();
+      expect(shadow(name, " <span hidden>Ignored</span> ")).toBeNull();
+      expect(shadow(name, " <span hidden>Ignored</span>Text")).not.toBeNull();
+      expect(shadow(name, "Text<!----> ")).not.toBeNull();
+    }
+  });
+
+  it("preserves the language and resolved link of a descendant moved before the letter", function () {
+    const factory = Object.create(Vgen.ViewFactory.prototype);
+    factory.document = document;
+    factory.page = {
+      hrefHandler: jasmine
+        .createSpy()
+        .and.callFake((event) => event.preventDefault()),
+    };
+    const letter = {};
+    const anchor = document.createElement("a");
+    anchor.id = "original";
+    anchor.lang = "fr";
+    anchor.dir = "ltr";
+    anchor.href = "#resolved";
+    factory.viewport = { window };
+    factory.xmldoc = { url: document.URL };
+    factory.nodeContext = { parent: { firstPseudo: { count: 0 } } };
+    factory.getParentComputedMetrics = () => ({ fontSize: 32, lineHeight: 40 });
+    factory.applyComputedStyles(anchor, {
+      "font-size": new Css.Numeric(1.5, "em"),
+      "line-height": new Css.Numeric(1.2, "lh"),
+    });
+    const note = document.createElement("i");
+    const wrapper = factory.wrapFirstLetterSibling(
+      { parent: { viewNode: anchor, parent: letter } },
+      letter,
+      note,
+    );
+    expect(wrapper.localName).toBe("a");
+    expect(wrapper.id).toBe("");
+    expect(wrapper.getAttribute("href")).toBe("#resolved");
+    expect(wrapper.lang).toBe("fr");
+    expect(wrapper.dir).toBe("ltr");
+    expect(wrapper.style.fontSize).toBe("1.5em");
+    expect(wrapper.style.lineHeight).toBe("1.2lh");
+    note.click();
+    expect(factory.page.hrefHandler).toHaveBeenCalledTimes(1);
+  });
+
+  describe("ids", function () {
+    const transform = (id) => `viv-id-2-${id}`;
+    let root, factory;
+
+    beforeEach(function () {
+      root = document.createElement("div");
+      root.innerHTML =
+        '<svg id="svg"><title id="title">Title</title></svg>' +
+        '<p id="html">HTML</p><p id="html">HTML</p>';
+      factory = Object.create(Vgen.ViewFactory.prototype);
+      factory.documentURLTransformer = {
+        transformFragment: transform,
+        transformId: transform,
+      };
+      factory.xmldoc = {
+        url: "doc",
+        getElement: (url) => root.querySelector(`[id="${url.slice(1)}"]`),
+      };
+      factory.page = jasmine.createSpyObj("page", ["registerElementWithId"]);
+    });
+
+    it("registers the view elements without adding an anchor", function () {
+      Array.from(root.querySelectorAll("[id]"), (element, i) => {
+        const view = element.cloneNode(false);
+        factory.registerElementWithId(element, view, element.id, {});
+        expect(view.childNodes.length).toBe(0);
+        expect(view.getAttribute("data-vivliostyle-id")).toBe(
+          transform(element.id),
+        );
+        // Only the first element with the id is a reference target.
+        expect(factory.page.registerElementWithId).toHaveBeenCalledWith(
+          view,
+          transform(element.id),
+          i < 3,
+          {},
+        );
+      });
+    });
+
+    it("transforms the ids in attributes that refer to elements", function () {
+      expect(factory.transformIdReferences("title")).toBe(transform("title"));
+      expect(factory.transformIdReferences(" html  svg\nnone title")).toBe(
+        ` ${transform("html")}  ${transform("svg")}\nnone ${transform("title")}`,
+      );
+      expect(factory.transformIdReferences("")).toBe("");
+      // Only ASCII whitespace separates the ids.
+      root.querySelector("svg").id = "a\u00a0b";
+      expect(factory.transformIdReferences("a\u00a0b title")).toBe(
+        `${transform("a\u00a0b")} ${transform("title")}`,
+      );
+    });
+  });
+
   describe("orthogonal inline sizing", function () {
     function compute(
       mode,
@@ -158,7 +281,10 @@ describe("vgen", function () {
         }),
       ).toBeUndefined();
     });
-    for (const display of [Css.ident.inline_grid, Css.ident.inline_flex]) {
+    for (const display of [
+      Css.getName("inline-grid"),
+      Css.getName("inline-flex"),
+    ]) {
       it(`establishes a browser formatting context for ${display}`, function () {
         expect(Display.establishesBFC(display)).toBeTrue();
       });

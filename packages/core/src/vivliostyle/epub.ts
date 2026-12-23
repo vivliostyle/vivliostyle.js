@@ -901,6 +901,20 @@ export class OPFDoc {
   pageProgression: Constants.PageProgression | null = null;
   documentURLTransformer: Base.DocumentURLTransformer;
 
+  /**
+   * The ids of the view elements, and the URL of the document and the original
+   * id (empty for the start of the document) that each of them stands for.
+   */
+  readonly viewIds = new Map<string, [string, string]>();
+
+  viewportElement: Element | null = null;
+
+  /**
+   * The publications shown in viewport elements. The viewers in a page must not
+   * use the same ids. Weak references let removed viewers be garbage collected.
+   */
+  static readonly displayed = new Set<WeakRef<OPFDoc>>();
+
   private constructor(
     public readonly store: EPUBDocStore,
     public readonly pubURL: string,
@@ -920,11 +934,80 @@ export class OPFDoc {
     this.documentURLTransformer = this.createDocumentURLTransformer();
   }
 
+  /**
+   * Show this publication in the viewport element, in place of the previous one.
+   */
+  setViewportElement(viewportElement: Element): void {
+    for (const ref of OPFDoc.displayed) {
+      const opf = ref.deref();
+      if (!opf || opf.viewportElement === viewportElement) {
+        OPFDoc.displayed.delete(ref);
+      }
+    }
+    OPFDoc.displayed.add(new WeakRef(this));
+    this.viewportElement = viewportElement;
+  }
+
+  private isIdUsed(id: string): boolean {
+    // The viewport element can be in an iframe (see print.ts).
+    const doc = this.viewportElement?.ownerDocument ?? document;
+    for (const ref of OPFDoc.displayed) {
+      const opf = ref.deref();
+      if (
+        opf?.viewportElement.isConnected &&
+        opf.viewportElement.ownerDocument === doc &&
+        opf.viewIds.has(id)
+      ) {
+        return true;
+      }
+    }
+    // Used by the page that the viewer is embedded in, or by the viewport
+    // element itself?
+    const element = doc.getElementById(id);
+    return (
+      !!element &&
+      !element.parentElement?.closest("[data-vivliostyle-viewer-viewport]")
+    );
+  }
+
   // FIXME: TS4055
   createDocumentURLTransformer(): Base.DocumentURLTransformer {
     const self = this;
     class OPFDocumentURLTransformer implements Base.DocumentURLTransformer {
       private canonicalDocumentURLCache = new Map<string, string>();
+
+      private documentNumbers = new Map<string, number>();
+      private lastDocumentNumber = 0;
+      /** The id of the view element for each unique id */
+      private viewIdByUniqueId = new Map<string, string>();
+
+      private getDocumentNumber(url: string): number {
+        if (!this.lastDocumentNumber) {
+          // Number the documents in the reading order
+          for (const item of self.spine) {
+            this.addDocumentNumber(
+              Base.stripFragment(Base.stripTocBoxURL(item.src)),
+            );
+          }
+        }
+        const documentURL = this.getCanonicalDocumentURL(url);
+        return (
+          this.documentNumbers.get(documentURL) ??
+          this.addDocumentNumber(documentURL)
+        );
+      }
+
+      private addDocumentNumber(documentURL: string): number {
+        if (!this.documentNumbers.has(documentURL)) {
+          let id: string;
+          do {
+            id = transformedIdPrefix + ++this.lastDocumentNumber;
+          } while (self.isIdUsed(id));
+          this.documentNumbers.set(documentURL, this.lastDocumentNumber);
+          self.viewIds.set(id, [documentURL, ""]);
+        }
+        return this.documentNumbers.get(documentURL);
+      }
 
       private getCanonicalDocumentURL(url: string): string {
         // Issue #2036: a server may redirect a spine item URL (for example,
@@ -955,46 +1038,79 @@ export class OPFDoc {
         return strippedURL;
       }
 
+      /**
+       * Get the URL of the document and the id that the URL refers to, or null
+       * if it is not in the book.
+       */
+      private resolveInternalURL(
+        url: string,
+        baseURL: string,
+      ): [string, string] | null {
+        const [, path, fragment] = url.match(/^([^#]*)#?([^]*)$/);
+        const documentURL = this.getCanonicalDocumentURL(
+          path || Base.stripTocBoxURL(baseURL),
+        );
+        return self.spine.some(
+          (item) =>
+            Base.stripFragment(Base.stripTocBoxURL(item.src)) === documentURL,
+        )
+          ? [documentURL, decodeURIComponent(fragment)]
+          : null;
+      }
+
       /** @override */
       transformFragment(fragment: string, baseURL: string): string {
-        const canonicalBaseURL = this.getCanonicalDocumentURL(baseURL);
-        const url = canonicalBaseURL + (fragment ? `#${fragment}` : "");
-        return transformedIdPrefix + Base.escapeNameStrToHex(url, ":");
+        const documentId =
+          transformedIdPrefix + this.getDocumentNumber(baseURL);
+        return fragment ? `${documentId}-${fragment}` : documentId;
       }
 
       /** @override */
       transformURL(url: string, baseURL: string): string {
-        const r = url.match(/^([^#]*)#?(.*)$/);
-        if (r) {
-          const path = this.getCanonicalDocumentURL(
-            r[1] || Base.stripTocBoxURL(baseURL),
-          );
-          const fragment = decodeURIComponent(r[2]);
-          if (path) {
-            if (
-              self.spine.some(
-                (item) =>
-                  Base.stripFragment(Base.stripTocBoxURL(item.src)) === path,
-              )
-            ) {
-              return `#${this.transformFragment(fragment, path)}`;
-            }
-          }
+        const target = this.resolveInternalURL(url, baseURL);
+        return target
+          ? `#${this.transformFragment(target[1], target[0])}`
+          : url;
+      }
+
+      /** @override */
+      transformId(id: string, baseURL: string): string {
+        const uniqueId = this.transformFragment(id, baseURL);
+        let viewId = this.viewIdByUniqueId.get(uniqueId);
+        if (!viewId) {
+          viewId =
+            id.startsWith(transformedIdPrefix) ||
+            self.viewIds.has(id) ||
+            self.isIdUsed(id)
+              ? uniqueId
+              : id;
+          this.viewIdByUniqueId.set(uniqueId, viewId);
+          self.viewIds.set(viewId, [this.getCanonicalDocumentURL(baseURL), id]);
         }
-        return url;
+        return viewId;
+      }
+
+      /** @override */
+      transformHref(url: string, baseURL: string): string {
+        const target = this.resolveInternalURL(url, baseURL);
+        if (!target) {
+          return url;
+        }
+        const [documentURL, fragment] = target;
+        const id = fragment
+          ? this.transformId(fragment, documentURL)
+          : this.transformFragment("", documentURL);
+        // Browsers decode the fragment to find the id. Encode only `%`, because
+        // Firefox does not find non-ASCII ids by an encoded fragment.
+        return `#${id.replace(/%/g, "%25")}`;
       }
 
       /** @override */
       restoreURL(encoded: string): string[] {
-        if (encoded.startsWith("#")) {
-          encoded = encoded.substring(1);
-        }
-        if (encoded.startsWith(transformedIdPrefix)) {
-          encoded = encoded.substring(transformedIdPrefix.length);
-        }
-        const decoded = Base.unescapeStrFromHex(encoded, ":");
-        const r = decoded.match(/^([^#]*)#?(.*)$/);
-        return r ? [r[1], r[2]] : [];
+        const id = encoded.startsWith("#")
+          ? decodeURIComponent(encoded.slice(1))
+          : encoded;
+        return self.viewIds.get(id) ?? [];
       }
     }
     return new OPFDocumentURLTransformer();
@@ -1652,6 +1768,8 @@ export type OPFViewItem = {
   pages: Vtree.Page[];
   complete: boolean;
   pageCounterStarts: CssCascade.CounterValues[];
+  /** The document counters at the start of the previous page (Issue #2419) */
+  pageDocCounterStarts: Counters.PageDocCounterState[];
 };
 
 /**
@@ -1726,6 +1844,7 @@ export class OPFView implements Vgen.CustomRendererFactory {
       pageCount: number,
     ) => void = () => {},
   ) {
+    opf.setViewportElement(viewport.root);
     this.pref = Exprs.clonePreferences(pref);
     this.clientLayout = new Vgen.DefaultClientLayout(viewport);
     this.counterStore = new Counters.CounterStore(opf.documentURLTransformer);
@@ -2219,15 +2338,21 @@ export class OPFView implements Vgen.CustomRendererFactory {
     // Restore page counter starts when re-rendering a page so target-counter()
     // and page-based counters stay stable across relayouts.
     const storedCounters = viewItem.pageCounterStarts[pageIndexToRender];
+    const storedDocCounters = viewItem.pageDocCounterStarts[pageIndexToRender];
     if (oldPage && storedCounters) {
       this.counterStore.currentPageCounters =
         cloneCounterValues(storedCounters);
+      if (storedDocCounters) {
+        this.counterStore.restorePageDocCounterState(storedDocCounters);
+      }
     }
     const startCounters = cloneCounterValues(
       this.counterStore.currentPageCounters,
     );
     if (!storedCounters || !oldPage) {
       viewItem.pageCounterStarts[pageIndexToRender] = startCounters;
+      viewItem.pageDocCounterStarts[pageIndexToRender] =
+        this.counterStore.getPageDocCounterState();
     }
     return oldPage;
   }
@@ -2347,9 +2472,13 @@ export class OPFView implements Vgen.CustomRendererFactory {
         const countersBeforeLoad = this.spineItems[refs.spineIndex]
           ? null
           : cloneCounterValues(this.counterStore.currentPageCounters);
+        const docCountersBeforeLoad = countersBeforeLoad
+          ? this.counterStore.getPageDocCounterState()
+          : null;
         this.getPageViewItem(refs.spineIndex).then((targetViewItem) => {
           if (countersBeforeLoad) {
             this.counterStore.currentPageCounters = countersBeforeLoad;
+            this.counterStore.restorePageDocCounterState(docCountersBeforeLoad);
           }
           if (!targetViewItem) {
             loopFrame.continueLoop();
@@ -2446,6 +2575,8 @@ export class OPFView implements Vgen.CustomRendererFactory {
             const counterStateAfterTargetRender = cloneCounterValues(
               this.counterStore.currentPageCounters,
             );
+            const docCounterStateAfterTargetRender =
+              this.counterStore.getPageDocCounterState();
             this.counterStore.popPageCounters();
             this.counterStore.popReferencesToSolve();
             const continueLoopAfterDeferredReferences = () => {
@@ -2505,9 +2636,15 @@ export class OPFView implements Vgen.CustomRendererFactory {
               const savedCountersBeforePending = isCrossSpine
                 ? cloneCounterValues(this.counterStore.currentPageCounters)
                 : null;
+              const savedDocCountersBeforePending = isCrossSpine
+                ? this.counterStore.getPageDocCounterState()
+                : null;
               if (isCrossSpine) {
                 this.counterStore.currentPageCounters =
                   counterStateAfterTargetRender;
+                this.counterStore.restorePageDocCounterState(
+                  docCounterStateAfterTargetRender,
+                );
               } else {
                 // The global state after pop reflects the page that started
                 // the resolution, which may have been removed as a stale page
@@ -2520,6 +2657,9 @@ export class OPFView implements Vgen.CustomRendererFactory {
                   this.counterStore.getFinishedPageCounters(lastPage);
                 if (lastPageCounters) {
                   this.counterStore.currentPageCounters = lastPageCounters;
+                  this.counterStore.restoreFinishedPageDocCounterState(
+                    lastPage,
+                  );
                 }
               }
               const pageCountBeforePending = firstPendingPageIndex;
@@ -2570,11 +2710,25 @@ export class OPFView implements Vgen.CustomRendererFactory {
                 if (isCrossSpine && pageDelta > 0) {
                   // The pages of the later spine items have changed sides
                   // (see below): they are laid out again.
-                  const relayoutFollowingSpines =
+                  const changesSides =
                     pageDelta % 2 !== 0 &&
                     !this.spinesGrownToOtherSide.has(
                       targetViewItem.item.spineIndex,
                     );
+                  // A shift would also change the page numbers on and after
+                  // a page where the page counter is reset or set, e.g. by
+                  // the heading of the next volume (Issue #2419).
+                  const resetsPageCounterLater = this.spineItems
+                    .slice(targetViewItem.item.spineIndex + 1)
+                    .some(
+                      (laterItem) =>
+                        laterItem &&
+                        this.counterStore.resetsPageCounterOnAnyPage(
+                          laterItem.pages,
+                        ),
+                    );
+                  const relayoutFollowingSpines =
+                    changesSides || resetsPageCounterLater;
                   // The targets in the later spine items have moved later,
                   // unless those are laid out again: then the pages and moves
                   // of the targets are recorded where they are laid out, since
@@ -2616,9 +2770,11 @@ export class OPFView implements Vgen.CustomRendererFactory {
                     // (Issue #2314). Only once per spine item: the later
                     // spine items laid out on the other sides can make
                     // this one shrink again, and so on.
-                    this.spinesGrownToOtherSide.add(
-                      targetViewItem.item.spineIndex,
-                    );
+                    if (changesSides) {
+                      this.spinesGrownToOtherSide.add(
+                        targetViewItem.item.spineIndex,
+                      );
+                    }
                     this.deferFollowingSpinesForRelayout(
                       targetViewItem.item.spineIndex,
                     );
@@ -2661,6 +2817,9 @@ export class OPFView implements Vgen.CustomRendererFactory {
                 if (savedCountersBeforePending) {
                   this.counterStore.currentPageCounters =
                     savedCountersBeforePending;
+                  this.counterStore.restorePageDocCounterState(
+                    savedDocCountersBeforePending,
+                  );
                 }
                 continueLoopAfterDeferredReferences();
               });
@@ -3261,6 +3420,7 @@ export class OPFView implements Vgen.CustomRendererFactory {
         viewItem.pages.splice(finalLength);
         viewItem.layoutPositions.splice(finalLength);
         viewItem.pageCounterStarts.splice(finalLength);
+        viewItem.pageDocCounterStarts.splice(finalLength);
         if (pageCountChanged) {
           // A page can shrink while it is recursively rerendered for a target
           // in a later spine. Even during a suffix rebuild, already-rendered
@@ -4099,16 +4259,12 @@ export class OPFView implements Vgen.CustomRendererFactory {
         // CFI fragment is "relative" to OPF.
         path = this.opf.getPathFromURL(this.opf.opfXML.url);
       } else if (href.startsWith("#")) {
-        const restored = this.opf.documentURLTransformer.restoreURL(href);
-        if (this.opf.opfXML) {
-          path = this.opf.getPathFromURL(restored[0]);
-          if (path == null) {
-            path = restored[0];
-          }
-        } else {
-          path = restored[0];
+        const [url, fragment] =
+          this.opf.documentURLTransformer.restoreURL(href);
+        if (url) {
+          path = (this.opf.opfXML && this.opf.getPathFromURL(url)) ?? url;
+          href = url + (fragment ? `#${fragment}` : "");
         }
-        href = restored[0] + (restored[1] ? `#${restored[1]}` : "");
       }
       if (path == null) {
         return Task.newResult(null as PageAndPosition | null);
@@ -4197,7 +4353,9 @@ export class OPFView implements Vgen.CustomRendererFactory {
         viewItem.item.src,
       );
       bleedBox.setAttribute("id", id);
-      page.registerElementWithId(bleedBox, id);
+      page.registerElementWithId(bleedBox, id, true, {
+        lang: viewItem.instance.lang,
+      });
     }
     if (viewport !== this.viewport) {
       const matrix = Exprs.letterbox(
@@ -4507,6 +4665,40 @@ export class OPFView implements Vgen.CustomRendererFactory {
         }
       }
       this.counterStore.forceSetPageCounter(pageCounterOffset);
+      // Issue #2419: continue the outermost counters of the previous
+      // document, including the page counter changed by its elements unless
+      // the startPage option sets it.
+      const inheritsCounters = !!previousViewItem?.complete;
+      let inheritedCounters: CssCascade.DocumentCounterState | null = null;
+      if (inheritsCounters) {
+        // Counters on the root element change up to its end, which layout
+        // may not have needed to style.
+        previousViewItem.instance.styler.styleUntil(
+          Number.POSITIVE_INFINITY,
+          0,
+        );
+        inheritedCounters =
+          previousViewItem.instance.styler.cascade.getDocumentCounterState();
+        if (item.startPage !== null) {
+          delete inheritedCounters.counters["page"];
+          delete inheritedCounters.resets["page"];
+        }
+      }
+      this.counterStore.setInheritedDocumentCounters(inheritedCounters);
+      if (inheritsCounters && prevLastPage) {
+        // Compare the first page with the start of the previous document's
+        // last page, even if a later document was laid out in between.
+        this.counterStore.restoreFinishedPageDocCounterState(prevLastPage);
+        if (item.startPage !== null) {
+          this.counterStore.forgetPageDocCounter("page");
+        }
+      } else {
+        // Nothing continues from another document.
+        this.counterStore.restorePageDocCounterState({
+          counters: null,
+          resets: null,
+        });
+      }
       // For env(pub-title) and env(doc-title)
       const pubTitles = this.opf.metadata && this.opf.metadata[metaTerms.title];
       const pubTitle = (pubTitles && pubTitles[0] && pubTitles[0]["v"]) || "";
@@ -4544,6 +4736,7 @@ export class OPFView implements Vgen.CustomRendererFactory {
           pages: [],
           complete: false,
           pageCounterStarts: [],
+          pageDocCounterStarts: [],
         };
         this.spineItems[spineIndex] = viewItem;
 

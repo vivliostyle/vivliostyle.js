@@ -9,6 +9,8 @@
 
 import * as Base from "../../../src/vivliostyle/base";
 import * as Counters from "../../../src/vivliostyle/counters";
+import * as Css from "../../../src/vivliostyle/css";
+import * as CssCascade from "../../../src/vivliostyle/css-cascade";
 import * as Exprs from "../../../src/vivliostyle/exprs";
 import * as LayoutProcessor from "../../../src/vivliostyle/layout-processor";
 import * as Vtree from "../../../src/vivliostyle/vtree";
@@ -27,7 +29,7 @@ const documentURLTransformer = {
 
 function createNodeContext(id) {
   const element = document.createElement("h2");
-  element.id = id;
+  element.setAttribute("data-vivliostyle-id", id);
   const nodeContext = new Vtree.NodeContext(
     element,
     null,
@@ -181,6 +183,27 @@ describe("cross-reference layout constraint", function () {
     ]);
   });
 
+  it("gives 0 for target-counter() and target-counters() of a document counter not in the scope of the target (Issue #2419)", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const container = document.createElement("div");
+    const page = new Vtree.Page(container, container);
+    const target = container.appendChild(document.createElement("p"));
+    page.registerElementWithId(target, "t", true);
+    store.setCurrentPage(page);
+    // The page starts in the scope of a figure counter that ends before the
+    // target.
+    store.currentPageCounters = { page: [1], figure: [7] };
+    store.countersById.t = {};
+    const scope = new Exprs.LexicalScope(null);
+    const resolver = store.createCounterResolver("", scope, scope);
+    expect(resolver.getTargetCounterVal("#t", "figure", String).fn()).toBe("0");
+    expect(
+      resolver
+        .getTargetCountersVal("#t", "figure", (values) => values.join("."))
+        .fn(),
+    ).toBe("0");
+  });
+
   it("uses only the canonical target for snapshots and layout constraints", function () {
     const store = new Counters.CounterStore(documentURLTransformer);
     const container = document.createElement("div");
@@ -213,6 +236,50 @@ describe("cross-reference layout constraint", function () {
     expect(store.pageIndicesById.target.pageIndex).toBe(2);
     expect(store.pageTextById.target.content).toBe("first");
     expect(store.resolvedReferences.target[0].isResolved()).toBe(true);
+  });
+
+  it("takes the first letter for target-text() with the language and the white space processing of the target", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const targetContainer = document.createElement("div");
+    targetContainer.lang = "en";
+    const targetPage = new Vtree.Page(targetContainer, targetContainer);
+    const targets = [
+      ["dutch", "IJsselmeer", { lang: "nl" }],
+      ["english", "IJsselmeer", { lang: "en" }],
+      ["collapsed", "\nAbc", { lineBreaksPreserved: false }],
+      ["preserved", "\nAbc", { lineBreaksPreserved: true }],
+    ];
+    for (const [id, text, firstLetterOptions] of targets) {
+      const target = document.createElement("p");
+      target.textContent = text;
+      targetContainer.append(target);
+      targetPage.registerElementWithId(target, id, true, firstLetterOptions);
+    }
+    store.setCurrentPage(targetPage);
+    store.finishPage(0, 0);
+
+    const container = document.createElement("div");
+    const nodes = targets.map(([id]) => {
+      const node = document.createElement("span");
+      node.setAttribute(Counters.TARGET_TEXT_ATTR, `${id}-key`);
+      container.appendChild(node);
+      return node;
+    });
+    const page = new Vtree.Page(container, container);
+    store.setCurrentPage(page);
+    store.targetTextExprs = targets.map(([id]) => ({
+      expr: { key: `${id}-key` },
+      transformedId: id,
+      pseudoElement: "first-letter",
+    }));
+    store.updateTargetTextNodesInPages([page]);
+
+    expect(nodes.map((node) => node.textContent)).toEqual([
+      "IJ",
+      "I",
+      "\nA",
+      "",
+    ]);
   });
 
   it("refreshes retained target-text first-letter nodes", function () {
@@ -778,6 +845,27 @@ describe("counter(pages) after the last page (Issue #2310)", function () {
     expect(nodes.map((node) => node.textContent)).toEqual(["1", "2"]);
   });
 
+  it("writes 0 into running elements for a document counter not in the scope of the target (Issue #2419)", function () {
+    const contentContainer = document.createElement("div");
+    const viewport = { root: contentContainer, contentContainer };
+    const store = createStore();
+    store.registerTargetCounterExpr("figure", String, { key: "fig-key" }, "c");
+    // The page-start counters include a figure counter that the target is
+    // not in the scope of.
+    store.pageCountersById.c = { page: [2], figure: [7] };
+    store.countersById.c = {};
+    store.finishLastPage(viewport);
+
+    const { page } = createPage(contentContainer);
+    const node = document.createElement("span");
+    node.setAttribute(Counters.TARGET_COUNTER_ATTR, "fig-key");
+    node.setAttribute(Counters.TARGET_COUNTER_IN_RUNNING_ATTR, "true");
+    node.textContent = "??";
+    page.appendChild(node);
+    store.finishPageAfterLastPage(viewport, page);
+    expect(node.textContent).toBe("0");
+  });
+
   it("adjusts a page-controlled counter in running elements by the counter rules of the target's page (Issue #2341)", function () {
     const contentContainer = document.createElement("div");
     const viewport = { root: contentContainer, contentContainer };
@@ -842,6 +930,86 @@ describe("counter(pages) after the last page (Issue #2310)", function () {
     const first = createPage(contentContainer);
     store.updateFinishedPages(viewport);
     expect(first.node.textContent).toBe("0");
+  });
+});
+
+describe("target-text() of a marker", function () {
+  it("reads the native marker of the target before the marker elements of nested list items", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const container = document.createElement("div");
+    const page = new Vtree.Page(container, container);
+    const target = container.appendChild(document.createElement("li"));
+    target.id = "target";
+    const nested = target
+      .appendChild(document.createElement("ol"))
+      .appendChild(document.createElement("li"));
+    const nestedMarker = nested.appendChild(document.createElement("span"));
+    nestedMarker.setAttribute("data-adapt-pseudo", "marker");
+    nestedMarker.textContent = "12";
+    page.elementsById.target = [target];
+    store.setCurrentPage(page);
+
+    // ::marker { content: none }
+    target.style.setProperty("--viv-marker-content", "none");
+    expect(store.getTargetPageText("target", "marker")).toBe("");
+    target.style.setProperty("--viv-marker-content", '"a) "');
+    expect(store.getTargetPageText("target", "marker")).toBe("a) ");
+    // The marker of the target generated as an element, which has no
+    // --viv-marker-content
+    target.style.removeProperty("--viv-marker-content");
+    const ownMarker = target.insertBefore(
+      document.createElement("span"),
+      target.firstChild,
+    );
+    ownMarker.setAttribute("data-adapt-pseudo", "marker");
+    ownMarker.textContent = "3";
+    expect(store.getTargetPageText("target", "marker")).toBe("3");
+  });
+
+  it("reads ::footnote-marker inside of a footnote that is a list item before its native marker", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const container = document.createElement("div");
+    const page = new Vtree.Page(container, container);
+    const footnote = container.appendChild(document.createElement("li"));
+    footnote.id = "footnote";
+    const footnoteMarker = footnote.appendChild(document.createElement("span"));
+    footnoteMarker.setAttribute("data-adapt-pseudo", "footnote-marker");
+    footnoteMarker.textContent = "1. ";
+    page.elementsById.footnote = [footnote];
+    store.setCurrentPage(page);
+
+    // ::marker { content: none }
+    footnote.style.setProperty("--viv-marker-content", "none");
+    expect(store.getTargetPageText("footnote", "marker")).toBe("1. ");
+    footnote.style.setProperty("--viv-marker-content", '"a) "');
+    expect(store.getTargetPageText("footnote", "marker")).toBe("1. ");
+  });
+
+  it("does not read ::footnote-marker of an unreferenced footnote aside in the target", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    const container = document.createElement("div");
+    const page = new Vtree.Page(container, container);
+    const target = container.appendChild(document.createElement("li"));
+    target.id = "target";
+    const aside = target.appendChild(document.createElement("aside"));
+    aside.setAttribute("role", "doc-footnote");
+    const asideMarker = aside.appendChild(document.createElement("span"));
+    asideMarker.setAttribute("data-adapt-pseudo", "footnote-marker");
+    asideMarker.textContent = "Note: ";
+    page.elementsById.target = [target];
+    store.setCurrentPage(page);
+
+    target.style.setProperty("--viv-marker-content", '"1. "');
+    expect(store.getTargetPageText("target", "marker")).toBe("1. ");
+    // The marker of the target generated as an element
+    target.style.removeProperty("--viv-marker-content");
+    const ownMarker = target.insertBefore(
+      document.createElement("span"),
+      target.firstChild,
+    );
+    ownMarker.setAttribute("data-adapt-pseudo", "marker");
+    ownMarker.textContent = "2. ";
+    expect(store.getTargetPageText("target", "marker")).toBe("2. ");
   });
 });
 
@@ -1155,5 +1323,142 @@ describe("target-text() of a target split across pages (Issue #2311)", function 
       marker: "",
     });
     expect(store.getCompleteTargetText("h")).toBe(store.pageTextById.h);
+  });
+});
+
+describe("page counter changed by elements (Issue #2419)", function () {
+  function layOutPage(store, docPage, resets) {
+    store.setCurrentPageDocCounters(
+      docPage === null ? null : { page: [docPage] },
+      null,
+      undefined,
+      resets,
+    );
+    store.updatePageCounters({}, null);
+    return store.currentPageCounters["page"][0];
+  }
+
+  it("shows the value of a reset at the page start on the page itself", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.forceSetPageCounter(17);
+    expect(layOutPage(store, null, null)).toBe(18);
+    expect(
+      layOutPage(store, 1, { page: { key: "a#3", atPageStart: true } }),
+    ).toBe(1);
+    expect(
+      layOutPage(store, 1, { page: { key: "a#3", atPageStart: true } }),
+    ).toBe(2);
+  });
+
+  it("tracks the pages where the page counter takes a value of its own, which a page count change before them does not shift", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.forceSetPageCounter(4);
+    const pages = [0, 1, 2].map(() => {
+      const container = document.createElement("div");
+      return new Vtree.Page(container, container);
+    });
+    store.setCurrentPage(pages[0]);
+    layOutPage(store, null, null);
+    store.setCurrentPage(pages[1]);
+    layOutPage(store, 1, { page: { key: "a#3", atPageStart: true } });
+    store.setCurrentPage(pages[2]);
+    layOutPage(store, 1, { page: { key: "a#3", atPageStart: true } });
+    expect(store.resetsPageCounterOnAnyPage([pages[0]])).toBe(false);
+    expect(store.resetsPageCounterOnAnyPage([pages[2]])).toBe(false);
+    expect(store.resetsPageCounterOnAnyPage(pages)).toBe(true);
+  });
+
+  it("continues a reset in the middle of the previous page", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.forceSetPageCounter(10);
+    expect(layOutPage(store, 0, {})).toBe(11);
+    expect(
+      layOutPage(store, 20, { page: { key: "a#9", atPageStart: false } }),
+    ).toBe(21);
+    expect(
+      layOutPage(store, 20, { page: { key: "a#9", atPageStart: false } }),
+    ).toBe(22);
+  });
+
+  it("adds the increments by elements since the previous page start", function () {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.forceSetPageCounter(2);
+    expect(layOutPage(store, 0, {})).toBe(3);
+    expect(layOutPage(store, 6, {})).toBe(10);
+    expect(layOutPage(store, 6, {})).toBe(11);
+  });
+});
+
+describe("counters of @page rules shared with the documents (Issue #2419)", function () {
+  function createStore() {
+    const store = new Counters.CounterStore(documentURLTransformer);
+    store.registerPageContextCounterNames(["chapter"]);
+    return store;
+  }
+
+  function layOutPage(store, before, atStart, resets, resetChapter) {
+    store.setCurrentPageDocCounters(
+      { chapter: atStart },
+      null,
+      undefined,
+      resets,
+      { chapter: before },
+    );
+    const pageStyle = resetChapter
+      ? {
+          "counter-reset": new CssCascade.CascadeValue(
+            Css.getName("chapter"),
+            0,
+          ),
+        }
+      : {};
+    store.updatePageCounters(pageStyle, null);
+    return store.currentPageCounters["chapter"];
+  }
+
+  it("applies the changes of the elements starting the page after those of the page context", function () {
+    const store = createStore();
+    // @page :first { counter-reset: chapter } and a page-start h1 that
+    // increments it
+    expect(layOutPage(store, [0], [1], {}, true)).toEqual([1]);
+    // An h1 in the middle of the previous page and one at this page start
+    expect(layOutPage(store, [2], [3], {}, false)).toEqual([3]);
+    // The page context resets the changes before the page start only.
+    expect(layOutPage(store, [5], [6], {}, true)).toEqual([1]);
+  });
+
+  it("takes the value of a reset of the outermost counter by an element", function () {
+    const store = createStore();
+    expect(layOutPage(store, [0], [0], {}, false)).toEqual([0]);
+    // Reset at the page start overrides the reset of the page context.
+    expect(
+      layOutPage(
+        store,
+        [4],
+        [5],
+        { chapter: { key: "a#7", atPageStart: true } },
+        true,
+      ),
+    ).toEqual([5]);
+    // Reset in the middle of the previous page, then a page-start increment
+    expect(
+      layOutPage(
+        store,
+        [10],
+        [11],
+        { chapter: { key: "a#9", atPageStart: false } },
+        false,
+      ),
+    ).toEqual([11]);
+    // The page context continues from the value of the page.
+    expect(
+      layOutPage(
+        store,
+        [11],
+        [11],
+        { chapter: { key: "a#9", atPageStart: false } },
+        false,
+      ),
+    ).toEqual([11]);
   });
 });

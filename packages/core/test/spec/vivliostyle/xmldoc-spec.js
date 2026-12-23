@@ -35,15 +35,17 @@ describe("xml-doc", function () {
         expect(e instanceof Element).toBe(true);
       });
 
-      it("returns an element if there is one with the specified name", function () {
+      it("returns an anchor element with the specified name", function () {
         var doc = new DOMParser().parseFromString(
-          "<html><head></head><body><bar name='baz'></bar></body></html>",
+          "<html><head></head><body><input name='baz'><a name='baz'></a><input name='qux'></body></html>",
           "text/html",
         );
         var holder = new adapt_xmldoc.XMLDocHolder(null, url, doc);
 
         var e = holder.getElement("foobar#baz");
-        expect(e instanceof Element).toBe(true);
+        expect(e.localName).toBe("a");
+        // The names of other elements are not link targets.
+        expect(holder.getElement("foobar#qux")).toBeFalsy();
       });
 
       it("returns null if nothing found", function () {

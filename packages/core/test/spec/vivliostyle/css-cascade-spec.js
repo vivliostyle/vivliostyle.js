@@ -17,11 +17,14 @@
  */
 
 import * as adapt_css from "../../../src/vivliostyle/css";
+// Registers the hook that converts page-break-* properties
+import "../../../src/vivliostyle/break";
 import * as adapt_csscasc from "../../../src/vivliostyle/css-cascade";
 import * as adapt_cssvalid from "../../../src/vivliostyle/css-validator";
 import * as adapt_exprs from "../../../src/vivliostyle/exprs";
 import { FontMetrics } from "../../../src/vivliostyle/font-metrics";
 import * as adapt_cssparse from "../../../src/vivliostyle/css-parser";
+import * as CssProp from "../../../src/vivliostyle/css-prop";
 import * as adapt_csstok from "../../../src/vivliostyle/css-tokenizer";
 import * as adapt_task from "../../../src/vivliostyle/task";
 import * as CssPage from "../../../src/vivliostyle/css-page";
@@ -1373,6 +1376,73 @@ describe("css-cascade", function () {
       });
     });
 
+    describe("a pseudo-element after another", function () {
+      it("records ::marker of ::before and ::after", function (done) {
+        parseCascade(
+          "div::before::marker { color: red } p::after::marker { color: blue }",
+          done,
+          function (cascade) {
+            var applied = cascade.tags.get("div");
+            expect(applied).toEqual(jasmine.any(adapt_csscasc.ApplyRuleAction));
+            expect(applied.pseudoelement).toBe("before::marker");
+            expect(applied.specificity).toBe(3);
+            expect(cascade.tags.get("p").pseudoelement).toBe("after::marker");
+          },
+        );
+      });
+
+      it("merges ::before::marker into the _pseudos of ::before", function () {
+        var context = new adapt_exprs.Context(
+          new adapt_exprs.LexicalScope(null),
+          800,
+          600,
+          16,
+          20,
+        );
+        var target = {};
+        var red = adapt_css.getName("red");
+        adapt_csscasc.mergeIn(
+          context,
+          target,
+          { color: new adapt_csscasc.CascadeValue(red, 0) },
+          1,
+          "before::marker",
+          null,
+          null,
+          null,
+        );
+        expect(target._pseudos.before._pseudos.marker.color.value).toBe(red);
+        expect(target._pseudos.before.color).toBeUndefined();
+        expect(target.color).toBeUndefined();
+      });
+
+      it("voids the rule for any other pseudo-element", function (done) {
+        parseCascade(
+          "div::marker::marker { color: red }" +
+            " p::first-line::marker { color: red }" +
+            " q::before::after { color: red }" +
+            " span::before::marker::marker { color: red }",
+          done,
+          function (cascade) {
+            expect(Array.from(cascade.tags.keys())).toEqual([]);
+          },
+        );
+      });
+
+      it("voids the rule for arguments of a pseudo-element", function (done) {
+        parseCascade(
+          "div::before(x) { color: red }" +
+            " p::before::marker(x) { color: red }" +
+            " q::after(x)::marker { color: red }" +
+            " span::marker(x) { color: red }",
+          done,
+          function (cascade) {
+            expect(Array.from(cascade.tags.keys())).toEqual([]);
+          },
+        );
+      });
+    });
+
     describe("an unknown pseudo-class", function () {
       it("voids the rule", function (done) {
         parseCascade(
@@ -2625,7 +2695,10 @@ describe("css-cascade", function () {
           "font-size",
           "font-style",
           "font-weight",
-          "font-variant",
+          "font-variant-ligatures",
+          "font-variant-caps",
+          "font-variant-numeric",
+          "font-variant-east-asian",
           "unicode-bidi",
           "direction",
           "white-space",
@@ -2638,6 +2711,154 @@ describe("css-cascade", function () {
             prop,
           );
         });
+      });
+
+      it("includes the longhands that the font-variant shorthand sets", function () {
+        const scope = new adapt_exprs.LexicalScope(null);
+        const names = [];
+        adapt_cssvalid
+          .baseValidatorSet()
+          .validatePropertyAndHandleShorthand(
+            "font-variant",
+            adapt_cssparse.parseValue(
+              scope,
+              new adapt_csstok.Tokenizer("small-caps tabular-nums", null),
+              "",
+            ),
+            false,
+            scope,
+            {
+              simpleProperty: function (name) {
+                names.push(name);
+              },
+            },
+          );
+        // The shorthand itself is not kept in the cascaded style
+        expect(names).not.toContain("font-variant");
+        expect(names).toContain("font-variant-numeric");
+        names.forEach((name) => {
+          expect(adapt_csscasc.CascadeInstance.markerAllowedProps).toContain(
+            name,
+          );
+        });
+      });
+    });
+
+    describe("processMarkerPseudoelementProps", function () {
+      function newCascadeInstance() {
+        const cascadeInstance = Object.create(
+          adapt_csscasc.CascadeInstance.prototype,
+        );
+        cascadeInstance.context = new adapt_exprs.Context(
+          new adapt_exprs.LexicalScope(null),
+          800,
+          600,
+          16,
+          20,
+        );
+        cascadeInstance.validatorSet = adapt_cssvalid.baseValidatorSet();
+        cascadeInstance.counterStyleStore = {
+          formatMarker: (type, count) => `${count}. `,
+        };
+        return cascadeInstance;
+      }
+
+      function value(val) {
+        return new adapt_csscasc.CascadeValue(val, 0);
+      }
+
+      function listItemStyle(listStyleType) {
+        return {
+          display: value(adapt_css.ident.list_item),
+          "list-style-type": value(listStyleType),
+          "ua-list-item-count": value(new adapt_css.Num(1)),
+        };
+      }
+
+      it("resolves the marker content from list-style-type", function () {
+        const elementStyle = listItemStyle(adapt_css.getName("decimal"));
+        const markerProps = {};
+        newCascadeInstance().processMarkerPseudoelementProps(
+          markerProps,
+          document.createElement("li"),
+          elementStyle,
+        );
+        expect(elementStyle["--viv-marker-content"].value.toString()).toBe(
+          '"1. "',
+        );
+      });
+
+      it("keeps content: none instead of list-style-type", function () {
+        for (const type of ["decimal", "disc"]) {
+          const elementStyle = listItemStyle(adapt_css.getName(type));
+          const markerProps = { content: value(adapt_css.ident.none) };
+          newCascadeInstance().processMarkerPseudoelementProps(
+            markerProps,
+            document.createElement("li"),
+            elementStyle,
+          );
+          expect(markerProps.content.value)
+            .withContext(type)
+            .toBe(adapt_css.ident.none);
+          expect(elementStyle["--viv-marker-content"].value)
+            .withContext(type)
+            .toBe(adapt_css.ident.none);
+        }
+      });
+
+      it("canonicalizes the keywords substituted for var()", function () {
+        const elementStyle = listItemStyle(adapt_css.getName("square"));
+        const markerProps = { content: value(adapt_css.getName("NONE")) };
+        newCascadeInstance().processMarkerPseudoelementProps(
+          markerProps,
+          document.createElement("li"),
+          elementStyle,
+        );
+        expect(markerProps.content.value).toBe(adapt_css.ident.none);
+        expect(elementStyle["--viv-marker-content"].value).toBe(
+          adapt_css.ident.none,
+        );
+
+        const decimalStyle = listItemStyle(adapt_css.getName("decimal"));
+        const normalProps = { content: value(adapt_css.getName("Normal")) };
+        newCascadeInstance().processMarkerPseudoelementProps(
+          normalProps,
+          document.createElement("li"),
+          decimalStyle,
+        );
+        // `normal` resolves the marker from list-style-type
+        expect(decimalStyle["--viv-marker-content"].value.toString()).toBe(
+          '"1. "',
+        );
+      });
+
+      it("keeps the content of ::footnote-marker over content: none", function () {
+        const elementStyle = listItemStyle(adapt_css.getName("disc"));
+        const footnoteMarker = new adapt_css.Str("1. ");
+        elementStyle["--viv-marker-content"] = value(footnoteMarker);
+        const markerProps = { content: value(adapt_css.ident.none) };
+        newCascadeInstance().processMarkerPseudoelementProps(
+          markerProps,
+          document.createElement("li"),
+          elementStyle,
+        );
+        expect(elementStyle["--viv-marker-content"].value).toBe(footnoteMarker);
+      });
+
+      it("gives content: none of ::before::marker to ::before", function () {
+        const elementStyle = {};
+        const ownerProps = listItemStyle(adapt_css.getName("square"));
+        const markerProps = { content: value(adapt_css.ident.none) };
+        newCascadeInstance().processMarkerPseudoelementProps(
+          markerProps,
+          document.createElement("div"),
+          elementStyle,
+          ownerProps,
+        );
+        expect(ownerProps["--viv-marker-content"].value).toBe(
+          adapt_css.ident.none,
+        );
+        expect(elementStyle["--viv-marker-content"]).toBeUndefined();
       });
     });
   });
@@ -5824,5 +6045,546 @@ describe("css-cascade", function () {
         "http://example.com/book/index.html#mask",
       );
     });
+
+    describe("legacy page-break-* properties (Issue #2475)", function () {
+      function parse(text) {
+        return adapt_csscasc.parseStyleAttribute(
+          new adapt_exprs.LexicalScope(null),
+          adapt_cssvalid.baseValidatorSet(),
+          "http://example.com/",
+          text,
+          "http://example.com/index.html",
+        );
+      }
+
+      it("are converted to break-* properties", function () {
+        var style = parse(
+          "page-break-before: always; page-break-after: left; page-break-inside: avoid",
+        );
+        expect(style["break-before"].value).toBe(adapt_css.ident.page);
+        expect(style["break-after"].value).toBe(adapt_css.ident.left);
+        expect(style["break-inside"].value).toBe(adapt_css.ident.avoid);
+        expect("page-break-before" in style).toBe(false);
+        expect("page-break-after" in style).toBe(false);
+        expect("page-break-inside" in style).toBe(false);
+      });
+
+      it("share the cascade with break-* properties", function () {
+        expect(
+          parse("break-before: page; page-break-before: auto")["break-before"]
+            .value,
+        ).toBe(adapt_css.ident.auto);
+        expect(
+          parse("page-break-before: always; break-before: auto")["break-before"]
+            .value,
+        ).toBe(adapt_css.ident.auto);
+        expect(
+          parse("page-break-before: always !important; break-before: auto")[
+            "break-before"
+          ].value,
+        ).toBe(adapt_css.ident.page);
+      });
+    });
+  });
+});
+
+describe("counters continued across documents (Issue #2419)", function () {
+  const proto = adapt_csscasc.CascadeInstance.prototype;
+
+  function createCounterState() {
+    return {
+      counters: Object.create(null),
+      counterScoping: [Object.create(null)],
+      counterResets: Object.create(null),
+      isDocumentCascade: true,
+      documentKey: "doc.html",
+      currentElement: document.createElement("p"),
+      currentElementOffset: 5,
+      pageContextCounterNames: new Set(["page"]),
+      code: { pageCounterNames: new Set() },
+      isPublicationCounter: proto["isPublicationCounter"],
+      setPublicationCounter: proto["setPublicationCounter"],
+      recordCounterReset: proto["recordCounterReset"],
+      rootCounters: {},
+      elementEndOffset: null,
+    };
+  }
+
+  it("continues the outermost counters of the previous document", function () {
+    const previous = createCounterState();
+    proto.defineCounter.call(previous, "chapter", 3);
+    previous.counterScoping.push(null);
+    proto.defineCounter.call(previous, "section", 2);
+    previous.setPublicationCounter("page", 1, true);
+    const state = proto.getDocumentCounterState.call(previous);
+    expect(state.counters).toEqual({ chapter: [3], page: [1] });
+    expect(state.resets["page"]).toEqual({ key: "doc.html#5", offset: 5 });
+
+    const next = createCounterState();
+    proto.inheritCounters.call(next, state);
+    expect(next.counters["chapter"]).toEqual([3]);
+    expect(next.counterResets["page"]).toEqual({
+      key: "doc.html#5",
+      offset: -1,
+    });
+  });
+
+  it("replaces a continued counter by a reset on the root element", function () {
+    const next = createCounterState();
+    proto.inheritCounters.call(next, {
+      counters: { chapter: [3] },
+      resets: {},
+      pageContextCounterNames: ["page"],
+    });
+    proto.defineCounter.call(next, "chapter", 0);
+    expect(next.counters["chapter"]).toEqual([0]);
+  });
+
+  it("nests a counter in a continued counter by a reset on another element", function () {
+    const next = createCounterState();
+    proto.inheritCounters.call(next, {
+      counters: { chapter: [4] },
+      resets: {},
+      pageContextCounterNames: ["page"],
+    });
+    next.counterScoping.push(null);
+    next.counterScoping.push(null);
+    proto.defineCounter.call(next, "chapter", 10);
+    // counters(chapter, ".") gives "4.10"
+    expect(next.counters["chapter"]).toEqual([4, 10]);
+    proto.popCounters.call(next);
+    proto.popCounters.call(next);
+    // The continued counter remains for the next document
+    expect(proto.getDocumentCounterState.call(next).counters).toEqual({
+      chapter: [4],
+    });
+  });
+
+  it("creates the counters of @page rules outside the document", function () {
+    const first = createCounterState();
+    first.code.pageCounterNames.add("chapter");
+    proto.initPageContextCounters.call(first);
+    expect(first.counters["chapter"]).toEqual([0]);
+    expect(first.counterScoping[0]["chapter"]).toBe(true);
+    first.counters["chapter"] = [2];
+
+    // The next document continues it even without the @page rule.
+    const next = createCounterState();
+    proto.inheritCounters.call(next, proto.getDocumentCounterState.call(first));
+    proto.initPageContextCounters.call(next);
+    expect(next.counters["chapter"]).toEqual([2]);
+    expect(next.pageContextCounterNames.has("chapter")).toBe(true);
+  });
+
+  it("creates the counters that var() in @page rules names (Issue #2419)", function () {
+    const parseValue = (cssText) =>
+      adapt_cssparse.parseValue(
+        new adapt_exprs.LexicalScope(null),
+        new adapt_csstok.Tokenizer(cssText, null),
+        "",
+      );
+    const cascade = new adapt_csscasc.Cascade();
+    cascade.registerPageCounterNames("counter-reset", parseValue("var(--c)"));
+    expect(Array.from(cascade.pageCounterNames)).toEqual([]);
+
+    const state = createCounterState();
+    state.code = cascade;
+    Object.assign(state, {
+      context: {},
+      root: document.documentElement,
+      scope: new adapt_exprs.LexicalScope(null),
+      validatorSet: adapt_cssvalid.baseValidatorSet(),
+      styles: { styleOf: () => null },
+      applyVarFilter: proto.applyVarFilter,
+      initPageContextCounters: proto.initPageContextCounters,
+    });
+    proto.initPageContextCountersOfVars.call(state, {
+      "--c": new adapt_csscasc.CascadeValue(parseValue("chapter"), 1),
+    });
+    expect(state.counters["chapter"]).toEqual([0]);
+    expect(state.pageContextCounterNames.has("chapter")).toBe(true);
+  });
+
+  it("registers the counters of @page rules but not keywords", function () {
+    const cascade = new adapt_csscasc.Cascade();
+    cascade.registerPageCounterNames(
+      "counter-reset",
+      new adapt_css.SpaceList([
+        adapt_css.getName("chapter"),
+        new adapt_css.Int(0),
+      ]),
+    );
+    cascade.registerPageCounterNames("counter-reset", adapt_css.ident.none);
+    cascade.registerPageCounterNames("counter-set", adapt_css.ident.inherit);
+    expect(Array.from(cascade.pageCounterNames)).toEqual(["chapter"]);
+  });
+
+  it("records a reset or set of the outermost counter shared with the page context", function () {
+    const state = createCounterState();
+    state.code.pageCounterNames.add("chapter");
+    proto.initPageContextCounters.call(state);
+    proto.recordOutermostCounterResets.call(state, { chapter: 3 });
+    expect(state.counterResets["chapter"]).toEqual({
+      key: "doc.html#5",
+      offset: 5,
+    });
+
+    // A reset by the root element itself comes before the first page, unlike
+    // one by its ::before (Issue #2425).
+    const root = createCounterState();
+    root.currentElementOffset = 0;
+    root.rootCounters = null;
+    root.setPublicationCounter("page", 10, true);
+    expect(root.counterResets["page"]).toEqual({
+      key: "doc.html#root",
+      offset: -1,
+    });
+    root.rootCounters = { page: [10] };
+    root.setPublicationCounter("page", 5, true);
+    expect(root.counterResets["page"]).toEqual({
+      key: "doc.html#0",
+      offset: 0,
+    });
+
+    // A deferred ::after at the end of the element has its own identity.
+    state.elementEndOffset = 9;
+    proto.recordOutermostCounterResets.call(state, { chapter: 4 });
+    expect(state.counterResets["chapter"]).toEqual({
+      key: "doc.html#9:after",
+      offset: 9,
+    });
+    state.elementEndOffset = null;
+
+    // A nested counter does not change the counter of the page context.
+    state.counterResets = Object.create(null);
+    state.counters["chapter"] = [3, 0];
+    proto.recordOutermostCounterResets.call(state, { chapter: 0 });
+    expect(state.counterResets["chapter"]).toBeUndefined();
+  });
+});
+
+describe("counters of the page context in page-margin boxes (Issue #2425)", function () {
+  function counterText(element, cascadeCounters, options = {}) {
+    const visitor = new adapt_csscasc.ContentPropVisitor(
+      {
+        counterStyleStore: { format: (type, num) => String(num) },
+      },
+      element,
+      null,
+      {},
+    );
+    const store = {
+      currentPageCounters: { foo: [2] },
+      currentPageDocCounters: { foo: [0, 10] },
+      isPageControlledCounter: (name) => name === "foo",
+    };
+    return visitor["buildCounterText"](
+      store,
+      "foo",
+      "decimal",
+      cascadeCounters,
+      options.separator,
+      !!options.reset,
+      !!options.increment,
+    );
+  }
+
+  it("shows the counter of the page context, not one nested by an element", function () {
+    expect(counterText(null, [])).toBe("2");
+    expect(counterText(null, [], { separator: "." })).toBe("2");
+  });
+
+  it("shows a counter reset or incremented by the page-margin box itself", function () {
+    expect(counterText(null, [5], { reset: true })).toBe("5");
+    expect(counterText(null, [3], { increment: true })).toBe("5");
+  });
+
+  it("shows the nested counter in the elements", function () {
+    const element = document.createElement("p");
+    expect(counterText(element, [0, 10])).toBe("10");
+    expect(counterText(element, [0, 10], { separator: "." })).toBe("2.10");
+  });
+});
+
+describe("counter properties on elements", function () {
+  const proto = adapt_csscasc.CascadeInstance.prototype;
+
+  function parseValue(cssText) {
+    return adapt_cssparse.parseValue(
+      new adapt_exprs.LexicalScope(null),
+      new adapt_csstok.Tokenizer(cssText, null),
+      "",
+    );
+  }
+
+  /**
+   * Process the counters of the elements in tree order, with the declarations
+   * of their data-css attributes, and of data-before-css for ::before.
+   * @returns the values of the counter on each element that has data-css, in
+   *     the form of `counters(name, ".")`
+   */
+  function getCounterTexts(html, name) {
+    const cascade = Object.assign(Object.create(proto), {
+      context: {},
+      counters: Object.create(null),
+      counterScoping: [Object.create(null)],
+      lastCounterChanges: [],
+      lastCounterChangeTypes: Object.create(null),
+      isDocumentCascade: false,
+    });
+    const texts = [];
+    const parseProps = (css) => {
+      const props = {};
+      for (const declaration of css?.split(";") ?? []) {
+        const [propName, value] = declaration.split(":");
+        props[propName.trim()] = new adapt_csscasc.CascadeValue(
+          parseValue(value),
+          0,
+        );
+      }
+      return props;
+    };
+    const visit = (element) => {
+      const css = element.getAttribute("data-css");
+      const beforeCss = element.getAttribute("data-before-css");
+      const props = parseProps(css);
+      cascade.currentElement = element;
+      cascade.currentLocalName = element.localName;
+      cascade.currentNamespace = element.namespaceURI;
+      cascade.pushCounters(props, props);
+      if (css !== null) {
+        texts.push((cascade.counters[name] ?? []).join("."));
+      }
+      if (beforeCss !== null) {
+        cascade.pushCounters(parseProps(beforeCss), props, true, element);
+        cascade.popCounters();
+      }
+      for (const child of element.children) {
+        visit(child);
+      }
+      cascade.popCounters();
+    };
+    const root = new DOMParser().parseFromString(
+      html,
+      "text/html",
+    ).documentElement;
+    visit(root);
+    expect(cascade.counterScoping.length).toBe(1);
+    return texts;
+  }
+
+  it("takes the last value of a repeated name in counter-set and counter-reset, and adds those in counter-increment (Issue #2426)", function () {
+    expect(
+      getCounterTexts(
+        `<p data-css="counter-set: n 8 n 7"></p>
+        <p data-css="counter-set: n 8 n"></p>
+        <p data-css="counter-increment: n 2 n 3"></p>
+        <p data-css="counter-increment: n n n -5"></p>
+        <p data-css="counter-reset: n 8 n 7"></p>
+        <p data-css="counter-reset: n 8 n"></p>`,
+        "n",
+      ),
+    ).toEqual(["7", "0", "5", "2", "7", "0"]);
+  });
+
+  it("ignores the counter properties of display: contents elements (Issue #2427)", function () {
+    expect(
+      getCounterTexts(
+        `<p data-css="counter-reset: n 6"></p>
+        <p data-css="display: contents; counter-reset: n 666; counter-increment: n"></p>
+        <p data-css="display: contents; counter-set: n 666"></p>
+        <p data-css="counter-increment: n"></p>`,
+        "n",
+      ),
+    ).toEqual(["6", "6", "6", "7"]);
+  });
+
+  it("continues counters across display: contents wrappers (Issue #2427)", function () {
+    expect(
+      getCounterTexts(
+        `<div data-css="display: contents">
+          <p data-css="counter-increment: n"></p>
+        </div>
+        <div data-css="display: contents">
+          <div data-css="display: contents">
+            <p data-css="counter-increment: n"></p>
+          </div>
+        </div>
+        <p data-css="counter-increment: n"></p>`,
+        "n",
+      ),
+    ).toEqual(["", "1", "1", "1", "2", "3"]);
+  });
+
+  it("ends the scope of a counter created in a display: contents wrapper at the end of the parent box (Issue #2427)", function () {
+    expect(
+      getCounterTexts(
+        `<div data-css="counter-reset: n 1">
+          <div>
+            <div data-css="display: contents">
+              <p data-css="counter-reset: n 5"></p>
+            </div>
+            <p data-css="counter-increment: n"></p>
+          </div>
+          <p data-css="counter-increment: n"></p>
+        </div>`,
+        "n",
+      ),
+    ).toEqual(["1", "1", "1.5", "1.6", "2"]);
+  });
+
+  it("does not reset list-item on ol with display: contents (Issue #2427)", function () {
+    expect(
+      getCounterTexts(
+        `<ol data-css="display: contents">
+          <li data-css="display: list-item"></li>
+        </ol>
+        <ol data-css="display: contents">
+          <li data-css="display: list-item"></li>
+        </ol>`,
+        "list-item",
+      ),
+    ).toEqual(["", "1", "1", "2"]);
+  });
+
+  it("applies the counter properties of the root element with display: contents", function () {
+    expect(
+      getCounterTexts(
+        `<html data-css="display: contents; counter-reset: n 3"><body>
+          <p data-css="counter-increment: n"></p>`,
+        "n",
+      ),
+    ).toEqual(["3", "4"]);
+  });
+
+  it("ignores the counter properties of ::before of the root element with display: contents", function () {
+    expect(
+      getCounterTexts(
+        `<html data-css="counter-reset: n 3"
+            data-before-css="display: contents; counter-increment: n 5"><body>
+          <p data-css="counter-increment: n"></p>`,
+        "n",
+      ),
+    ).toEqual(["3", "4"]);
+  });
+
+  it("matches the keywords of display case-insensitively, as var() keeps their case", function () {
+    expect(
+      getCounterTexts(
+        `<div data-css="display: CONTENTS; counter-reset: n 666">
+          <p data-css="counter-increment: n"></p>
+        </div>
+        <p data-css="display: NONE; counter-increment: n"></p>
+        <p data-css="counter-increment: n"></p>`,
+        "n",
+      ),
+    ).toEqual(["", "1", "1", "2"]);
+  });
+
+  it("numbers a footnote with display: contents", function () {
+    expect(
+      getCounterTexts(
+        `<p><span data-css="float: footnote"></span></p>
+        <p><span data-css="float: footnote; display: contents"></span></p>`,
+        "footnote",
+      ),
+    ).toEqual(["1", "2"]);
+  });
+
+  it("gives an explicit counter-set: list-item priority over the value attribute", function () {
+    expect(
+      getCounterTexts(
+        `<ol>
+          <li value="4" data-css="display: list-item"></li>
+          <li value="4" data-css="display: list-item; counter-set: list-item 99"></li>
+          <li value="4" data-css="display: list-item; counter-set: n 5"></li>
+        </ol>`,
+        "list-item",
+      ),
+    ).toEqual(["4", "99", "4"]);
+  });
+
+  it("rejects a number substituted for var() that is not an integer, but not calc()", function () {
+    const substitute = (cssText) => {
+      const cascade = Object.assign(Object.create(proto), {
+        context: {},
+        root: document.documentElement,
+        scope: new adapt_exprs.LexicalScope(null),
+        validatorSet: adapt_cssvalid.baseValidatorSet(),
+        styles: { styleOf: () => null },
+      });
+      const style = {
+        "--v": new adapt_csscasc.CascadeValue(parseValue(cssText), 0),
+        "counter-set": new adapt_csscasc.CascadeValue(
+          parseValue("n var(--v)"),
+          0,
+        ),
+      };
+      cascade.applyVarFilter([style], null);
+      return style["counter-set"].value.toString();
+    };
+    expect(substitute("3.5")).toBe("unset");
+    expect(substitute("3")).toBe("n 3");
+    expect(substitute("3 m -4")).toBe("n 3 m -4");
+    expect(substitute("calc(3.5)")).toBe("n calc(3.5)");
+  });
+
+  it("accepts the result of calc(), rounded to the nearest integer", function () {
+    const toCounters = (values, options) =>
+      CssProp.toCounters(
+        new adapt_css.SpaceList([adapt_css.getName("n"), ...values]),
+        options,
+      )["n"];
+    const calcResult = (num) => new adapt_css.Num(num);
+    expect(toCounters([calcResult(5)], { assign: true })).toBe(5);
+    expect(toCounters([calcResult(2)])).toBe(2);
+    expect(toCounters([calcResult(3.5)])).toBe(4);
+    expect(toCounters([calcResult(-1.5)])).toBe(-1);
+    expect(toCounters([calcResult(Infinity)])).toBe(0x7fffffff);
+    expect(toCounters([calcResult(-Infinity)])).toBe(-0x80000000);
+    // Not a number
+    expect(toCounters([parseValue("calc(0 / 0)")])).toBe(0);
+    expect(
+      toCounters([
+        calcResult(2),
+        adapt_css.getName("n"),
+        parseValue("calc(0 / 0)"),
+      ]),
+    ).toBe(2);
+  });
+
+  it("evaluates the math functions other than calc()", function () {
+    const evaluate = (cssText) => {
+      const context = new adapt_exprs.Context(
+        new adapt_exprs.LexicalScope(null),
+        800,
+        600,
+        16,
+        20,
+      );
+      const cascade = Object.assign(Object.create(proto), { context });
+      const style = {
+        "counter-set": new adapt_csscasc.CascadeValue(parseValue(cssText), 0),
+      };
+      cascade.applyCalcFilter(style, context);
+      return {
+        ...CssProp.toCounters(style["counter-set"].value, { assign: true }),
+      };
+    };
+    expect(evaluate("n min(5)")).toEqual({ n: 5 });
+    expect(evaluate("n min(5, 3) m max(1, 2.5)")).toEqual({ n: 3, m: 3 });
+    expect(evaluate("n clamp(1, 9, 4)")).toEqual({ n: 4 });
+    expect(evaluate("n calc(min(5, 3) * 2)")).toEqual({ n: 6 });
+    expect(evaluate("n min(0 / 0, 1)")).toEqual({ n: 0 });
+  });
+
+  it("takes the counter name in reversed(), which some browsers support", function () {
+    const counters = CssProp.toCounters(parseValue("m 3 reversed(n) 9"), {
+      assign: true,
+    });
+    expect(Object.entries(counters)).toEqual([
+      ["m", 3],
+      ["n", 9],
+    ]);
   });
 });

@@ -31,6 +31,7 @@ import * as CssTokenizer from "./css-tokenizer";
 import * as CssValidator from "./css-validator";
 import * as Display from "./display";
 import * as Exprs from "./exprs";
+import * as FirstLetter from "./first-letter";
 import * as LayoutHelper from "./layout-helper";
 import * as Logging from "./logging";
 import * as Matchers from "./matchers";
@@ -612,6 +613,22 @@ export function setPropCascadeValue(
 }
 
 /**
+ * Call the `SIMPLE_PROPERTY` hooks for a declaration, from a style rule or a
+ * `style` attribute, and return the declaration to use instead of it.
+ */
+function applySimplePropertyHooks(
+  name: string,
+  value: Css.Val,
+  important: boolean,
+): { name: string; value: Css.Val; important: boolean } {
+  let declaration = { name, value, important };
+  for (const hook of Plugin.getHooksForName("SIMPLE_PROPERTY")) {
+    declaration = hook(declaration);
+  }
+  return declaration;
+}
+
+/**
  * Property names for which a rollback keyword (`revert`, `revert-layer` or
  * `revert-rule`) has been seen in any parsed style sheet. Resolving such a
  * keyword is the only thing that needs to look below the winner of the
@@ -1032,20 +1049,24 @@ export function mergeIn(
   viewConditionMatcher: Matchers.Matcher | null,
   validatorSet: CssValidator.ValidatorSet | null,
 ): void {
-  const hierarchy = [
-    { id: pseudoelement, styleKey: "_pseudos" },
-    { id: regionId, styleKey: "_regions" },
-  ];
-  hierarchy.forEach((item) => {
-    if (item.id) {
-      const styleMap = getMutableStyleMap(target, item.styleKey);
-      target = styleMap[item.id];
-      if (!target) {
-        target = {} as ElementStyle;
-        styleMap[item.id] = target;
-      }
+  const descend = (styleKey: string, id: string): void => {
+    const styleMap = getMutableStyleMap(target, styleKey);
+    target = styleMap[id];
+    if (!target) {
+      target = {} as ElementStyle;
+      styleMap[id] = target;
     }
-  });
+  };
+  if (pseudoelement) {
+    // A nested pseudo-element, e.g., "before::marker", is in the _pseudos of
+    // the outer one
+    for (const id of pseudoelement.split("::")) {
+      descend("_pseudos", id);
+    }
+  }
+  if (regionId) {
+    descend("_regions", regionId);
+  }
   if (viewConditionMatcher) {
     const styleMap = getViewConditionalStyleMap(target);
     target = {} as ElementStyle;
@@ -1931,20 +1952,29 @@ export function evaluateFontWeightMathFunction(
   if (!isSupportedFunctionValue("font-weight", value)) {
     return null;
   }
+  const num = evaluateNumberMathFunction(context, value);
+  // A calculation that overflows to an infinity is clamped to the range of
+  // CSS Fonts 4, like any other out of range result: `font-weight: exp(1000)`
+  // is 1000 for the element itself and for a detached descendant whose
+  // relative keyword resolves against it. (Review)
+  return num == null ? null : new Css.Num(Math.min(1000, Math.max(1, num)));
+}
+
+/**
+ * Evaluate a number-valued math function. Returns null when the value does not
+ * reduce to a number other than `NaN`.
+ */
+function evaluateNumberMathFunction(
+  context: Exprs.Context,
+  value: Css.Val,
+): number | null {
   const reduced = value.visit(new NumberMathFunctionReducer(context));
   // `evaluateValueToNumber()` also evaluates a function that is not wrapped in
   // a `calc()`, e.g. the `round(650, 100)` of a declaration, which the
   // expression evaluator resolves through the math functions of CSS Values 4.
   // (Review)
   const num = evaluateValueToNumber(context, reduced);
-  if (num == null || Number.isNaN(num)) {
-    return null;
-  }
-  // A calculation that overflows to an infinity is clamped to the range of
-  // CSS Fonts 4, like any other out of range result: `font-weight: exp(1000)`
-  // is 1000 for the element itself and for a detached descendant whose
-  // relative keyword resolves against it. (Review)
-  return new Css.Num(Math.min(1000, Math.max(1, num)));
+  return Number.isNaN(num) ? null : num;
 }
 
 function isMathFunction(func: Css.Func): boolean {
@@ -3953,8 +3983,61 @@ export type CounterValues = {
   [key: string]: number[];
 };
 
+/**
+ * Counters that a document's elements change at the outermost level, shared
+ * by the page context and all the documents of a publication (Issue #2419).
+ * An element's `counter-reset` or `counter-set` of such a counter sets its
+ * single instance instead of creating a nested one.
+ */
+export const publicationCounterNames: ReadonlySet<string> = new Set(["page"]);
+
+/**
+ * The last `counter-reset` or `counter-set` of the outermost instance of a
+ * counter shared with the page context by a document element: `key`
+ * identifies it across documents and relayouts, and `offset` is its element
+ * offset in the current document, or -1 if it was done before the first page of
+ * the document, i.e., in a previous document or by the root element.
+ */
+export type CounterResetRecord = { key: string; offset: number };
+
+export type CounterResetRecords = { [key: string]: CounterResetRecord };
+
+/**
+ * The counter names of a `counter-reset`, `counter-set` or
+ * `counter-increment` value, other than `pages`. Empty for a value not
+ * resolved yet, such as var(), and for keywords such as `none`.
+ */
+export function getCounterNames(propName: string, value: Css.Val): string[] {
+  if (
+    !(value instanceof Css.Ident || value instanceof Css.SpaceList) ||
+    value === Css.ident.none ||
+    Css.isDefaultingValue(value)
+  ) {
+    return [];
+  }
+  const counters = CssProp.toCounters(value, {
+    assign: propName !== "counter-increment",
+  });
+  return Object.keys(counters).filter((name) => name !== "pages");
+}
+
+/**
+ * The outermost counters at the end of a document, continued by the next
+ * document of the publication (Issue #2419).
+ */
+export type DocumentCounterState = {
+  counters: CounterValues;
+  resets: CounterResetRecords;
+  /** The counters shared with the page context */
+  pageContextCounterNames: string[];
+};
+
 export interface CounterListener {
-  countersOfId(id: string, counters: CounterValues);
+  countersOfId(
+    id: string,
+    counters: CounterValues,
+    resets?: CounterResetRecords,
+  ): void;
 
   getExprContentListener(): Vtree.ExprContentListener;
 }
@@ -4203,6 +4286,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
   private getCounterStore(): {
     currentPageCounters?: CounterValues;
     currentPageDocCounters?: CounterValues | null;
+    currentPageDocCounterResets?: { [key: string]: { key: string } } | null;
     isPageControlledCounter?: (name: string) => boolean;
     registerPageCounterExpr?: (
       name: string,
@@ -4214,6 +4298,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
       ?.counterStore ?? null) as {
       currentPageCounters?: CounterValues;
       currentPageDocCounters?: CounterValues | null;
+      currentPageDocCounterResets?: { [key: string]: { key: string } } | null;
       isPageControlledCounter?: (name: string) => boolean;
       registerPageCounterExpr?: (
         name: string,
@@ -4225,19 +4310,18 @@ export class ContentPropVisitor extends Css.FilterVisitor {
 
   private hasLocalCounterResetOrSet(counterName: string): boolean {
     return (
-      this.hasLocalCounter(counterName, "counter-reset", { reset: true }) ||
-      this.hasLocalCounter(counterName, "counter-set", { defaultValue: 0 })
+      this.hasLocalCounter(counterName, "counter-reset") ||
+      this.hasLocalCounter(counterName, "counter-set")
     );
   }
 
   private hasLocalCounterIncrement(counterName: string): boolean {
-    return this.hasLocalCounter(counterName, "counter-increment", {});
+    return this.hasLocalCounter(counterName, "counter-increment");
   }
 
   private hasLocalCounter(
     counterName: string,
     propName: "counter-reset" | "counter-set" | "counter-increment",
-    options: { reset?: boolean; defaultValue?: number },
   ): boolean {
     const cascVal = this.elementStyle[propName] as CascadeValue;
     if (!cascVal) {
@@ -4247,8 +4331,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
     if (!value || Css.isDefaultingValue(value)) {
       return false;
     }
-    const counters = CssProp.toCounters(value, options);
-    return Object.hasOwn(counters, counterName);
+    return Object.hasOwn(CssProp.toCounters(value), counterName);
   }
 
   /**
@@ -4332,6 +4415,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
     store: {
       currentPageCounters?: CounterValues;
       currentPageDocCounters?: CounterValues | null;
+      currentPageDocCounterResets?: { [key: string]: { key: string } } | null;
       isPageControlledCounter?: (name: string) => boolean;
     },
     counterName: string,
@@ -4340,6 +4424,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
     separator?: string,
     localCounterResetOrSet: boolean = false,
     localCounterIncrement: boolean = false,
+    elementResetKey?: string,
   ): string {
     const isList = typeof separator === "string";
     const formatCounterValues = (values: number[]): string => {
@@ -4420,10 +4505,28 @@ export class ContentPropVisitor extends Css.FilterVisitor {
           ? pageDocCounters
           : cascadeDocCounters;
 
+    if (
+      this.element &&
+      docCounters.length &&
+      elementResetKey !== undefined &&
+      elementResetKey !== store.currentPageDocCounterResets?.[counterName]?.key
+    ) {
+      // Issue #2419: a counter shared with the page context and reset by an
+      // element after the page start no longer depends on the page value.
+      counterValues = docCounters;
+      storeFootnoteCounterValuesIfNeeded(counterValues);
+      return formatCounterValues(counterValues);
+    }
     if (store.isPageControlledCounter?.(counterName)) {
       const docStartCounters =
         store.currentPageDocCounters?.[counterName] || [];
       const pageStartCounters = store.currentPageCounters?.[counterName] || [];
+      if (!this.element && !useLocalPageCounters && pageStartCounters.length) {
+        // The counter of the page context obscures the counters of the same
+        // name that elements nest in it (Issue #2425).
+        // https://drafts.csswg.org/css-page-3/#page-based-counters
+        return formatCounterValues(pageStartCounters);
+      }
       const pageStartVal = pageStartCounters.length
         ? pageStartCounters.at(-1)
         : 0;
@@ -4465,6 +4568,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
       !this.element && this.hasLocalCounterResetOrSet(counterName);
     const localCounterIncrement =
       !this.element && this.hasLocalCounterIncrement(counterName);
+    const elementResetKey = this.cascade.counterResets[counterName]?.key;
     // When a counter store is available, return a native expression so
     // page/document counters resolve at layout time.
     const counterStore = this.getCounterStore();
@@ -4484,6 +4588,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
             undefined,
             localCounterResetOrSet,
             localCounterIncrement,
+            elementResetKey,
           ),
         isPageCounter
           ? `page-counter-${counterName}`
@@ -4524,6 +4629,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
       !this.element && this.hasLocalCounterResetOrSet(counterName);
     const localCounterIncrement =
       !this.element && this.hasLocalCounterIncrement(counterName);
+    const elementResetKey = this.cascade.counterResets[counterName]?.key;
     const counterStore = this.getCounterStore();
     if (counterStore) {
       const isPageCounter =
@@ -4541,6 +4647,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
             separator,
             localCounterResetOrSet,
             localCounterIncrement,
+            elementResetKey,
           ),
         isPageCounter
           ? `page-counters-${counterName}`
@@ -4746,12 +4853,25 @@ export class ContentPropVisitor extends Css.FilterVisitor {
             ?.value;
           const afterVal = (pseudos?.["after"]?.["content"] as CascadeValue)
             ?.value;
-          const r = (
+          stringValue = FirstLetter.firstLetterText(
             this.evaluateAndGetString(beforeVal) ||
-            this.element.textContent ||
-            this.evaluateAndGetString(afterVal)
-          ).match(Base.firstLetterPattern);
-          stringValue = r ? r[0] : "";
+              this.element.textContent ||
+              this.evaluateAndGetString(afterVal),
+            {
+              // The ::after of an element is processed after the cascade has
+              // restored the language of the parent of the element.
+              lang: Base.getLangAttribute(this.element) || this.cascade.lang,
+              lineBreaksPreserved: Vtree.preservesLineBreaks(
+                this.cascade
+                  .getInheritedPropertyValue(
+                    "white-space-collapse",
+                    this.element,
+                    this.elementStyle,
+                  )
+                  ?.toString() ?? "",
+              ),
+            },
+          );
         }
         break;
     }
@@ -5512,6 +5632,30 @@ export class Cascade {
   pagetypes: ActionTable = new Map();
   order: number = 0;
   readonly layerTrees = new Map<string, CascadeLayerTree>();
+  /**
+   * Counters that `@page` rules reset, set or increment (Issue #2419). They
+   * are created in the page context, outside all the documents, so the
+   * elements of the documents see and change them like counters created on
+   * a previous root element.
+   */
+  readonly pageCounterNames = new Set<string>();
+
+  /**
+   * The declarations of `@page` rules that give counter names by var(),
+   * resolved when the root element of a document is styled.
+   */
+  readonly pageCounterVarDeclarations: { propName: string; value: Css.Val }[] =
+    [];
+
+  registerPageCounterNames(propName: string, value: Css.Val): void {
+    if (containsVar(value)) {
+      this.pageCounterVarDeclarations.push({ propName, value });
+      return;
+    }
+    for (const name of getCounterNames(propName, value)) {
+      this.pageCounterNames.add(name);
+    }
+  }
 
   /**
    * Returns the cascade layer for a `@layer` rule of the given origin.
@@ -5597,6 +5741,30 @@ export class CascadeInstance {
     [key: string]: "reset" | "set" | "increment";
   } = Object.create(null);
   counterScoping: ({ [key: string]: boolean } | null)[] = [Object.create(null)];
+  /**
+   * True for the cascade of a document's elements, where the publication
+   * counters and the counters continued from the previous document apply.
+   */
+  isDocumentCascade: boolean = false;
+  documentKey: string = "";
+  /**
+   * The counters shared with the page context: `page` and the counters of
+   * `@page` rules (Issue #2419). The page context continues from the changes
+   * of their outermost instance by the elements.
+   */
+  pageContextCounterNames = new Set<string>(publicationCounterNames);
+  /**
+   * The last reset or set of the outermost instance of each counter shared
+   * with the page context
+   */
+  counterResets: CounterResetRecords = Object.create(null);
+  /**
+   * The counters after the changes of the root element itself, before those of
+   * its ::before. They precede the first page of the document (Issue #2425).
+   */
+  rootCounters: CounterValues | null = null;
+  /** The end offset of the element being popped, while its ::after is processed */
+  private elementEndOffset: number | null = null;
   quotes = defaultQuotes;
   quoteDepth: number = 0;
   lang: string = "";
@@ -5729,6 +5897,167 @@ export class CascadeInstance {
     );
   }
 
+  /**
+   * Continue the outermost counters at the end of the previous document
+   * (Issue #2419). Call before the root element is pushed.
+   *
+   * The root elements of the documents of a publication are taken as
+   * siblings: a counter created on a root element is in the scope of the
+   * following documents, a reset on the root element of a following document
+   * replaces it, and a reset on another element nests a counter in it, as in
+   * a single document.
+   */
+  inheritCounters(state: DocumentCounterState): void {
+    const scoping = this.counterScoping[0];
+    for (const name in state.counters) {
+      const values = state.counters[name];
+      if (!values.length) {
+        continue;
+      }
+      this.counters[name] = [values.at(-1)];
+      scoping[name] = true;
+    }
+    for (const name in state.resets) {
+      this.counterResets[name] = { key: state.resets[name].key, offset: -1 };
+    }
+    for (const name of state.pageContextCounterNames) {
+      this.pageContextCounterNames.add(name);
+    }
+  }
+
+  /**
+   * Create the counters of `@page` rules outside the document, as the page
+   * context does, unless the previous document continues them (Issue #2419).
+   * Call before the root element is pushed. Their values here only count the
+   * changes by the elements, which the page context adds to its own values.
+   * @param names The counters of the `@page` rules of the other documents
+   */
+  initPageContextCounters(names: Iterable<string> = []): void {
+    // Also called for the counters found later, e.g. from var() in @page
+    // rules.
+    const scoping = this.counterScoping[0];
+    for (const name of [...this.code.pageCounterNames, ...names]) {
+      this.pageContextCounterNames.add(name);
+      // A publication counter is created when an element uses it.
+      if (!this.counters[name] && !publicationCounterNames.has(name)) {
+        this.counters[name] = [0];
+        scoping[name] = true;
+      }
+    }
+  }
+
+  /**
+   * Create the counters whose names `@page` rules give by var(), resolved
+   * with the custom properties of the root element (Issue #2419). Called with
+   * the style of the root element before its counters are processed.
+   */
+  initPageContextCountersOfVars(rootStyle: ElementStyle): void {
+    const names: string[] = [];
+    for (const { propName, value } of this.code.pageCounterVarDeclarations) {
+      const style = {} as ElementStyle;
+      style[propName] = new CascadeValue(value, 0);
+      this.applyVarFilter([style, rootStyle], null);
+      const resolved = getProp(style, propName)?.value;
+      if (resolved) {
+        names.push(...getCounterNames(propName, resolved));
+      }
+    }
+    if (names.length) {
+      this.initPageContextCounters(names);
+    }
+  }
+
+  /**
+   * The outermost counters of the document styled so far, to be continued by
+   * the next document (Issue #2419).
+   */
+  getDocumentCounterState(): DocumentCounterState {
+    const counters: CounterValues = Object.create(null);
+    const scoping = this.counterScoping[0];
+    for (const name in scoping) {
+      const values = this.counters[name];
+      if (scoping[name] && values?.length) {
+        counters[name] = [values[0]];
+      }
+    }
+    const resets: CounterResetRecords = Object.create(null);
+    for (const name in this.counterResets) {
+      resets[name] = { ...this.counterResets[name] };
+    }
+    return {
+      counters,
+      resets,
+      pageContextCounterNames: Array.from(this.pageContextCounterNames),
+    };
+  }
+
+  private isPublicationCounter(counterName: string): boolean {
+    return (
+      this.isDocumentCascade &&
+      !!this.currentElement &&
+      publicationCounterNames.has(counterName)
+    );
+  }
+
+  /**
+   * Set the single outermost instance of a publication counter (Issue #2419).
+   * `reset` records a reset or set done by the current element.
+   */
+  private setPublicationCounter(
+    counterName: string,
+    value: number,
+    reset: boolean,
+  ): void {
+    this.counters[counterName] = [value];
+    this.counterScoping[0][counterName] = true;
+    if (reset) {
+      this.recordCounterReset(counterName);
+    }
+  }
+
+  /**
+   * Record a reset or set of the outermost instance of a counter shared with
+   * the page context by the current element, whose value the page context
+   * takes instead of adding the change (Issue #2419).
+   */
+  private recordCounterReset(counterName: string): void {
+    if (!this.rootCounters) {
+      // By the root element itself, before the first page (Issue #2425)
+      this.counterResets[counterName] = {
+        key: `${this.documentKey}#root`,
+        offset: -1,
+      };
+      return;
+    }
+    // A deferred ::after is at the end of the element, so it gets the end
+    // offset and its own key.
+    const isAfter = this.elementEndOffset !== null;
+    const offset = isAfter
+      ? this.elementEndOffset
+      : (this.currentElementOffset ?? -1);
+    this.counterResets[counterName] = {
+      key: `${this.documentKey}#${offset}${isAfter ? ":after" : ""}`,
+      offset,
+    };
+  }
+
+  private recordOutermostCounterResets(
+    counterMap: { [key: string]: number } | null,
+  ): void {
+    if (!counterMap || !this.isDocumentCascade || !this.currentElement) {
+      return;
+    }
+    for (const name in counterMap) {
+      if (
+        this.pageContextCounterNames.has(name) &&
+        !publicationCounterNames.has(name) &&
+        this.counters[name]?.length === 1
+      ) {
+        this.recordCounterReset(name);
+      }
+    }
+  }
+
   defineCounter(counterName: string, value: number) {
     let scoping = this.counterScoping.at(-1);
     if (!scoping) {
@@ -5750,30 +6079,51 @@ export class CascadeInstance {
     props: ElementStyle,
     elementStyle: ElementStyle,
     accumulateChanges = false,
+    element: Element | null = this.currentElement,
+    marker = false,
   ): void {
     if (!accumulateChanges) {
       this.lastCounterChanges = [];
       this.lastCounterChangeTypes = Object.create(null);
     }
     const counterChangeTypes = this.lastCounterChangeTypes;
+    // The root element itself, not its pseudo-elements
+    const isRoot =
+      props === elementStyle &&
+      this.currentElement?.parentNode?.nodeType === Node.DOCUMENT_NODE;
+    // For ::marker, only its counter-* properties apply: display and float do
+    // not, nor the implicit counter changes of the element (marker = true)
     let displayVal: Css.Val = Css.ident.inline;
     const display = props["display"] as CascadeValue;
-    if (display) {
+    if (display && !marker) {
       displayVal = display.evaluate(this.context);
-    }
-    // Ignore counter-* on 'display: none' elements and their descendants
-    if (displayVal === Css.ident.none) {
-      this.currentElement?.setAttribute("data-viv-display-none", "true");
-      this.counterScoping.push(null);
-      return;
-    } else if (this.currentElement?.closest("[data-viv-display-none]")) {
-      this.counterScoping.push(null);
-      return;
     }
     let floatVal: Css.Val = Css.ident.inline;
     const float = props["float"] as CascadeValue;
-    if (float) {
+    if (float && !marker) {
       floatVal = float.evaluate(this.context);
+    }
+    // Ignore counter-* on 'display: none' elements and their descendants
+    if (hasKeywordName(displayVal, "none")) {
+      element?.setAttribute("data-viv-display-none", "true");
+      this.counterScoping.push(null);
+      return;
+    } else if (element?.closest("[data-viv-display-none]")) {
+      this.counterScoping.push(null);
+      return;
+    } else if (
+      hasKeywordName(displayVal, "contents") &&
+      floatVal !== Css.ident.footnote &&
+      !isRoot
+    ) {
+      // Ignore counter-* on 'display: contents' elements too, as they have no
+      // box, but not on their descendants. These are in the scope of the parent
+      // box, so share its scoping (Issue #2427). The root element and footnotes
+      // always have a box.
+      const last = this.counterScoping.length - 1;
+      this.counterScoping[last] ??= Object.create(null);
+      this.counterScoping.push(this.counterScoping[last]);
+      return;
     }
     let resetMap: { [key: string]: number } | null = null;
     let incrementMap: { [key: string]: number } | null = null;
@@ -5782,14 +6132,14 @@ export class CascadeInstance {
     if (reset) {
       const resetVal = reset.evaluate(this.context);
       if (resetVal) {
-        resetMap = CssProp.toCounters(resetVal, { reset: true });
+        resetMap = CssProp.toCounters(resetVal, { assign: true });
       }
     }
     const set = props["counter-set"] as CascadeValue;
     if (set) {
       const setVal = set.evaluate(this.context);
       if (setVal) {
-        setMap = CssProp.toCounters(setVal, { defaultValue: 0 });
+        setMap = CssProp.toCounters(setVal, { assign: true });
       }
     }
     const increment = props["counter-increment"] as CascadeValue;
@@ -5800,6 +6150,7 @@ export class CascadeInstance {
       }
     }
     if (
+      !marker &&
       (this.currentLocalName == "ol" || this.currentLocalName == "ul") &&
       this.currentNamespace == Base.NS.XHTML
     ) {
@@ -5813,16 +6164,20 @@ export class CascadeInstance {
         incrementMap = Object.create(null) as { [key: string]: number };
       }
       incrementMap["list-item"] = incrementMap["list-item"] ?? 1;
+      // The HTML value attribute applies to the element itself, not to its
+      // ::before or ::after (props of a pseudo-element)
       if (
+        props === elementStyle &&
         /^\s*[-+]?\d/.test(this.currentElement?.getAttribute("value") ?? "")
       ) {
         if (!setMap) {
           setMap = Object.create(null) as { [key: string]: number };
         }
-        setMap["list-item"] = (this.currentElement as any).value;
+        // An explicit `counter-set: list-item` has priority over the attribute
+        setMap["list-item"] ??= (this.currentElement as any).value;
       }
     }
-    if (this.currentElement?.parentNode?.nodeType === Node.DOCUMENT_NODE) {
+    if (isRoot) {
       if (!resetMap) {
         resetMap = Object.create(null) as { [key: string]: number };
       }
@@ -5880,13 +6235,25 @@ export class CascadeInstance {
     }
     if (resetMap) {
       for (const resetCounterName in resetMap) {
-        this.defineCounter(resetCounterName, resetMap[resetCounterName]);
+        if (this.isPublicationCounter(resetCounterName)) {
+          this.setPublicationCounter(
+            resetCounterName,
+            resetMap[resetCounterName],
+            true,
+          );
+        } else {
+          this.defineCounter(resetCounterName, resetMap[resetCounterName]);
+        }
       }
     }
     if (incrementMap) {
       for (const incrementCounterName in incrementMap) {
         if (!this.counters[incrementCounterName]) {
-          this.defineCounter(incrementCounterName, 0);
+          if (this.isPublicationCounter(incrementCounterName)) {
+            this.setPublicationCounter(incrementCounterName, 0, false);
+          } else {
+            this.defineCounter(incrementCounterName, 0);
+          }
         }
         const counterValues = this.counters[incrementCounterName];
         counterValues[counterValues.length - 1] +=
@@ -5895,7 +6262,13 @@ export class CascadeInstance {
     }
     if (setMap) {
       for (const setCounterName in setMap) {
-        if (!this.counters[setCounterName]) {
+        if (this.isPublicationCounter(setCounterName)) {
+          this.setPublicationCounter(
+            setCounterName,
+            setMap[setCounterName],
+            true,
+          );
+        } else if (!this.counters[setCounterName]) {
           this.defineCounter(setCounterName, setMap[setCounterName]);
         } else {
           const counterValues = this.counters[setCounterName];
@@ -5903,6 +6276,9 @@ export class CascadeInstance {
         }
       }
     }
+    // A reset on the root element or a set of the outermost instance
+    this.recordOutermostCounterResets(resetMap);
+    this.recordOutermostCounterResets(setMap);
     if (Display.isListItem(displayVal)) {
       const listItemCounts = this.counters["list-item"];
       const listItemCount = listItemCounts.at(-1);
@@ -5921,7 +6297,8 @@ export class CascadeInstance {
 
   popCounters(): void {
     const scoping = this.counterScoping.pop();
-    if (scoping) {
+    // The scoping shared by a 'display: contents' element is still in use
+    if (scoping && scoping !== this.counterScoping.at(-1)) {
       for (const counterName in scoping) {
         const arr = this.counters[counterName];
         if (arr) {
@@ -6078,12 +6455,23 @@ export class CascadeInstance {
     elementStyle: ElementStyle,
     pseudoName?: string,
   ): void {
-    // The styler snapshots counters after the leading pseudos. Keep the
-    // footnote increment at the call's source offset even when a subsequent
-    // pseudo only reads it. Deferred ::after content has its own position.
-    const keepFootnoteChanges =
-      !!pseudoName && !!this.lastCounterChangeTypes["footnote"];
-    this.pushCounters(pseudoprops, elementStyle, keepFootnoteChanges);
+    // The styler snapshots counters after the leading pseudos, so keep the
+    // counter changes of the element and its preceding pseudos, e.g. the
+    // footnote increment at the call's source offset, or the increment of an
+    // element with ::before, which the page-start counters need (Issue #2419).
+    // Deferred ::after content has its own position.
+    const keepCounterChanges = !!pseudoName;
+    // The element, not the last element pushed, which is a descendant when
+    // ::after is processed at the end of the element (AfterPseudoelementItem)
+    this.pushCounters(
+      pseudoprops,
+      elementStyle,
+      keepCounterChanges,
+      element,
+      pseudoName === "marker",
+    );
+    // The marker precedes the content (e.g., for the depth of open-quote)
+    this.processNestedMarker(pseudoprops, element, elementStyle);
     const content = pseudoprops["content"] as CascadeValue;
     if (content) {
       pseudoprops["content"] = content.filterValue(
@@ -6097,6 +6485,89 @@ export class CascadeInstance {
       );
     }
     this.popCounters();
+  }
+
+  /**
+   * Process ::marker of ::before or ::after that is a list item
+   * (::before::marker, ::after::marker), while the counters of the
+   * pseudo-element are pushed, and before its content, like the ::marker of
+   * an element: the counter-* properties of the marker apply, then its
+   * content is resolved. Its properties are extracted into the
+   * pseudo-element's style for the browser's native ::marker of the
+   * pseudo-element's view element (see processMarkerPseudoelementProps()).
+   * The nested ::marker is not generated as an element: unlike that of an
+   * element (see processMarkerElementProps()), it does not get the polyfills
+   * of `text-combine-upright: digits` and `text-spacing-trim`.
+   */
+  private processNestedMarker(
+    pseudoprops: ElementStyle,
+    element: Element,
+    elementStyle: ElementStyle,
+  ): void {
+    const pseudos = getStyleMap(pseudoprops, "_pseudos");
+    const markerProps = pseudos?.["marker"];
+    if (!markerProps) {
+      return;
+    }
+    if (
+      Display.isListItem(
+        (pseudoprops["display"] as CascadeValue)?.evaluate(this.context),
+      )
+    ) {
+      // Keep the counter changes of the pseudo-element, recorded at the same
+      // source offset
+      this.pushCounters(markerProps, elementStyle, true, element, true);
+      const content = markerProps["content"] as CascadeValue;
+      if (content) {
+        markerProps["content"] = content.filterValue(
+          new ContentPropVisitor(
+            this,
+            element,
+            this.counterResolver,
+            pseudoprops,
+            "marker",
+          ),
+        );
+      }
+      this.processMarkerPseudoelementProps(
+        markerProps,
+        element,
+        elementStyle,
+        pseudoprops,
+      );
+      this.popCounters();
+      if (
+        !pseudoprops["--viv-marker-content"] &&
+        Display.isListItem(
+          (elementStyle["display"] as CascadeValue)?.evaluate(this.context),
+        )
+      ) {
+        // A bullet left to the native ::marker of a pseudo-element of a list
+        // item: give its list-style-* explicitly, as the view of the list item
+        // may override the list-style-* that the view of the pseudo-element
+        // inherits, for the ::marker of the list item (see ViewFactory). Keep
+        // the priority of a declaration of the pseudo-element (e.g., against
+        // view-conditional styles).
+        for (const propName of ["list-style-type", "list-style-image"]) {
+          const val = this.getMarkerOwnerPropertyValue(
+            propName,
+            element,
+            elementStyle,
+            pseudoprops,
+          );
+          if (val) {
+            const own = pseudoprops[propName] as CascadeValue | undefined;
+            pseudoprops[propName] = new CascadeValue(
+              val,
+              own?.priority ?? 0,
+              own?.layer ?? null,
+              own?.ruleId ?? 0,
+            );
+          }
+        }
+      }
+    }
+    this.dropPseudoelement(pseudoprops, pseudos, "marker");
   }
 
   private dropPseudoelement(
@@ -6226,15 +6697,31 @@ export class CascadeInstance {
     const itemToPushLast =
       quotes === this.quotes ? null : new QuotesScopeItem(this.quotes);
     this.quotes = quotes;
+    if (isRoot && this.isDocumentCascade) {
+      // Before the counters of the root and its ::before
+      this.initPageContextCountersOfVars(baseStyle);
+    }
     this.pushCounters(baseStyle, baseStyle);
     const id =
-      this.currentId || this.currentXmlId || element.getAttribute("name") || "";
+      this.currentId ||
+      this.currentXmlId ||
+      (element.localName === "a" &&
+        element.namespaceURI === Base.NS.XHTML &&
+        element.getAttribute("name")) ||
+      "";
     if (isRoot || id) {
       const counters: CounterValues = Object.create(null);
       Object.keys(this.counters).forEach((name) => {
         counters[name] = Array.from(this.counters[name]);
       });
-      this.counterListener.countersOfId(id, counters);
+      const resets: CounterResetRecords = Object.create(null);
+      for (const name in this.counterResets) {
+        resets[name] = { ...this.counterResets[name] };
+      }
+      this.counterListener.countersOfId(id, counters, resets);
+      if (isRoot) {
+        this.rootCounters = counters;
+      }
     }
     let pseudos = getStyleMap(baseStyle, "_pseudos");
     if (pseudos) {
@@ -6436,6 +6923,8 @@ export class CascadeInstance {
   /**
    * Properties that are valid on ::marker and should be extracted
    * to CSS custom properties on the parent element.
+   * Shorthands are not listed: the validator expands them into their
+   * longhands, e.g., `font-variant` into the `font-variant-*` properties.
    */
   static readonly markerAllowedProps: string[] = [
     "color",
@@ -6443,7 +6932,10 @@ export class CascadeInstance {
     "font-size",
     "font-style",
     "font-weight",
-    "font-variant",
+    "font-variant-ligatures",
+    "font-variant-caps",
+    "font-variant-numeric",
+    "font-variant-east-asian",
     "hyphens",
     "line-height",
     "tab-size",
@@ -6467,28 +6959,66 @@ export class CascadeInstance {
    * For ::marker: the content is resolved from list-style-type/list-style-image
    * if not explicitly set.  For ::footnote-marker: the content comes from
    * ::footnote-marker { content: ... } declarations.
+   * @param ownerProps the style of ::before or ::after for its ::marker
+   *     (::before::marker, ::after::marker), which gets the properties
+   *     instead of the element (see processNestedMarker())
    */
   processMarkerPseudoelementProps(
     pseudoProps: ElementStyle,
     element: Element,
     elementStyle: ElementStyle,
+    ownerProps?: ElementStyle,
   ): void {
-    this.resolveMarkerContent(pseudoProps, element, elementStyle);
+    // A keyword substituted for var() is not canonicalized by the validator,
+    // e.g., `NONE` from `--hide: NONE`
+    const keywordCasc = pseudoProps["content"] as CascadeValue;
+    if (keywordCasc?.value instanceof Css.Ident) {
+      const keyword = keywordCasc.value.name.toLowerCase();
+      if (keyword === "none" || keyword === "normal") {
+        pseudoProps["content"] = keywordCasc.withValue(Css.getName(keyword));
+      }
+    }
+    this.resolveMarkerContent(pseudoProps, element, elementStyle, ownerProps);
 
     // Now extract the resolved content to CSS custom property
+    const owner = ownerProps ?? elementStyle;
     const contentCasc = pseudoProps["content"] as CascadeValue;
     if (contentCasc) {
       const contentVal = contentCasc.value;
-      if (Vtree.nonTrivialContent(contentVal)) {
+      if (
+        Vtree.nonTrivialContent(contentVal) ||
+        // `none` too: without `content: none`, the native ::marker gets a
+        // marker box from list-style-*. Not over the content that
+        // ::footnote-marker, processed before ::marker, gave it
+        (contentVal === Css.ident.none && !owner["--viv-marker-content"])
+      ) {
         // Resolve any Css.Expr nodes (e.g., from counter()) to strings
         const resolvedContent = this.resolveMarkerContentVal(contentVal);
-        elementStyle["--viv-marker-content"] = new CascadeValue(
-          resolvedContent,
-          0,
-        );
+        owner["--viv-marker-content"] = new CascadeValue(resolvedContent, 0);
       }
     }
-    this.extractMarkerProps(pseudoProps, element, elementStyle);
+    this.extractMarkerProps(pseudoProps, element, elementStyle, ownerProps);
+  }
+
+  /**
+   * The value of an inherited property of the box that has the ::marker:
+   * the element, or its ::before or ::after (ownerProps, see
+   * processMarkerPseudoelementProps()).
+   */
+  private getMarkerOwnerPropertyValue(
+    propName: string,
+    element: Element,
+    elementStyle: ElementStyle,
+    ownerProps: ElementStyle | undefined,
+  ): Css.Val | null {
+    return ownerProps
+      ? this.resolvePseudoelementInheritedPropertyValue(
+          ownerProps,
+          propName,
+          element,
+          elementStyle,
+        )
+      : this.getInheritedPropertyValue(propName, element, elementStyle);
   }
 
   /**
@@ -6616,33 +7146,37 @@ export class CascadeInstance {
 
   /**
    * Resolve the ::marker content from list-style-type/list-style-image if it
-   * is not explicitly set.
+   * is not explicitly set. `content: none` is kept: it hides the marker.
    */
   private resolveMarkerContent(
     pseudoProps: ElementStyle,
     element: Element,
     elementStyle: ElementStyle,
+    ownerProps?: ElementStyle,
   ): void {
+    const owner = ownerProps ?? elementStyle;
     const isListItem = Display.isListItem(
-      (elementStyle["display"] as CascadeValue)?.value,
+      (owner["display"] as CascadeValue)?.value,
     );
 
     // Resolve marker content from list-style-* if no explicit content
+    const content = (pseudoProps["content"] as CascadeValue)?.value;
     if (
-      !Vtree.nonTrivialContent(
-        (pseudoProps["content"] as CascadeValue)?.value,
-      ) &&
+      !Vtree.nonTrivialContent(content) &&
+      content !== Css.ident.none &&
       isListItem
     ) {
-      const listStyleType = this.getInheritedPropertyValue(
+      const listStyleType = this.getMarkerOwnerPropertyValue(
         "list-style-type",
         element,
         elementStyle,
+        ownerProps,
       );
-      const listStyleImage = this.getInheritedPropertyValue(
+      const listStyleImage = this.getMarkerOwnerPropertyValue(
         "list-style-image",
         element,
         elementStyle,
+        ownerProps,
       );
       if (listStyleImage instanceof Css.URL) {
         // list-style-image: <URL> -> content: <URL> " "
@@ -6659,7 +7193,7 @@ export class CascadeInstance {
       ) {
         // list-style-type: <counter-style>
         const listItemCount = (
-          (elementStyle["ua-list-item-count"] as CascadeValue)?.value as Css.Num
+          (owner["ua-list-item-count"] as CascadeValue)?.value as Css.Num
         )?.num;
         if (listItemCount != null) {
           const lowerName = listStyleType.name.toLowerCase();
@@ -6696,51 +7230,66 @@ export class CascadeInstance {
     pseudoProps: ElementStyle,
     element: Element,
     elementStyle: ElementStyle,
+    ownerProps?: ElementStyle,
   ): void {
+    const owner = ownerProps ?? elementStyle;
     // Extract allowed ::marker properties to CSS custom properties
     for (const propName of CascadeInstance.markerAllowedProps) {
       let val: Css.Val | null;
       if (propName === "white-space") {
-        val = this.getMarkerWhiteSpaceValue(pseudoProps, element, elementStyle);
+        val = this.getMarkerWhiteSpaceValue(
+          pseudoProps,
+          element,
+          elementStyle,
+          ownerProps,
+        );
       } else {
         const prop = pseudoProps[propName] as CascadeValue;
         if (!prop) {
           continue;
         }
         val = prop.evaluate(this.context, propName);
+        // The UA style of ::marker sets text-transform and
+        // font-variant-numeric (see VivliostylePolyfillCss), so the native
+        // ::marker gets the values of these keywords only from the custom
+        // properties. Without a custom property, the native ::marker
+        // inherits the value of the list item, so `initial` is resolved for
+        // the font-variant-* properties too.
+        const uaSet =
+          propName === "text-transform" || propName === "font-variant-numeric";
         if (
-          propName === "text-transform" &&
-          (val === Css.ident.inherit || val === Css.ident.unset)
+          (uaSet && (val === Css.ident.inherit || val === Css.ident.unset)) ||
+          (val === Css.ident.initial &&
+            (uaSet || propName.startsWith("font-variant-")))
         ) {
           val = this.resolvePseudoelementInheritedPropertyValue(
             pseudoProps,
             propName,
             element,
             elementStyle,
+            ownerProps,
           );
         }
       }
       if (val && !Css.isDefaultingValue(val)) {
-        elementStyle[`--viv-marker-${propName}`] = new CascadeValue(val, 0);
+        owner[`--viv-marker-${propName}`] = new CascadeValue(val, 0);
       }
     }
 
     // list-style-position
-    if (!Display.isInlineLevel(getProp(elementStyle, "display")?.value)) {
-      const listStylePosition = this.getInheritedPropertyValue(
+    if (!Display.isInlineLevel(getProp(owner, "display")?.value)) {
+      const listStylePosition = this.getMarkerOwnerPropertyValue(
         "list-style-position",
         element,
         elementStyle,
+        ownerProps,
       );
       if (
         listStylePosition &&
         listStylePosition !== Css.ident.outside &&
         !Css.isDefaultingValue(listStylePosition)
       ) {
-        elementStyle["list-style-position"] = new CascadeValue(
-          listStylePosition,
-          0,
-        );
+        owner["list-style-position"] = new CascadeValue(listStylePosition, 0);
       }
     }
   }
@@ -6755,6 +7304,7 @@ export class CascadeInstance {
     pseudoProps: ElementStyle,
     element: Element,
     elementStyle: ElementStyle,
+    ownerProps: ElementStyle | undefined,
   ): Css.Val | null {
     if (
       !pseudoProps["white-space-collapse"] &&
@@ -6767,12 +7317,14 @@ export class CascadeInstance {
       "white-space-collapse",
       element,
       elementStyle,
+      ownerProps,
     );
     const wrap = this.resolvePseudoelementInheritedPropertyValue(
       pseudoProps,
       "text-wrap-mode",
       element,
       elementStyle,
+      ownerProps,
     );
     if (
       !collapse ||
@@ -6844,11 +7396,16 @@ export class CascadeInstance {
     return this.validatorSet.defaultValues.get(propName) ?? null;
   }
 
+  /**
+   * @param parentPseudoProps the style of the pseudo-element that the
+   *     pseudo-element is nested in, e.g., ::before of ::before::marker
+   */
   resolvePseudoelementInheritedPropertyValue(
     pseudoProps: ElementStyle,
     propName: string,
     element: Element,
     elementStyle: ElementStyle,
+    parentPseudoProps?: ElementStyle,
   ): Css.Val | null {
     const prop = pseudoProps[propName] as CascadeValue;
     if (prop) {
@@ -6864,7 +7421,14 @@ export class CascadeInstance {
         return val;
       }
     }
-    return this.getInheritedPropertyValue(propName, element, elementStyle);
+    return parentPseudoProps
+      ? this.resolvePseudoelementInheritedPropertyValue(
+          parentPseudoProps,
+          propName,
+          element,
+          elementStyle,
+        )
+      : this.getInheritedPropertyValue(propName, element, elementStyle);
   }
 
   private applyAttrFilterInner(
@@ -6894,7 +7458,8 @@ export class CascadeInstance {
   private applyAttrFilter(element: Element, elementStyle: ElementStyle): void {
     const pseudoMap = getStyleMap(elementStyle, "_pseudos");
     for (const pseudoName in pseudoMap) {
-      this.applyAttrFilterInner(element, pseudoMap[pseudoName]);
+      // Recursively for nested pseudo-elements, e.g., ::before::marker
+      this.applyAttrFilter(element, pseudoMap[pseudoName]);
     }
     this.applyAttrFilterInner(element, elementStyle);
   }
@@ -6981,8 +7546,12 @@ export class CascadeInstance {
       }
       if (value !== cascVal.value) {
         // all variables substituted
-        if (name === "text-transform" && !Css.isDefaultingValue(value)) {
-          // Reject the whole combination if e.g. full-size-kana is unsupported.
+        if (
+          /^(text-transform|counter-(reset|set|increment))$/.test(name) &&
+          !Css.isDefaultingValue(value)
+        ) {
+          // Reject the whole combination if e.g. full-size-kana is unsupported,
+          // or a counter value that is not an integer, e.g. `n 3.5`.
           // A substituted list can be nested, so validate its flat form.
           const text = value.toString();
           const flat = CssParser.parseValue(
@@ -7145,6 +7714,17 @@ export class CascadeInstance {
             value instanceof Css.SpaceList
               ? new Css.SpaceList(value.values.map(evaluateDimension))
               : evaluateDimension(value);
+        }
+        if (name.startsWith("counter-") && value instanceof Css.SpaceList) {
+          // The numbers of counters must be numeric too
+          value = new Css.SpaceList(
+            value.values.map((val) => {
+              const num = needsMathFunctionTypeCheck(val)
+                ? evaluateNumberMathFunction(this.context, val)
+                : null;
+              return num == null ? val : new Css.Num(num);
+            }),
+          );
         }
         if (name === "font-weight") {
           if (value instanceof Css.Func || value instanceof Css.Expr) {
@@ -7336,7 +7916,11 @@ export class CascadeInstance {
     this.pop();
   }
 
-  popElement(element: Element): void {
+  /**
+   * @param endOffset The offset of the events at the end of the element, such
+   *     as its deferred ::after
+   */
+  popElement(element: Element, endOffset: number | null = null): void {
     if (VIVLIOSTYLE_DEBUG) {
       const e = this.elementStack.pop();
       if (e !== element) {
@@ -7347,7 +7931,12 @@ export class CascadeInstance {
     this.siblingTypeCountsStack.pop();
     this.followingSiblingOrderStack.pop();
     this.followingSiblingTypeCountsStack.pop();
-    this.pop();
+    this.elementEndOffset = endOffset;
+    try {
+      this.pop();
+    } finally {
+      this.elementEndOffset = null;
+    }
     this.popCounters();
   }
 }
@@ -7722,6 +8311,17 @@ export class CascadeParserHandler
     params: (number | string)[] | null,
   ): void {
     name = name.toLowerCase();
+    if (
+      name === "marker" &&
+      !params &&
+      (this.pseudoelement === "before" || this.pseudoelement === "after")
+    ) {
+      // ::before::marker and ::after::marker (CSS Pseudo 4), stored in the
+      // _pseudos of ::before or ::after (see mergeIn())
+      this.pseudoelement = `${this.pseudoelement}::${name}`;
+      this.specificity += 1;
+      return;
+    }
     if (this.invalidContinuationAfterPseudoelement(`::${name}`)) {
       return;
     }
@@ -7735,6 +8335,12 @@ export class CascadeParserHandler
       case "marker":
       case "inner":
       case "after-if-continues":
+        if (params) {
+          this.invalidSelector(
+            `Invalid pseudo-element ${unsupportedSelectorText("::", name, params)}`,
+          );
+          return;
+        }
         if (!this.pseudoelement) {
           this.pseudoelement = name;
         } else {
@@ -8105,14 +8711,11 @@ export class CascadeParserHandler
       this.simpleProperty("flow-into", value, important);
       value = Css.ident.block;
     }
-    const hooks = Plugin.getHooksForName("SIMPLE_PROPERTY");
-    hooks.forEach((hook) => {
-      const original = { name: name, value: value, important: important };
-      const converted = hook(original);
-      name = converted["name"];
-      value = converted["value"];
-      important = converted["important"];
-    });
+    ({ name, value, important } = applySimplePropertyHooks(
+      name,
+      value,
+      important,
+    ));
     const specificity = important
       ? this.getImportantSpecificity()
       : this.getBaseSpecificity();
@@ -8605,6 +9208,11 @@ export class PropertyParserHandler
 
   /** @override */
   simpleProperty(name: string, value: Css.Val, important): void {
+    ({ name, value, important } = applySimplePropertyHooks(
+      name,
+      value,
+      important,
+    ));
     let specificity = important
       ? CssParser.SPECIFICITY_STYLE_IMPORTANT
       : CssParser.SPECIFICITY_STYLE;

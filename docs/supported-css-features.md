@@ -114,6 +114,7 @@ See [PR #1889](https://github.com/vivliostyle/vivliostyle.js/pull/1889).
 ### [CSS Pseudo-Elements 4](https://www.w3.org/TR/css-pseudo-4/)
 
 - [`::marker` pseudo-element](https://www.w3.org/TR/css-pseudo-4/#marker-pseudo)
+  - Also `::before::marker` and `::after::marker`, the markers of `::before` and `::after` with `display: list-item`
 
 ### [CSS Generated Content for Paged Media (GCPM) 3](https://www.w3.org/TR/css-gcpm-3/)
 
@@ -169,6 +170,8 @@ See [PR #1889](https://github.com/vivliostyle/vivliostyle.js/pull/1889).
   - [:blank](https://www.w3.org/TR/css-page-3/#blank-pseudo)
 - [Named pages (page type selector)](https://www.w3.org/TR/css-page-3/#page-type-selector)
 - [Page-based counters (page, pages)](https://www.w3.org/TR/css-page-3/#page-based-counters)
+  - Note: The `page` counter has a single instance shared by the page context and the elements of all the documents of a publication. `counter-reset`, `counter-set` and `counter-increment` of `page` on an element change it from the page where the element is (or from the next page if the element is not at the start of its page) to the following pages and documents. The changes on the root element of a document come before the first page of the document, so with `html { counter-reset: page 10 }` the first page is 11. To give the first page the number 10, use `@page :first { counter-set: page 10 }`. [Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419), [Issue #2425](https://github.com/vivliostyle/vivliostyle.js/issues/2425)
+  - Note: A counter that `@page` rules reset, set or increment (other than `page`) is created in the page context, outside all the documents, as if on the root element of a document before the first one. The page context, the page-margin boxes and the elements of all the documents share it: the elements change it like a counter continued from a previous document, and a reset on an element other than a root element nests a new counter in it. The page-margin boxes show the value of the counter of the page context at the start of the page, not of a counter nested in it. [Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419), [Issue #2425](https://github.com/vivliostyle/vivliostyle.js/issues/2425)
 
 See also: [Properties in CSS Paged Media 3](#css-paged-media-3-2)
 
@@ -202,6 +205,7 @@ See also: [Properties in CSS Fonts 3](#css-fonts-3-2)
 - [@counter-style](https://www.w3.org/TR/css-counter-styles-3/#the-counter-style-rule)
 - [Extending `list-style-type`, `counter()`, and `counters()`](https://www.w3.org/TR/css-counter-styles-3/#extending-css2)
 - [Predefined Counter Styles](https://www.w3.org/TR/css-counter-styles-3/#predefined-counters)
+  - The new names in the [editor's draft](https://drafts.csswg.org/css-counter-styles-3/#complex-cjk), `japanese`, `korean-hangul`, `korean-hanja`, `simp-chinese`, and `trad-chinese`, are also supported, as well as the old names (`japanese-informal`, `korean-hangul-formal`, `korean-hanja-informal`, `simp-chinese-informal`, `trad-chinese-informal`, and `cjk-ideographic`).
 
 ## Media queries
 
@@ -261,6 +265,7 @@ See also: [Properties in CSS Fonts 3](#css-fonts-3-2)
 - [content](https://www.w3.org/TR/CSS2/generate.html#propdef-content)
 - [counter-increment](https://www.w3.org/TR/CSS2/generate.html#propdef-counter-increment)
 - [counter-reset](https://www.w3.org/TR/CSS2/generate.html#propdef-counter-reset)
+  - Note: In multi-document publications, the root elements of the documents are taken as siblings: a counter created on the root element of a document continues in the following documents. A reset on the root element of a following document replaces it, and a reset on another element nests a new counter in it, as in a single document. The `footnote` counter is implicitly reset on the root element of each document. [Issue #2419](https://github.com/vivliostyle/vivliostyle.js/issues/2419)
 - [counter-set](https://www.w3.org/TR/css-lists-3/#propdef-counter-set)
 - [cursor](https://www.w3.org/TR/CSS2/ui.html#propdef-cursor)
 - [direction](https://www.w3.org/TR/CSS2/visuren.html#propdef-direction)
@@ -532,7 +537,7 @@ See also: [At-rules in CSS Fonts 3](#css-fonts-3)
   - Values: `auto | avoid | avoid-line | avoid-flex | line | flex`
   - Where the browser does not support these properties, Vivliostyle's own implementation processes `avoid`, `avoid-line` and `line` on inline boxes that are not atomic (`display: inline`, and for `avoid` and `avoid-line` also `display: ruby`): `avoid` and `avoid-line` put U+2060 WORD JOINER at the start or end of the box, and `line` forces a line break before or after the box, which makes no empty line at the start of a line. `avoid-flex` and `flex` are valid only where the browser supports them, and are left to the browser. See [Issue #2397](https://github.com/vivliostyle/vivliostyle.js/issues/2397)
   - For example, `::footnote-call { wrap-before: avoid-line; }` keeps footnote calls from starting a line. This is in the default style of footnote calls (see [`::footnote-call`](#css-generated-content-for-paged-media-gcpm-3)).
-  - As with a word joiner, `text-autospace` does not apply at the boundary where the line break is avoided, but adjacent punctuation is still trimmed by `text-spacing-trim`. The line may still break at white space next to the box, since browsers break after a space even before a word joiner. The `inherit` keyword is treated as `auto`.
+  - The spacing of `text-autospace` and the trimming of adjacent punctuation by `text-spacing-trim` still apply at the boundary where the line break is avoided. The line may still break at white space next to the box, since browsers break after a space even before a word joiner. White space inside and outside the box at such a boundary does not collapse into one, since the word joiner is between them. The `inherit` keyword is treated as `auto`.
   - The forced line break of `line` is inside the box, so the box's margin, border and padding at the inline start (for `wrap-before`) or inline end (for `wrap-after`) stay on the other side of the break, and make a line of their own at the start or end of a block.
 
 ### [CSS Text Decoration 3](https://www.w3.org/TR/css-text-decor-3/)
@@ -597,6 +602,14 @@ Vivliostyle supports CSS multi-column layout, but the behavior differs depending
 - [unicode-bidi](https://www.w3.org/TR/css-writing-modes-3/#propdef-unicode-bidi)
 - [writing-mode](https://www.w3.org/TR/css-writing-modes-4/#propdef-writing-mode)
   - Supports `horizontal-tb`, `vertical-rl`, `vertical-lr`, `sideways-rl`, and `sideways-lr`.
+
+### [CSS Writing Modes 4](https://www.w3.org/TR/css-writing-modes-4/)
+
+- [text-combine-upright](https://www.w3.org/TR/css-writing-modes-4/#propdef-text-combine-upright)
+  - Values: `none | all | [ digits <integer [2,4]>? ]`
+  - `digits` is processed by Vivliostyle's own implementation, since browsers do not support it: in vertical typographic mode, each run of consecutive ASCII digits (0–9) that is no longer than the given number of digits (default 2) is combined as `text-combine-upright: all`; longer runs are not combined. The combined run takes part in `text-autospace` and `text-spacing-trim` as one character. A run that continues into adjacent text that also has `digits` crosses an element boundary and is not combined; adjacent text without `digits` does not prevent combination (e.g., in `12<span style="text-combine-upright: digits">34</span>`, `34` is combined). With `text-transform: full-width`, a combined run of two or more digits keeps its ASCII digits, while a lone digit is transformed to its fullwidth form instead of being combined (CSS Writing Modes 4 § 9.1.3.1). See [Issue #2394](https://github.com/vivliostyle/vivliostyle.js/issues/2394).
+  - `digits` also applies to list item markers (e.g., `10.` in vertical lists). When the marker text needs `digits` or `text-spacing-trim`, Vivliostyle generates the `::marker` as an element instead of the browser's native marker. However, the native outside marker is kept, and `digits` has no effect on it, when the list item starts with something the marker cannot be put into: a table, a nested list, a flex container, a replaced or foreign element (e.g., SVG, canvas, MathML), a block out of the flow, a block `::before`, or a block in another writing mode or direction.
+  - Limitations: `digits` has no effect on the generated content of page-margin boxes and `@footnote::before`. `digits` with an integer outside 2–4 is treated as `none` instead of as an invalid declaration.
 
 ### [CSS Flexible Box 1](https://www.w3.org/TR/css-flexbox-1/)
 

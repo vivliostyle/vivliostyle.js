@@ -360,6 +360,12 @@ const MAX_REGION_RELAYOUTS = 1000;
 const MAX_PAGES_WITHOUT_PROGRESS = 100;
 
 //-------------------------------------------------------------------------------
+type PageStartElements = {
+  pageStartOffset: number;
+  isDocumentStart: boolean;
+  startingElementOffsets: Set<number>;
+};
+
 export class StyleInstance
   extends Exprs.Context
   implements
@@ -486,6 +492,21 @@ export class StyleInstance
     );
   }
 
+  /**
+   * The counters continued from the previous document, kept for the styler
+   * created again after the head scripts are loaded (Issue #2419).
+   */
+  private inheritedDocumentCounters:
+    CssCascade.DocumentCounterState | null | undefined = undefined;
+
+  private getInheritedDocumentCounters(): CssCascade.DocumentCounterState | null {
+    if (this.inheritedDocumentCounters === undefined) {
+      this.inheritedDocumentCounters =
+        this.counterStore.takeInheritedDocumentCounters();
+    }
+    return this.inheritedDocumentCounters;
+  }
+
   private initializeLayout(): void {
     const counterListener = this.counterStore.createCounterListener(
       this.xmldoc.url,
@@ -494,6 +515,9 @@ export class StyleInstance
       this.xmldoc.url,
       this.style.rootScope,
       this.style.pageScope,
+    );
+    this.counterStore.registerPageContextCounterNames(
+      this.style.cascade.pageCounterNames,
     );
     this.styler = new CssStyler.Styler(
       this.xmldoc,
@@ -507,6 +531,12 @@ export class StyleInstance
       this.style.counterStyleStore,
       this.cmykStore,
       this.style.validatorSet,
+      this.getInheritedDocumentCounters(),
+      this.counterStore.getPageContextCounterNames(),
+    );
+    // Including the counters whose names var() in @page rules gives
+    this.counterStore.registerPageContextCounterNames(
+      this.styler.cascade.pageContextCounterNames,
     );
     counterResolver.setStyler(this.styler);
     this.styler.resetFlowChunkStream(this);
@@ -983,6 +1013,117 @@ export class StyleInstance
       }
     }
     return currentOffset;
+  }
+
+  /**
+   * The elements starting the current page (Issue #2419): all of them up to
+   * the root at the document start, otherwise the elements starting at the
+   * page start offset.
+   */
+  private getPageStartElements(): PageStartElements {
+    const pageStartOffset = this.getPageStartOffset(
+      this.layoutPositionAtPageStart,
+    );
+    const searchRoot = this.xmldoc.body || this.xmldoc.root;
+    const searchRootOffset = searchRoot
+      ? this.xmldoc.getElementOffset(searchRoot)
+      : 0;
+    const isDocumentStart =
+      isFinite(pageStartOffset) && pageStartOffset <= searchRootOffset;
+    const startingElementOffsets = isFinite(pageStartOffset)
+      ? this.getElementOffsetsStartingAt(pageStartOffset)
+      : new Set<number>();
+    return { pageStartOffset, isDocumentStart, startingElementOffsets };
+  }
+
+  /**
+   * The document counters before the elements starting the page, whose
+   * changes follow those of the page context (Issue #2419). The root element
+   * is not one of them: it starts before the first page of the document, so
+   * the page context continues from its changes (Issue #2425).
+   * @param counterOffset The offset of the page-start counter snapshot
+   */
+  private getCountersBeforePageStart(
+    pageStartElements: PageStartElements,
+    counterOffset: number,
+  ): CssCascade.CounterValues {
+    const { pageStartOffset, isDocumentStart, startingElementOffsets } =
+      pageStartElements;
+    if (isDocumentStart) {
+      return this.styler.cascade.rootCounters ?? this.styler.initialCounters;
+    }
+    if (!isFinite(pageStartOffset)) {
+      return this.styler.getCountersBeforeOffset(counterOffset);
+    }
+    return this.styler.getCountersBeforeOffset(
+      Math.min(pageStartOffset, counterOffset, ...startingElementOffsets),
+    );
+  }
+
+  /**
+   * The last resets of the counters shared with the page context at the page
+   * start, marking those done by the elements starting the page, which give
+   * the counter value of this page itself (Issue #2419), unlike those done by
+   * the root element (Issue #2425).
+   * @param pageStartElements null for a blank page, which no element starts
+   */
+  private getPageStartCounterResets(
+    resets: CssCascade.CounterResetRecords | undefined,
+    pageStartElements: PageStartElements | null,
+  ): Counters.PageStartCounterResets | null {
+    if (!resets) {
+      return null;
+    }
+    const result: Counters.PageStartCounterResets = Object.create(null);
+    for (const name in resets) {
+      const { key, offset } = resets[name];
+      result[name] = {
+        key,
+        atPageStart:
+          !!pageStartElements &&
+          offset >= 0 &&
+          (pageStartElements.isDocumentStart ||
+            offset >= pageStartElements.pageStartOffset ||
+            pageStartElements.startingElementOffsets.has(offset)),
+      };
+    }
+    return result;
+  }
+
+  /**
+   * The offsets of the elements whose content starts at the offset, i.e. the
+   * ancestors of the node at the offset with nothing but ignorable nodes
+   * (white space, comments and processing instructions) before it, such as a
+   * section whose first child starts the page.
+   */
+  private getElementOffsetsStartingAt(offset: number): Set<number> {
+    const result = new Set<number>();
+    let node: Node | null = this.xmldoc.getNodeByOffset(offset);
+    if (
+      !node ||
+      (node.nodeType !== Node.ELEMENT_NODE &&
+        this.xmldoc.getNodeOffset(node, 0, false) < offset)
+    ) {
+      // The page starts in the middle of a text node.
+      return result;
+    }
+    while (node?.parentElement) {
+      for (
+        let sibling = node.previousSibling;
+        sibling;
+        sibling = sibling.previousSibling
+      ) {
+        if (
+          sibling.nodeType !== Node.PROCESSING_INSTRUCTION_NODE &&
+          !Vtree.canIgnore(sibling)
+        ) {
+          return result;
+        }
+      }
+      node = node.parentElement;
+      result.add(this.xmldoc.getElementOffset(node as Element));
+    }
+    return result;
   }
 
   private getPageStartCounterOffsets(layoutPosition: Vtree.LayoutPosition): {
@@ -3752,11 +3893,41 @@ export class StyleInstance
         pageChangeSnapshot && pageChangeSnapshot.offset === pageChangeOffset
           ? pageChangeSnapshot
           : null;
-      this.counterStore.setCurrentPageDocCounters(
-        pageStartSnapshot?.counters ?? null,
-        currentPageChangeSnapshot?.changes ?? null,
-        currentPageChangeSnapshot?.changeTypes,
-      );
+      const pageStartElements = this.getPageStartElements();
+      if (page.isBlankPage && pageStartSnapshot) {
+        // A blank page before a spread break: the content starting the next
+        // page, e.g. a heading resetting the page counter, does not change
+        // the counters of this page (Issue #2419).
+        const { counters, resets } = this.styler.getCounterStateBeforeOffset(
+          Math.min(
+            pageStartOffset,
+            ...pageStartElements.startingElementOffsets,
+          ),
+        );
+        this.counterStore.setCurrentPageDocCounters(
+          counters,
+          null,
+          undefined,
+          this.getPageStartCounterResets(resets, null),
+          counters,
+        );
+      } else {
+        this.counterStore.setCurrentPageDocCounters(
+          pageStartSnapshot?.counters ?? null,
+          currentPageChangeSnapshot?.changes ?? null,
+          currentPageChangeSnapshot?.changeTypes,
+          this.getPageStartCounterResets(
+            pageStartSnapshot?.resets,
+            pageStartElements,
+          ),
+          pageStartSnapshot
+            ? this.getCountersBeforePageStart(
+                pageStartElements,
+                pageStartOffset,
+              )
+            : null,
+        );
+      }
       this.counterStore.setCurrentPage(page);
       this.counterStore.updatePageCounters(cascadedPageStyle, this);
 

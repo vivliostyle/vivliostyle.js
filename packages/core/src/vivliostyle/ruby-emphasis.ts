@@ -440,7 +440,7 @@ function hasStartBoundary(
       (context
         ? context.boundary
         : Display.establishesBFC(
-            Css.getName(style.display),
+            style.display,
             Css.getName(style.position || "static"),
             Css.getName(style.float || "none"),
             Css.getName(style.overflow || "visible"),
@@ -872,6 +872,24 @@ export function adjustRubyEndRects(
       rect.height = rect.bottom - rect.top;
     }
   }
+}
+
+/** Whether the element is an annotation on the block-start side of its base. */
+export function isStartSideAnnotation(
+  element: Element,
+  layout: Vtree.ClientLayout,
+): boolean {
+  const style = layout.getElementComputedStyle(element);
+  const position = style.rubyPosition;
+  if (style.display !== "ruby-text" || !position) {
+    return false;
+  }
+  // Firefox's initial value `alternate` puts the first annotation over the
+  // base. The later ones, which need `rtc`, can be under it.
+  const over =
+    position === "over" ||
+    (position.startsWith("alternate") && !element.closest("rtc"));
+  return over !== (style.writingMode === "vertical-lr");
 }
 
 /**

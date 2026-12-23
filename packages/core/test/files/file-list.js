@@ -136,6 +136,20 @@ module.exports = [
           "Absolutely positioned rt at a page break (vertical, Issue #2162)",
       },
       {
+        file: "ruby-text-emphasis/ruby-annotation-line-count.html",
+        title: "Ruby annotations are not counted as lines (Issue #2440)",
+      },
+      {
+        file: "ruby-text-emphasis/ruby-break-within-base-horizontal.html",
+        title:
+          "Line and page breaks within a ruby base (horizontal, Issue #2440)",
+      },
+      {
+        file: "ruby-text-emphasis/ruby-break-within-base-vertical.html",
+        title:
+          "Line and page breaks within a ruby base (vertical, Issue #2440)",
+      },
+      {
         file: "ruby-text-emphasis/text-emphasis-position-root-lang.html",
         title:
           "text-emphasis-position at root with lang attribute (Issue #2167)",
@@ -252,6 +266,13 @@ module.exports = [
       { file: "filter_property.html", title: "Filter property (Issue #220)" },
       { file: "image-resolution.html", title: "image-resolution (PR #260)" },
       { file: "svg_properties.html", title: "SVG properties (PR #296)" },
+      {
+        file: [
+          "svg-fragment-references/first.html",
+          "svg-fragment-references/second.html",
+        ],
+        title: "References to elements in inline SVG (Issue #2445)",
+      },
       { file: "compositing.html", title: "Compositing and Blending (PR #313)" },
       { file: "content-url-element.html", title: "Content URL (PR #213)" },
       {
@@ -737,6 +758,11 @@ module.exports = [
           "target-text() broken across pages in a split table row (Issue #2354)",
       },
       {
+        file: "target-text-first-letter-document/publication.json",
+        title:
+          "target-text() with first-letter of a document in another language (PR #2412)",
+      },
+      {
         file: "target-text-growing-spine-blank-page/publication.json",
         title:
           "No blank page for break-before: left after a preceding spine item grows (Issue #2314)",
@@ -968,6 +994,19 @@ module.exports = [
         title: "::marker on empty list items (PR #1832)",
       },
       {
+        file: "counter-style/marker-before-after-list-item.html",
+        title:
+          "::marker of ::before/::after with display: list-item (PR #2413)",
+      },
+      {
+        file: "counter-style/marker-font-variant.html",
+        title: "font-variant on ::marker",
+      },
+      {
+        file: "counter-style/marker-content-none.html",
+        title: "::marker with content: none",
+      },
+      {
         file: "counter-style/list-style-position.html",
         title: "list-style-position (PR #1609)",
       },
@@ -988,6 +1027,20 @@ module.exports = [
       {
         file: "counter-style/list-item-text-spacing.html",
         title: "List-item with text-spacing (Issue #1763)",
+      },
+      {
+        file: "counter-style/counter-properties.html",
+        title:
+          "Counter properties: repeated names, display: contents, calc() (Issues #2426, #2427)",
+      },
+      {
+        file: "counter-style/counter-style-rules.html",
+        title:
+          "@counter-style: names, invalid rules, chained extends, calc(), Chinese styles beyond 9999 (Issues #2436, #2437, #2438, #2443, #2448)",
+      },
+      {
+        file: "counter-style/cjk-names.html",
+        title: "New names of the CJK counter styles (Issue #2459)",
       },
     ],
   },
@@ -1084,6 +1137,11 @@ module.exports = [
         title:
           "No line break before word joiner etc. after line-end punctuation (PR #2250)",
       },
+      {
+        file: "text-spacing/split-text-on-layout-retry.html",
+        title:
+          "Text split for text spacing at the start of a page laid out again (PR #2439)",
+      },
     ],
   },
   {
@@ -1173,6 +1231,54 @@ module.exports = [
         ],
         title:
           "Page counter reset on the last page of a document, continued in the next document (Issue #2385)",
+      },
+      {
+        file: [
+          "page-counter-reset-element/toc.html",
+          "page-counter-reset-element/vol1.html",
+          "page-counter-reset-element/vol1-body.html",
+          "page-counter-reset-element/vol2-body.html",
+          "page-counter-reset-element/vol3.html",
+        ],
+        title:
+          "Element-level page counter reset continued across pages and documents (Issue #2419)",
+      },
+      {
+        file: [
+          "page-counter-reset-element/vol1.html",
+          "page-counter-reset-element/vol1-body.html",
+          "page-counter-reset-element/vol1.html",
+          "page-counter-reset-element/vol1-body.html",
+        ],
+        title:
+          "Element-level page counter reset in a document repeated in a publication (Issue #2419)",
+      },
+      {
+        file: [
+          "document-counter-continuation/a.html",
+          "document-counter-continuation/b.html",
+          "document-counter-continuation/c.html",
+          "document-counter-continuation/d.html",
+        ],
+        title:
+          "Counters of the root element continued in the next document (Issue #2419)",
+      },
+      {
+        file: [
+          "page-context-counter-continuation/a.html",
+          "page-context-counter-continuation/b.html",
+          "page-context-counter-continuation/c.html",
+        ],
+        title:
+          "Counter reset by @page shared with margin boxes and elements of all documents (Issue #2419)",
+      },
+      {
+        file: [
+          "nth-page/page-context-counter-root-reset.html",
+          "nth-page/page-context-counter-root-reset.html",
+        ],
+        title:
+          "Counters reset on the root element and changed by @page, and nested by elements (Issue #2425)",
       },
       {
         file: "nth-page/nth-of-page.html",
@@ -1467,6 +1573,15 @@ module.exports = [
         title: "initial-letter property (PR #1617)",
       },
       {
+        file: "first-letter-text.html",
+        title:
+          "::first-letter text: first letter, punctuation and white space (PR #2412)",
+      },
+      {
+        file: "first-letter-float-whitespace.html",
+        title: "Floating ::first-letter with leading white space (PR #2420)",
+      },
+      {
         file: "env-doc-title.html",
         title: "env(doc-title) function (PR #1841)",
       },
@@ -1596,6 +1711,10 @@ module.exports = [
       {
         file: "page_breaks/break-before-flex-at-page-start.html",
         title: "Consumed break-before on a flex box at page start (PR #2132)",
+      },
+      {
+        file: "page_breaks/page-break-in-style-attribute.html",
+        title: "page-break-* in style attributes (Issue #2475)",
       },
       {
         file: "page_breaks/break_left_right.html",
@@ -1862,6 +1981,20 @@ module.exports = [
         title:
           "Indefinite percentage block sizes in fragmented ancestors (PR #2267)",
       },
+      {
+        file: "percentage-block-size-in-fragmented-box.html",
+        title:
+          "Percentage block sizes in boxes broken between pages (Issue #2687)",
+      },
+      {
+        file: "percentage-block-size-in-fragmented-box-vertical.html",
+        title:
+          "Percentage block sizes in boxes broken between pages, vertical-rl (Issue #2687)",
+      },
+      {
+        file: "fragmented-min-block-size.html",
+        title: "Minimum block size of a box broken between pages (Issue #2687)",
+      },
     ],
   },
   {
@@ -2070,6 +2203,10 @@ module.exports = [
         title:
           "Table row broken across more than 100 pages, in the flow and in a page float (PR #2407)",
       },
+      {
+        file: "table/table-cell-content-after-tall-image.html",
+        title: "Table cell content after an image taller than the page",
+      },
     ],
   },
   {
@@ -2098,8 +2235,49 @@ module.exports = [
         title: "Float with clear, vertical-rl (Issue #1803)",
       },
       {
+        file: "floats-at-page-end.html",
+        title: "Floats at the end of the page (Issue #2506)",
+      },
+      {
+        file: "floats-at-page-end-vertical.html",
+        title: "Floats at the end of the page, vertical (Issue #2506)",
+      },
+      {
+        file: "floats-taller-than-page.html",
+        title: "Floats taller than the page (Issue #2500)",
+      },
+      {
+        file: "floats-taller-than-page-vertical.html",
+        title: "Floats taller than the page, vertical (Issue #2500)",
+      },
+      {
+        file: "floats-taller-than-page-columns.html",
+        title: "Floats taller than the page, multi-column (Issue #2500)",
+      },
+      {
+        file: [
+          "root-margin-collapse/height.html",
+          "root-margin-collapse/margin.html",
+          "root-margin-collapse/vertical.html",
+        ],
+        title: "Margins of the root element and its children (Issue #2616)",
+      },
+      {
+        file: "clear-at-page-end.html",
+        title: "Clear after a float at the end of the page",
+      },
+      {
+        file: "clear-at-page-end-columns.html",
+        title: "Clear after a float in balanced columns",
+      },
+      {
         file: "clear-both-vertical-multicol.html",
         title: "clear: both in vertical multi-column layout (Issue #2271)",
+      },
+      {
+        file: "multi-keyword-flow-root.html",
+        title:
+          "Floats in multi-keyword display values with flow-root (PR #2416)",
       },
       {
         file: "float-lh-rlh.html",

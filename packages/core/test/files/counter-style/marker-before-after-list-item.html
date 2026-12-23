@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>::before/::after with display: list-item and ::before::marker</title>
+    <style>
+      @page {
+        size: 600px 1700px;
+        margin: 40px;
+      }
+      body {
+        font: 18px/1.5 sans-serif;
+      }
+      p {
+        margin: 0.5em 0;
+      }
+      .item {
+        display: list-item;
+        margin-left: 40px;
+      }
+      .example {
+        margin-left: 40px;
+      }
+      .example::before {
+        display: list-item;
+        content: "Generated before";
+      }
+      .example::after {
+        display: list-item;
+        content: "Generated after";
+      }
+      ol.roman {
+        list-style-type: upper-roman;
+      }
+      ol.roman > li {
+        display: block;
+      }
+      ol.roman > li::before {
+        display: list-item;
+        content: "Generated list item";
+      }
+      .inside::before {
+        list-style-position: inside;
+      }
+      .styled::before::marker {
+        content: "▶ ";
+        color: blue;
+      }
+      .styled::after::marker {
+        content: counter(list-item) ". ";
+        color: green;
+        font-weight: bold;
+      }
+      .attr {
+        margin-left: 80px;
+      }
+      .attr::after::marker {
+        content: attr(data-mark, "FAIL ");
+        color: blue;
+      }
+      .counted {
+        counter-reset: mark;
+      }
+      .counted::before::marker {
+        counter-increment: mark 5;
+        content: "(" counter(mark) ") ";
+      }
+      .counted::after::marker {
+        counter-increment: mark;
+        content: "(" counter(mark) ") ";
+      }
+      .quoted {
+        quotes: "«" "»" "‹" "›";
+      }
+      .quoted::before {
+        content: open-quote "Quoted" close-quote;
+      }
+      .quoted::before::marker {
+        content: open-quote " ";
+      }
+      ol.valued > li::after {
+        display: list-item;
+        content: "Generated list item";
+      }
+      .hidden-last {
+        counter-reset: list-item;
+      }
+      .hidden-last::after::marker {
+        content: counter(list-item) ". ";
+      }
+      .hidden-last span {
+        display: none;
+      }
+      ul.marked > li::marker {
+        content: "✓ ";
+      }
+      ul.marked > li.image::marker {
+        content: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><rect width="10" height="10" fill="green"/></svg>')
+          " ";
+      }
+      ul.marked > li::after {
+        display: list-item;
+        content: "Generated list item";
+      }
+      ol.started::before {
+        display: list-item;
+        content: "Generated list item";
+      }
+      ol.started::before::marker {
+        content: "[" counter(list-item) "] ";
+        display: none;
+      }
+      .x-counted {
+        counter-reset: x;
+      }
+      ol.started > li {
+        counter-increment: x;
+      }
+      ol.started > li::after {
+        content: " x=" counter(x);
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Each line below should have a list marker: a disc unless stated otherwise.
+    </p>
+    <ul>
+      <li>Ordinary list item</li>
+    </ul>
+    <div class="item">Ordinary div with display: list-item</div>
+    <div class="example">Regular content</div>
+    <p>Markers inherited from the list (I., II.):</p>
+    <ol class="roman">
+      <li></li>
+      <li class="inside"></li>
+    </ol>
+    <p>
+      Styled by ::before::marker (blue ▶) and ::after::marker (green bold
+      number):
+    </p>
+    <div class="example styled">Regular content</div>
+    <p>attr() in ::after::marker (blue PASS):</p>
+    <div class="example attr" data-mark="PASS ">Regular content</div>
+    <p>counter-increment in ::before::marker and ::after::marker ((5), (6)):</p>
+    <div class="example counted">Regular content</div>
+    <p>The marker comes before the content for open-quote (« ‹Quoted›):</p>
+    <div class="example quoted">Regular content</div>
+    <p>The value attribute applies only to the li itself (10., 11.):</p>
+    <ol class="valued">
+      <li value="10">List item</li>
+    </ol>
+    <p>Not affected by a last child with display: none (disc, 2.):</p>
+    <div class="example hidden-last">Regular content<span>hidden</span></div>
+    <p>Not affected by the marker of the li (✓, disc, green square, disc):</p>
+    <ul class="marked">
+      <li>List item</li>
+      <li class="image">List item</li>
+    </ul>
+    <p>Only counter-* of ::marker applies ([5], 6. with x=1):</p>
+    <div class="x-counted">
+      <ol class="started" start="5">
+        <li>List item</li>
+      </ol>
+    </div>
+  </body>
+</html>

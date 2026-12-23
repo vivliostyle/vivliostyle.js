@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Counter properties: repeated names, display: contents, calc()</title>
+    <style>
+      @page {
+        size: 600px 1000px;
+        margin: 40px;
+      }
+      body {
+        font: 16px/1.5 sans-serif;
+      }
+      h2 {
+        margin: 1em 0 0;
+        font-size: 1em;
+      }
+      ol {
+        margin: 0;
+      }
+      .contents {
+        display: contents;
+      }
+      .inc {
+        counter-increment: n;
+      }
+      .n::before {
+        content: "[" counters(n, ".") "]";
+      }
+      li::before {
+        content: "[" counter(list-item) "] ";
+      }
+      .expected {
+        color: green;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The values in each line should be the same as the expected values.</p>
+
+    <h2>Repeated names in counter-set, counter-reset (last value)</h2>
+    <div>
+      <span class="n" style="counter-set: n 8 n 7"></span>
+      <span class="n" style="counter-set: n 8 n"></span>
+      <span class="n" style="counter-reset: n 8 n 7"></span>
+      <span class="n" style="counter-reset: n 8 n"></span>
+    </div>
+    <div class="expected">[7] [0] [7] [0]</div>
+
+    <h2>Repeated names in counter-increment (sum)</h2>
+    <div>
+      <span class="n" style="counter-increment: n 2 n 3"></span>
+      <span class="n" style="counter-increment: n n n -5"></span>
+    </div>
+    <div class="expected">[5] [2]</div>
+
+    <h2>Counter properties of display: contents elements (no effect)</h2>
+    <div>
+      <span class="n" style="counter-reset: n 6"></span>
+      <span class="contents" style="counter-reset: n 666; counter-increment: n">
+        <span class="n"></span>
+      </span>
+      <span class="contents" style="counter-set: n 666"></span>
+      <span class="inc n"></span>
+    </div>
+    <div class="expected">[6] [6] [7]</div>
+
+    <h2>Numbering across display: contents wrappers</h2>
+    <div>
+      <span class="contents"><span class="inc n"></span></span>
+      <span class="contents">
+        <span class="contents"><span class="inc n"></span></span>
+      </span>
+      <span class="inc n"></span>
+    </div>
+    <div class="expected">[1] [2] [3]</div>
+
+    <h2>counter-reset in a display: contents wrapper</h2>
+    <div>
+      <span style="counter-reset: n 1">
+        <span>
+          <span class="contents">
+            <span class="n" style="counter-reset: n 5"></span>
+          </span>
+          <span class="inc n"></span>
+        </span>
+        <span class="inc n"></span>
+      </span>
+    </div>
+    <div class="expected">[1.5] [1.6] [2]</div>
+
+    <h2>List items in &lt;ol&gt; with display: contents (1, 2, 3)</h2>
+    <div style="margin-left: 40px">
+      <ol class="contents">
+        <li>one</li>
+        <li>two</li>
+      </ol>
+      <ol class="contents">
+        <li>three</li>
+      </ol>
+    </div>
+
+    <h2>counter-set: list-item and the value attribute (1, 10, 20, 21)</h2>
+    <ol>
+      <li>one</li>
+      <li value="10">value="10"</li>
+      <li value="10" style="counter-set: list-item 20">
+        value="10", counter-set: list-item 20
+      </li>
+      <li>next</li>
+    </ol>
+
+    <h2>calc() in counter properties</h2>
+    <div>
+      <span class="n" style="counter-reset: n calc(2 + 3)"></span>
+      <span class="n" style="counter-increment: n calc(1 + 1)"></span>
+      <span class="n" style="counter-set: n calc(3 * 3)"></span>
+      <span class="n" style="counter-increment: n calc(7 / 2)"></span>
+    </div>
+    <div class="expected">[5] [7] [9] [13]</div>
+  </body>
+</html>

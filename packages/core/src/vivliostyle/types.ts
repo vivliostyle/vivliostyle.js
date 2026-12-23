@@ -425,6 +425,7 @@ export namespace Layout {
       endOfColumn: boolean,
     ): Task.Result<boolean>;
     findAcceptableBreakPosition(): BreakPositionAndNodeContext | null;
+    getEdgeBetweenCssFloats(breakPosition: EdgeBreakPosition): number;
     doFinishBreak(
       nodeContext: Vtree.NodeContext | null,
       overflownNodeContext: Vtree.NodeContext | null,
@@ -1157,6 +1158,7 @@ export namespace Vtree {
       rtl: boolean,
       target: Element,
     ): Task.Result<string>;
+    hasFollowingInlineText(position: NodeContext): boolean;
     /**
      * Peel off innermost first-XXX pseudoelement, create and create view nodes
      * after the end of that pseudoelement.
@@ -1235,6 +1237,7 @@ export namespace Vtree {
     shadowSibling: NodePositionStep | null;
     formattingContext: FormattingContext | null;
     fragmentIndex: number;
+    fragmentedBlockSize: number | null;
   };
 
   export type RootNodePositionStep = NodePositionStep & {
@@ -1404,6 +1407,10 @@ export namespace Vtree {
     flexContainer: boolean;
     whitespace: Whitespace;
     /**
+     * Whether the line breaks in the text are preserved as forced line breaks.
+     */
+    lineBreaksPreserved: boolean;
+    /**
      * Resolved white-space-trim keywords for this element, or null when none.
      * Used to resolve an explicit `inherit` on descendants.
      */
@@ -1429,6 +1436,12 @@ export namespace Vtree {
       [key: string]: string | number | undefined | null | (number | null)[];
     };
     fragmentIndex: number;
+    /**
+     * The content block size in px that a box broken between fragments would
+     * have without the break, or null when it is indefinite. The percentage
+     * block sizes of its children resolve against it. (Issue #2687)
+     */
+    fragmentedBlockSize: number | null;
     afterIfContinues: Selectors.AfterIfContinues | null;
     footnotePolicy: Css.Ident | null;
     pageType: string | null;

@@ -224,6 +224,19 @@ describe("css-validator", function () {
         Vtree.Whitespace.NEWLINE,
       );
     });
+
+    it("tells whether a white-space-collapse value preserves line breaks", function () {
+      for (const collapse of ["preserve", "preserve-breaks", "Break-Spaces"]) {
+        expect(Vtree.preservesLineBreaks(collapse))
+          .withContext(collapse)
+          .toBe(true);
+      }
+      for (const collapse of ["collapse", "discard", "preserve-spaces"]) {
+        expect(Vtree.preservesLineBreaks(collapse))
+          .withContext(collapse)
+          .toBe(false);
+      }
+    });
   });
 
   describe("white-space-trim usage detection", function () {

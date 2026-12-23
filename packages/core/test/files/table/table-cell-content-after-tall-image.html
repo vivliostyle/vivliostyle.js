@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Table cell content after an image taller than the page</title>
+    <style>
+      @page {
+        size: 320px 240px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+        orphans: 1;
+        widows: 1;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        break-before: page;
+      }
+      td,
+      th {
+        border: 2px solid black;
+        padding: 8px;
+        vertical-align: top;
+      }
+      /* The image and the border and padding above it are taller than the page
+         area (200px), but not taller than the page. */
+      .image {
+        height: 196px;
+        background: gold;
+      }
+      .avoid {
+        break-after: avoid;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      In each table, the text after the yellow box must be on the page after the
+      box, and no text may be lost.
+    </p>
+
+    <table>
+      <tr>
+        <td>
+          <div class="image"></div>
+          1. Text after the box.
+        </td>
+      </tr>
+    </table>
+
+    <table>
+      <tr>
+        <td>
+          <div class="image"></div>
+          <p>
+            2. Long text after the box. The text continues on the next page when
+            it does not fit in the cell on this page. The text continues on the
+            next page when it does not fit in the cell on this page. The text
+            continues on the next page when it does not fit in the cell on this
+            page. The text continues on the next page when it does not fit in
+            the cell on this page. End of the text.
+          </p>
+        </td>
+        <td>The other cell.</td>
+      </tr>
+      <tr>
+        <td>Next row</td>
+        <td>Next row</td>
+      </tr>
+    </table>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Repeated header</th>
+        </tr>
+      </thead>
+      <tr>
+        <td>
+          <div class="image avoid"></div>
+          <p>3. Text after the box, which has break-after: avoid.</p>
+          <p>Last paragraph.</p>
+        </td>
+      </tr>
+    </table>
+
+    <table>
+      <tr>
+        <td>
+          4. Text before the box.
+          <div class="image" style="height: 210px"></div>
+          Text after the box.
+        </td>
+      </tr>
+    </table>
+
+    <table>
+      <tr>
+        <td>
+          <table>
+            <tr>
+              <td>
+                <div class="image"></div>
+                5. Text after the box in a nested table.
+              </td>
+            </tr>
+            <tr>
+              <td>Next row of the nested table</td>
+            </tr>
+          </table>
+          Text after the nested table.
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

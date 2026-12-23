@@ -34,12 +34,6 @@ export const browserType: "chromium" | "firefox" | "webkit" | "unknown" =
         : "unknown";
 
 /**
- * RegExp pattern for ::first-letter pseudo element:
- * https://drafts.csswg.org/css-pseudo-4/#first-letter-pseudo
- */
-export const firstLetterPattern =
-  /^[\s\p{Zs}\p{P}\p{Mn}]*[\p{L}\p{N}]\p{Mn}*(?:[\s\p{Zs}]*\p{P}\p{Mn}*)*/u;
-/**
  * Indicates the offset position of an element in a document
  */
 export const ELEMENT_OFFSET_ATTR = "data-adapt-eloff";
@@ -322,10 +316,35 @@ export function convertSpecialURL(url: string): string {
 }
 
 export interface DocumentURLTransformer {
+  /**
+   * Make an id that is unique among all documents shown in the page from the
+   * original id and the URL of the document.
+   */
   transformFragment(fragment: string, baseURL: string): string;
 
+  /**
+   * Transform a URL that refers to an element in a document of the book to
+   * `#` and its unique id. Other URLs are not changed.
+   */
   transformURL(url: string, baseURL: string): string;
 
+  /**
+   * Get the id for the view of an element. This is the original id, or the
+   * unique id if another document, or the page that the viewer is embedded in,
+   * already uses the original id.
+   */
+  transformId(id: string, baseURL: string): string;
+
+  /**
+   * Transform a URL that refers to an element in a document of the book to `#`
+   * and the id of its view. Other URLs are not changed.
+   */
+  transformHref(url: string, baseURL: string): string;
+
+  /**
+   * Get the URL of the document and the original id from the id of a view, with
+   * or without `#`.
+   */
   restoreURL(encoded: string): string[];
 }
 
@@ -543,7 +562,10 @@ const customStyleKeys = [
   "--viv-marker-font-family",
   "--viv-marker-font-style",
   "--viv-marker-font-weight",
-  "--viv-marker-font-variant",
+  "--viv-marker-font-variant-ligatures",
+  "--viv-marker-font-variant-caps",
+  "--viv-marker-font-variant-numeric",
+  "--viv-marker-font-variant-east-asian",
   "--viv-marker-unicode-bidi",
   "--viv-marker-direction",
   "--viv-marker-white-space",
@@ -1029,25 +1051,6 @@ export function escapeNameStrToHex(str: string, prefix?: string): string {
 
 export function escapeRegExp(str: string): string {
   return escapeNameStrToHex(str);
-}
-
-export function unescapeCharFromHex(str: string, prefix?: string): string {
-  prefix = typeof prefix === "string" ? prefix : "\\u";
-  if (str.startsWith(prefix)) {
-    return String.fromCharCode(parseInt(str.substring(prefix.length), 16));
-  } else {
-    return str;
-  }
-}
-
-export function unescapeStrFromHex(str: string, prefix?: string): string {
-  prefix = typeof prefix === "string" ? prefix : "\\u";
-
-  function unescapeChar(s) {
-    return unescapeCharFromHex(s, prefix);
-  }
-  const regexp = new RegExp(`${escapeRegExp(prefix)}[0-9a-fA-F]{4}`, "g");
-  return str.replace(regexp, unescapeChar);
 }
 
 /**

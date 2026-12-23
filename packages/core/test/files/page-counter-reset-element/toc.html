@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- Test case for Issue #2419: element-level counter-reset: page persists across pages and documents -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Contents</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<h1>Contents</h1>
+<p>Each volume title page resets the page counter with <code>counter-reset: page 1</code> on its <code>body</code> or <code>section</code>. The following pages and documents continue 2, 3, 4…; the gray number is the physical page.</p>
+<ul class="toc">
+<li><a href="vol1.html#title">Volume 1</a> (expected 1)</li>
+<li><a href="vol1-body.html#ch1">Volume 1, chapter 1</a> (expected 2)</li>
+<li><a href="vol1-body.html#ch2">Volume 1, chapter 2</a> (expected 4)</li>
+<li><a href="vol2-body.html#title">Volume 2</a> (expected 1)</li>
+<li><a href="vol2-body.html#ch1">Volume 2, chapter 1</a> (expected 2)</li>
+<li><a href="vol2-body.html#ch2">Volume 2, chapter 2</a> (expected 10, after <code>counter-increment: page 6</code>)</li>
+</ul>
+</body>
+</html>

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>::marker with content: none</title>
+    <style>
+      @page {
+        size: 600px 2300px;
+        margin: 40px;
+      }
+      body {
+        font: 18px/1.5 sans-serif;
+      }
+      p {
+        margin: 0.5em 0;
+      }
+      ul,
+      ol {
+        margin: 0.25em 0;
+      }
+      .none > li::marker,
+      li.none::marker,
+      .item.none::marker,
+      .footnote.none::marker {
+        content: none;
+      }
+      .inside {
+        list-style-position: inside;
+      }
+      .square {
+        list-style-type: square;
+      }
+      .roman {
+        list-style-type: lower-roman;
+      }
+      .string {
+        list-style-type: "→ ";
+      }
+      .image {
+        list-style-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><rect width="10" height="10" fill="red"/></svg>');
+      }
+      .item {
+        display: list-item;
+        margin-left: 40px;
+      }
+      .example {
+        margin-left: 40px;
+      }
+      .example::before {
+        display: list-item;
+        content: "Generated before";
+      }
+      .example::before::marker {
+        content: none;
+      }
+      .example.decimal::before {
+        list-style-type: decimal;
+      }
+      .example.inside::before {
+        list-style-position: inside;
+      }
+      .var-none {
+        --hide: NONE;
+      }
+      .var-none > li::marker {
+        content: var(--hide);
+      }
+      .full-width > li::marker {
+        text-transform: full-width;
+      }
+      .footnote {
+        float: footnote;
+        display: list-item;
+      }
+      .note::footnote-marker {
+        content: "Note: ";
+      }
+      .target::after {
+        content: " [" target-text(attr(href url), marker) "]";
+      }
+    </style>
+  </head>
+  <body>
+    <p>No list item below has a marker, unless stated otherwise.</p>
+    <p>Outside markers: disc, square, decimal, lower-roman, string, image:</p>
+    <ul class="none">
+      <li>List item</li>
+    </ul>
+    <ul class="none square">
+      <li>List item</li>
+    </ul>
+    <ol class="none">
+      <li>List item</li>
+      <li>List item</li>
+    </ol>
+    <ol class="none roman">
+      <li>List item</li>
+    </ol>
+    <ul class="none string">
+      <li>List item</li>
+    </ul>
+    <ul class="none image">
+      <li>List item</li>
+    </ul>
+    <p>Inside markers: disc, square, decimal, lower-roman, string, image:</p>
+    <ul class="none inside">
+      <li>List item</li>
+    </ul>
+    <ul class="none inside square">
+      <li>List item</li>
+    </ul>
+    <ol class="none inside">
+      <li>List item</li>
+    </ol>
+    <ol class="none inside roman">
+      <li>List item</li>
+    </ol>
+    <ul class="none inside string">
+      <li>List item</li>
+    </ul>
+    <ul class="none inside image">
+      <li>List item</li>
+    </ul>
+    <p>display: list-item on a div:</p>
+    <div class="item none">Div with display: list-item</div>
+    <p>::before::marker of ::before with display: list-item:</p>
+    <div class="example">Regular content</div>
+    <div class="example decimal">Regular content</div>
+    <div class="example inside">Regular content</div>
+    <p>
+      The list-item counter still counts the items without a marker (3., 4.):
+    </p>
+    <ol>
+      <li class="none">List item</li>
+      <li class="none">List item</li>
+      <li>List item</li>
+      <li>List item</li>
+    </ol>
+    <p>
+      Nested lists keep their markers (disc, circle; 1., 2.; square; square
+      with an uppercase NONE from var()):
+    </p>
+    <ul class="none">
+      <li>
+        List item
+        <ul>
+          <li>Nested list item</li>
+        </ul>
+      </li>
+    </ul>
+    <ul>
+      <li class="none">
+        List item
+        <ul>
+          <li>Nested list item</li>
+        </ul>
+      </li>
+    </ul>
+    <ol>
+      <li class="none">
+        List item
+        <ol>
+          <li>Nested list item</li>
+          <li>Nested list item</li>
+        </ol>
+      </li>
+    </ol>
+    <ul class="square">
+      <li class="none">
+        List item
+        <div class="item">Div with display: list-item</div>
+      </li>
+    </ul>
+    <ul class="square var-none">
+      <li>
+        List item
+        <div class="item">Div with display: list-item</div>
+      </li>
+    </ul>
+    <p>
+      target-text() of a marker with content: none is empty, also with a
+      nested list whose markers are elements, but not with ::footnote-marker
+      inside (empty brackets, then [1. ], then empty brackets, then [1. ]):
+    </p>
+    <ol>
+      <li class="none" id="t1">List item</li>
+    </ol>
+    <ol>
+      <li id="t2">List item</li>
+    </ol>
+    <ol>
+      <li class="none" id="t3">
+        List item
+        <ol class="full-width" lang="ja">
+          <li>入れ子</li>
+        </ol>
+      </li>
+    </ol>
+    <p>
+      <a class="target" href="#t1">Link</a>,
+      <a class="target" href="#t2">Link</a>,
+      <a class="target" href="#t3">Link</a>,
+      <a class="target" href="#t4">Link</a>
+      <span class="footnote none" id="t4">
+        Footnote that is a list item with ::marker { content: none }
+      </span>
+    </p>
+    <p>
+      target-text() of a marker is not of an unreferenced footnote aside in
+      the list item ([1. ], [1. ]), but of a referenced one ([Note: ]):
+    </p>
+    <ol class="full-width" lang="ja">
+      <li id="t5">
+        項目
+        <aside class="note" role="doc-footnote">Unreferenced aside</aside>
+      </li>
+    </ol>
+    <ol>
+      <li id="t6">
+        List item
+        <aside class="note" role="doc-footnote">Unreferenced aside</aside>
+      </li>
+    </ol>
+    <p>
+      <a class="target" href="#t5">Link</a>,
+      <a class="target" href="#t6">Link</a>,
+      <a class="target" href="#t7">Link</a>
+      <a href="#t7" role="doc-noteref">*</a>
+    </p>
+    <aside class="note" id="t7" role="doc-footnote">Referenced aside</aside>
+  </body>
+</html>

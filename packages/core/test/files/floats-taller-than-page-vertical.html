@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Floats taller than the page, vertical (Issue #2500)</title>
+    <style>
+      @page {
+        size: 240px 240px;
+        margin: 20px;
+      }
+      :root {
+        font: 12px/20px sans-serif;
+        writing-mode: vertical-rl;
+        orphans: 1;
+        widows: 1;
+      }
+      body,
+      h2,
+      p {
+        margin: 0;
+      }
+      h2 {
+        break-before: page;
+        font-size: 12px;
+      }
+      .main {
+        float: left;
+        box-sizing: border-box;
+        height: 120px;
+        background: lightyellow;
+      }
+      .side {
+        float: right;
+        height: 70px;
+        background: lightblue;
+      }
+      .after {
+        clear: both;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The yellow float is taller than the page. It must start right after the
+      heading and continue on the next pages, and no content may be lost.
+    </p>
+
+    <h2>1. Side float first</h2>
+    <div class="side">
+      <p>Side 1</p>
+      <p>Side 2</p>
+    </div>
+    <div class="main">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+      <p>Line 10</p>
+      <p>Line 11</p>
+      <p>Line 12</p>
+      <p>Line 13</p>
+      <p>Line 14</p>
+      <p>Line 15</p>
+      <p>Line 16</p>
+      <p>Line 17</p>
+      <p>Line 18</p>
+      <p>Line 19</p>
+      <p>Line 20</p>
+    </div>
+    <p class="after">After the floats.</p>
+
+    <h2>2. Side float last, on the last page</h2>
+    <div class="main">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+      <p>Line 10</p>
+      <p>Line 11</p>
+      <p>Line 12</p>
+      <p>Line 13</p>
+      <p>Line 14</p>
+      <p>Line 15</p>
+      <p>Line 16</p>
+      <p>Line 17</p>
+      <p>Line 18</p>
+      <p>Line 19</p>
+      <p>Line 20</p>
+    </div>
+    <div class="side">
+      <p>Side 1</p>
+      <p>Side 2</p>
+    </div>
+    <p class="after">After the floats.</p>
+  </body>
+</html>

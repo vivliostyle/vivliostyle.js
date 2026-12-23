@@ -11,6 +11,7 @@ import yaml from "js-yaml";
 import pLimit from "p-limit";
 import { createTwoFilesPatch } from "diff";
 import prettier from "prettier";
+import { writeViewer } from "./layout-regression-viewer.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2012,6 +2013,30 @@ function getSelectedPageNumbers(rangesValue, totalPages) {
   return [...pages].sort((left, right) => left - right);
 }
 
+/**
+ * The page numbers to compare, for the captures that are restricted by the WPT
+ * page_ranges metadata. Keys: "a" / "b" for the test in the actual / baseline
+ * viewer, followed by the reference number (from 1) for a reference.
+ */
+function getSelectedPages(target, sides) {
+  const selectedPages = {};
+  for (const [side, { test, references }] of Object.entries(sides)) {
+    const select = (key, ranges, captured) => {
+      if (ranges && captured.ok) {
+        selectedPages[key] = getSelectedPageNumbers(
+          ranges,
+          captured.totalPages,
+        );
+      }
+    };
+    select(side, target.actualPageRanges, test);
+    references.forEach(({ reference, result }, index) => {
+      select(`${side}${index + 1}`, reference.baselinePageRanges, result);
+    });
+  }
+  return Object.keys(selectedPages).length > 0 ? { selectedPages } : {};
+}
+
 function capturePageImagePath(dir, key, pageNumber) {
   return path.join(dir, `${key}-p${String(pageNumber).padStart(4, "0")}.png`);
 }
@@ -3402,7 +3427,7 @@ function writeReports(outDir, result, triageStatusMap) {
 <body>
   <main>
     <h1>${escapeHtml(result.labels.actual)} vs ${escapeHtml(result.labels.baseline)}</h1>
-    <p>${escapeHtml(result.options.mode)} mode report generated at ${escapeHtml(result.generatedAt)} · <a class="header-link" href="report.json">JSON</a> · <a class="header-link" href="report.md">Markdown</a> · <a class="header-link" href="triage.yaml">Triage</a></p>
+    <p>${escapeHtml(result.options.mode)} mode report generated at ${escapeHtml(result.generatedAt)} · <a class="header-link" href="viewer.html"><strong>Compare images</strong></a> · <a class="header-link" href="report.json">JSON</a> · <a class="header-link" href="report.md">Markdown</a> · <a class="header-link" href="triage.yaml">Triage</a></p>
     <section class="summary">
       ${summaryCards
         .map((card) => {
@@ -4343,6 +4368,10 @@ async function main() {
           actualReferenceUrl: ref.actualReferenceUrl,
           baselineReferenceUrl: ref.baselineReferenceUrl,
         })),
+        ...getSelectedPages(target, {
+          a: { test: actual, references: actualReferences },
+          b: { test: baseline, references: baselineReferences },
+        }),
       });
 
       if (viewerDiff.pageCountMismatch) {
@@ -4393,11 +4422,13 @@ async function main() {
             ...(actualOutcome?.failingComparisons || []).map((item) => ({
               ...item,
               side: opts.actualLabel,
+              viewer: "actual",
               baselineUrl: item.referenceUrl,
             })),
             ...(baselineOutcome?.failingComparisons || []).map((item) => ({
               ...item,
               side: opts.baselineLabel,
+              viewer: "baseline",
               baselineUrl: item.referenceUrl,
             })),
           ],
@@ -4455,6 +4486,15 @@ async function main() {
         viewerChanged: false,
         actualUrl: target.actualUrl,
         baselineUrl: errorBaselineUrl,
+        ...(Array.isArray(target.references)
+          ? {
+              references: target.references.map((ref) => ({
+                referenceFile: ref.referenceFile,
+                relation: ref.relation,
+                referenceUrl: ref.baselineUrl,
+              })),
+            }
+          : {}),
       });
 
       // Combine actual + baseline errors into one entry per test.
@@ -4621,6 +4661,9 @@ async function main() {
           relation: ref.relation,
           referenceUrl: ref.baselineUrl,
         })),
+        ...getSelectedPages(target, {
+          a: { test: actual, references: baselines },
+        }),
       });
 
       if (!overallPass) {
@@ -4933,11 +4976,23 @@ async function main() {
     triageStatusMap,
   );
   const triagePath = writeTriageTemplate(opts.outDir, result);
+  // The viewer is an extra: failing to write it must not fail the run.
+  let viewerPath = null;
+  try {
+    viewerPath = writeViewer(opts.outDir);
+  } catch (error) {
+    console.warn(
+      `Could not write the viewer: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
 
   console.log(`\n${colorize("Done.", "pass")}`);
   console.log(`Report JSON: ${formatPathForCli(jsonPath)}`);
   console.log(`Report MD:   ${formatPathForCli(mdPath)}`);
   console.log(`Report HTML: ${formatPathForCli(htmlPath)}`);
+  if (viewerPath) {
+    console.log(`Viewer HTML: ${formatPathForCli(viewerPath)}`);
+  }
   console.log(`Triage YAML: ${formatPathForCli(triagePath)}`);
 
   const pendingTriage =

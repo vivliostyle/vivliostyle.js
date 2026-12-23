@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Floats taller than the page (Issue #2500)</title>
+    <style>
+      @page {
+        size: 240px 240px;
+        margin: 20px;
+      }
+      :root {
+        font: 12px/20px sans-serif;
+        orphans: 1;
+        widows: 1;
+      }
+      body,
+      h2,
+      p {
+        margin: 0;
+      }
+      h2 {
+        break-before: page;
+        font-size: 12px;
+      }
+      .main {
+        float: left;
+        box-sizing: border-box;
+        width: 120px;
+        background: lightyellow;
+      }
+      .side {
+        float: right;
+        width: 70px;
+        background: lightblue;
+      }
+      .after {
+        clear: both;
+      }
+      table {
+        width: 100%;
+        border-spacing: 0;
+      }
+      td {
+        padding: 0;
+      }
+      .cover {
+        float: left;
+        width: 200px;
+        height: 200px;
+        margin: -20px;
+        padding: 20px;
+        background: lightgreen;
+      }
+      .footnote {
+        float: footnote;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The yellow float is taller than the page. It must start right after the
+      heading and continue on the next pages, and no content may be lost.
+    </p>
+
+    <h2>1. Side float first</h2>
+    <div class="side">
+      <p>Side 1</p>
+      <p>Side 2</p>
+    </div>
+    <div class="main">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+      <p>Line 10</p>
+      <p>Line 11</p>
+      <p>Line 12</p>
+      <p>Line 13</p>
+      <p>Line 14</p>
+      <p>Line 15</p>
+      <p>Line 16</p>
+      <p>Line 17</p>
+      <p>Line 18</p>
+      <p>Line 19</p>
+      <p>Line 20</p>
+    </div>
+    <p class="after">After the floats.</p>
+
+    <h2>2. Side float last, on the last page</h2>
+    <div class="main">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+      <p>Line 10</p>
+      <p>Line 11</p>
+      <p>Line 12</p>
+      <p>Line 13</p>
+      <p>Line 14</p>
+      <p>Line 15</p>
+      <p>Line 16</p>
+      <p>Line 17</p>
+      <p>Line 18</p>
+      <p>Line 19</p>
+      <p>Line 20</p>
+    </div>
+    <div class="side">
+      <p>Side 1</p>
+      <p>Side 2</p>
+    </div>
+    <p class="after">After the floats.</p>
+
+    <h2>3. A long paragraph, with a footnote</h2>
+    <div class="main">
+      <p>
+        w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18
+        w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33
+        w34 w35 w36 w37 w38 w39 w40
+        <span class="footnote">Footnote</span>
+        w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18
+        w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33
+        w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48
+        w49 w50
+      </p>
+    </div>
+    <p>Text beside the float.</p>
+    <p class="after">After the floats.</p>
+
+    <h2>4. In overflow: hidden</h2>
+    <div style="overflow: hidden">
+      <div class="main">
+        w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18
+        w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33
+        w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48
+        w49 w50 w51 w52 w53 w54 w55 w56 w57 w58 w59 w60 w61 w62 w63
+        w64 w65 w66 w67 w68 w69 w70 w71 w72 w73 w74 w75 w76 w77 w78
+        w79 w80 w81 w82 w83 w84 w85 w86 w87 w88 w89 w90 w91 w92 w93
+        w94 w95 w96 w97 w98 w99 w100 w101 w102 w103 w104 w105 w106
+        w107 w108 w109 w110 w111 w112 w113 w114 w115 w116 w117 w118
+        w119 w120
+      </div>
+    </div>
+    <p class="after">After the floats.</p>
+
+    <h2>5. In a table cell</h2>
+    <table>
+      <tr>
+        <td>
+          <div class="main">
+        w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18
+        w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33
+        w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48
+        w49 w50 w51 w52 w53 w54 w55 w56 w57 w58 w59 w60 w61 w62 w63
+        w64 w65 w66 w67 w68 w69 w70 w71 w72 w73 w74 w75 w76 w77 w78
+        w79 w80 w81 w82 w83 w84 w85 w86 w87 w88 w89 w90 w91 w92 w93
+        w94 w95 w96 w97 w98 w99 w100 w101 w102 w103 w104 w105 w106
+        w107 w108 w109 w110 w111 w112 w113 w114 w115 w116 w117 w118
+        w119 w120
+          </div>
+        </td>
+      </tr>
+    </table>
+    <p class="after">After the floats.</p>
+
+    <h2>6. A forced break in the float</h2>
+    <div class="main">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <div style="break-before: page">
+        <p>Text 1</p>
+        <p>Text 2</p>
+        <p>Text 3</p>
+        <p>Text 4</p>
+        <p>Text 5</p>
+        <p>Text 6</p>
+        <p>Text 7</p>
+        <p>Text 8</p>
+        <p>Text 9</p>
+        <p>Text 10</p>
+        <p>Text 11</p>
+        <p>Text 12</p>
+      </div>
+    </div>
+    <p class="after">After the floats.</p>
+
+    <h2>7. clear: all after the float</h2>
+    <div class="main">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+      <p>Line 10</p>
+      <p>Line 11</p>
+      <p>Line 12</p>
+    </div>
+    <p style="clear: all">After the floats.</p>
+
+    <h2>8. A green page, not divided</h2>
+    <div class="cover">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+      <p>Line 10</p>
+    </div>
+    <p>After the floats.</p>
+
+    <h2>9. A page break after the float</h2>
+    <div class="main">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+      <p>Line 10</p>
+      <p>Line 11</p>
+      <p>Line 12</p>
+    </div>
+    <h2>10. On a new page</h2>
+
+    <h2>11. A page break before the float</h2>
+    <div class="main" style="break-before: page">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+      <p>Line 10</p>
+      <p>Line 11</p>
+      <p>Line 12</p>
+    </div>
+    <p style="clear: both">After the float.</p>
+
+    <h2>12. In a block with overflow: hidden</h2>
+    <div style="overflow: hidden">
+      <div class="main" style="break-before: page">
+        <p>Line 1</p>
+        <p>Line 2</p>
+        <p>Line 3</p>
+        <p>Line 4</p>
+        <p>Line 5</p>
+        <p>Line 6</p>
+        <p>Line 7</p>
+        <p>Line 8</p>
+        <p>Line 9</p>
+        <p>Line 10</p>
+        <p>Line 11</p>
+        <p>Line 12</p>
+      </div>
+    </div>
+    <p>After the float.</p>
+  </body>
+</html>
