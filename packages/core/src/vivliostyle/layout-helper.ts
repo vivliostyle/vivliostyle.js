@@ -885,6 +885,57 @@ function calculateInlineAnchorEdge(
   return NaN;
 }
 
+/** Elements that are atomic inline boxes also with `display: inline` */
+export const REPLACED_OR_CONTROL =
+  /^(img|svg|video|canvas|iframe|object|embed|input|select|textarea|button|audio)$/;
+
+/**
+ * Whether a box, except an absolutely positioned one, which may have another
+ * containing block, has a percentage in its block size properties.
+ */
+export function hasPercentageBlockSize(
+  element: Element,
+  blockSizeP: string,
+): boolean {
+  return (
+    !/^(absolute|fixed)$/.test(Base.getCSSProperty(element, "position")) &&
+    [blockSizeP, `min-${blockSizeP}`, `max-${blockSizeP}`].some((prop) =>
+      Base.getCSSProperty(element, prop).includes("%"),
+    )
+  );
+}
+
+/** The element of the template for table cells, around their contents */
+export const TABLE_CELL_CONTAINER = ".-vivliostyle-table-cell-container";
+
+/**
+ * Set to the element of the template for table cells when the block size of a
+ * box in the cell is a percentage of that of the cell
+ */
+export const PERCENTAGE_IN_TABLE_CELL = "data-viv-percentage-in-table-cell";
+
+/**
+ * Remove or restore the boxes generated around the contents of a table cell.
+ * Without them, the percentage block sizes of the contents resolve against the
+ * cell. (Issue #2453)
+ * @param container the element of the template for table cells
+ */
+export function setTableCellContainerBoxes(
+  container: Element,
+  hasBoxes: boolean,
+): void {
+  Base.setCSSProperty(
+    container,
+    "display",
+    hasBoxes ? "flow-root" : "contents",
+  );
+  const parent = container.parentElement;
+  if (parent && parent.style.display !== "table-cell") {
+    // The element of the pseudo-column for the contents
+    Base.setCSSProperty(parent, "display", hasBoxes ? "" : "contents");
+  }
+}
+
 /**
  * Calculate the position of the "after" edge in the block-progression.
  * Returns the edge position in pixels if it was determined successfully,

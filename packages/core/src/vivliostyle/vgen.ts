@@ -593,11 +593,12 @@ function isDefiniteBlockSize(size: string): boolean {
  * They are rounded down, so that boxes that fill a page together still do.
  * Absolutely positioned boxes are left as they are, because they may have
  * another containing block.
+ * @param containingBlockSize the size in px, or a CSS length
  */
 function resolvePercentageBlockSizes(
   elem: Element,
   blockSizeP: string,
-  containingBlockSize: number,
+  containingBlockSize: number | string,
 ): void {
   if (/^(absolute|fixed)$/.test(Base.getCSSProperty(elem, "position"))) {
     return;
@@ -605,10 +606,10 @@ function resolvePercentageBlockSizes(
   for (const prop of [blockSizeP, `min-${blockSizeP}`, `max-${blockSizeP}`]) {
     const value = Base.getCSSProperty(elem, prop);
     if (value.includes("%")) {
-      const resolved = value.replace(
-        /([\d.]+)%/g,
-        (_, percentage) =>
-          `${Math.floor(Number(percentage) * containingBlockSize) / 100}px`,
+      const resolved = value.replace(/([\d.]+)%/g, (_, percentage) =>
+        typeof containingBlockSize === "number"
+          ? `${Math.floor(Number(percentage) * containingBlockSize) / 100}px`
+          : `calc(${containingBlockSize} * ${Number(percentage) / 100})`,
       );
       Base.setCSSProperty(elem, prop, resolved);
     }
@@ -3911,7 +3912,17 @@ export class ViewFactory
         } else {
           if (!firstTime) {
             const blockSizeP = nodeContext.vertical ? "width" : "height";
-            if (Base.getCSSProperty(result, blockSizeP)) {
+            const blockSize = Base.getCSSProperty(result, blockSizeP);
+            if (blockSize) {
+              if (
+                nodeContext.display === "table-cell" &&
+                !blockSize.includes("%")
+              ) {
+                (result as HTMLElement).style.setProperty(
+                  "--viv-table-cell-block-size",
+                  blockSize,
+                );
+              }
               // When a box with a specified block size is fragmented,
               // the fragmented box should not have the block size.
               // If the box is table-row, set a very small block size
@@ -6607,12 +6618,66 @@ export class ViewFactory
     ) {
       parent = parent.parent;
     }
-    if (parent && parent.fragmentedBlockSize !== null) {
-      resolvePercentageBlockSizes(
+    if (!parent) {
+      return;
+    }
+    const blockSizeP = parent.vertical ? "width" : "height";
+    if (parent.fragmentedBlockSize !== null) {
+      resolvePercentageBlockSizes(elem, blockSizeP, parent.fragmentedBlockSize);
+    } else {
+      this.resolvePercentageInTableCell(
         elem,
-        parent.vertical ? "width" : "height",
-        parent.fragmentedBlockSize,
+        blockSizeP,
+        parent.viewNode as Element,
       );
+    }
+  }
+
+  /**
+   * Let the percentage block sizes of a box, if it has any and is in a table
+   * cell, resolve against the cell. (Issue #2453)
+   */
+  private resolvePercentageInTableCell(
+    elem: Element,
+    blockSizeP: string,
+    containingBlock: Element,
+  ): void {
+    const isReplaced = LayoutHelper.REPLACED_OR_CONTROL.test(elem.localName);
+    let container = containingBlock;
+    if (isReplaced) {
+      // An image in a box with a percentage also depends on the cell
+      while (
+        container &&
+        LayoutHelper.hasPercentageBlockSize(container, blockSizeP)
+      ) {
+        container = container.parentElement;
+      }
+    }
+    if (
+      !container?.matches(LayoutHelper.TABLE_CELL_CONTAINER) ||
+      !LayoutHelper.hasPercentageBlockSize(elem, blockSizeP)
+    ) {
+      return;
+    }
+    const cellBlockSize = container
+      .closest<HTMLElement>("[style*='display: table-cell']")
+      ?.style.getPropertyValue("--viv-table-cell-block-size");
+    if (!cellBlockSize) {
+      container.setAttribute(LayoutHelper.PERCENTAGE_IN_TABLE_CELL, "");
+      if (
+        isReplaced ||
+        container.closest(
+          "[style*='display: table-header-group'], [style*='display: table-footer-group']",
+        )
+      ) {
+        // The size of an image is necessary for the layout of the cell.
+        // Table headers and footers are not broken between pages.
+        LayoutHelper.setTableCellContainerBoxes(container, false);
+      }
+    } else if (isReplaced && container === containingBlock) {
+      // The cell continues from the previous fragment without its block size.
+      // Other boxes than replaced elements are as high as their contents.
+      resolvePercentageBlockSizes(elem, blockSizeP, cellBlockSize);
     }
   }
 

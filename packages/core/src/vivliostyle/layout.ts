@@ -2044,7 +2044,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           this.clientLayout,
           this.writingMode,
         );
-      } else if (REPLACED_OR_CONTROL.test((node as Element).localName)) {
+      } else if (
+        LayoutHelper.REPLACED_OR_CONTROL.test((node as Element).localName)
+      ) {
         rects = this.clientLayout.getElementClientRects(node as Element);
       }
       LayoutHelper.adjustRectsForColumnBreaking(rects, this.writingMode);
@@ -4951,7 +4953,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             // the links in a gallery, does not keep the next float on the
             // page. (Issue #2506)
             (isFloat &&
-              !REPLACED_OR_CONTROL.test(element.localName) &&
+              !LayoutHelper.REPLACED_OR_CONTROL.test(element.localName) &&
               !this.findFirstLineContent(element)))
         ) {
           // An inline box adding nothing to the line: look into it, for an
@@ -5033,7 +5035,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       if (
         element.localName === "br" ||
         (Display.isInlineLevel(display) &&
-          (display !== "inline" || REPLACED_OR_CONTROL.test(element.localName)))
+          (display !== "inline" ||
+            LayoutHelper.REPLACED_OR_CONTROL.test(element.localName)))
       ) {
         // A forced line break or an atomic inline box (a replaced element or
         // an inline-block, etc.)
@@ -7365,10 +7368,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     return repetitiveElements;
   }
 }
-
-/** Elements that are atomic inline boxes also with `display: inline` */
-const REPLACED_OR_CONTROL =
-  /^(img|svg|video|canvas|iframe|object|embed|input|select|textarea|button|audio)$/;
 
 function isOverflowingEdge(
   breakPosition: Layout.BreakPosition | undefined,

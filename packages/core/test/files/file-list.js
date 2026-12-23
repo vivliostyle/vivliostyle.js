@@ -2192,6 +2192,15 @@ module.exports = [
         file: "table/table-cell-content-after-tall-image.html",
         title: "Table cell content after an image taller than the page",
       },
+      {
+        file: "table/table-cell-percentage-height.html",
+        title: "Percentage heights in table cells (Issue #2453)",
+      },
+      {
+        file: "table/table-cell-percentage-height-vertical.html",
+        title:
+          "Percentage heights in table cells (vertical writing-mode, Issue #2453)",
+      },
     ],
   },
   {

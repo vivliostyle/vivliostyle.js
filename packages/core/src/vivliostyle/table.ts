@@ -108,7 +108,9 @@ export class TableCellFragment {
     if (alignContent && alignContent !== "normal") {
       Base.setCSSProperty(element, "align-content", "normal");
     }
-    const bp = this.pseudoColumn.findAcceptableBreakPosition();
+    const bp = this.measureWithContainerBoxes(() =>
+      this.pseudoColumn.findAcceptableBreakPosition(),
+    );
     Base.setCSSProperty(element, "vertical-align", verticalAlign);
     if (alignContent && alignContent !== "normal") {
       Base.setCSSProperty(element, "align-content", alignContent);
@@ -122,6 +124,53 @@ export class TableCellFragment {
    */
   findEndBreakPosition(): Layout.BreakPositionAndNodeContext {
     return this.pseudoColumn.findEndBreakPosition();
+  }
+
+  /**
+   * Measure the contents of the cell in the boxes generated around them, if
+   * they have been removed for percentage block sizes. In them, the boxes with
+   * percentages are only as high as their own contents, as after a break in
+   * the row: one filling the cell, e.g. with a background, does not prevent it.
+   */
+  measureWithContainerBoxes<T>(measure: () => T): T {
+    const element = this.pseudoColumn.getColumnElement() as HTMLElement;
+    if (element.style.display !== "contents") {
+      return measure();
+    }
+    const container = element.firstElementChild as HTMLElement;
+    fixReplacedElementBlockSizes(
+      element,
+      this.cellNodeContext.vertical,
+      this.column.clientLayout,
+    );
+    LayoutHelper.setTableCellContainerBoxes(container, true);
+    const result = measure();
+    LayoutHelper.setTableCellContainerBoxes(container, false);
+    return result;
+  }
+}
+
+/**
+ * Keep the used block sizes of the replaced elements with percentages. They
+ * would have their natural sizes without the block size of the table cell.
+ */
+function fixReplacedElementBlockSizes(
+  root: Element,
+  vertical: boolean,
+  clientLayout: Vtree.ClientLayout,
+): void {
+  const blockSizeP = vertical ? "width" : "height";
+  for (const element of root.querySelectorAll("[style*='%']")) {
+    if (
+      LayoutHelper.REPLACED_OR_CONTROL.test(element.localName) &&
+      LayoutHelper.hasPercentageBlockSize(element, blockSizeP)
+    ) {
+      const blockSize =
+        clientLayout.getElementComputedStyle(element)[blockSizeP];
+      Base.setCSSProperty(element, blockSizeP, blockSize);
+      Base.setCSSProperty(element, `min-${blockSizeP}`, "");
+      Base.setCSSProperty(element, `max-${blockSizeP}`, "");
+    }
   }
 }
 
@@ -319,9 +368,11 @@ export class InsideTableRowBreakPosition
         // and the overflows flag that was set before the box break may be no longer valid.
         // So,check the overflow again, and if the cell does not overflow, reduce the penalty.
         // (Issue #1403)
-        const overflows = cellFragments[i].column.checkOverflowAndSaveEdge(
-          bp.nodeContext,
-          null,
+        const overflows = cellFragments[i].measureWithContainerBoxes(() =>
+          cellFragments[i].column.checkOverflowAndSaveEdge(
+            bp.nodeContext,
+            null,
+          ),
         );
         if (!overflows) {
           penalty1 -= 3;
@@ -942,6 +993,11 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     this.postLayoutBlockContents(state);
     this.checkLayoutConstraint(nodeContext);
     if (nodeContext.sourceNode === formattingContext.tableSourceNode) {
+      resolvePercentagesInTableCells(
+        [formattingContext.getRootViewNode(nodeContext) as Element],
+        nodeContext,
+        this.column,
+      );
       const computedStyle = clientLayout.getElementComputedStyle(
         formattingContext.getRootViewNode(nodeContext) as Element,
       );
@@ -1586,6 +1642,11 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     } else if (
       nodeContext.sourceNode === this.formattingContext.tableSourceNode
     ) {
+      resolvePercentagesInTableCells(
+        [this.formattingContext.getRootViewNode(nodeContext) as Element],
+        nodeContext,
+        this.column,
+      );
       nodeContext.overflow = this.column.checkOverflowAndSaveEdge(
         nodeContext,
         null,
@@ -1597,6 +1658,17 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       const pending = cont && cont.isPending() ? cont : Task.newResult(true);
       return pending.thenAsync(() => {
         if (!state.break) {
+          // The cells that end in this row
+          const cells = this.formattingContext
+            .getCellsFallingOnRow(this.currentRowIndex)
+            .filter(
+              (cell) =>
+                cell.rowIndex + cell.rowSpan - 1 === this.currentRowIndex,
+            )
+            .map((cell) => this.formattingContext.getCellFragmentOfCell(cell))
+            .filter((fragment) => !!fragment)
+            .map((fragment) => fragment.cellNodeContext.viewNode as Element);
+          resolvePercentagesInTableCells(cells, nodeContext, this.column);
           const overflown = this.column.checkOverflowAndSaveEdge(
             nodeContext,
             null,
@@ -2200,6 +2272,15 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
     const formattingContext = getTableFormattingContext(
       nodeContext.formattingContext,
     );
+    // Before the block sizes of the table and its broken cells are removed
+    const rootViewNode = formattingContext.getRootViewNode(nodeContext);
+    if (rootViewNode) {
+      fixReplacedElementBlockSizes(
+        rootViewNode as Element,
+        formattingContext.vertical,
+        column.clientLayout,
+      );
+    }
     if (nodeContext.display === "table-row") {
       const rowIndex = formattingContext.findRowIndexBySourceNode(
         nodeContext.sourceNode,
@@ -2371,9 +2452,7 @@ function fixTableCellWrapperForBaseline(cellViewNode: Element): void {
   if (cellStyle.verticalAlign !== "baseline") {
     return;
   }
-  const wrapper = cellElement.querySelector(
-    ".-vivliostyle-table-cell-container",
-  );
+  const wrapper = cellElement.querySelector(LayoutHelper.TABLE_CELL_CONTAINER);
   if (!wrapper) {
     return;
   }
@@ -2388,6 +2467,57 @@ function fixTableCellWrapperForBaseline(cellViewNode: Element): void {
     }
   }
   Base.setCSSProperty(wrapper, "display", "contents");
+}
+
+/**
+ * Let the percentage block sizes in table cells resolve against the cells, by
+ * removing the boxes generated around the contents of the cells. It is done
+ * when the cells have been laid out, since boxes with percentages can move
+ * other contents out of the cell, e.g. a paragraph after a box with
+ * `height: 100%`. If those would be lost out of the page, the boxes are
+ * restored. In Firefox, which does not extend a cell for the contents of the
+ * boxes with percentages, they are when any contents are out of the cell.
+ */
+function resolvePercentagesInTableCells(
+  roots: Element[],
+  nodeContext: Vtree.NodeContext,
+  column: Layout.Column,
+): void {
+  const attribute = LayoutHelper.PERCENTAGE_IN_TABLE_CELL;
+  const containers = roots.flatMap((root) => [
+    ...root.querySelectorAll<HTMLElement>(`[${attribute}]`),
+  ]);
+  for (const container of containers) {
+    container.removeAttribute(attribute);
+    LayoutHelper.setTableCellContainerBoxes(container, false);
+  }
+  const vertical = nodeContext.vertical;
+  for (const container of containers) {
+    const cell = container.closest("[style*='display: table-cell']");
+    const contentSize = vertical ? cell.scrollWidth : cell.scrollHeight;
+    if (contentSize <= (vertical ? cell.clientWidth : cell.clientHeight)) {
+      continue;
+    }
+    const cellRect = LayoutHelper.getElementClientRectAdjusted(
+      column.clientLayout,
+      cell,
+      column.writingMode,
+    );
+    const offset = BreakPosition.calculateOffset(
+      nodeContext,
+      column.collectElementsOffset(),
+    ).current;
+    if (
+      Base.browserType === "firefox" ||
+      column.isOverflown(
+        column.getBeforeEdge(cellRect) +
+          column.getBoxDir() * (contentSize + offset),
+      )
+    ) {
+      fixReplacedElementBlockSizes(cell, vertical, column.clientLayout);
+      LayoutHelper.setTableCellContainerBoxes(container, true);
+    }
+  }
 }
 
 /**

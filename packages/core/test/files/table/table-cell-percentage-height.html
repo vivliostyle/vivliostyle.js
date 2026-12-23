@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Percentage heights in table cells</title>
+    <style>
+      @page {
+        size: 360px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        inline-size: 100%;
+        margin-block-end: 20px;
+        border-spacing: 0;
+      }
+      th,
+      td {
+        border: 1px solid gray;
+        padding: 0;
+        vertical-align: top;
+      }
+      .red {
+        background: red;
+      }
+      .full {
+        block-size: 100%;
+        background: #9d9;
+      }
+      .half {
+        block-size: 50%;
+        background: #9d9;
+      }
+      .min {
+        min-block-size: 100%;
+        background: #9d9;
+      }
+      .center {
+        display: flex;
+        align-items: center;
+      }
+      img {
+        display: block;
+      }
+      .space {
+        block-size: 160px;
+      }
+      .next {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p>There should be no red in this document.</p>
+    <table>
+      <tr style="block-size: 80px">
+        <td class="red" style="block-size: 80px">
+          <div class="full">100%</div>
+        </td>
+        <td class="red" style="block-size: 80px">
+          <div class="full center">100%, centered</div>
+        </td>
+        <td class="red" style="block-size: 80px"><div class="min">min 100%</div></td>
+        <td style="block-size: 80px; vertical-align: middle">
+          <div class="half">50% in the middle</div>
+        </td>
+      </tr>
+      <tr>
+        <td style="block-size: 60px">
+          <img
+            style="block-size: 100%"
+            alt=""
+            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Ccircle cx='100' cy='100' r='100' fill='green'/%3E%3C/svg%3E"
+          />
+        </td>
+        <td style="block-size: 60px">
+          <img
+            style="max-block-size: 50%"
+            alt=""
+            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Ccircle cx='100' cy='100' r='100' fill='green'/%3E%3C/svg%3E"
+          />
+        </td>
+        <td class="red" style="block-size: 60px">
+          <div class="full"><div class="half" style="background: #7ad">50% of 100%</div></div>
+        </td>
+        <td>Image heights: 60px and 30px</td>
+      </tr>
+    </table>
+
+    <p class="next">The boxes fill the cells also in a table broken between pages.</p>
+    <table>
+      <thead>
+        <tr>
+          <th class="red" style="block-size: 40px"><div class="full center">Header</div></th>
+          <th>Image 50px</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="red" rowspan="2" style="block-size: 102px">
+            <div class="full">Rows 1 and 2</div>
+          </td>
+          <td style="block-size: 50px">
+            <img
+              style="block-size: 100%"
+              alt=""
+              src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Ccircle cx='100' cy='100' r='100' fill='green'/%3E%3C/svg%3E"
+            />
+          </td>
+        </tr>
+        <tr>
+          <td style="block-size: 50px">
+            <img
+              style="block-size: 100%"
+              alt=""
+              src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Ccircle cx='100' cy='100' r='100' fill='green'/%3E%3C/svg%3E"
+            />
+          </td>
+        </tr>
+        <tr>
+          <td class="red" style="block-size: 50px"><div class="full">Row 3</div></td>
+          <td style="block-size: 50px">
+            <img
+              style="block-size: 100%"
+              alt=""
+              src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Ccircle cx='100' cy='100' r='100' fill='green'/%3E%3C/svg%3E"
+            />
+          </td>
+        </tr>
+        <tr>
+          <td class="red" style="block-size: 50px"><div class="full">Row 4</div></td>
+          <td style="block-size: 50px">
+            <img
+              style="block-size: 100%"
+              alt=""
+              src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Ccircle cx='100' cy='100' r='100' fill='green'/%3E%3C/svg%3E"
+            />
+          </td>
+        </tr>
+        <tr>
+          <td class="red" style="block-size: 50px"><div class="full">Row 5</div></td>
+          <td style="block-size: 50px">
+            <img
+              style="block-size: 100%"
+              alt=""
+              src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Ccircle cx='100' cy='100' r='100' fill='green'/%3E%3C/svg%3E"
+            />
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="next space">A row broken between pages: no lines are lost, and the image is 60px high.</div>
+    <table>
+      <tr>
+        <td style="block-size: 60px">
+          <p>Line 1<br />Line 2<br />Line 3<br />Line 4<br />Line 5<br />Line 6</p>
+        </td>
+        <td style="block-size: 60px">
+          <div class="full">Box</div>
+          <p>Line 1<br />Line 2<br />Line 3<br />Line 4<br />Line 5</p>
+        </td>
+        <td style="block-size: 60px">
+          <p>Line 1<br />Line 2<br />Line 3<br />Line 4</p>
+          <img
+            style="block-size: 100%"
+            alt=""
+            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Ccircle cx='100' cy='100' r='100' fill='green'/%3E%3C/svg%3E"
+          />
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
