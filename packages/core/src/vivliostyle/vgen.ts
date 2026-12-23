@@ -6546,6 +6546,8 @@ export class ViewFactory
     const blockSizeP = nodeContext.vertical ? "width" : "height";
     const blockSize = Base.getCSSProperty(elem, blockSizeP);
     if (
+      // Removed from the view, as it moves to the next fragment as a whole
+      !elem.isConnected ||
       nodeContext.display?.includes("table") ||
       !isDefiniteBlockSize(blockSize) ||
       (blockSize.includes("%") &&
