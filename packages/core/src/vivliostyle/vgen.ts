@@ -615,6 +615,29 @@ function resolvePercentageBlockSizes(
   }
 }
 
+/**
+ * The total size of the padding and border of a box in its block direction
+ */
+function getBlockEdgeSize(
+  style: CSSStyleDeclaration,
+  vertical: boolean,
+): number {
+  const edges = vertical
+    ? [
+        style.paddingLeft,
+        style.paddingRight,
+        style.borderLeftWidth,
+        style.borderRightWidth,
+      ]
+    : [
+        style.paddingTop,
+        style.paddingBottom,
+        style.borderTopWidth,
+        style.borderBottomWidth,
+      ];
+  return edges.reduce((size, edge) => size + parseFloat(edge), 0);
+}
+
 let wrapBeforeAfterSupported: boolean | undefined;
 
 /**
@@ -6583,21 +6606,8 @@ export class ViewFactory
     if (isClone) {
       Base.setCSSProperty(elem, "box-decoration-break", "clone");
     }
-    const edges = nodeContext.vertical
-      ? [
-          style.paddingLeft,
-          style.paddingRight,
-          style.borderLeftWidth,
-          style.borderRightWidth,
-        ]
-      : [
-          style.paddingTop,
-          style.paddingBottom,
-          style.borderTopWidth,
-          style.borderBottomWidth,
-        ];
     nodeContext.fragmentedBlockSize = Math.max(
-      edges.reduce((size, edge) => size - parseFloat(edge), borderBoxSize),
+      borderBoxSize - getBlockEdgeSize(style, nodeContext.vertical),
       0,
     );
   }
@@ -6680,17 +6690,36 @@ export class ViewFactory
     } else if (isReplaced && container === containingBlock) {
       // The cell continues from the previous fragment without its block size.
       // Other boxes than replaced elements are as high as their contents.
-      // Get the size in px from a property that takes any length, since the
-      // size may be relative to the font of the cell.
-      Base.setCSSProperty(cell, "scroll-margin-top", cellBlockSize);
-      const { scrollMarginTop } = this.viewport.window.getComputedStyle(cell);
-      Base.setCSSProperty(cell, "scroll-margin-top", "");
       resolvePercentageBlockSizes(
         elem,
         blockSizeP,
-        parseFloat(scrollMarginTop),
+        this.getTableCellContentBlockSize(cell, cellBlockSize, blockSizeP),
       );
     }
+  }
+
+  /**
+   * The size in px of the content box that a table cell has with the specified
+   * block size when it is not broken.
+   */
+  private getTableCellContentBlockSize(
+    cell: HTMLElement,
+    blockSize: string,
+    blockSizeP: string,
+  ): number {
+    // A broken cell has no padding and border at the break
+    const boxBreakFlags = Break.getBoxBreakFlags(cell);
+    Break.setBoxBreakFlags(cell, []);
+    // This property takes any length, and its computed value is in px
+    Base.setCSSProperty(cell, "scroll-margin-top", blockSize);
+    const style = this.viewport.window.getComputedStyle(cell);
+    let size = parseFloat(style.scrollMarginTop);
+    if (style.boxSizing === "border-box") {
+      size -= getBlockEdgeSize(style, blockSizeP === "width");
+    }
+    Base.setCSSProperty(cell, "scroll-margin-top", "");
+    Break.setBoxBreakFlags(cell, boxBreakFlags);
+    return Math.max(size, 0);
   }
 
   /** @override */

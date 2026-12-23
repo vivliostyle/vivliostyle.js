@@ -160,18 +160,20 @@ function fixReplacedElementBlockSizes(
   clientLayout: Vtree.ClientLayout,
 ): void {
   const blockSizeP = vertical ? "width" : "height";
-  for (const element of root.querySelectorAll("[style*='%']")) {
-    if (
+  const elements = [...root.querySelectorAll("[style*='%']")].filter(
+    (element) =>
       LayoutHelper.REPLACED_OR_CONTROL.test(element.localName) &&
-      LayoutHelper.hasPercentageBlockSize(element, blockSizeP)
-    ) {
-      const blockSize =
-        clientLayout.getElementComputedStyle(element)[blockSizeP];
-      Base.setCSSProperty(element, blockSizeP, blockSize);
-      Base.setCSSProperty(element, `min-${blockSizeP}`, "");
-      Base.setCSSProperty(element, `max-${blockSizeP}`, "");
-    }
-  }
+      LayoutHelper.hasPercentageBlockSize(element, blockSizeP),
+  );
+  // Read all the sizes before any of them is changed
+  const blockSizes = elements.map(
+    (element) => clientLayout.getElementComputedStyle(element)[blockSizeP],
+  );
+  elements.forEach((element, i) => {
+    Base.setCSSProperty(element, blockSizeP, blockSizes[i]);
+    Base.setCSSProperty(element, `min-${blockSizeP}`, "");
+    Base.setCSSProperty(element, `max-${blockSizeP}`, "");
+  });
 }
 
 export class TableCaptionView {
