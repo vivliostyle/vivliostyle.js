@@ -113,6 +113,7 @@ describe("table", function () {
         nodeContextOverflowingDueToRepetitiveElements: null,
       };
       formattingContext.addCellFragment(0, 0, {
+        cellNodeContext: { viewNode: sourceCell },
         pseudoColumn: {
           getColumn: function () {
             return {
