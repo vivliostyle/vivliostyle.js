@@ -683,7 +683,8 @@ export class Styler implements AbstractStyler {
     name: string,
   ): boolean {
     const cascVal = style[name] as CssCascade.CascadeValue;
-    return cascVal && cascVal.evaluate(this.context) !== map.get(name);
+    const value = cascVal?.evaluate(this.context);
+    return !!value && !Css.isDefaultingValue(value) && value !== map.get(name);
   }
 
   transferPropsToRoot(
@@ -749,10 +750,7 @@ export class Styler implements AbstractStyler {
             this.context,
           )
         : null;
-      if (
-        (backgroundColor && !Css.isDefaultingValue(backgroundColor)) ||
-        (backgroundImage && !Css.isDefaultingValue(backgroundImage))
-      ) {
+      if (backgroundColor || backgroundImage) {
         // css-backgrounds-3 §2.11: the element does not paint this background.
         this.transferPropsToRoot(elemStyle, this.validatorSet.backgroundProps);
         // background-position-x/-y are not part of the `background` shorthand
