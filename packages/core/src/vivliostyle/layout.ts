@@ -1995,7 +1995,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       return false;
     }
     const { viewNode } = nodeContext;
-    const range = viewNode.ownerDocument.createRange();
     const walker = viewNode.ownerDocument.createTreeWalker(
       viewNode,
       NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
@@ -2004,8 +2003,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       const node = walker.currentNode;
       let rects: Vtree.ClientRect[] = [];
       if (node.nodeType === 3) {
-        range.selectNodeContents(node);
-        rects = this.clientLayout.getRangeClientRects(range);
+        rects = RangeClientRects.getLayoutClientRectsOfNodeContents(
+          this.clientLayout,
+          node,
+        );
+        LayoutHelper.adjustTextRectsForLineHeight(
+          rects,
+          node.parentElement,
+          this.clientLayout,
+          this.writingMode,
+        );
       } else if (REPLACED_OR_CONTROL.test((node as Element).localName)) {
         rects = this.clientLayout.getElementClientRects(node as Element);
       }
@@ -5579,7 +5586,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         while (
           node &&
           (VtreeImpl.canIgnore(node, nc.parent.whitespace) ||
-            LayoutHelper.isOutOfFlow(node))
+            LayoutHelper.isOutOfPagedFlow(node))
         ) {
           node = node.previousSibling;
         }
@@ -5601,22 +5608,22 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         nodeContext.after ||
         nodeContext.floatSide ||
         !nodeContext.parent?.viewNode ||
-        LayoutHelper.isOutOfFlow(nodeContext.parent.viewNode)
+        LayoutHelper.isOutOfPagedFlow(nodeContext.parent.viewNode)
       ) {
         return false;
       }
       let sawOutOfFlowSibling = false;
       for (let nc = nodeContext; nc?.parent && !nc.after; nc = nc.parent) {
-        if (nc !== nodeContext && LayoutHelper.isOutOfFlow(nc.viewNode)) {
+        if (nc !== nodeContext && LayoutHelper.isOutOfPagedFlow(nc.viewNode)) {
           return false;
         }
         let node = nc.viewNode?.previousSibling;
         while (
           node &&
           (VtreeImpl.canIgnore(node, nc.parent.whitespace) ||
-            LayoutHelper.isOutOfFlow(node))
+            LayoutHelper.isOutOfPagedFlow(node))
         ) {
-          if (LayoutHelper.isOutOfFlow(node)) {
+          if (LayoutHelper.isOutOfPagedFlow(node)) {
             sawOutOfFlowSibling = true;
           }
           node = node.previousSibling;
