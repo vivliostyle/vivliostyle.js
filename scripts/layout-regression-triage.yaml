@@ -842,6 +842,38 @@
     - 8
     - 9
     - 10
+- id: "0472"
+  category: Float and clear
+  title: "Float with clear (Issue #1803)"
+  file: float-clear.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2692: content with clear after a float at the end of the page is no longer lost; clearance without the extra 1/8 px"
+  approvedViewer: https://vivliostyle-git-fix-clear-after-float-at-page-end-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-clear.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-clear.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0473"
+  category: Float and clear
+  title: "Float with clear, vertical-rl (Issue #1803)"
+  file: float-clear-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2692: content with clear after a float at the end of the page is no longer lost; clearance without the extra 1/8 px"
+  approvedViewer: https://vivliostyle-git-fix-clear-after-float-at-page-end-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-clear-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-clear-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0474"
   category: Float and clear
   title: "Floats at the end of the page (Issue #2506)"
@@ -1008,6 +1040,51 @@
     - 6
     - 7
     - 8
+- id: "0479"
+  category: Float and clear
+  title: Clear after a float at the end of the page
+  file: clear-at-page-end.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2692: content with clear after a float at the end of the page is no longer lost; clearance without the extra 1/8 px"
+  approvedViewer: https://vivliostyle-git-fix-clear-after-float-at-page-end-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-at-page-end.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-at-page-end.html&zoom=1&spread=false
+  pageCountActual: 19
+  pageCountBaseline: 13
+  diffPages:
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+- id: "0480"
+  category: Float and clear
+  title: Clear after a float in balanced columns
+  file: clear-at-page-end-columns.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2692: content with clear after a float at the end of the page is no longer lost; clearance without the extra 1/8 px"
+  approvedViewer: https://vivliostyle-git-fix-clear-after-float-at-page-end-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-at-page-end-columns.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-at-page-end-columns.html&zoom=1&spread=false
+  diffPages:
+    - 3
+    - 4
 - id: "0506"
   category: Footnotes
   title: "Footnote in footnote (Issue #1352)"
