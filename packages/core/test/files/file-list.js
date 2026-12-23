@@ -2230,6 +2230,7 @@ module.exports = [
           "root-margin-collapse/height.html",
           "root-margin-collapse/margin.html",
           "root-margin-collapse/columns.html",
+          "root-margin-collapse/column-fill.html",
           "root-margin-collapse/vertical.html",
         ],
         title: "Margins of the root element and its children (Issue #2616)",

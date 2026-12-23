@@ -598,7 +598,7 @@ export class Styler implements AbstractStyler {
   rootBackgroundAssigned: boolean = false;
   rootLayoutAssigned: boolean = false;
   /** Whether the columns of the page come from the body element. */
-  isBodyLayoutAssigned: boolean = false;
+  hasBodyColumns: boolean = false;
   lastOffset: number;
   breakBeforeValues = new Map<number, string | null>();
   boxStack: BoxStack;
@@ -780,7 +780,8 @@ export class Styler implements AbstractStyler {
         ) {
           this.transferPropsToRoot(elemStyle, this.validatorSet.layoutProps);
           this.rootLayoutAssigned = true;
-          this.isBodyLayoutAssigned = isBody;
+          // column-fill, the last one to be checked, alone makes no columns
+          this.hasBodyColumns = isBody && columnProps[i] !== "column-fill";
           break;
         }
       }
