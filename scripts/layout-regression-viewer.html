@@ -703,7 +703,8 @@
             {
               id: "screenshot",
               label: "Screenshot mismatches",
-              match: (test) => Boolean(test.diffs),
+              match: (test) =>
+                Object.values(test.diffs || {}).some(({ length }) => length),
             },
             {
               id: "timeout",
@@ -920,6 +921,34 @@
             : pages;
         }
 
+        /**
+         * The result of one comparison with a reference: "PASS", "FAIL", or null
+         * when the report does not tell. It has the outcome of all references
+         * together, and only those of the failed comparisons that decided it.
+         */
+        function referenceOutcome(test, side, index) {
+          const status = side === "a" ? test.actual : test.baseline;
+          if (test.diffs?.[`${side}${index + 1}`]) {
+            return "FAIL";
+          }
+          if (report.mode === "reftest" && test.change === "error") {
+            return null; // Its status is not that of the comparisons.
+          }
+          const isMismatch = test.references[index].relation === "!=";
+          if (status === "PASS") {
+            // All "!=" references must differ, but one equal "==" is enough.
+            const equalCount = test.references.filter(
+              ({ relation }) => relation === "==",
+            ).length;
+            return isMismatch || equalCount === 1 ? "PASS" : null;
+          }
+          // Failed "!=" references are always recorded, unless there was an error.
+          const isRecorded = Object.keys(test.diffs || {}).some(
+            (id) => id !== "ab" && id.startsWith(side),
+          );
+          return status === "FAIL" && isMismatch && isRecorded ? "PASS" : null;
+        }
+
         /** The comparisons of a test. `left` is what `right` is compared to. */
         function getComparisons(test) {
           const comparisons = [];
@@ -948,7 +977,7 @@
                 id,
                 label: `${prefix}${refLabel} vs test`,
                 reference,
-                status: side === "a" ? test.actual : test.baseline,
+                outcome: referenceOutcome(test, side, index),
                 left: {
                   label: `${prefix}${refLabel}`,
                   // Reftest mode opens the references in the baseline viewer.
@@ -968,14 +997,14 @@
             });
           }
           return comparisons.map((comparison) => {
-            const { id, status, left, right } = comparison;
+            const { id, reference, outcome, left, right } = comparison;
             const diffs = new Map(test.diffs?.[id] || []);
             return {
               ...comparison,
               diffs,
               pageCount: Math.max(left.pages.length, right.pages.length),
-              isBad: status
-                ? status !== "PASS"
+              isBad: reference
+                ? outcome === "FAIL"
                 : diffs.size > 0 || left.pages.length !== right.pages.length,
             };
           });
@@ -1019,7 +1048,7 @@
             comparison.pageCount || 1,
           );
           renderToolbar(comparisons, comparison, page);
-          renderPage(current, comparison, page);
+          renderPage(comparison, page);
         }
 
         function renderInfo(test) {
@@ -1114,13 +1143,13 @@
             comparisons.length > 1 &&
               group(
                 "Compare",
-                ...comparisons.map(({ id, label, isBad }) =>
+                ...comparisons.map(({ id, label, reference, outcome, isBad }) =>
                   choice(
                     "compare",
                     id,
                     { page: null },
                     el("span", {
-                      class: `dot tone-${isBad ? "fail" : "pass"}`,
+                      class: `dot tone-${isBad ? "fail" : reference && !outcome ? "unknown" : "pass"}`,
                     }),
                     label,
                   ),
@@ -1160,8 +1189,8 @@
         }
 
         /** What the report says about the shown page. */
-        function describeResult(test, comparison, page, image) {
-          const { left, right, diffs, reference, status } = comparison;
+        function describeResult(comparison, page, image) {
+          const { left, right, diffs, reference, outcome } = comparison;
           const parts = [];
           // A side without any page has failed; its error is shown above.
           const isComparable = left.pages.length > 0 && right.pages.length > 0;
@@ -1180,20 +1209,17 @@
                 ? "The page sizes differ."
                 : `${number(pixels)} pixels differ${share}.`,
             );
+          } else if (reference && !outcome) {
+            parts.push("The report has no result for this comparison.");
           } else if (reference?.relation === "!=") {
-            if (status === "PASS" || status === "FAIL") {
-              parts.push(
-                status === "PASS"
-                  ? "The test differs from this reference, as it must."
-                  : "The test must differ from this reference.",
-              );
-            }
+            parts.push(
+              outcome === "PASS"
+                ? "The test differs from this reference, as it must."
+                : "The test must differ from this reference.",
+            );
           } else if (
             left.pages[page - 1] &&
             right.pages[page - 1] &&
-            // With several references, the report leaves out the mismatches
-            // that did not decide the outcome.
-            test.references.length < 2 &&
             left.pages.length === right.pages.length
           ) {
             parts.push("No significant difference on this page.");
@@ -1215,7 +1241,7 @@
 
         let renderCount = 0;
 
-        async function renderPage(test, comparison, page) {
+        async function renderPage(comparison, page) {
           renderCount += 1;
           const thisRender = renderCount;
           const sides = await Promise.all(
@@ -1228,7 +1254,7 @@
             return; // Another page has been chosen meanwhile.
           }
 
-          const result = describeResult(test, comparison, page, sides[1].image);
+          const result = describeResult(comparison, page, sides[1].image);
           $("verdict").textContent = result;
           $("verdict").hidden = !result;
 

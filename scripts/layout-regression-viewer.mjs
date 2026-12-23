@@ -39,7 +39,10 @@
 //                      test selects pages (WPT page_ranges)
 //     diffs            { <comparison>: [[n, diffPixels]] } for the pages found to
 //                      differ, n being the position in the compared pages (from
-//                      1) and diffPixels null when the page sizes differ
+//                      1) and diffPixels null when the page sizes differ.
+//                      Every comparison with a reference that is recorded as
+//                      failed is here, with an empty list when no page differs
+//                      ("!=" references) or the page counts differ
 //     errors           [{ side, ref, message, timeout }]
 //
 //   Captures are "a" (the test in the actual viewer), "b" (the test in the
@@ -191,11 +194,40 @@ function collectDiffs(entry, report) {
     diffs.ab = toDiffs(difference.pages);
   }
   for (const { capture, pages } of listComparisons(entry, report)) {
-    if (pages.length > 0) {
-      diffs[capture] = toDiffs(pages);
-    }
+    diffs[capture] = toDiffs(pages);
   }
   return diffs;
+}
+
+/** The page numbers to compare, by capture, where not all pages are. */
+function collectSelectedPages(entry, report) {
+  if (entry.selectedPages) {
+    return entry.selectedPages;
+  }
+  // Older reports have them only in the comparisons that failed.
+  const selectedPages = {};
+  const set = (capture, numbers, totalPages) => {
+    if (
+      numbers &&
+      (numbers.length !== totalPages || numbers.some((n, i) => n !== i + 1))
+    ) {
+      selectedPages[capture] = numbers;
+    }
+  };
+  for (const comparison of listComparisons(entry, report)) {
+    const { capture, actualPageNumbers, baselinePageNumbers } = comparison;
+    set(
+      capture[0],
+      actualPageNumbers,
+      comparison.testTotalPages ?? comparison.actualTotalPages,
+    );
+    set(
+      capture,
+      baselinePageNumbers,
+      comparison.referenceTotalPages ?? comparison.baselineTotalPages,
+    );
+  }
+  return selectedPages;
 }
 
 /** The page counts that the report records, by capture. */
@@ -344,7 +376,7 @@ export function buildViewerData(
       }
     }
     set("images", images);
-    set("pages", entry.selectedPages || {});
+    set("pages", collectSelectedPages(entry, report));
     set("diffs", collectDiffs(entry, report));
     set("errors", collectErrors(entry));
     return test;
