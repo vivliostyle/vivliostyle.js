@@ -5394,52 +5394,31 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       this,
     );
 
+    // The pending floats are added in getClearTarget().
+    const { leftFloatEdge, rightFloatEdge } =
+      this.stateBeforePendingFloats ?? this;
     switch (clearLR) {
       case "left":
-        clearEdge = dir * Math.max(clearEdge * dir, this.leftFloatEdge * dir);
+        clearEdge = dir * Math.max(clearEdge * dir, leftFloatEdge * dir);
         break;
       case "right":
-        clearEdge = dir * Math.max(clearEdge * dir, this.rightFloatEdge * dir);
+        clearEdge = dir * Math.max(clearEdge * dir, rightFloatEdge * dir);
         break;
       default:
         clearEdge =
           dir *
           Math.max(
             clearEdge * dir,
-            Math.max(this.rightFloatEdge * dir, this.leftFloatEdge * dir),
+            Math.max(rightFloatEdge * dir, leftFloatEdge * dir),
           );
     }
 
     // edge holds the position where element border "before" edge will be
     // without clearance. clearEdge is the "after" edge of the float to clear.
 
-    // Round clearEdge up to the next float unit boundary, counted from the
-    // start of the column as the heights of the exclusion floats are in
-    // createFloats(), so that the content is not beside an exclusion float.
-    // (Issue #1803) Adding more would push content that fits exactly in the
-    // rest of the column to the next one.
-    // Only apply rounding when actual inline floats have been laid out
-    // (leftFloatEdge or rightFloatEdge moved past beforeEdge). Without this
-    // guard, clearEdge equals beforeEdge (since leftFloatEdge/rightFloatEdge
-    // are initialized to beforeEdge in measure()), and Math.ceil rounding
-    // can push clearEdge past edge + tolerance, creating unnecessary
-    // clearance that causes infinite page generation. (Issue #1959)
-    const floatUnit = this.getFloatLayoutUnit();
-    const hasInlineFloats =
-      this.leftFloatEdge * dir > this.beforeEdge * dir ||
-      this.rightFloatEdge * dir > this.beforeEdge * dir;
-    if (floatUnit > 0 && hasInlineFloats) {
-      clearEdge =
-        this.beforeEdge +
-        dir *
-          Math.ceil(((clearEdge - this.beforeEdge) * dir) / floatUnit - 0.01) *
-          floatUnit;
-    }
-    // The browser would break a spacer that goes past the end of the column.
-    // The content after it is moved to the next page anyway.
-    clearEdge = dir * Math.min(clearEdge * dir, this.footnoteEdge * dir);
-
-    if (!this.needsClearance(element, clearLR, edge, clearEdge)) {
+    const floatsEdge = clearEdge;
+    clearEdge = this.getClearTarget(element, clearLR, floatsEdge);
+    if (!this.needsClearance(edge, clearEdge)) {
       spacer.remove();
       return false;
     }
@@ -5448,7 +5427,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // will be, and its negative margin offsets that of the element.
     this.setClearSpacer(spacer, 0, 1, 0);
     const spacerEdge = this.getFirstBeforeEdge(spacer, useRawSpacerGeometry);
-    if (spacerEdge * dir < clearEdge * dir) {
+    const targetWithoutMargin = this.getClearTarget(
+      element,
+      clearLR,
+      floatsEdge,
+    );
+    if (spacerEdge * dir < targetWithoutMargin * dir) {
+      clearEdge = targetWithoutMargin;
       const size = (clearEdge - spacerEdge) * dir;
       this.setClearSpacer(spacer, 0, size, -margin);
     } else {
@@ -5488,17 +5473,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
-   * Whether an element needs clearance to be past the floats before it.
+   * Where the edge of an element with clearance will be.
    *
-   * @param edge where the element is without clearance
-   * @param clearEdge where the floats to clear end
+   * @param clearEdge where the floats to clear end, except the pending ones
    */
-  private needsClearance(
+  private getClearTarget(
     element: Element,
     clearLR: string,
-    edge: number,
     clearEdge: number,
-  ): boolean {
+  ): number {
     const dir = this.getBoxDir();
     for (const pendingFloat of this.pendingFloats) {
       if (
@@ -5507,8 +5490,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         element.compareDocumentPosition(pendingFloat.element) &
           Node.DOCUMENT_POSITION_PRECEDING
       ) {
-        // Without clearance, the margin of the element moves also the float at
-        // the start of a parent of the element.
+        // The float at the start of a parent of the element will be moved with
+        // the parent, by the margins before the element.
         clearEdge =
           dir *
           Math.max(
@@ -5519,9 +5502,44 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           );
       }
     }
+    // Round clearEdge up to the next float unit boundary, counted from the
+    // start of the column as the heights of the exclusion floats are in
+    // createFloats(), so that the content is not beside an exclusion float.
+    // (Issue #1803) Adding more would push content that fits exactly in the
+    // rest of the column to the next one.
+    // Only apply rounding when actual inline floats have been laid out
+    // (leftFloatEdge or rightFloatEdge moved past beforeEdge). Without this
+    // guard, clearEdge equals beforeEdge (since leftFloatEdge/rightFloatEdge
+    // are initialized to beforeEdge in measure()), and Math.ceil rounding
+    // can push clearEdge past edge + tolerance, creating unnecessary
+    // clearance that causes infinite page generation. (Issue #1959)
+    const floatUnit = this.getFloatLayoutUnit();
+    const hasInlineFloats =
+      this.leftFloatEdge * dir > this.beforeEdge * dir ||
+      this.rightFloatEdge * dir > this.beforeEdge * dir;
+    if (floatUnit > 0 && hasInlineFloats) {
+      clearEdge =
+        this.beforeEdge +
+        dir *
+          Math.ceil(((clearEdge - this.beforeEdge) * dir) / floatUnit - 0.01) *
+          floatUnit;
+    }
+    // The browser would break a spacer that goes past the end of the column.
+    // The content after it is moved to the next page anyway.
+    return dir * Math.min(clearEdge * dir, this.footnoteEdge * dir);
+  }
+
+  /**
+   * Whether an element needs clearance to be past the floats before it.
+   *
+   * @param edge where the element is without clearance
+   * @param clearEdge where the element would be with clearance
+   */
+  private needsClearance(edge: number, clearEdge: number): boolean {
     // tolerance to avoid unnecessary clearance due to the pixel rounding errors
     // (Issue #1608)
     const tolerance = this.getFloatLayoutTolerance(this.getFloatLayoutUnit());
+    const dir = this.getBoxDir();
     return edge * dir + tolerance <= clearEdge * dir;
   }
 
@@ -5557,7 +5575,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         // The browser moves a box that does not fit to the next column, also
         // without clearance. The break before it is found later.
         !this.isOverflown(edge) &&
-        !this.needsClearance(element, clearLR, edge, clearEdge)
+        !this.needsClearance(
+          edge,
+          this.getClearTarget(element, clearLR, clearEdge),
+        )
       ) {
         continue;
       }
