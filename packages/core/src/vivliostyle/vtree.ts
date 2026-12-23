@@ -42,6 +42,9 @@ import {
 export const delayedProps = {
   transform: true,
   "transform-origin": true,
+  translate: true,
+  rotate: true,
+  scale: true,
 };
 
 export const delayedPropsIfRelativePositioned = {

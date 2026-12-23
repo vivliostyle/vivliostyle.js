@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Clearance and margins, vertical-rl (Issue #2618)</title>
+    <style>
+      @page {
+        size: 300px 400px;
+        margin: 20px;
+      }
+      html {
+        font: 16px/20px serif;
+        writing-mode: vertical-rl;
+      }
+      body,
+      p {
+        margin: 0;
+      }
+      article {
+        break-before: page;
+        position: relative;
+      }
+      h2 {
+        margin-block: 20px;
+        margin-inline: 0;
+        inline-size: 200px;
+        font: inherit;
+      }
+      .float {
+        float: inline-start;
+        inline-size: 60px;
+        block-size: 60px;
+        background: silver;
+      }
+      .end {
+        float: inline-end;
+      }
+      .clear {
+        clear: inline-start;
+      }
+      .box {
+        background: lightblue;
+      }
+      /* covered by the green box, if that is at the right position */
+      .red {
+        position: absolute;
+        inset-inline-start: 0;
+        inset-block-start: 80px;
+        inline-size: 200px;
+        block-size: 20px;
+        background: red;
+      }
+      table {
+        margin-block: 20px;
+        margin-inline: 0;
+        inline-size: 100%;
+        border-spacing: 0;
+      }
+      td {
+        padding: 0;
+      }
+      h2,
+      td,
+      .green {
+        position: relative;
+        background: lime;
+      }
+    </style>
+  </head>
+  <body>
+    <article>
+      <p>Page 1: green just after the float, no red on any page</p>
+      <div class="red"></div>
+      <div class="float"></div>
+      <section class="clear">
+        <h2>Margin of a child</h2>
+        <p>Text</p>
+      </section>
+    </article>
+    <article>
+      <p>Page 2: green just after the float</p>
+      <div class="red"></div>
+      <div class="float"></div>
+      <section class="clear" style="margin-block-start: 10px">
+        <div style="margin-block-start: 15px">
+          <h2>Nested margins</h2>
+        </div>
+        <p>Text</p>
+      </section>
+    </article>
+    <article>
+      <p>Page 3: green just after the float</p>
+      <div class="red"></div>
+      <div class="float"></div>
+      <section class="clear">
+        <table>
+          <tr>
+            <td>Table</td>
+          </tr>
+        </table>
+        <p>Text</p>
+      </section>
+    </article>
+    <article>
+      <p>Page 4: green just after the float, both in the blue box</p>
+      <div class="red"></div>
+      <div class="box">
+        <div class="float"></div>
+        <h2 class="clear" style="margin-block-start: 100px">Large margin</h2>
+        <p>Text</p>
+      </div>
+    </article>
+    <article>
+      <p>Page 5: green 40px after the float, by its margin</p>
+      <div class="red" style="inset-block-start: 120px"></div>
+      <div class="float"></div>
+      <section class="clear">
+        <h2 style="margin-block-start: 100px">No clearance</h2>
+        <p>Text</p>
+      </section>
+    </article>
+    <article>
+      <p>Page 6: float and green at the start of the blue box</p>
+      <div class="red" style="inset-block-start: 40px"></div>
+      <div class="box">
+        <div class="float end"></div>
+        <h2 class="clear">Float on the other side</h2>
+        <p>Text</p>
+      </div>
+    </article>
+    <article>
+      <p>Page 7: green just after the float</p>
+      <div class="red"></div>
+      <div class="float"></div>
+      <section class="clear">
+        <div class="float" style="block-size: 20px; background: gray"></div>
+        <h2>After another float</h2>
+        <p>Text</p>
+      </section>
+    </article>
+    <article>
+      <p>Page 8: green just after the float</p>
+      <div class="red"></div>
+      <div class="float"></div>
+      <section class="clear">
+        <div style="position: absolute; inset-inline-end: 0">Absolute</div>
+        <h2>After a positioned box</h2>
+        <p>Text</p>
+      </section>
+    </article>
+    <article>
+      <p>Page 9: green just after the float, both in the blue box</p>
+      <div class="red"></div>
+      <div class="box">
+        <div class="float"></div>
+        <section class="clear">
+          <div></div>
+          <h2 style="margin-block-start: 100px">After an empty block</h2>
+          <p>Text</p>
+        </section>
+      </div>
+    </article>
+    <article>
+      <p>Page 10: green just after the float</p>
+      <div class="red"></div>
+      <div class="float"></div>
+      <section class="clear">
+        <div style="margin-block-start: -40px">
+          <h2 style="margin-block-start: 49px">Negative margin</h2>
+        </div>
+        <p>Text</p>
+      </section>
+    </article>
+    <article>
+      <p>Page 11: green 10px after the float</p>
+      <div class="red" style="inset-block-start: 90px"></div>
+      <div class="float"></div>
+      <section class="clear" style="translate: -10px 0">
+        <h2>Translated box</h2>
+        <p>Text</p>
+      </section>
+    </article>
+    <article>
+      <p>Page 12: green just after the float, both in the blue box</p>
+      <div class="red" style="inset-block-start: 100px"></div>
+      <div class="box">
+        <div class="float"></div>
+        <div style="margin-block-start: 20px">
+          <h2 class="clear">In a box with a margin</h2>
+          <p>Text</p>
+        </div>
+      </div>
+    </article>
+    <article>
+      <p>Page 13: green just after the taller float</p>
+      <div class="red" style="inset-block-start: 110px"></div>
+      <div class="float" style="block-size: 30px"></div>
+      <div class="float end" style="block-size: 90px"></div>
+      <section class="clear">
+        <h2 style="clear: both">Clear on both sides</h2>
+        <p>Text</p>
+      </section>
+    </article>
+    <article>
+      <p>Page 14: green just after the taller float</p>
+      <div class="red"></div>
+      <div class="float"></div>
+      <div class="float" style="block-size: 30px; background: gray"></div>
+      <section class="clear">
+        <h2>Floats side by side</h2>
+        <p>Text</p>
+      </section>
+    </article>
+    <article>
+      <p>Page 15: blue just after the float, green 10px after it</p>
+      <div class="red" style="inset-block-start: 90px; inline-size: 60px"></div>
+      <div class="float"></div>
+      <section class="clear">
+        <div
+          class="box"
+          style="margin-block-start: 20px; padding-block-start: 10px"
+        >
+          <div class="float green" style="block-size: 20px"></div>
+          <p>Float in a cleared block</p>
+        </div>
+      </section>
+    </article>
+    <article>
+      <p>Page 16: green at the end of the page</p>
+      <div class="red" style="inset-block-start: 240px"></div>
+      <div class="box" style="block-size: 160px"></div>
+      <div class="float"></div>
+      <section class="clear">
+        <div style="margin-block-start: 20px">
+          <div class="green" style="inline-size: 200px">Exact fit</div>
+        </div>
+        <p>Page 17: only this line</p>
+      </section>
+    </article>
+    <article>
+      <p>Page 18: gray float in the blue box, green on the next page</p>
+      <div style="block-size: 60px; margin-block-end: 40px"></div>
+      <div class="box">
+        <div class="float" style="block-size: 30px"></div>
+        <section class="clear">
+          <div
+            class="green"
+            style="margin-block-start: 50px; block-size: 135px; contain: size"
+          >
+            Page 19: at the start of the page
+          </div>
+        </section>
+      </div>
+    </article>
+  </body>
+</html>

@@ -452,6 +452,20 @@ type PendingFloat = {
 };
 
 /**
+ * A block with clearance. The clearance depends on the margins of its children
+ * that collapse with its own, which are not known until its in-flow content is
+ * reached. (Issue #2618)
+ */
+type PendingClearance = {
+  element: Element;
+  spacer: HTMLElement;
+  /** The clear side in geometry */
+  clearLR: string;
+  /** Where the floats to clear end, except the pending ones */
+  clearEdge: number;
+};
+
+/**
  * The float layout state before the first pending float (Issue #1292).
  */
 type FloatLayoutState = {
@@ -494,6 +508,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    */
   private pendingFloats: PendingFloat[] = [];
   private stateBeforePendingFloats: FloatLayoutState | null = null;
+  private pendingClearances: PendingClearance[] = [];
   stopAtOverflow: boolean = true;
   lastAfterPosition: Vtree.NodePosition | null = null;
   fragmentLayoutConstraints: FragmentLayoutConstraint[] = [];
@@ -1865,11 +1880,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           element,
           this.getRectAfterEdge(placedFloatBox),
         );
-        if (floatSide == "left") {
-          this.leftFloatEdge = floatBoxEdge;
-        } else {
-          this.rightFloatEdge = floatBoxEdge;
-        }
+        this.updateFloatEdge(floatSide, floatBoxEdge);
         this.bottommostFloatTop = floatBoxTop;
         this.updateMaxReachedAfterEdge(floatBoxEdge);
         frame.finish(nodeContextAfter);
@@ -2372,11 +2383,29 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     return parentBlockStart;
   }
 
+  /**
+   * Update the edge of the bottommost float on the side. An earlier float can
+   * end after the new one.
+   */
+  private updateFloatEdge(floatSide: string, edge: number): void {
+    const dir = this.getBoxDir();
+    if (floatSide === "left") {
+      this.leftFloatEdge = dir * Math.max(this.leftFloatEdge * dir, edge * dir);
+    } else {
+      this.rightFloatEdge =
+        dir * Math.max(this.rightFloatEdge * dir, edge * dir);
+    }
+  }
+
+  private cloneBands(bands: GeometryUtil.Band[]): GeometryUtil.Band[] {
+    return bands.map(
+      ({ y1, y2, x1, x2 }) => new GeometryUtil.Band(y1, y2, x1, x2),
+    );
+  }
+
   private getFloatLayoutState(): FloatLayoutState {
     return {
-      bands: this.bands.map(
-        (band) => new GeometryUtil.Band(band.y1, band.y2, band.x1, band.x2),
-      ),
+      bands: this.cloneBands(this.bands),
       leftFloatEdge: this.leftFloatEdge,
       rightFloatEdge: this.rightFloatEdge,
       bottommostFloatTop: this.bottommostFloatTop,
@@ -2384,7 +2413,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   private setFloatLayoutState(state: FloatLayoutState): void {
-    this.bands = state.bands;
+    this.bands = this.cloneBands(state.bands);
     this.leftFloatEdge = state.leftFloatEdge;
     this.rightFloatEdge = state.rightFloatEdge;
     this.bottommostFloatTop = state.bottommostFloatTop;
@@ -2415,6 +2444,182 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   private clearPendingFloats(): void {
     this.pendingFloats = [];
     this.stateBeforePendingFloats = null;
+    this.pendingClearances = [];
+  }
+
+  /**
+   * How far the block parent of the float has moved since the float was laid
+   * out.
+   */
+  private getPendingFloatMove(pendingFloat: PendingFloat): number {
+    const { parentViewNode, parentBlockStart } = pendingFloat;
+    const move = parentViewNode
+      ? this.getFirstBeforeEdge(parentViewNode) - parentBlockStart
+      : 0;
+    return Math.abs(move) < 0.01 ? 0 : move;
+  }
+
+  /**
+   * Place the pending floats again from the state before them, so that they
+   * avoid each other and the clearance from the preceding floats is kept.
+   * Returns their new boxes, or null if they cannot be moved.
+   */
+  private placePendingFloats(
+    pendingFloats: PendingFloat[],
+    moves: number[],
+  ): GeometryUtil.Rect[] | null {
+    const dir = this.getBoxDir();
+    const bandsBox = this.getFloatBandsBox();
+    const floatBoxes: GeometryUtil.Rect[] = [];
+    for (let i = 0; i < pendingFloats.length; i++) {
+      const pendingFloat = pendingFloats[i];
+      const { staticFloatHorBox } = pendingFloat;
+      const floatHorBox = new GeometryUtil.Rect(
+        staticFloatHorBox.x1,
+        staticFloatHorBox.y1 + dir * moves[i],
+        staticFloatHorBox.x2,
+        staticFloatHorBox.y2 + dir * moves[i],
+      );
+      if (floatHorBox.y1 < dir * this.beforeEdge) {
+        // Do not move the float before the block-start edge of the column.
+        return null;
+      }
+      const placed = this.placeFloatHorBox(
+        floatHorBox,
+        pendingFloat.x1,
+        pendingFloat.x2,
+        pendingFloat.floatSide,
+        pendingFloat.clearLR,
+      );
+      const floatBox = this.vertical
+        ? GeometryUtil.unrotateBox(floatHorBox, dir)
+        : floatHorBox;
+      const floatBoxEdge = this.getRectAfterEdge(floatBox);
+      if (!placed || this.isOverflown(floatBoxEdge)) {
+        // Keep the floats where they are rather than pushing them out of the
+        // column or letting them overlap when they no longer fit.
+        return null;
+      }
+      GeometryUtil.addFloatToBands(
+        bandsBox,
+        this.bands,
+        floatHorBox,
+        null,
+        pendingFloat.floatSide,
+      );
+      this.updateFloatEdge(pendingFloat.floatSide, floatBoxEdge);
+      this.bottommostFloatTop = this.getRectBeforeEdge(floatBox);
+      floatBoxes.push(floatBox);
+    }
+    return floatBoxes;
+  }
+
+  /**
+   * Where the pending floats would be placed now.
+   */
+  private getPendingFloatBoxes(): GeometryUtil.Rect[] {
+    const { pendingFloats } = this;
+    const moves = pendingFloats.map((f) => this.getPendingFloatMove(f));
+    let floatBoxes: GeometryUtil.Rect[] | null = null;
+    if (this.stateBeforePendingFloats && moves.some((move) => move !== 0)) {
+      const state = this.getFloatLayoutState();
+      this.setFloatLayoutState(this.stateBeforePendingFloats);
+      floatBoxes = this.placePendingFloats(pendingFloats, moves);
+      this.setFloatLayoutState(state);
+    }
+    return floatBoxes ?? pendingFloats.map(({ floatBox }) => floatBox);
+  }
+
+  /**
+   * The innermost out-of-flow box that is or contains the node.
+   */
+  private findOutOfFlowBox(nodeContext: Vtree.NodeContext): Node | null {
+    for (let nc: Vtree.NodeContext | null = nodeContext; nc; nc = nc.parent) {
+      if (LayoutHelper.isCssOutOfFlow(nc.viewNode)) {
+        return nc.viewNode;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Whether the node is an empty block, through which the margins before and
+   * after it collapse.
+   */
+  private isCollapsibleEmptyBlock(nodeContext: Vtree.NodeContext): boolean {
+    const { viewNode, formattingContext, flexContainer } = nodeContext;
+    return (
+      viewNode?.nodeType === 1 &&
+      !flexContainer &&
+      LayoutProcessor.isInstanceOfBlockFormattingContext(formattingContext) &&
+      this.getBoxSize(
+        this.clientLayout.getElementClientRect(viewNode as Element),
+      ) === 0
+    );
+  }
+
+  /**
+   * The block-start edge of an element. If the browser breaks the element at
+   * the end of the column, it is that of the first fragment.
+   *
+   * @param raw do not adjust the geometry for column breaking
+   */
+  private getFirstBeforeEdge(element: Element, raw = false): number {
+    const fragments = this.clientLayout.getElementClientRects(element);
+    return this.getBeforeEdge(
+      fragments.length > 1
+        ? fragments[0]
+        : raw
+          ? this.clientLayout.getElementClientRect(element)
+          : LayoutHelper.getElementClientRectAdjusted(
+              this.clientLayout,
+              element,
+              this.writingMode,
+            ),
+    );
+  }
+
+  /**
+   * The leading edges of the content following the floats and the blocks with
+   * clearance are now in place, so the block parents of the floats are at their
+   * final positions, after the clearance is adjusted. (Issue #1292, #2618)
+   */
+  private resolvePendingPositions(nodeContext: Vtree.NodeContext): void {
+    if (
+      this.pendingFloats.length === 0 &&
+      this.pendingClearances.length === 0
+    ) {
+      return;
+    }
+    // But more margins may follow an out-of-flow box or an empty block.
+    const isEmptyBlock = this.isCollapsibleEmptyBlock(nodeContext);
+    const outOfFlowBox = this.findOutOfFlowBox(nodeContext);
+    const isInFlowAfter = (element: Element) =>
+      !outOfFlowBox || outOfFlowBox.contains(element);
+
+    let { pendingClearances } = this;
+    this.resolvePendingClearances();
+    if (
+      this.pendingFloats.some(
+        (pendingFloat) =>
+          isInFlowAfter(pendingFloat.element) &&
+          !(isEmptyBlock && this.getPendingFloatMove(pendingFloat) === 0),
+      )
+    ) {
+      // The floats are not pending any more.
+      pendingClearances = pendingClearances.map((clearance) => ({
+        ...clearance,
+        clearEdge: this.getClearTarget(
+          clearance.element,
+          clearance.clearLR,
+          clearance.clearEdge,
+        ),
+      }));
+      this.resolvePendingFloats();
+    }
+    this.pendingClearances = pendingClearances.filter(
+      ({ element }) => isEmptyBlock || !isInFlowAfter(element),
+    );
   }
 
   /**
@@ -2439,18 +2644,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       return;
     }
     const measureDeltas = () =>
-      pendingFloats.map(({ parentViewNode, parentBlockStart }) => {
-        const delta = parentViewNode
-          ? this.getBeforeEdge(
-              LayoutHelper.getElementClientRectAdjusted(
-                this.clientLayout,
-                parentViewNode,
-                this.writingMode,
-              ),
-            ) - parentBlockStart
-          : 0;
-        return Math.abs(delta) < 0.01 ? 0 : delta;
-      });
+      pendingFloats.map((pendingFloat) =>
+        this.getPendingFloatMove(pendingFloat),
+      );
     // Usually the parents have not moved, which is checked first without
     // touching the exclusion floats.
     let deltas = measureDeltas();
@@ -2467,58 +2663,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       return;
     }
 
-    // Place the floats again from the state before them, so that they avoid
-    // each other and the clearance from the preceding floats is kept.
     const stateAfter = this.getFloatLayoutState();
     this.setFloatLayoutState(stateBefore);
-    const dir = this.getBoxDir();
-    const bandsBox = this.getFloatBandsBox();
-    const newFloatBoxes: GeometryUtil.Rect[] = [];
-    for (let i = 0; i < pendingFloats.length; i++) {
-      const pendingFloat = pendingFloats[i];
-      const { staticFloatHorBox } = pendingFloat;
-      const floatHorBox = new GeometryUtil.Rect(
-        staticFloatHorBox.x1,
-        staticFloatHorBox.y1 + dir * deltas[i],
-        staticFloatHorBox.x2,
-        staticFloatHorBox.y2 + dir * deltas[i],
-      );
-      if (floatHorBox.y1 < dir * this.beforeEdge) {
-        // Do not move the float before the block-start edge of the column.
-        this.keepPendingFloats(pendingFloats, stateAfter);
-        return;
-      }
-      const placed = this.placeFloatHorBox(
-        floatHorBox,
-        pendingFloat.x1,
-        pendingFloat.x2,
-        pendingFloat.floatSide,
-        pendingFloat.clearLR,
-      );
-      const floatBox = this.vertical
-        ? GeometryUtil.unrotateBox(floatHorBox, dir)
-        : floatHorBox;
-      const floatBoxEdge = this.getRectAfterEdge(floatBox);
-      if (!placed || this.isOverflown(floatBoxEdge)) {
-        // Keep the floats where they are rather than pushing them out of the
-        // column or letting them overlap when they no longer fit.
-        this.keepPendingFloats(pendingFloats, stateAfter);
-        return;
-      }
-      GeometryUtil.addFloatToBands(
-        bandsBox,
-        this.bands,
-        floatHorBox,
-        null,
-        pendingFloat.floatSide,
-      );
-      if (pendingFloat.floatSide == "left") {
-        this.leftFloatEdge = floatBoxEdge;
-      } else {
-        this.rightFloatEdge = floatBoxEdge;
-      }
-      this.bottommostFloatTop = this.getRectBeforeEdge(floatBox);
-      newFloatBoxes.push(floatBox);
+    const newFloatBoxes = this.placePendingFloats(pendingFloats, deltas);
+    if (!newFloatBoxes) {
+      this.keepPendingFloats(pendingFloats, stateAfter);
+      return;
     }
     pendingFloats.forEach((pendingFloat, i) => {
       const floatBox = newFloatBoxes[i];
@@ -5252,39 +5402,25 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         : nodeContext.clearSide) ?? "";
     const useRawSpacerGeometry = /^(page|column|region)$/.test(clear);
     // measure where the edge of the element would be without clearance
-    const margin = this.getComputedMargin(nodeContext.viewNode as Element);
-    const spacer = nodeContext.viewNode.ownerDocument.createElement("div");
+    const element = nodeContext.viewNode as Element;
+    const margins = this.getComputedMargin(element);
+    const margin = !this.vertical
+      ? margins.top
+      : this.getBoxDir() < 0
+        ? margins.right
+        : margins.left;
+    const spacer = element.ownerDocument.createElement("div");
     if (this.vertical) {
       spacer.style.bottom = "0px";
-      spacer.style.width = "1px";
-      spacer.style.setProperty(
-        `margin-${CssLogicalUtil.toPhysical("block-start", this.writingMode)}`,
-        `${this.getBoxDir() < 0 ? margin.right : margin.left}px`,
-      );
     } else {
       spacer.style.right = "0px";
-      spacer.style.height = "1px";
-      spacer.style.marginTop = `${margin.top}px`;
     }
-    const getSpacerBox = () =>
-      useRawSpacerGeometry
-        ? this.clientLayout.getElementClientRect(spacer)
-        : LayoutHelper.getElementClientRectAdjusted(
-            this.clientLayout,
-            spacer,
-            this.writingMode,
-          );
-    nodeContext.viewNode.parentNode.insertBefore(spacer, nodeContext.viewNode);
+    this.setClearSpacer(spacer, margin, 1, 0);
+    element.parentNode.insertBefore(spacer, element);
     // Use raw spacer geometry for page/column/region clears. Browser
     // column-breaking adjustment can move the following cleared block outside
     // the page area. (Issue #2010)
-    //
-    // At the end of the column (e.g., below a float that fills it) the browser
-    // can break the spacer: it starts where its first fragment is.
-    const fragments = this.clientLayout.getElementClientRects(spacer);
-    const edge = this.getBeforeEdge(
-      fragments.length > 1 ? fragments[0] : getSpacerBox(),
-    );
+    const edge = this.getFirstBeforeEdge(spacer, useRawSpacerGeometry);
     const dir = this.getBoxDir();
     const clearLR = this.floatSideInGeometry(
       /^(top|bottom|inside|outside|(block|inline)-(start|end))$/.test(clear)
@@ -5297,7 +5433,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         : clear,
     );
     if (this.leavesFloatsToBrowser) {
-      this.setCssClear(nodeContext.viewNode as Element, clearLR);
+      this.setCssClear(element, clearLR);
     }
 
     const clearLogical =
@@ -5312,25 +5448,108 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       this,
     );
 
+    // The pending floats are added in getClearTarget().
+    const { leftFloatEdge, rightFloatEdge } =
+      this.stateBeforePendingFloats ?? this;
     switch (clearLR) {
       case "left":
-        clearEdge = dir * Math.max(clearEdge * dir, this.leftFloatEdge * dir);
+        clearEdge = dir * Math.max(clearEdge * dir, leftFloatEdge * dir);
         break;
       case "right":
-        clearEdge = dir * Math.max(clearEdge * dir, this.rightFloatEdge * dir);
+        clearEdge = dir * Math.max(clearEdge * dir, rightFloatEdge * dir);
         break;
       default:
         clearEdge =
           dir *
           Math.max(
             clearEdge * dir,
-            Math.max(this.rightFloatEdge * dir, this.leftFloatEdge * dir),
+            Math.max(rightFloatEdge * dir, leftFloatEdge * dir),
           );
     }
 
     // edge holds the position where element border "before" edge will be
     // without clearance. clearEdge is the "after" edge of the float to clear.
 
+    const target = this.getClearTarget(element, clearLR, clearEdge);
+    const isNeeded = this.needsClearance(edge, target);
+    if (!isNeeded && this.pendingClearances.length === 0) {
+      spacer.remove();
+      return false;
+    }
+    // The clearance is between the margin of the element and those before it,
+    // which do not collapse then. The spacer ends where the edge of the element
+    // will be, and its negative margin offsets that of the element.
+    this.setClearSpacer(spacer, 0, 1, 0);
+    if (isNeeded) {
+      const spacerEdge = this.getFirstBeforeEdge(spacer, useRawSpacerGeometry);
+      const size =
+        (this.getClearTarget(element, clearLR, clearEdge) - spacerEdge) * dir;
+      if (size > 0) {
+        this.setClearSpacer(spacer, 0, size, -margin);
+      } else {
+        // Only the negative margin of the element moves it before the end of
+        // the floats.
+        this.setClearSpacer(spacer, margin, (target - edge) * dir, -margin);
+      }
+    } else {
+      // Necessary if the clearance of an outer block becomes smaller
+      spacer.style.display = "none";
+    }
+    nodeContext.clearSpacer = spacer;
+    // Not push(), which would change the list of the parent in a pseudo-column
+    this.pendingClearances = [
+      ...this.pendingClearances,
+      { element, spacer, clearLR, clearEdge },
+    ];
+    return isNeeded;
+  }
+
+  /**
+   * Set the block size and the block-start and block-end margins of a spacer
+   * for clearance.
+   */
+  private setClearSpacer(
+    spacer: HTMLElement,
+    marginBefore: number,
+    size: number,
+    marginAfter: number,
+  ): void {
+    const { style } = spacer;
+    const setMargin = (side: string, value: number) =>
+      style.setProperty(
+        `margin-${CssLogicalUtil.toPhysical(side, this.writingMode)}`,
+        `${value}px`,
+      );
+    setMargin("block-start", marginBefore);
+    setMargin("block-end", marginAfter);
+    style.setProperty(this.vertical ? "width" : "height", `${size}px`);
+  }
+
+  /**
+   * Where the edge of an element with clearance will be.
+   *
+   * @param clearEdge where the floats to clear end, except the pending ones
+   */
+  private getClearTarget(
+    element: Element,
+    clearLR: string,
+    clearEdge: number,
+  ): number {
+    const dir = this.getBoxDir();
+    // A float at the start of a parent of the element will be moved with the
+    // parent, by the margins before the element.
+    this.getPendingFloatBoxes().forEach((floatBox, i) => {
+      const { element: floatElement, floatSide } = this.pendingFloats[i];
+      if (
+        (floatSide === clearLR || !/^(left|right)$/.test(clearLR)) &&
+        element.compareDocumentPosition(floatElement) &
+          Node.DOCUMENT_POSITION_PRECEDING
+      ) {
+        clearEdge =
+          dir *
+          Math.max(clearEdge * dir, this.getRectAfterEdge(floatBox) * dir);
+      }
+    });
     // Round clearEdge up to the next float unit boundary, counted from the
     // start of the column as the heights of the exclusion floats are in
     // createFloats(), so that the content is not beside an exclusion float.
@@ -5355,49 +5574,155 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     }
     // The browser would break a spacer that goes past the end of the column.
     // The content after it is moved to the next page anyway.
-    clearEdge = dir * Math.min(clearEdge * dir, this.footnoteEdge * dir);
+    return dir * Math.min(clearEdge * dir, this.footnoteEdge * dir);
+  }
 
+  /**
+   * Whether an element needs clearance to be past the floats before it.
+   *
+   * @param edge where the element is without clearance
+   * @param clearEdge where the element would be with clearance
+   */
+  private needsClearance(edge: number, clearEdge: number): boolean {
     // tolerance to avoid unnecessary clearance due to the pixel rounding errors
     // (Issue #1608)
-    const tolerance = this.getFloatLayoutTolerance(floatUnit);
-    if (edge * dir + tolerance > clearEdge * dir) {
-      // No need for clearance
-      nodeContext.viewNode.parentNode.removeChild(spacer);
+    const tolerance = this.getFloatLayoutTolerance(this.getFloatLayoutUnit());
+    const dir = this.getBoxDir();
+    return edge * dir + tolerance <= clearEdge * dir;
+  }
+
+  /**
+   * Adjust the clearance of the blocks whose in-flow content is reached, for
+   * the margins of their children that collapse with theirs. (Issue #2618)
+   */
+  private resolvePendingClearances(): void {
+    const { pendingClearances } = this;
+    let hasKilledFloats = false;
+    const resolve = (
+      clearance: PendingClearance,
+      isFirstPass: boolean,
+    ): boolean => {
+      const { element, spacer, clearLR, clearEdge } = clearance;
+      if (
+        !element.isConnected ||
+        !spacer.isConnected ||
+        Math.abs(
+          this.getFirstBeforeEdge(element) -
+            this.getClearTarget(element, clearLR, clearEdge),
+        ) < 0.1
+      ) {
+        return false;
+      }
+      if (!hasKilledFloats) {
+        // Measure without the exclusion floats, below which the browser can
+        // push the element.
+        this.killFloats();
+        hasKilledFloats = true;
+      }
+      const { cssText } = spacer.style;
+      // Remove clearance only in the first pass, or the passes may add and
+      // remove it in turn.
+      if (
+        !(isFirstPass || spacer.style.display === "none") ||
+        this.checkClearance(clearance)
+      ) {
+        this.adjustClearance(clearance);
+      }
+      return spacer.style.cssText !== cssText;
+    };
+    // The clearance of an outer block and that of an inner one depend on each
+    // other, by the margins that collapse with theirs. Usually there is only
+    // one, or they do not change any more in the second pass.
+    for (let i = 0; i < 5; i++) {
+      const changes = [...pendingClearances]
+        .reverse()
+        .map((clearance) => resolve(clearance, i === 0));
+      if (changes.length < 2 || !changes.includes(true)) {
+        break;
+      }
+    }
+    if (hasKilledFloats) {
+      this.createFloats();
+    }
+  }
+
+  /**
+   * Hide the spacer if the margins alone put the element past the floats.
+   */
+  private checkClearance(clearance: PendingClearance): boolean {
+    const { element, spacer, clearLR, clearEdge } = clearance;
+    spacer.style.display = "none";
+    const edge = this.getFirstBeforeEdge(element);
+    if (
+      // The browser moves a box that does not fit to the next column, also
+      // without clearance. The break before it is found later.
+      !this.isOverflown(edge) &&
+      !this.needsClearance(
+        edge,
+        this.getClearTarget(element, clearLR, clearEdge),
+      )
+    ) {
       return false;
-    } else {
-      // Need some clearance, determine how much. Add the clearance node,
-      // measure its after edge and adjust after margin (required due to
-      // possible margin collapse before clearance was introduced).
-      const height = (clearEdge - edge) * dir;
-      if (this.vertical) {
-        spacer.style.width = `${height}px`;
-      } else {
-        spacer.style.height = `${height}px`;
-      }
-      const afterEdge = this.getAfterEdge(getSpacerBox());
-      if (!nodeContext.floatSide) {
-        if (this.vertical) {
-          const marginBefore = dir < 0 ? margin.right : margin.left;
-          let wAdj = dir * (clearEdge - afterEdge) - marginBefore;
-          if (wAdj > 0 == marginBefore >= 0) {
-            // In addition to collapsed portion
-            wAdj += marginBefore;
-          }
-          spacer.style.setProperty(
-            `margin-${CssLogicalUtil.toPhysical("block-end", this.writingMode)}`,
-            `${wAdj}px`,
-          );
-        } else {
-          let hAdj = clearEdge - (afterEdge + margin.top);
-          if (hAdj > 0 == margin.top >= 0) {
-            // In addition to collapsed portion
-            hAdj += margin.top;
-          }
-          spacer.style.marginBottom = `${hAdj}px`;
-        }
-      }
-      nodeContext.clearSpacer = spacer;
-      return true;
+    }
+    spacer.style.display = "";
+    return true;
+  }
+
+  /**
+   * Set the size and the margin of the spacer, so that it ends where the floats
+   * end and no margin is left between it and the element.
+   */
+  private adjustClearance(clearance: PendingClearance): void {
+    const { element, spacer, clearLR, clearEdge } = clearance;
+    const { style } = spacer;
+    const dir = this.getBoxDir();
+    const sizeProp = this.vertical ? "width" : "height";
+    const marginProp = `margin-${CssLogicalUtil.toPhysical("block-end", this.writingMode)}`;
+    // Shorten the spacer meanwhile, so that the element is not moved to the
+    // next column.
+    const oldSize = style.getPropertyValue(sizeProp);
+    style.setProperty(sizeProp, "1px");
+    const setMargin = (margin: number) => {
+      style.setProperty(marginProp, `${margin}px`);
+      // the margin left between the spacer and the element
+      return (
+        (this.getFirstBeforeEdge(element) -
+          this.getAfterEdge(this.clientLayout.getElementClientRect(spacer))) *
+        dir
+      );
+    };
+    // The largest positive and the largest negative margin are added when
+    // margins collapse. Get the positive one with a larger negative margin
+    // than any other, and offset it. If a negative margin is left then, not
+    // only a rounding error, it is the difference between the two.
+    const largeMargin = 100000;
+    const positiveMargin = setMargin(-largeMargin) + largeMargin;
+    if (
+      positiveMargin > largeMargin / 2 ||
+      this.isOverflown(this.getFirstBeforeEdge(spacer))
+    ) {
+      // The spacer or the element is in the next column, so that the margin
+      // cannot be measured.
+      setMargin(0);
+      style.setProperty(sizeProp, oldSize);
+      return;
+    }
+    const rest = setMargin(-positiveMargin);
+    if (rest < -0.1) {
+      setMargin(positiveMargin - rest);
+    }
+    const spacerEdge = this.getFirstBeforeEdge(spacer);
+    const size =
+      (this.getClearTarget(element, clearLR, clearEdge) - spacerEdge) * dir;
+    style.setProperty(
+      sizeProp,
+      // Firefox moves the spacer with an element that does not fit.
+      this.isOverflown(spacerEdge) ? oldSize : `${Math.max(size, 0)}px`,
+    );
+    if (this.isOverflown(this.getFirstBeforeEdge(element))) {
+      // The element goes to the next page. With a negative margin, Firefox
+      // would move the spacer and the floats before it, too.
+      setMargin(0);
     }
   }
 
@@ -5881,16 +6206,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               const clearNodeContext =
                 VtreeImpl.asClearNodeContext(nodeContext);
               if (clearNodeContext) {
-                if (
-                  this.pendingFloats.length > 0 &&
-                  !clearNodeContext.floatSide
-                ) {
-                  // A following block with clear resolves the positions of
-                  // the preceding floats (it is placed with clearance from
-                  // them instead of collapsing its margin with the parent of
-                  // the floats), so they do not move. (Issue #1292)
-                  this.clearPendingFloats();
-                }
                 // clear
                 if (
                   this.applyClearance(clearNodeContext) &&
@@ -6522,15 +6837,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           nodeContext.overflow = true;
           frame.finish(nodeContext);
         } else {
-          if (
-            this.pendingFloats.length > 0 &&
-            !this.pseudoParent &&
-            (nodeContext.after || !this.asFloatNodeContext(nodeContext))
-          ) {
-            // The leading edges of the in-flow content following the floats
-            // are now in place, so the block parents of the floats are at
-            // their final positions. (Issue #1292)
-            this.resolvePendingFloats();
+          if (nodeContext.after || !this.asFloatNodeContext(nodeContext)) {
+            this.resolvePendingPositions(nodeContext);
+          } else {
+            // The float is placed at the current position of its parent.
+            this.resolvePendingClearances();
           }
           const formattingContext = nodeContext.formattingContext;
           const layoutProcessor =
