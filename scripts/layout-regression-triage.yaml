@@ -912,6 +912,52 @@
     - 8
     - 9
     - 10
+- id: "0470"
+  category: Table
+  title: "Percentage heights in table cells (Issue #2453)"
+  file: table/table-cell-percentage-height.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2706 (Issue #2453)"
+  approvedViewer: https://vivliostyle-git-fix-percentage-height-in-table-cell-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-percentage-height.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-percentage-height.html&zoom=1&spread=false
+  pageCountActual: 6
+  pageCountBaseline: 11
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+- id: "0471"
+  category: Table
+  title: "Percentage heights in table cells (vertical writing-mode, Issue #2453)"
+  file: table/table-cell-percentage-height-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2706 (Issue #2453)"
+  approvedViewer: https://vivliostyle-git-fix-percentage-height-in-table-cell-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-percentage-height-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-percentage-height-vertical.html&zoom=1&spread=false
+  pageCountActual: 6
+  pageCountBaseline: 11
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
 - id: "0472"
   category: Float and clear
   title: "Float with clear (Issue #1803)"
