@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Clear after a float in balanced columns</title>
+    <style>
+      @page {
+        size: 480px 240px;
+        margin: 20px;
+      }
+      :root {
+        font: 12px/20px sans-serif;
+        column-count: 3;
+        column-gap: 20px;
+        orphans: 1;
+        widows: 1;
+      }
+      body,
+      h2,
+      p {
+        margin: 0;
+      }
+      h2 {
+        break-before: page;
+        font-size: 12px;
+      }
+      .float {
+        float: left;
+        width: 100px;
+        background: lightyellow;
+      }
+      .cover {
+        height: 240px;
+        background: lightgreen;
+      }
+      .clear {
+        clear: both;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The text "After the float" must be below the float or in the next column. No
+      content may be lost.
+    </p>
+
+    <h2>1.</h2>
+    <div class="float">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+    </div>
+    <p class="clear">After the float.</p>
+
+    <h2>2.</h2>
+    <p>Text</p>
+    <p>Text</p>
+    <div class="float">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+    </div>
+    <p class="clear">After the float.</p>
+    <p>More text 1</p>
+    <p>More text 2</p>
+    <p>More text 3</p>
+
+    <h2>3.</h2>
+    <div class="float">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+    </div>
+    <section class="clear">
+      <p>After the float.</p>
+    </section>
+  </body>
+</html>

@@ -651,7 +651,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   private getFloatLayoutTolerance(floatUnit: number): number {
     // Even when compensation is disabled by pixelRatio=0, keep a 1px
     // tolerance so tiny DOM measurement deltas do not create a clearance
-    // spacer via Math.max(1, ...). (Issue #1913)
+    // spacer. (Issue #1913)
     return floatUnit || 1;
   }
 
@@ -4817,7 +4817,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       return null;
     };
     for (let nc = nodeContext; nc.parent; nc = nc.parent) {
-      const result = scan(nc.viewNode?.previousSibling, nc.parent.whitespace);
+      const result = scan(
+        // The clearance is not a block-level box in the source.
+        (nc.clearSpacer ?? nc.viewNode)?.previousSibling,
+        nc.parent.whitespace,
+      );
       if (result !== null) {
         return result;
       }
@@ -4983,8 +4987,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (lineStart === null) {
       return false;
     }
-    if (this.isOverflown(lineStart)) {
-      // The content is pushed out of the fragment, as by a float filling it.
+    if (this.getBoxDir() * (this.footnoteEdge - lineStart) < 1) {
+      // The content is pushed to the end of the fragment or out of it, as by
+      // a float filling it.
       return false;
     }
     return floats.some((float) => {
@@ -5273,8 +5278,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // Use raw spacer geometry for page/column/region clears. Browser
     // column-breaking adjustment can move the following cleared block outside
     // the page area. (Issue #2010)
-    let spacerBox = getSpacerBox();
-    const edge = this.getBeforeEdge(spacerBox);
+    //
+    // At the end of the column (e.g., below a float that fills it) the browser
+    // can break the spacer: it starts where its first fragment is.
+    const fragments = this.clientLayout.getElementClientRects(spacer);
+    const edge = this.getBeforeEdge(
+      fragments.length > 1 ? fragments[0] : getSpacerBox(),
+    );
     const dir = this.getBoxDir();
     const clearLR = this.floatSideInGeometry(
       /^(top|bottom|inside|outside|(block|inline)-(start|end))$/.test(clear)
@@ -5301,7 +5311,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       clearLogical,
       this,
     );
-    const pageFloatClearEdge = clearEdge;
 
     switch (clearLR) {
       case "left":
@@ -5322,13 +5331,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // edge holds the position where element border "before" edge will be
     // without clearance. clearEdge is the "after" edge of the float to clear.
 
-    // Round clearEdge to the next float unit boundary to account for
-    // exclusion float height rounding in createFloats(). Add an extra unit
-    // margin only when the clear edge comes from inline float edges
-    // (leftFloatEdge/rightFloatEdge), which are subject to sub-pixel
-    // rendering differences with exclusion floats. Page/column float clear
-    // edges from getPageFloatClearEdge() are accurate DOM measurements and
-    // don't need the extra margin. (Issue #1803)
+    // Round clearEdge up to the next float unit boundary, counted from the
+    // start of the column as the heights of the exclusion floats are in
+    // createFloats(), so that the content is not beside an exclusion float.
+    // (Issue #1803) Adding more would push content that fits exactly in the
+    // rest of the column to the next one.
     // Only apply rounding when actual inline floats have been laid out
     // (leftFloatEdge or rightFloatEdge moved past beforeEdge). Without this
     // guard, clearEdge equals beforeEdge (since leftFloatEdge/rightFloatEdge
@@ -5340,14 +5347,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       this.leftFloatEdge * dir > this.beforeEdge * dir ||
       this.rightFloatEdge * dir > this.beforeEdge * dir;
     if (floatUnit > 0 && hasInlineFloats) {
-      const inlineFloatEdgeDominates =
-        clearEdge * dir > pageFloatClearEdge * dir;
       clearEdge =
+        this.beforeEdge +
         dir *
-        (Math.ceil((clearEdge * dir) / floatUnit) +
-          (inlineFloatEdgeDominates ? 1 : 0)) *
-        floatUnit;
+          Math.ceil(((clearEdge - this.beforeEdge) * dir) / floatUnit - 0.01) *
+          floatUnit;
     }
+    // The browser would break a spacer that goes past the end of the column.
+    // The content after it is moved to the next page anyway.
+    clearEdge = dir * Math.min(clearEdge * dir, this.footnoteEdge * dir);
 
     // tolerance to avoid unnecessary clearance due to the pixel rounding errors
     // (Issue #1608)
@@ -5360,14 +5368,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       // Need some clearance, determine how much. Add the clearance node,
       // measure its after edge and adjust after margin (required due to
       // possible margin collapse before clearance was introduced).
-      const height = Math.max(1, (clearEdge - edge) * dir);
+      const height = (clearEdge - edge) * dir;
       if (this.vertical) {
         spacer.style.width = `${height}px`;
       } else {
         spacer.style.height = `${height}px`;
       }
-      spacerBox = getSpacerBox();
-      const afterEdge = this.getAfterEdge(spacerBox);
+      const afterEdge = this.getAfterEdge(getSpacerBox());
       if (!nodeContext.floatSide) {
         if (this.vertical) {
           const marginBefore = dir < 0 ? margin.right : margin.left;
