@@ -707,7 +707,11 @@ function isFloatSide(floatSide: Css.Val | null | undefined): boolean {
 }
 
 function isFlexOrGridItem(nodeContext: Vtree.NodeContext): boolean {
-  return /(^|[ -])(flex|grid)( |$)/i.test(String(nodeContext.parent?.display));
+  let parent = nodeContext.parent;
+  while (parent?.display === "contents") {
+    parent = parent.parent;
+  }
+  return /(^|[ -])(flex|grid)( |$)/i.test(String(parent?.display));
 }
 
 export class ViewFactory
