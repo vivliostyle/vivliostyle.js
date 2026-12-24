@@ -5,7 +5,7 @@
     <title>Floats that fit exactly after a space (Issue #2693)</title>
     <style>
       @page {
-        size: 400px 460px;
+        size: 400px 620px;
         margin: 20px;
       }
       body {
@@ -35,6 +35,9 @@
       .left {
         float: left;
       }
+      .pre-line {
+        white-space: pre-line;
+      }
       .half {
         width: 20px;
       }
@@ -42,8 +45,8 @@
   </head>
   <body>
     <p>
-      In each yellow box, the teal box should be on the first line beside the
-      dark box, and "next line" should be on the second line.
+      In each yellow box but the last, the teal box should be on the first line
+      beside the dark box, and "next line" should be on the second line.
     </p>
     <p>Right float, with and without a space before it:</p>
     <p class="example"><b></b> <i></i> next line</p>
@@ -54,5 +57,13 @@
     <p class="example">
       <b></b> <i class="half"></i> <i class="half"></i> next line
     </p>
+    <p>With <code>white-space: pre-line</code>:</p>
+    <p class="example pre-line"><b></b> <i></i> next line</p>
+    <p>
+      Here, the teal box should be on the second line, because it comes after a
+      preserved line break:
+    </p>
+    <p class="example pre-line"><b></b>
+      <i></i> next line</p>
   </body>
 </html>

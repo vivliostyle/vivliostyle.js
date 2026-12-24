@@ -1839,13 +1839,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // float is the last in it, so remove them while the line is laid out.
     // Otherwise the float would move to the next line. (Issue #2693)
     const spaces: { node: Text; data: string }[] = [];
-    if (whitespace === VtreeImpl.Whitespace.IGNORE) {
+    if (whitespace !== VtreeImpl.Whitespace.PRESERVE) {
+      // Line breaks are preserved with `white-space: pre-line`.
+      const trailingSpaces =
+        whitespace === VtreeImpl.Whitespace.NEWLINE ? /[ \t]+$/ : /[ \t\r\n]+$/;
       let node = element.previousSibling;
       while (node) {
         if (node.nodeType === 3) {
           const text = node as Text;
           const { data } = text;
-          const trimmed = data.replace(/[ \t\r\n]+$/, "");
+          const trimmed = data.replace(trailingSpaces, "");
           if (trimmed !== data) {
             spaces.push({ node: text, data });
             text.data = trimmed;
