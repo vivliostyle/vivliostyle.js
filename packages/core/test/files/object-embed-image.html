@@ -31,6 +31,12 @@
       .block {
         display: block;
       }
+      .after::after {
+        content: "After";
+      }
+      .footnote {
+        float: footnote;
+      }
     </style>
   </head>
   <body>
@@ -51,11 +57,14 @@
     <section>
       <p>The green box is as tall as seven lines. All lines are visible.</p>
       <object
-        class="block"
-        type="image/svg+xml"
+        class="block after"
+        type=" image/svg+xml"
         data='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="140"><rect width="60" height="140" fill="green"/></svg>'
       >
-        <p>Fallback</p>
+        <p>
+          Fallback
+          <span class="footnote">This footnote is not visible.</span>
+        </p>
       </object>
       <p>Line 1</p>
       <p>Line 2</p>

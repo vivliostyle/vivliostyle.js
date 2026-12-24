@@ -3523,6 +3523,13 @@ export class ViewFactory
         const attributeCount = attributes.length;
         let delayedSrc: string | null = null;
         let delayedAlt: string | null = null;
+        if (tag == "img" && originalTag == "object") {
+          // The fallback content describes the image
+          delayedAlt =
+            element.textContent?.trim() ||
+            element.querySelector("img[alt]")?.getAttribute("alt") ||
+            null;
+        }
 
         // Workaround for issue #1439
         // `<tr><a id="…"></a><td>…` causes table layout issue, so change to
@@ -4090,7 +4097,10 @@ export class ViewFactory
           : element.localName === "embed"
             ? element.getAttribute("src")
             : null;
-    if (!url || !/^(image\/.*)?$/i.test(element.getAttribute("type") ?? "")) {
+    if (
+      !url ||
+      !/^\s*(image\/.*)?$/i.test(element.getAttribute("type") ?? "")
+    ) {
       return Task.newResult(false);
     }
     const src = Base.resolveWptResourceURL(this.resolveURL(url));
@@ -4753,6 +4763,20 @@ export class ViewFactory
     return this.createNodeView(nodeContext, firstTime);
   }
 
+  /**
+   * The first child of the source node to process, or null for an img element,
+   * because the fallback content of an object element rendered as an img element
+   * is not used.
+   */
+  private firstSourceChild(
+    nodeContext: Vtree.NodeContext,
+    sourceNode: Node,
+  ): Node | null {
+    return (nodeContext.viewNode as Element | null)?.localName === "img"
+      ? null
+      : sourceNode.firstChild;
+  }
+
   processShadowContent(pos: Vtree.ChildNodeContext): Vtree.NodeContext {
     if (
       pos.shadowContext == null ||
@@ -4777,7 +4801,7 @@ export class ViewFactory
         contentNode = contentNode.firstChild;
       }
     } else {
-      contentNode = shadow.owner.firstChild;
+      contentNode = this.firstSourceChild(pos.parent, shadow.owner);
       contentShadowType = Vtree.ShadowType.ROOTLESS;
     }
     const nextSibling = pos.sourceNode.nextSibling;
@@ -4862,12 +4886,8 @@ export class ViewFactory
         }
       }
 
-      // any children? The fallback content of an object element rendered as an
-      // img element is not used.
-      const child =
-        (pos.viewNode as Element | null)?.localName === "img"
-          ? null
-          : pos.sourceNode.firstChild;
+      // any children?
+      const child = this.firstSourceChild(pos, pos.sourceNode);
       if (child) {
         return this.processShadowContent(
           Vtree.NodeContext.childOf(child, pos, boxOffset),
