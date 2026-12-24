@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Static position of absolutely positioned inline elements (Issue #2534)</title>
+    <style>
+      @page {
+        size: 400px 340px;
+        margin: 20px;
+      }
+      html {
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+        margin-block-end: 10px;
+      }
+      .abs {
+        position: absolute;
+        text-indent: 0;
+        background: lime;
+      }
+      .abs-before::before {
+        content: "abs";
+        position: absolute;
+        background: lime;
+      }
+      .ref {
+        background: red;
+      }
+    </style>
+  </head>
+  <body>
+    <p>There should be no red. The green boxes are absolutely positioned.</p>
+    <p>Inline: <span class="abs">abs</span><span class="ref">abs</span></p>
+    <p>
+      Inline block:
+      <span class="abs" style="display: inline-block">abs</span
+      ><span class="ref">abs</span>
+    </p>
+    <p>
+      Inline flex:
+      <span class="abs" style="display: inline-flex">abs</span
+      ><span class="ref">abs</span>
+    </p>
+    <p>
+      In a bold text:
+      <b
+        >bold <span class="abs">abs</span></b
+      ><b class="ref">abs</b>
+    </p>
+    <p>
+      Pseudo-element: <span class="abs-before"></span
+      ><span class="ref">abs</span>
+    </p>
+    <p style="text-align: center">
+      Centered: <span class="abs">abs</span><span class="ref">abs</span>
+    </p>
+    <p style="text-indent: 40px">
+      <span class="abs">abs</span><span class="ref">abs</span> in an indented
+      line
+    </p>
+    <p>
+      Block, on the next line:
+      <span class="abs" style="display: block">abs</span><br /><span class="ref"
+        >abs</span
+      >
+    </p>
+  </body>
+</html>

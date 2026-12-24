@@ -1876,6 +1876,7 @@ export function inlineNeighbor(
         const display = el.style?.display;
         if (
           el.localName === "br" ||
+          LayoutHelper.isPositionedOutOfFlow(el) ||
           (display && !["inline", "contents", "none"].includes(display))
         )
           return null;
@@ -1898,6 +1899,7 @@ export function inlineNeighbor(
     const parent: HTMLElement | null = current.parentElement;
     if (
       !parent ||
+      LayoutHelper.isPositionedOutOfFlow(parent) ||
       !["inline", "contents"].includes(
         parent.style.display ||
           (parent.localName === "span" || parent.localName.startsWith("viv-")
@@ -2219,6 +2221,14 @@ export class TextSpacingPolyfill {
       return true;
     }
 
+    // Absolutely positioned elements are not part of the line
+    function skipPositionedBackward(node: Node | null): Node | null {
+      while (LayoutHelper.isPositionedOutOfFlow(node)) {
+        node = node.previousSibling;
+      }
+      return node;
+    }
+
     function findPrevNodeAtFragmentStart(): {
       nodeContext: Vtree.NodeContext;
       prevNode: Node;
@@ -2228,13 +2238,13 @@ export class TextSpacingPolyfill {
         p && p.inline;
         p = p.parent
       ) {
-        const sibling = p.viewNode?.previousSibling;
+        const sibling = skipPositionedBackward(p.viewNode?.previousSibling);
         const prevNode =
           sibling &&
           sibling.nodeType === Node.TEXT_NODE &&
           /^[ \t\r\n\f]*$/.test(sibling.textContent) &&
           p.whitespace !== Vtree.Whitespace.PRESERVE
-            ? sibling.previousSibling
+            ? skipPositionedBackward(sibling.previousSibling)
             : sibling;
         if (prevNode) {
           return { nodeContext: p, prevNode };
@@ -2252,7 +2262,7 @@ export class TextSpacingPolyfill {
       for (
         let prevNode: Node | null = found.prevNode;
         prevNode;
-        prevNode = prevNode.lastChild
+        prevNode = skipPositionedBackward(prevNode.lastChild)
       ) {
         if (prevNode.nodeType === Node.ELEMENT_NODE) {
           if (

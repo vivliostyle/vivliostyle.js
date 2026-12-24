@@ -1220,7 +1220,8 @@ export function removeFollowingSiblings(
     if (
       lastChild.nodeType === 1 &&
       (lastChild as Element).hasAttribute("data-vivliostyle-float-box-moved") &&
-      (viewNode as HTMLElement).style?.display === "inline"
+      (viewNode as HTMLElement).style?.display === "inline" &&
+      !isPositionedOutOfFlow(viewNode)
     ) {
       // Do not remove float box moved after parent inline (Issue #1383, #1422)
       continue;
