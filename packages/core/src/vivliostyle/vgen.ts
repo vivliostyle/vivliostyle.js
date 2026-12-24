@@ -3081,10 +3081,14 @@ export class ViewFactory
           clearSide === Css.ident.page
         ) {
           delete computedStyle["clear"];
+          // It applies to floats and block-level boxes in the flow, not to
+          // inline-level boxes, internal table boxes and `display: contents`.
           if (
             floating ||
-            (computedStyle["display"] &&
-              computedStyle["display"] != Css.ident.inline)
+            (display &&
+              !Display.isAbsolutelyPositioned(position) &&
+              !Display.isInlineLevel(display) &&
+              !/^(table-.*|contents)$/.test(display.toString()))
           ) {
             nodeContext.clearSide = clearSide.toString();
           }

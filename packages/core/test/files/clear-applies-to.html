@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Boxes that clear does not apply to (Issue #2543, #2621)</title>
+    <style>
+      @page {
+        size: 400px 580px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      section {
+        margin-bottom: 10px;
+      }
+      section::after {
+        content: "";
+        display: block;
+        clear: both;
+      }
+      i {
+        float: left;
+        width: 40px;
+        height: 50px;
+        margin-right: 10px;
+        background: silver;
+      }
+      b {
+        clear: both;
+        width: 200px;
+        height: 20px;
+        color: white;
+        background: green;
+      }
+      .contents {
+        display: contents;
+        color: green;
+      }
+      .absolute {
+        position: absolute;
+        margin-left: 50px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The green boxes, and the green text, should be at the top of the gray
+      boxes, except the last one, which should be below the gray box.
+    </p>
+    <section><i></i><b style="display: inline-block">inline-block</b></section>
+    <section><i></i><b style="display: inline-table">inline-table</b></section>
+    <section><i></i><b style="display: table-row-group">table-row-group</b></section>
+    <section><i></i><b style="display: table-cell">table-cell</b></section>
+    <section><i></i><b class="contents">contents</b></section>
+    <section><i></i><b class="absolute" style="display: block">absolute</b></section>
+    <section><i></i><b style="display: block">block</b></section>
+  </body>
+</html>
