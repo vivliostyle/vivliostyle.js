@@ -1849,6 +1849,7 @@ function isBetweenInlineContent(node: Text): boolean {
   });
 }
 
+/** Get the white space processing mode of the element in the view. */
 export function generatedWhitespace(element: Element): Vtree.Whitespace {
   const style = getComputedStyle(element);
   return (
@@ -1876,6 +1877,7 @@ export function inlineNeighbor(
         const display = el.style?.display;
         if (
           el.localName === "br" ||
+          LayoutHelper.isPositionedOutOfFlow(el) ||
           (display && !["inline", "contents", "none"].includes(display))
         )
           return null;
@@ -1898,6 +1900,7 @@ export function inlineNeighbor(
     const parent: HTMLElement | null = current.parentElement;
     if (
       !parent ||
+      LayoutHelper.isPositionedOutOfFlow(parent) ||
       !["inline", "contents"].includes(
         parent.style.display ||
           (parent.localName === "span" || parent.localName.startsWith("viv-")
@@ -2219,62 +2222,78 @@ export class TextSpacingPolyfill {
       return true;
     }
 
-    function findPrevNodeAtFragmentStart(): {
-      nodeContext: Vtree.NodeContext;
-      prevNode: Node;
-    } | null {
-      for (
-        let p: Vtree.NodeContext | null = checkPoints[0];
-        p && p.inline;
-        p = p.parent
+    /**
+     * Check if the node ends with a forced line break or is a block, or
+     * return null if it has nothing in the line, e.g., an absolutely
+     * positioned element or collapsible white space.
+     */
+    function endsWithForcedLineBreak(node: Node): boolean | null {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const text = node.textContent;
+        if (!text) {
+          return null;
+        }
+        if (!/[ \t\r\n\f]$/.test(text)) {
+          return false;
+        }
+        const whitespace = generatedWhitespace(node.parentElement);
+        if (whitespace === Vtree.Whitespace.PRESERVE) {
+          return text.endsWith("\n");
+        }
+        if (
+          whitespace === Vtree.Whitespace.NEWLINE &&
+          /\n[ \t\r\n\f]*$/.test(text)
+        ) {
+          return true;
+        }
+        return /^[ \t\r\n\f]*$/.test(text) ? null : false;
+      }
+      if (
+        node.nodeType !== Node.ELEMENT_NODE ||
+        LayoutHelper.isPositionedOutOfFlow(node)
       ) {
-        const sibling = p.viewNode?.previousSibling;
-        const prevNode =
-          sibling &&
-          sibling.nodeType === Node.TEXT_NODE &&
-          /^[ \t\r\n\f]*$/.test(sibling.textContent) &&
-          p.whitespace !== Vtree.Whitespace.PRESERVE
-            ? sibling.previousSibling
-            : sibling;
-        if (prevNode) {
-          return { nodeContext: p, prevNode };
+        return null;
+      }
+      const elem = node as HTMLElement;
+      if (elem.localName === "br" || hasForcedLineBreakAtEdge(elem, true)) {
+        return true;
+      }
+      const display = elem.style?.display;
+      if (display && display !== "inline") {
+        return !/^(inline|ruby)\b/.test(display);
+      }
+      return elem.lastChild
+        ? endsWithForcedLineBreakBefore(elem.lastChild)
+        : false;
+    }
+
+    /**
+     * Check the node and, while they have nothing in the line, its previous
+     * siblings.
+     */
+    function endsWithForcedLineBreakBefore(
+      node: Node | null | undefined,
+    ): boolean | null {
+      for (; node; node = node.previousSibling) {
+        const result = endsWithForcedLineBreak(node);
+        if (result !== null) {
+          return result;
         }
       }
       return null;
     }
 
     function checkIfAfterForcedLineBreak(): boolean {
-      const found = findPrevNodeAtFragmentStart();
-      if (!found) {
-        return false;
-      }
-      const p = found.nodeContext;
       for (
-        let prevNode: Node | null = found.prevNode;
-        prevNode;
-        prevNode = prevNode.lastChild
+        let p: Vtree.NodeContext | null = checkPoints[0];
+        p && p.inline;
+        p = p.parent
       ) {
-        if (prevNode.nodeType === Node.ELEMENT_NODE) {
-          if (
-            (prevNode as Element).localName === "br" ||
-            hasForcedLineBreakAtEdge(prevNode as Element, true)
-          ) {
-            return true;
-          }
-          const display = (prevNode as HTMLElement).style?.display;
-          if (display && display !== "inline") {
-            return !/^(inline|ruby)\b/.test(display);
-          }
-        } else if (prevNode.nodeType === Node.TEXT_NODE) {
-          if (p.whitespace === Vtree.Whitespace.PRESERVE) {
-            if (prevNode.textContent?.endsWith("\n")) {
-              return true;
-            }
-          } else if (p.whitespace === Vtree.Whitespace.NEWLINE) {
-            if (/\n[ \t\r\n\f]*$/.test(prevNode.textContent)) {
-              return true;
-            }
-          }
+        const result = endsWithForcedLineBreakBefore(
+          p.viewNode?.previousSibling,
+        );
+        if (result !== null) {
+          return result;
         }
       }
       return false;

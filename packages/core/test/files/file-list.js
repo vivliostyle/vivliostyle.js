@@ -1883,6 +1883,16 @@ module.exports = [
           "Code pagination with absolutely positioned line numbers and annotations (vertical, PR #2183)",
       },
       {
+        file: "absolute-inline-static-position.html",
+        title:
+          "Static position of absolutely positioned inline elements (Issue #2534)",
+      },
+      {
+        file: "absolute-inline-static-position-vertical.html",
+        title:
+          "Static position of absolutely positioned inline elements (vertical, Issue #2534)",
+      },
+      {
         file: "absolute_positioning.html",
         title: "Absolute positioning (PR #172)",
       },

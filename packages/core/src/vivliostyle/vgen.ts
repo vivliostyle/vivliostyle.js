@@ -1774,6 +1774,12 @@ export class ViewFactory
       }
     });
     if (
+      Display.isAbsolutelyPositioned(position) &&
+      displayValues.display !== display
+    ) {
+      computedStyle["--viv-unblockified-display"] = display ?? Css.empty;
+    }
+    if (
       useOrthogonalFallback &&
       Display.isBlockLevel(computedStyle["display"])
     ) {
@@ -5375,6 +5381,18 @@ export class ViewFactory
         continue;
       }
       let value = computedStyle[propName];
+      if (propName === "display") {
+        // The browser needs the display value before the blockification to
+        // determine the static position of an absolutely positioned box: an
+        // inline-level box stays in the line. (Issue #2534)
+        const unblockified = computedStyle["--viv-unblockified-display"];
+        if (
+          unblockified &&
+          value === Display.blockify(unblockified as Css.Ident)
+        ) {
+          value = unblockified;
+        }
+      }
       if (!value || (value === Css.empty && !Css.isCustomPropName(propName))) {
         continue;
       }
@@ -7098,6 +7116,7 @@ export const propertiesNotPassedToDOM = {
   "margin-break": true,
   page: true,
   "white-space-trim": true,
+  "--viv-unblockified-display": true,
 };
 
 /**

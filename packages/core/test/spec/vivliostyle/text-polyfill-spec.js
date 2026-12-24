@@ -1228,6 +1228,47 @@ describe("text-polyfill", function () {
       }
     });
 
+    it("ignores absolutely positioned elements when checking for a forced line break before the text (Issue #2534)", function () {
+      // Vivliostyle's own implementation
+      spyOn(CSS, "supports").and.returnValue(false);
+      const abs = '<span style="position:absolute;display:inline">注</span>';
+      for (const [before, trimmed] of [
+        [`あ${abs}`, false],
+        [`あ<br>${abs}`, true],
+        [`あ<br>${abs} ${abs}`, true],
+        [`あ<br>${abs} ${abs} ${abs}`, true],
+        [`あ${abs} ${abs} ${abs}`, false],
+        [`あ<b>い${abs}</b>`, false],
+        [`あ<b>い<br>${abs}</b>`, true],
+        [`あ<br><b>${abs}</b>`, true],
+        [`あ<b>${abs}</b>`, false],
+        [`あ<br><b><i>${abs}</i> </b>${abs}`, true],
+        // The white space of the preceding element is preserved
+        ['あ<br><span style="white-space:pre"> </span>', false],
+        [`あ<span style="white-space:pre">い\n</span>${abs}`, true],
+        [`あ<span style="white-space:pre-line">い\n </span>${abs}`, true],
+        [`あ<span>い\n</span>${abs}`, false],
+      ]) {
+        element.innerHTML = `${before}「漢字」`;
+        const { blockContext, points } = createCheckPoints({
+          "text-spacing-trim": "trim-start",
+        });
+        // The text is processed separately from the content before it
+        const index = points.findIndex(
+          (p) => p.viewNode === element.lastChild && !p.after,
+        );
+        polyfill.postLayoutBlock(blockContext, points.slice(index));
+        expect(
+          Array.from(
+            element.querySelectorAll(".viv-ts-trim"),
+            (e) => e.textContent,
+          ),
+        )
+          .withContext(before)
+          .toEqual(trimmed ? ["「"] : []);
+      }
+    });
+
     it("accepts keywords in any case, as substituted by var()", function () {
       layout("国（国）国・国", {
         "text-spacing-trim": Css.getName("TRIM-ALL"),
