@@ -1442,7 +1442,12 @@ export namespace Vtree {
     fragmentedBlockSize: number | null;
     afterIfContinues: Selectors.AfterIfContinues | null;
     footnotePolicy: Css.Ident | null;
-    pageType: string | null;
+    /**
+     * The page name of the box, or null when it has none. It is undefined in
+     * boxes whose page names do not affect the page: out-of-flow boxes and
+     * atomic inlines.
+     */
+    pageType: string | null | undefined;
 
     sourceNode: Node;
     parent: NodeContext | null;

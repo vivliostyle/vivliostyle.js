@@ -687,6 +687,10 @@ function isInlineWrapper(display: Css.Val): boolean {
   );
 }
 
+function isFlexOrGridItem(nodeContext: Vtree.NodeContext): boolean {
+  return /(^|[ -])(flex|grid)( |$)/i.test(String(nodeContext.parent?.display));
+}
+
 export class ViewFactory
   extends Base.SimpleEventTarget
   implements Vtree.LayoutContext
@@ -1004,29 +1008,78 @@ export class ViewFactory
     return effectivePageType;
   }
 
+  /**
+   * Apply the `page` property of an in-flow block-level box, and break before
+   * the box if its page name differs from that of the content before it.
+   */
+  private applyPageType(
+    nodeContext: Vtree.NodeContext,
+    element: Element,
+    computedStyle: { [key: string]: Css.Val },
+  ): void {
+    const { cascade } = this.styler;
+    const pageVal = computedStyle["page"];
+    const specifiedPageType =
+      pageVal && !Css.isDefaultingValue(pageVal) ? pageVal.toString() : null;
+    const hasExplicitPageType =
+      !!specifiedPageType && specifiedPageType.toLowerCase() !== "auto";
+    let pageType = nodeContext.pageType;
+    if (hasExplicitPageType) {
+      pageType = nodeContext.pageType = specifiedPageType;
+    } else if (
+      !nodeContext.parent &&
+      (nodeContext.shadowContext ||
+        nodeContext.display === "table-header-group" ||
+        nodeContext.display === "table-footer-group")
+    ) {
+      // Keep currentPageType for shadowContext (Fix for issue #1233)
+      pageType = nodeContext.pageType = cascade.currentPageType;
+    }
+    if (nodeContext.fragmentIndex !== 1) {
+      if (hasExplicitPageType) {
+        pageType = cascade.currentPageType ?? pageType;
+      }
+    } else if (
+      hasExplicitPageType ||
+      (cascade.currentPageType !== pageType && !nodeContext.shadowContext)
+    ) {
+      // The box starts with the page name of its first child.
+      pageType = this.getEffectiveStartPageType(element, pageType);
+    }
+    this.syncPageTypeBoundary(nodeContext, pageType);
+  }
+
+  private syncPageTypeBoundary(
+    nodeContext: Vtree.NodeContext,
+    pageType: string | null,
+  ): void {
+    const { cascade } = this.styler;
+    if (cascade.currentPageType === pageType) {
+      return;
+    }
+    if (
+      nodeContext.fragmentIndex === 1 &&
+      !Break.isSpreadBreakValue(nodeContext.breakBefore)
+    ) {
+      nodeContext.breakBefore = "page";
+    }
+    // Fix for issue #1309
+    if (pageType !== cascade.previousPageType) {
+      cascade.previousPageType = cascade.currentPageType;
+    }
+    cascade.currentPageType = pageType;
+  }
+
   private syncTextNodePageTypeBoundary(nodeContext: Vtree.NodeContext): void {
     if (
       nodeContext.sourceNode.nodeType !== Node.TEXT_NODE ||
       Vtree.canIgnore(nodeContext.sourceNode) ||
-      nodeContext.fragmentIndex !== 1
+      nodeContext.fragmentIndex !== 1 ||
+      nodeContext.pageType === undefined
     ) {
       return;
     }
-    const pageType = nodeContext.pageType;
-    if (this.styler.cascade.currentPageType === pageType) {
-      return;
-    }
-    if (!Break.isSpreadBreakValue(nodeContext.breakBefore)) {
-      nodeContext.breakBefore = Break.resolveEffectiveBreakValue(
-        nodeContext.breakBefore,
-        "page",
-      );
-    }
-    if (pageType !== this.styler.cascade.previousPageType) {
-      this.styler.cascade.previousPageType =
-        this.styler.cascade.currentPageType;
-    }
-    this.styler.cascade.currentPageType = pageType;
+    this.syncPageTypeBoundary(nodeContext, nodeContext.pageType);
   }
 
   private syncSemanticFootnoteCounterToTarget(element: Element): void {
@@ -2816,6 +2869,16 @@ export class ViewFactory
       const position = computedStyle["position"] as Css.Ident;
       let floatSide: Css.Val | null = computedStyle["float"];
       if (
+        Display.isAbsolutelyPositioned(position) ||
+        (floatSide &&
+          floatSide !== Css.ident.none &&
+          !Css.isDefaultingValue(floatSide) &&
+          !isFlexOrGridItem(nodeContext))
+      ) {
+        // The page names in out-of-flow boxes do not affect the page.
+        nodeContext.pageType = undefined;
+      }
+      if (
         nodeContext.firstPseudo?.count === 0 &&
         (Display.isAbsolutelyPositioned(position) ||
           (floatSide &&
@@ -3044,6 +3107,17 @@ export class ViewFactory
         isAbsolutelyPositionedInInline;
       nodeContext.display = display ? display.toString() : "inline";
       nodeContext.floatSide = floating ? floatSideName : null;
+      if (
+        nodeContext.inline &&
+        nodeContext.pageType !== undefined &&
+        (LayoutHelper.REPLACED_OR_CONTROL.test(element.localName) ||
+          LayoutHelper.isSpecialInlineNodeContext(nodeContext))
+      ) {
+        // Like text, it has the page name of its parent. Its contents cannot
+        // be broken.
+        this.syncPageTypeBoundary(nodeContext, nodeContext.pageType);
+        nodeContext.pageType = undefined;
+      }
       nodeContext.floatReference =
         floatReference || PageFloats.FloatReference.INLINE;
       const floatMinWrapBlock = computedStyle["float-min-wrap-block"];
@@ -3097,57 +3171,8 @@ export class ViewFactory
             nodeContext.breakBefore = null;
           }
         }
-        // Named page type
-        const pageVal: Css.Val = computedStyle["page"];
-        const specifiedPageType =
-          pageVal && !Css.isDefaultingValue(pageVal)
-            ? pageVal.toString()
-            : null;
-        let pageType = specifiedPageType;
-        if (
-          !pageType &&
-          !nodeContext.parent &&
-          (nodeContext.shadowContext ||
-            display === Css.ident.table_header_group ||
-            display === Css.ident.table_footer_group)
-        ) {
-          // Keep currentPageType for shadowContext (Fix for issue #1233)
-          pageType = this.styler.cascade.currentPageType;
-        }
-        if (!pageType || pageType.toLowerCase() === "auto") {
-          pageType = nodeContext.pageType;
-        } else {
-          nodeContext.pageType = pageType;
-        }
-        const hasExplicitPageType =
-          specifiedPageType != null &&
-          specifiedPageType.toLowerCase() !== "auto";
-        const effectivePageType = hasExplicitPageType
-          ? nodeContext.fragmentIndex === 1
-            ? this.getEffectiveStartPageType(element, pageType)
-            : (this.styler.cascade.currentPageType ?? pageType)
-          : pageType;
-        if (
-          this.styler.cascade.currentPageType !== effectivePageType &&
-          // Fixed positioned or running elements should not affect page type
-          // unless page type is explicitly set
-          !(
-            !hasExplicitPageType &&
-            computedStyle["position"] === Css.ident.fixed
-          )
-        ) {
-          if (
-            nodeContext.fragmentIndex === 1 &&
-            !Break.isSpreadBreakValue(nodeContext.breakBefore)
-          ) {
-            nodeContext.breakBefore = "page";
-          }
-          // Fix for issue #1309
-          if (effectivePageType !== this.styler.cascade.previousPageType) {
-            this.styler.cascade.previousPageType =
-              this.styler.cascade.currentPageType;
-          }
-          this.styler.cascade.currentPageType = effectivePageType;
+        if (nodeContext.pageType !== undefined) {
+          this.applyPageType(nodeContext, element, computedStyle);
         }
       }
       nodeContext.captionSide =
@@ -5130,7 +5155,7 @@ export class ViewFactory
       element.namespaceURI !== Base.NS.XHTML ||
       atomicInlineTags.has(element.localName) ||
       // A flex or grid item is blockified
-      /(^|[ -])(flex|grid)( |$)/i.test(String(nodeContext.parent?.display))
+      isFlexOrGridItem(nodeContext)
     ) {
       return;
     }

@@ -1,0 +1,118 @@
+<!doctype html>
+<!-- Issue #2684, #2472, #2498, #2501: A page break is needed only where the page name of the in-flow content changes. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page names in wrappers, out-of-flow boxes, and inline-blocks</title>
+    <style>
+      @page {
+        size: 360px 300px;
+        margin: 40px 20px 20px;
+        @top-left {
+          content: "Page " counter(page) ", no name";
+        }
+      }
+      @page a {
+        background: #fff2a8;
+        @top-left {
+          content: "Page " counter(page) ", name: a";
+        }
+      }
+      @page b {
+        background: #dbeafe;
+        @top-left {
+          content: "Page " counter(page) ", name: b";
+        }
+      }
+      @page c {
+        background: #dcfce7;
+        @top-left {
+          content: "Page " counter(page) ", name: c";
+        }
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      h2,
+      p {
+        margin: 0;
+        font-size: 14px;
+      }
+      .a {
+        page: a;
+      }
+      .b {
+        page: b;
+      }
+      .c {
+        page: c;
+      }
+      .float {
+        float: right;
+        white-space: nowrap;
+        border: 1px solid;
+      }
+      .positioned {
+        position: absolute;
+        right: 0;
+        border: 1px solid;
+      }
+      .inline-block {
+        display: inline-block;
+        border: 1px solid;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="float">Page 1, name a</div>
+    <div class="a">
+      <div class="float">Page 1, name a</div>
+      <p>Each line is on the page that it names.</p>
+      <p>Page 1, name a</p>
+    </div>
+    <section>
+      <h2 class="a">Page 1, name a: heading in a section</h2>
+    </section>
+    <section>
+      <div>
+        <h2 class="a">Page 1, name a: heading in a section</h2>
+      </div>
+    </section>
+    <table>
+      <tr>
+        <td><p class="a">Page 1, name a: table cell</p></td>
+      </tr>
+    </table>
+    <div class="b">
+      <div class="a">Page 1, name a: in a wrapper with name b</div>
+      <div>Page 2, name b</div>
+    </div>
+    <div class="c positioned">Page 2, name b: positioned</div>
+    <div class="b">Page 2, name b</div>
+    <div class="c float">Page 2, name b: float</div>
+    <div class="b">Page 2, name b</div>
+    <div>
+      <div class="positioned">Page 2, name b: positioned</div>
+      <div class="b">Page 2, name b</div>
+    </div>
+    <div>
+      <div class="b">
+        <div class="c">Page 3, name c: in a wrapper with name b</div>
+      </div>
+    </div>
+    <div class="c">
+      <div class="inline-block">
+        <div class="a">Page 3, name c: inline-block</div>
+        <div class="b">Page 3, name c: inline-block</div>
+      </div>
+    </div>
+    <img
+      alt=""
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='green'/%3E%3C/svg%3E"
+    />
+    Page 4, no name: after an image
+    <div class="a">Page 5, name a</div>
+    <div class="inline-block">Page 6, no name: inline-block</div>
+  </body>
+</html>

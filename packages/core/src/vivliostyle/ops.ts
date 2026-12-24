@@ -1305,7 +1305,7 @@ export class StyleInstance
     // A page can start at a wrapper element while the actual named page is on
     // its first in-flow child, e.g. `section > div.B { page: B; }`.
     const pageStartOffset = this.getPageStartOffset(layoutPosition, true);
-    let currentElement = this.getPageStartElement(
+    const currentElement = this.getPageStartElement(
       layoutPosition,
       pageStartOffset,
     );
@@ -1315,17 +1315,7 @@ export class StyleInstance
     ) {
       return "";
     }
-    while (currentElement) {
-      currentElement = this.getFirstInFlowChildElement(currentElement);
-      if (!currentElement) {
-        break;
-      }
-      const pageType = this.getPageGroupPageType(currentElement);
-      if (pageType) {
-        return pageType;
-      }
-    }
-    return "";
+    return this.getEffectiveFirstPageType(currentElement) ?? "";
   }
 
   private getPreviousInFlowSibling(element: Element): Element | null {
@@ -3743,6 +3733,12 @@ export class StyleInstance
       // Fix for issue #1309
       this.styler.cascade.previousPageType =
         this.styler.cascade.currentPageType;
+    }
+
+    if (cp.page === 1) {
+      // Content out of flow before the first named block does not start the
+      // page, so no break is needed between them.
+      this.styler.cascade.currentPageType = page.pageType || null;
     }
 
     // Update page group page indices for :nth(An+B of <page-type>) selector
