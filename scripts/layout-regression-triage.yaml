@@ -1784,6 +1784,22 @@
   diffPages:
     - 1
     - 2
+- id: "0521"
+  category: Float and clear
+  title: "Floats that fit exactly after a space (Issue #2693)"
+  file: float-after-space.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2731 (Issue #2693)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2693-float-after-space-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-after-space.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-after-space.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0526"
   category: Footnotes
   title: "Footnote and page counter-reset (Issue #421)"
