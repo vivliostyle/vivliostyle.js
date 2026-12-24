@@ -3404,19 +3404,27 @@ export class ViewFactory
       ) {
         custom = true;
       }
-      let elemResult: Task.Result<Element | null>;
-      if (custom) {
+      const elemResult = this.isEmbeddedImage(element).thenAsync((isImage) => {
+        if (isImage) {
+          // The size of an image in an object or embed element is not known
+          // before the element is in the document, and Chromium prints an SVG
+          // image there at a wrong size, or not at all if it is not on the
+          // displayed page. Render it as an img element. (Issue #2712)
+          tag = "img";
+          custom = false;
+        }
+        if (!custom) {
+          return Task.newResult<Element | null>(null);
+        }
         const parentNode = nodeContext.parent
           ? nodeContext.parent.viewNode
           : null;
-        elemResult = this.customRenderer(
+        return this.customRenderer(
           element,
           parentNode as Element,
           computedStyle,
         );
-      } else {
-        elemResult = Task.newResult(null);
-      }
+      });
       elemResult.then((result) => {
         if (result) {
           if (custom) {
@@ -3622,6 +3630,13 @@ export class ViewFactory
               continue;
             }
 
+            if (
+              attributeName == "data" &&
+              tag == "img" &&
+              originalTag == "object"
+            ) {
+              attributeName = "src";
+            }
             // TODO: understand the element we are working with.
             if (
               attributeName == "src" ||
@@ -4061,6 +4076,28 @@ export class ViewFactory
       });
     });
     return frame.result();
+  }
+
+  /**
+   * Check whether an HTML object or embed element shows an image.
+   */
+  private isEmbeddedImage(element: Element): Task.Result<boolean> {
+    const url =
+      element.namespaceURI !== Base.NS.XHTML
+        ? null
+        : element.localName === "object"
+          ? element.getAttribute("data")
+          : element.localName === "embed"
+            ? element.getAttribute("src")
+            : null;
+    if (!url || !/^(image\/.*)?$/i.test(element.getAttribute("type") ?? "")) {
+      return Task.newResult(false);
+    }
+    const src = Base.resolveWptResourceURL(this.resolveURL(url));
+    const image = new Image();
+    return Net.loadElement(image, src)
+      .get()
+      .thenAsync(() => Task.newResult(image.naturalWidth > 0));
   }
 
   /**
@@ -4825,8 +4862,12 @@ export class ViewFactory
         }
       }
 
-      // any children?
-      const child = pos.sourceNode.firstChild;
+      // any children? The fallback content of an object element rendered as an
+      // img element is not used.
+      const child =
+        (pos.viewNode as Element | null)?.localName === "img"
+          ? null
+          : pos.sourceNode.firstChild;
       if (child) {
         return this.processShadowContent(
           Vtree.NodeContext.childOf(child, pos, boxOffset),

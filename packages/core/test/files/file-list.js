@@ -90,6 +90,10 @@ module.exports = [
         title: "Attributes on list elements",
         options: "&bookMode=true",
       },
+      {
+        file: "object-embed-image.html",
+        title: "Images in object and embed elements (Issue #2712)",
+      },
     ],
   },
   {
