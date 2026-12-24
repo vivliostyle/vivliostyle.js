@@ -1263,18 +1263,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   /**
    * @returns the computed line height in px, or Infinity for `normal`
    */
-  private getLineHeight(node: Node): number {
-    const element =
-      node.nodeType === 1 ? (node as Element) : node.parentElement;
+  private getLineHeight(element: Element): number {
     const { lineHeight } = this.clientLayout.getElementComputedStyle(element);
     return parseFloat(lineHeight) || Infinity;
   }
 
-  private getSpacerHorBox(spacer: Element): GeometryUtil.Rect {
+  private getHorBox(element: Element): GeometryUtil.Rect {
     const { left, top, right, bottom } =
       LayoutHelper.getElementClientRectAdjusted(
         this.clientLayout,
-        spacer,
+        element,
         this.writingMode,
       );
     const box = new GeometryUtil.Rect(left, top, right, bottom);
@@ -1282,7 +1280,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   private isSpacerInPlace({ spacer, floatHorBox }: FloatSpacer): boolean {
-    const box = this.getSpacerHorBox(spacer);
+    const box = this.getHorBox(spacer);
     return (
       Math.abs(box.x1 - floatHorBox.x1) < 1 &&
       Math.abs(box.y1 - floatHorBox.y1) < 1 &&
@@ -1302,11 +1300,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (this.floatSpacers.length === 0) {
       return;
     }
-    const lineHeight = this.getLineHeight(node);
+    const element =
+      node.nodeType === 1 ? (node as Element) : node.parentElement;
+    const lineHeight = this.getLineHeight(element);
     for (const floatSpacer of this.floatSpacers) {
       const { spacer, misplaced } = floatSpacer;
       if (!misplaced && spacer.isConnected && spacer.style.display !== "none") {
-        if (lineHeight < floatSpacer.lineHeight) {
+        if (
+          lineHeight < floatSpacer.lineHeight &&
+          this.getHorBox(element).y1 < floatSpacer.floatHorBox.y2 - 1
+        ) {
           floatSpacer.lineHeight = lineHeight;
           this.placeFloatSpacer(floatSpacer);
         }
