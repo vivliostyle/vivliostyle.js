@@ -1674,6 +1674,10 @@ export class StyleInstance
     if (display === Css.ident.none) {
       return false;
     }
+    if (display.toString() === "contents") {
+      // `position` and `float` have no effect without a box.
+      return true;
+    }
     const positionVal = (
       style?.["position"] as CssCascade.CascadeValue
     )?.evaluate(this.styler.context, "position");

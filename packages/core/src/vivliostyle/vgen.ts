@@ -687,6 +687,25 @@ function isInlineWrapper(display: Css.Val): boolean {
   );
 }
 
+function isFloatSide(floatSide: Css.Val | null | undefined): boolean {
+  return (
+    floatSide instanceof Css.SpaceList ||
+    floatSide === Css.ident.left ||
+    floatSide === Css.ident.right ||
+    floatSide === Css.ident.top ||
+    floatSide === Css.ident.bottom ||
+    floatSide === Css.ident.inline_start ||
+    floatSide === Css.ident.inline_end ||
+    floatSide === Css.ident.block_start ||
+    floatSide === Css.ident.block_end ||
+    floatSide === Css.ident.snap_block ||
+    floatSide === Css.ident.snap_inline ||
+    floatSide === Css.ident.inside ||
+    floatSide === Css.ident.outside ||
+    floatSide === Css.ident.footnote
+  );
+}
+
 function isFlexOrGridItem(nodeContext: Vtree.NodeContext): boolean {
   return /(^|[ -])(flex|grid)( |$)/i.test(String(nodeContext.parent?.display));
 }
@@ -818,6 +837,10 @@ export class ViewFactory
         : Css.ident.inline;
     if (display === Css.ident.none) {
       return null;
+    }
+    if (display.toString() === "contents") {
+      // `position` and `float` have no effect without a box.
+      return display;
     }
     const positionValue = (
       style?.["position"] as CssCascade.CascadeValue
@@ -2872,10 +2895,7 @@ export class ViewFactory
       let floatSide: Css.Val | null = computedStyle["float"];
       if (
         Display.isAbsolutelyPositioned(position) ||
-        (floatSide &&
-          floatSide !== Css.ident.none &&
-          !Css.isDefaultingValue(floatSide) &&
-          !isFlexOrGridItem(nodeContext))
+        (isFloatSide(floatSide) && !isFlexOrGridItem(nodeContext))
       ) {
         // The page names in out-of-flow boxes do not affect the page.
         nodeContext.pageType = undefined;
@@ -2964,23 +2984,9 @@ export class ViewFactory
           TextTransform.browserValue(markerTransform);
       }
 
-      const floatSideName =
-        floatSide instanceof Css.SpaceList ||
-        floatSide === Css.ident.left ||
-        floatSide === Css.ident.right ||
-        floatSide === Css.ident.top ||
-        floatSide === Css.ident.bottom ||
-        floatSide === Css.ident.inline_start ||
-        floatSide === Css.ident.inline_end ||
-        floatSide === Css.ident.block_start ||
-        floatSide === Css.ident.block_end ||
-        floatSide === Css.ident.snap_block ||
-        floatSide === Css.ident.snap_inline ||
-        floatSide === Css.ident.inside ||
-        floatSide === Css.ident.outside ||
-        floatSide === Css.ident.footnote
-          ? floatSide.toString()
-          : null;
+      const floatSideName = isFloatSide(floatSide)
+        ? floatSide.toString()
+        : null;
       let floating = floatSideName !== null;
       if (floatSide) {
         // Don't want to set it in view DOM CSS.
