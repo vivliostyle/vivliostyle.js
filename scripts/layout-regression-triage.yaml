@@ -2075,3 +2075,20 @@
     - 4
     - 5
     - 6
+- id: "0628"
+  category: Footnotes
+  title: "Footnotes larger than the page (Issue #2735)"
+  file: footnotes/footnote-larger-than-page.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2737 (Issue #2735)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2735-large-footnote-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-larger-than-page.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-larger-than-page.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: TimeoutError
+  errorMessage: "Timeout (30000ms): waiting for viewer ready"
