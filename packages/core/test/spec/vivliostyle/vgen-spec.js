@@ -188,7 +188,7 @@ describe("vgen", function () {
       ancestor.appendChild(parent);
       Object.assign(ancestor.style, options.ancestorStyle);
       const source = document.createElement(
-        display === "inline" ? "progress" : "div",
+        options.localName ?? (display === "inline" ? "progress" : "div"),
       );
       const factory = Object.create(Vgen.ViewFactory.prototype);
       Object.assign(factory, {
@@ -215,6 +215,12 @@ describe("vgen", function () {
             1,
           );
       }
+      for (const name in options.declarations) {
+        style[name] = new CssCascade.CascadeValue(
+          options.declarations[name],
+          1,
+        );
+      }
       options.configure?.({ parent, ancestor, factory });
       const result = {};
       try {
@@ -224,7 +230,7 @@ describe("vgen", function () {
           style,
           result,
         );
-        return result[dimension];
+        return result[options.resultName ?? dimension];
       } finally {
         ancestor.remove();
       }
@@ -263,6 +269,64 @@ describe("vgen", function () {
       );
       expect(result).toBe(Css.ident.max_content);
       expect(reads).toBeLessThan(500);
+    });
+    describe("limit of an auto size", function () {
+      const px = (value) => new Css.Numeric(value, "px");
+      function getMaxSize(mode, declarations, size, localName) {
+        const resultName =
+          mode === "horizontal-tb" ? "max-width" : "max-height";
+        return compute(mode, "", "block", size, "", "", "", {
+          declarations,
+          resultName,
+          localName,
+        })?.toString();
+      }
+
+      it("is the page area", function () {
+        expect(getMaxSize("horizontal-tb", {})).toBe("calc(700px)");
+        expect(getMaxSize("vertical-rl", {})).toBe("calc(500px)");
+      });
+      it("leaves room for margins, borders and paddings", function () {
+        const declarations = {
+          "margin-left": px(10),
+          "margin-right": Css.ident.auto,
+          "margin-top": px(100),
+          "padding-left": new Css.Numeric(2, "em"),
+          "padding-right": new Css.Numeric(10, "%"),
+          "border-left-style": Css.getName("solid"),
+          "border-left-width": px(3),
+          "border-right-style": Css.ident.none,
+          "border-right-width": px(5),
+        };
+        expect(getMaxSize("horizontal-tb", declarations)).toBe(
+          "calc(700px - 10px - 2em - 3px - 50px)",
+        );
+        expect(
+          getMaxSize("horizontal-tb", {
+            ...declarations,
+            "box-sizing": Css.ident.border_box,
+          }),
+        ).toBe("calc(700px - 10px)");
+      });
+      it("does not replace a smaller specified limit", function () {
+        expect(getMaxSize("horizontal-tb", { "max-width": px(200) })).toBe(
+          "min(200px, 700px)",
+        );
+        expect(
+          getMaxSize("horizontal-tb", { "max-width": Css.ident.none }),
+        ).toBe("calc(700px)");
+        expect(
+          getMaxSize("horizontal-tb", { "max-width": Css.ident.max_content }),
+        ).toBe("max-content");
+      });
+      it("does not apply to replaced elements", function () {
+        expect(
+          getMaxSize("horizontal-tb", {}, undefined, "img"),
+        ).toBeUndefined();
+      });
+      it("does not apply to a specified size", function () {
+        expect(getMaxSize("horizontal-tb", {}, px(900))).toBeUndefined();
+      });
     });
     it("does not read ancestor styles without a writing-axis change", function () {
       expect(

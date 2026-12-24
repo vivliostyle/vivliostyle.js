@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Vertical blocks in a horizontal document (Issue #2550)</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+        outline: 1px solid silver;
+      }
+      html {
+        writing-mode: horizontal-tb;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .orthogonal {
+        writing-mode: vertical-rl;
+        border: 3px solid blue;
+      }
+      .margin {
+        margin: 10px 20px;
+        padding: 1em;
+      }
+      .border-box {
+        box-sizing: border-box;
+        padding: 5%;
+      }
+      .max {
+        max-width: 200px;
+        max-height: 200px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The text in the blue boxes should wrap within the page.
+    </p>
+    <div class="orthogonal">Short text</div>
+    <div class="orthogonal">
+      This text needs more than one line on the page, so it should wrap within
+      the page area, including the margin, border and padding of the box.
+    </div>
+    <div class="orthogonal margin">
+      This text needs more than one line on the page, so it should wrap within
+      the page area, including the margin, border and padding of the box.
+    </div>
+    <div class="orthogonal border-box">
+      This text needs more than one line on the page, so it should wrap within
+      the page area, including the margin, border and padding of the box.
+    </div>
+    <div class="orthogonal max">
+      This text needs more than one line on the page, so it should wrap within
+      the page area, including the margin, border and padding of the box.
+    </div>
+    <table class="orthogonal">
+      <tr>
+        <td>
+          This text needs more than one line on the page, so it should wrap within
+      the page area, including the margin, border and padding of the box.
+        </td>
+        <td>Second cell</td>
+      </tr>
+    </table>
+  </body>
+</html>

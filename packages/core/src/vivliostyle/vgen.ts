@@ -538,6 +538,57 @@ function isPercentageBasis(
 }
 
 /**
+ * Limit the inline size of an orthogonal flow so that its margin box fits in
+ * the page area, and its text wraps there. (Issue #2647, #2550)
+ */
+function limitOrthogonalSize(
+  computedStyle: { [key: string]: Css.Val },
+  vertical: boolean,
+  context: Exprs.Context,
+): void {
+  const { pageAreaWidth, pageAreaHeight } = context;
+  const maxSizeName = vertical ? "max-height" : "max-width";
+  const maxSize = computedStyle[maxSizeName];
+  const hasMaxSize = !!maxSize && maxSize !== Css.ident.none;
+  if (
+    pageAreaWidth == null ||
+    pageAreaHeight == null ||
+    (hasMaxSize && !maxSize.isNumeric())
+  ) {
+    return;
+  }
+  const isContentBox = computedStyle["box-sizing"] !== Css.ident.border_box;
+  let available = `${vertical ? pageAreaHeight : pageAreaWidth}px`;
+  for (const side of vertical ? ["top", "bottom"] : ["left", "right"]) {
+    const borderStyle = computedStyle[`border-${side}-style`];
+    const hasBorder =
+      !!borderStyle &&
+      borderStyle !== Css.ident.none &&
+      borderStyle !== Css.ident.hidden;
+    for (const name of [
+      `margin-${side}`,
+      ...(isContentBox ? [`padding-${side}`] : []),
+      ...(isContentBox && hasBorder ? [`border-${side}-width`] : []),
+    ]) {
+      const value = computedStyle[name];
+      if (value instanceof Css.Numeric) {
+        // Percentages refer to the other dimension of the containing block,
+        // which is not larger than the page area.
+        available +=
+          value.unit === "%"
+            ? ` - ${((vertical ? pageAreaWidth : pageAreaHeight) * value.num) / 100}px`
+            : ` - ${value.toString()}`;
+      }
+    }
+  }
+  computedStyle[maxSizeName] = new Css.AnyToken(
+    hasMaxSize
+      ? `min(${maxSize.toString()}, ${available})`
+      : `calc(${available})`,
+  );
+}
+
+/**
  * The element of the containing block of an in-flow element in the view.
  */
 function getContainingBlockElement(elem: Element): Element | null {
@@ -1789,6 +1840,13 @@ export class ViewFactory
       const inlineSize = computedStyle[vertical ? "height" : "width"];
       if (!inlineSize || inlineSize === Css.ident.auto) {
         computedStyle[vertical ? "height" : "width"] = Css.ident.max_content;
+        if (
+          !LayoutHelper.REPLACED_OR_CONTROL.test(
+            (this.sourceNode as Element)?.localName,
+          )
+        ) {
+          limitOrthogonalSize(computedStyle, vertical, context);
+        }
       }
     }
 
