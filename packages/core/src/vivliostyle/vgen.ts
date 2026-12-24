@@ -538,64 +538,6 @@ function isPercentageBasis(
 }
 
 /**
- * Limit the inline size of an orthogonal flow so that its margin box fits in
- * the page area, and its text wraps there. (Issue #2647, #2550)
- */
-function limitOrthogonalSize(
-  computedStyle: { [key: string]: Css.Val },
-  vertical: boolean,
-  context: Exprs.Context,
-): void {
-  const { pageAreaWidth, pageAreaHeight } = context;
-  if (pageAreaWidth == null || pageAreaHeight == null) {
-    return;
-  }
-  const isLength = (value: Css.Val | undefined): boolean =>
-    value instanceof Css.Numeric ||
-    (value instanceof Css.Func && /^(calc|min|max|clamp)$/i.test(value.name));
-  const maxSizeName = vertical ? "max-height" : "max-width";
-  const maxSize = computedStyle[maxSizeName];
-  const hasMaxSize = !!maxSize && maxSize !== Css.ident.none;
-  if (hasMaxSize && !isLength(maxSize)) {
-    return;
-  }
-  const isContentBox = computedStyle["box-sizing"] !== Css.ident.border_box;
-  let available = `${vertical ? pageAreaHeight : pageAreaWidth}px`;
-  for (const side of vertical ? ["top", "bottom"] : ["left", "right"]) {
-    const spaces = [computedStyle[`margin-${side}`]];
-    if (isContentBox) {
-      spaces.push(computedStyle[`padding-${side}`]);
-      const borderStyle = computedStyle[`border-${side}-style`];
-      if (
-        borderStyle &&
-        borderStyle !== Css.ident.none &&
-        borderStyle !== Css.ident.hidden
-      ) {
-        spaces.push(
-          computedStyle[`border-${side}-width`] ?? new Css.Numeric(3, "px"), // medium
-        );
-      }
-    }
-    for (const space of spaces.filter(isLength)) {
-      // Percentages refer to the other dimension of the containing block,
-      // which is not larger than the page area.
-      available += ` - ${space
-        .toString()
-        .replace(
-          /([\d.]+)%/g,
-          (_match, percentage) =>
-            `${((vertical ? pageAreaWidth : pageAreaHeight) * percentage) / 100}px`,
-        )}`;
-    }
-  }
-  computedStyle[maxSizeName] = new Css.AnyToken(
-    hasMaxSize
-      ? `min(${maxSize.toString()}, ${available})`
-      : `calc(${available})`,
-  );
-}
-
-/**
  * The element of the containing block of an in-flow element in the view.
  */
 function getContainingBlockElement(elem: Element): Element | null {
@@ -694,6 +636,39 @@ function getBlockEdgeSize(
         style.borderBottomWidth,
       ];
   return edges.reduce((size, edge) => size + parseFloat(edge), 0);
+}
+
+/**
+ * Limit the inline size of an orthogonal flow in the view so that its margin
+ * box fits in the page area, and its text wraps there. (Issue #2647, #2550)
+ */
+export function limitOrthogonalSize(
+  elem: Element,
+  vertical: boolean,
+  { pageAreaWidth, pageAreaHeight }: Exprs.Context,
+): void {
+  const pageAreaSize = vertical ? pageAreaHeight : pageAreaWidth;
+  const style = elem.ownerDocument.defaultView?.getComputedStyle(elem);
+  if (pageAreaSize == null || !style) {
+    return;
+  }
+  const [marginStart, marginEnd, maxSize] = vertical
+    ? [style.marginTop, style.marginBottom, style.maxHeight]
+    : [style.marginLeft, style.marginRight, style.maxWidth];
+  if (maxSize !== "none" && !/\d/.test(maxSize)) {
+    return; // content-based keyword
+  }
+  const available =
+    pageAreaSize -
+    parseFloat(marginStart) -
+    parseFloat(marginEnd) -
+    (style.boxSizing === "border-box" ? 0 : getBlockEdgeSize(style, !vertical));
+  const limit = `${Math.max(available, 0)}px`;
+  Base.setCSSProperty(
+    elem,
+    vertical ? "max-height" : "max-width",
+    maxSize === "none" ? limit : `min(${maxSize}, ${limit})`,
+  );
 }
 
 let wrapBeforeAfterSupported: boolean | undefined;
@@ -1852,7 +1827,8 @@ export class ViewFactory
             (this.sourceNode as Element)?.localName,
           )
         ) {
-          limitOrthogonalSize(computedStyle, vertical, context);
+          // See limitOrthogonalSize()
+          computedStyle["--viv-limit-inline-size"] = Css.ident._true;
         }
       }
     }
@@ -4767,6 +4743,19 @@ export class ViewFactory
             parent.insertBefore(view, before);
           } else {
             parent.appendChild(this.viewNode);
+          }
+          if (
+            this.viewNode.nodeType === 1 &&
+            Base.getCSSProperty(
+              this.viewNode as Element,
+              "--viv-limit-inline-size",
+            )
+          ) {
+            limitOrthogonalSize(
+              this.viewNode as Element,
+              nodeContext.vertical,
+              this.context,
+            );
           }
           if (
             parent.namespaceURI === Base.NS.SVG &&

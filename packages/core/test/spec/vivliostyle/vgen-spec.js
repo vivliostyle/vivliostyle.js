@@ -156,6 +156,45 @@ describe("vgen", function () {
     });
   });
 
+  describe("limitOrthogonalSize", function () {
+    let parent;
+    beforeEach(function () {
+      parent = document.createElement("div");
+      parent.style.cssText = "width: 200px; box-sizing: border-box";
+      document.body.appendChild(parent);
+    });
+    afterEach(function () {
+      parent.remove();
+    });
+
+    function getMaxSize(cssText, vertical = false) {
+      const elem = document.createElement("div");
+      elem.style.cssText = `font-size: 20px; ${cssText}`;
+      parent.appendChild(elem);
+      const context = { pageAreaWidth: 700, pageAreaHeight: 500 };
+      Vgen.limitOrthogonalSize(elem, vertical, context);
+      return vertical ? elem.style.maxHeight : elem.style.maxWidth;
+    }
+
+    it("limits the size to the page area", function () {
+      expect(getMaxSize("")).toBe("700px");
+      expect(getMaxSize("", true)).toBe("500px");
+    });
+    it("leaves room for margins, borders and paddings", function () {
+      const style =
+        "margin: 100px auto 0 10px; padding: 0 10% 0 calc(1em + 2px); border-left: solid; border-right: 5px none;";
+      expect(getMaxSize(style)).toBe("645px");
+      expect(getMaxSize(style, true)).toBe("400px");
+      expect(getMaxSize(`${style} box-sizing: inherit`)).toBe("690px");
+      expect(getMaxSize("margin-left: 800px")).toBe("0px");
+    });
+    it("keeps a specified limit", function () {
+      expect(getMaxSize("max-width: 50%")).toBe("min(50%, 700px)");
+      expect(getMaxSize("max-width: max-content")).toBe("max-content");
+      expect(getMaxSize("max-width: initial")).toBe("700px");
+    });
+  });
+
   describe("orthogonal inline sizing", function () {
     function compute(
       mode,
@@ -215,12 +254,6 @@ describe("vgen", function () {
             1,
           );
       }
-      for (const name in options.declarations) {
-        style[name] = new CssCascade.CascadeValue(
-          options.declarations[name],
-          1,
-        );
-      }
       options.configure?.({ parent, ancestor, factory });
       const result = {};
       try {
@@ -270,78 +303,15 @@ describe("vgen", function () {
       expect(result).toBe(Css.ident.max_content);
       expect(reads).toBeLessThan(500);
     });
-    describe("limit of an auto size", function () {
-      const px = (value) => new Css.Numeric(value, "px");
-      function getMaxSize(mode, declarations, size, localName) {
-        const resultName =
-          mode === "horizontal-tb" ? "max-width" : "max-height";
-        return compute(mode, "", "block", size, "", "", "", {
-          declarations,
-          resultName,
+    it("marks an auto size to be limited, except for replaced elements", function () {
+      const isLimited = (size, localName) =>
+        !!compute("horizontal-tb", "", "block", size, "", "", "", {
+          resultName: "--viv-limit-inline-size",
           localName,
-        })?.toString();
-      }
-
-      it("is the page area", function () {
-        expect(getMaxSize("horizontal-tb", {})).toBe("calc(700px)");
-        expect(getMaxSize("vertical-rl", {})).toBe("calc(500px)");
-      });
-      it("leaves room for margins, borders and paddings", function () {
-        const declarations = {
-          "margin-left": px(10),
-          "margin-right": Css.ident.auto,
-          "margin-top": px(100),
-          "padding-left": new Css.Numeric(2, "em"),
-          "padding-right": new Css.Numeric(10, "%"),
-          "border-left-style": Css.getName("solid"),
-          "border-left-width": px(3),
-          "border-right-style": Css.ident.none,
-          "border-right-width": px(5),
-        };
-        expect(getMaxSize("horizontal-tb", declarations)).toBe(
-          "calc(700px - 10px - 2em - 3px - 50px)",
-        );
-        expect(
-          getMaxSize("horizontal-tb", {
-            ...declarations,
-            "box-sizing": Css.ident.border_box,
-          }),
-        ).toBe("calc(700px - 10px)");
-      });
-      it("leaves room for math functions and default border widths", function () {
-        const em = new Css.Numeric(1, "em");
-        const percent = new Css.Numeric(10, "%");
-        expect(
-          getMaxSize("horizontal-tb", {
-            "margin-left": new Css.Func("max", [em, percent]),
-            "border-left-style": Css.getName("solid"),
-          }),
-        ).toBe("calc(700px - max(1em,50px) - 3px)");
-        expect(
-          getMaxSize("horizontal-tb", {
-            "max-width": new Css.Func("max", [em, px(900)]),
-          }),
-        ).toBe("min(max(1em,900px), 700px)");
-      });
-      it("does not replace a smaller specified limit", function () {
-        expect(getMaxSize("horizontal-tb", { "max-width": px(200) })).toBe(
-          "min(200px, 700px)",
-        );
-        expect(
-          getMaxSize("horizontal-tb", { "max-width": Css.ident.none }),
-        ).toBe("calc(700px)");
-        expect(
-          getMaxSize("horizontal-tb", { "max-width": Css.ident.max_content }),
-        ).toBe("max-content");
-      });
-      it("does not apply to replaced elements", function () {
-        expect(
-          getMaxSize("horizontal-tb", {}, undefined, "img"),
-        ).toBeUndefined();
-      });
-      it("does not apply to a specified size", function () {
-        expect(getMaxSize("horizontal-tb", {}, px(900))).toBeUndefined();
-      });
+        });
+      expect(isLimited()).toBe(true);
+      expect(isLimited(new Css.Numeric(900, "px"))).toBe(false);
+      expect(isLimited(undefined, "img")).toBe(false);
     });
     it("does not read ancestor styles without a writing-axis change", function () {
       expect(
