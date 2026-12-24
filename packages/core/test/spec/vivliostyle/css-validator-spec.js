@@ -568,6 +568,7 @@ describe("css-validator", function () {
           .toBe(null);
         expect(expand("margin", text)).withContext(text).not.toBe(null);
       }
+      expect(expand("column-count", "round(up,1.1,1)", "page")).toBe(null);
       expect(expand("margin", "calc(1em * pi)", "page")).not.toBe(null);
       expect(expand("margin", "calc(-epubx-expr(1px) + 1px)", "page")).not.toBe(
         null,
@@ -585,6 +586,7 @@ describe("css-validator", function () {
           "font-family": "serif",
         }),
       );
+      expect(expand("font", "calc(400) serif")).toBe(null);
     });
   });
 

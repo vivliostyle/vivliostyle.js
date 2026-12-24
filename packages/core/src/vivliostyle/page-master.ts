@@ -977,11 +977,14 @@ export class PageBoxInstance<P extends PageBox = PageBox<any>> {
           Exprs.add(scope, columnWidth, columnGap),
         ),
       ]);
-      columnCount = new Exprs.Call(scope, "max", [scope.one, columnCount]);
     }
-    if (!columnCount) {
-      columnCount = scope.one;
-    }
+    // A calculated value is rounded to an integer of 1 or more
+    columnCount = columnCount
+      ? new Exprs.Call(scope, "max", [
+          scope.one,
+          new Exprs.Call(scope, "round", [columnCount, scope.one]),
+        ])
+      : scope.one;
     columnWidth = Exprs.sub(
       scope,
       Exprs.div(scope, Exprs.add(scope, width, columnGap), columnCount),
@@ -1034,21 +1037,14 @@ export class PageBoxInstance<P extends PageBox = PageBox<any>> {
         cascMap[name] = cascMap[name].withValue(Css.ident.unset);
         continue;
       }
-      // The results of calculations are clamped to the allowed range
+      // Negative results of calculations are clamped to zero
       const value = cascMap[name].value;
-      const isMath = CssValidator.isMathFunction(value);
-      if (name === "column-count") {
-        if (isMath || value instanceof Css.Num) {
-          const one = new Css.Num(1);
-          cascMap[name] = cascMap[name].withValue(
-            new Css.Func("max", [one, new Css.Func("round", [value, one])]),
-          );
-        }
-      } else if (
-        /^(padding|border|column-(width|gap|rule)|(min-|max-)?(width|height|block-size|inline-size)$)/.test(
+      if (
+        /^(padding-|border-(?!image-).*-width$|column-(width|gap|rule-width)$|(min-|max-)?(width|height|block-size|inline-size)$)/.test(
           name,
         ) &&
-        (isMath || (value instanceof Css.Numeric && value.num < 0))
+        (CssValidator.isMathFunction(value) ||
+          (value instanceof Css.Numeric && value.num < 0))
       ) {
         cascMap[name] = cascMap[name].withValue(
           new Css.Func("max", [new Css.Numeric(0, "px"), value]),

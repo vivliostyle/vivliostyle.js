@@ -286,6 +286,10 @@ describe("css-page", function () {
         ),
       };
       instance.resolveStyle(context);
+      if (name === "column-count") {
+        instance.style["width"] = new adapt_css.Numeric(100, "px");
+        instance.initColumns();
+      }
       return instance.getPropAsNumber(context, name);
     }
 
@@ -293,6 +297,40 @@ describe("css-page", function () {
       expect(evaluate("margin-left", "calc(5% + 1em)")).toBe(36);
       expect(evaluate("margin-top", "clamp(10px, 10%, 20px)")).toBe(20);
       expect(evaluate("padding-left", "max(1em, 5px)")).toBe(16);
+    });
+
+    it("ignores a calculated page size of zero or less", function () {
+      for (const text of ["-16px 300px", "300px 0px"]) {
+        const { width, height } = module.resolvePageSizeAndBleed({
+          size: new adapt_csscasc.CascadeValue(
+            adapt_cssparse.parseValue(
+              new adapt_exprs.LexicalScope(null),
+              new adapt_csstok.Tokenizer(text, null),
+              "",
+            ),
+            1,
+          ),
+        });
+        expect(width).withContext(text).toBe(adapt_css.fullWidth);
+        expect(height).withContext(text).toBe(adapt_css.fullHeight);
+      }
+    });
+
+    it("does not change border-image properties", function () {
+      const scope = new adapt_exprs.LexicalScope(null);
+      const instance = Object.create(PageBoxInstance.prototype);
+      instance.pageBox = { scope };
+      instance.style = {};
+      const value = adapt_cssparse.parseValue(
+        scope,
+        new adapt_csstok.Tokenizer("max(1, 2)", null),
+        "",
+      );
+      instance.cascaded = {
+        "border-image-width": new adapt_csscasc.CascadeValue(value, 1),
+      };
+      instance.resolveStyle(new adapt_exprs.Context(scope, 400, 300, 16));
+      expect(instance.style["border-image-width"].toString()).toBe("max(1,2)");
     });
 
     it("clamps negative results except for margins", function () {
@@ -308,6 +346,8 @@ describe("css-page", function () {
       expect(evaluate("column-count", "2.5")).toBe(3);
       expect(evaluate("column-count", "min(0, 2)")).toBe(1);
       expect(evaluate("column-count", "3")).toBe(3);
+      // Keywords in functions are not supported
+      expect(evaluate("column-count", "round(up, 1.1, 1)")).toBe(1);
     });
   });
 

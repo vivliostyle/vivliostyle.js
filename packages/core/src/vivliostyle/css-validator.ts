@@ -1705,7 +1705,11 @@ export class FontShorthandValidator extends SimpleShorthandValidator {
         fontWeight instanceof Css.Func && fontWeight.name === "calc"
           ? list.indexOf(fontWeight)
           : -1;
-      if (calcIndex >= 0 && isFontSizeAt(calcIndex)) {
+      if (
+        calcIndex >= 0 &&
+        !CSS.supports("font-weight", fontWeight.toString()) &&
+        isFontSizeAt(calcIndex)
+      ) {
         delete this.values["font-weight"];
         index = calcIndex;
       } else {
@@ -3017,6 +3021,7 @@ export function isEngineEvaluatedLengthProperty(
         "bottom",
         "left",
         "columns",
+        "column-count",
         "column-width",
         "column-gap",
         "column-rule",

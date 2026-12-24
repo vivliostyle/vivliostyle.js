@@ -241,7 +241,9 @@ export function resolvePageSizeAndBleed(style: {
       val1 = value;
       val2 = null;
     }
-    if (val1.isNumeric() && (!val2 || val2.isNumeric())) {
+    // A calculated size of zero or less is ignored, like `size: 0`
+    const isSize = (val: Css.Val) => val instanceof Css.Numeric && val.num > 0;
+    if (isSize(val1) && (!val2 || isSize(val2))) {
       // <length>{1,2}
       pageSizeAndBleed.width = val1 as Css.Numeric;
       pageSizeAndBleed.height = (val2 || val1) as Css.Numeric;
