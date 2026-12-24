@@ -693,10 +693,12 @@ export function addFloatToBands(
       }
       if (floatBand.x1 != floatBand.x2) {
         // non-empty floatBand
+        // A float with a negative margin can end inside the area of an earlier
+        // float, which is still occupied. (Issue #2657)
         if (side == "left") {
-          band.x1 = Math.min(floatBand.x2, box.x2);
+          band.x1 = Math.max(band.x1, Math.min(floatBand.x2, box.x2));
         } else {
-          band.x2 = Math.max(floatBand.x1, box.x1);
+          band.x2 = Math.min(band.x2, Math.max(floatBand.x1, box.x1));
         }
       }
       if (band.y2 == floatBand.y2) {

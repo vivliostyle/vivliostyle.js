@@ -2382,6 +2382,10 @@ module.exports = [
         title: "List markers beside floats (vertical, Issue #2656)",
       },
       {
+        file: "float-on-earlier-float.html",
+        title: "Float with a negative margin on an earlier float (Issue #2657)",
+      },
+      {
         file: "float-inherit-from-inline.html",
         title: "Float inherits from its inline parent (Issue #1479)",
       },
