@@ -2418,6 +2418,10 @@ module.exports = [
         file: "float-after-space.html",
         title: "Floats that fit exactly after a space (Issue #2693)",
       },
+      {
+        file: "clear-applies-to.html",
+        title: "Boxes that clear does not apply to (Issue #2543, #2621)",
+      },
     ],
   },
   {
