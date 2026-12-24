@@ -986,26 +986,23 @@ export class ViewFactory
     return null;
   }
 
-  private getEffectiveStartPageType(
-    element: Element,
-    pageType: string | null,
-  ): string | null {
-    let effectivePageType = pageType;
-    let currentElement: Element | null = element;
-    while (currentElement) {
-      const child = this.getFirstInFlowChildElement(currentElement);
-      if (!child) {
-        return effectivePageType;
-      }
-      const childPageType = this.getExplicitPageType(
-        this.styler.getStyle(child, false),
-      );
-      if (childPageType) {
-        effectivePageType = childPageType;
-      }
-      currentElement = child;
+  private readonly firstChildPageTypes = new Map<Element, string | null>();
+
+  /**
+   * The page name that an element starts with because of its first in-flow
+   * child, the first in-flow child of that child, and so on
+   */
+  private getFirstChildPageType(element: Element): string | null {
+    let pageType = this.firstChildPageTypes.get(element);
+    if (pageType === undefined) {
+      const child = this.getFirstInFlowChildElement(element);
+      pageType = child
+        ? (this.getFirstChildPageType(child) ??
+          this.getExplicitPageType(this.styler.getStyle(child, false)))
+        : null;
+      this.firstChildPageTypes.set(element, pageType);
     }
-    return effectivePageType;
+    return pageType;
   }
 
   /**
@@ -1044,7 +1041,7 @@ export class ViewFactory
       (cascade.currentPageType !== pageType && !nodeContext.shadowContext)
     ) {
       // The box starts with the page name of its first child.
-      pageType = this.getEffectiveStartPageType(element, pageType);
+      pageType = this.getFirstChildPageType(element) ?? pageType;
     }
     this.syncPageTypeBoundary(nodeContext, pageType);
   }
@@ -2837,6 +2834,11 @@ export class ViewFactory
       frame.finish(false);
       return frame.result();
     }
+    if (display?.toString() === "contents") {
+      // No box is generated, so its children are not out of flow.
+      delete computedStyle["position"];
+      delete computedStyle["float"];
+    }
     const isRoot = nodeContext.parent == null;
     const blockSize = computedStyle[nodeContext.vertical ? "width" : "height"];
     // Issue #1999: fixed-size grid boxes used as synthetic page references
@@ -3110,6 +3112,7 @@ export class ViewFactory
       if (
         nodeContext.inline &&
         nodeContext.pageType !== undefined &&
+        !isFlexOrGridItem(nodeContext) &&
         (LayoutHelper.REPLACED_OR_CONTROL.test(element.localName) ||
           LayoutHelper.isSpecialInlineNodeContext(nodeContext))
       ) {

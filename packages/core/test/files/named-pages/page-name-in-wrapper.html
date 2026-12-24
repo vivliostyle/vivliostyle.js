@@ -114,5 +114,15 @@
     Page 4, no name: after an image
     <div class="a">Page 5, name a</div>
     <div class="inline-block">Page 6, no name: inline-block</div>
+    <div style="display: contents; position: absolute">
+      <div>Page 6, no name: in a wrapper without a box</div>
+      <div class="a">Page 7, name a: in a wrapper without a box</div>
+    </div>
+    <div class="a" style="display: grid">
+      <div style="display: inline-block">
+        <div>Page 7, name a: grid item</div>
+        <div class="b">Page 8, name b: grid item</div>
+      </div>
+    </div>
   </body>
 </html>
