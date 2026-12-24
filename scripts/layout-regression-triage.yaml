@@ -704,6 +704,35 @@
     - 7
     - 8
     - 9
+- id: "0297"
+  category: Writing modes
+  title: "Orthogonal blocks wrapping within the page (Issue #2647, #2550)"
+  file:
+    - writing-mode/orthogonal-auto-size-in-vertical.html
+    - writing-mode/orthogonal-auto-size-in-horizontal.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2734 (Issue #2647, #2550)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2647-horizontal-in-930028-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/orthogonal-auto-size-in-vertical.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/orthogonal-auto-size-in-horizontal.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/orthogonal-auto-size-in-vertical.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/orthogonal-auto-size-in-horizontal.html&zoom=1&spread=false
+  pageCountActual: 12
+  pageCountBaseline: 14
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
 - id: "0305"
   category: Named strings
   title: "Named string of a heading moved to the next page by a footnote (Issue #2315)"
