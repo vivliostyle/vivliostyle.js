@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Content between floats (Issue #1290)</title>
+    <style>
+      @page {
+        size: 360px 460px;
+        margin: 20px;
+      }
+      html {
+        font: 14px/20px sans-serif;
+      }
+      body {
+        margin: 0;
+      }
+      section {
+        break-before: page;
+      }
+      p,
+      ol {
+        margin-block: 0 10px;
+        margin-inline: 0;
+      }
+      ol {
+        padding-inline-start: 30px;
+      }
+      .full {
+        background: #fe9;
+      }
+      .f {
+        float: left;
+        inline-size: 90px;
+        block-size: 55px;
+        margin-inline-end: 10px;
+        background: lightgreen;
+      }
+      .wide {
+        inline-size: 140px;
+        background: lightblue;
+      }
+      .right {
+        float: right;
+        margin-inline: 10px 0;
+      }
+      .note {
+        float: right;
+        inline-size: 60px;
+        block-size: 35px;
+        background: pink;
+      }
+      .left {
+        float: left;
+      }
+      .nowrap {
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <div class="f"></div>
+      <p>
+        A paragraph beside the first box. The text flows around the box and
+        continues at the left edge below it, as usual in a book with small
+        images.
+      </p>
+      <p class="full">
+        This paragraph is not beside any box. It starts at the left edge.
+      </p>
+      <ol class="full">
+        <li>The same for this list</li>
+        <li>Second item</li>
+      </ol>
+      <div class="f"></div>
+      <p>
+        A paragraph beside the second box, which is as large as the first one.
+      </p>
+      <div class="f wide"></div>
+      <p>A paragraph beside the third box, which is wider.</p>
+    </section>
+    <section>
+      <div class="f right"></div>
+      <p>A paragraph beside a box on the other side.</p>
+      <p class="full">
+        This paragraph is as wide as the page after the box ends. This
+        paragraph is as wide as the page after the box ends.
+      </p>
+      <div class="f"></div>
+      <p>A paragraph beside a box. A paragraph beside a box.</p>
+      <p class="full">
+        This paragraph is as wide as the page after the box ends. This
+        paragraph is as wide as the page after the box ends.
+      </p>
+      <div class="f wide right"></div>
+      <p>A paragraph beside the last box, which is wider.</p>
+    </section>
+    <section>
+      <p>No text is behind the boxes.</p>
+      <p>
+        The box is after
+        <span class="nowrap"
+          >some<span class="note"></span> words that stay on one line</span
+        >, which move to the next line together.
+      </p>
+      <p>
+        The box is after
+        <span class="nowrap"
+          >some<span class="note left"></span> words that stay on one line</span
+        >, which move to the next line together.
+      </p>
+    </section>
+  </body>
+</html>

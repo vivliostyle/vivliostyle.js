@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>List markers beside floats (Issue #2656)</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      ol,
+      ul {
+        margin: 0 0 10px;
+        padding-inline-start: 40px;
+        background: #eee;
+      }
+      i {
+        float: left;
+        width: 60px;
+        height: 30px;
+        background: lime;
+      }
+      .narrow {
+        width: 40px;
+      }
+      .right {
+        float: right;
+      }
+      .small::marker {
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <ol>
+      <li><i></i>The number is to the left<br />of the green box.</li>
+      <li>
+        <p><i></i>Float in a paragraph<br />in the list item</p>
+      </li>
+      <li>Float after the text<i class="narrow"></i><br />in the line</li>
+      <li class="small"><i class="narrow"></i>Small number<br />at the green box</li>
+      <li><i class="right"></i>Right float<br />in the list item</li>
+    </ol>
+    <ol dir="rtl">
+      <li><i class="right"></i>Right to left<br />number at the right</li>
+    </ol>
+    <ul>
+      <li><i></i>On the next page<br />with a disc</li>
+      <li><i></i>Superscript<sup>2</sup><br />in the first line</li>
+    </ul>
+  </body>
+</html>
