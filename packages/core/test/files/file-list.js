@@ -2329,6 +2329,24 @@ module.exports = [
           "Images with percentage width and height attributes (Issue #2694)",
       },
       {
+        file: "percentage-height-in-float.html",
+        title: "Percentage heights in floats with an auto height (Issue #2713)",
+      },
+      {
+        file: "percentage-height-in-float-vertical.html",
+        title:
+          "Percentage widths in floats with an auto width in vertical writing mode (Issue #2713)",
+      },
+      {
+        file: "float-relative-offsets.html",
+        title: "Floats with relative offsets (Issue #2613)",
+      },
+      {
+        file: "float-relative-offsets-vertical.html",
+        title:
+          "Floats with relative offsets in vertical writing mode (Issue #2613)",
+      },
+      {
         file: "float-inherit-from-inline.html",
         title: "Float inherits from its inline parent (Issue #1479)",
       },

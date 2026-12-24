@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Floats with relative offsets</title>
+    <style>
+      @page {
+        size: 400px 380px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      div {
+        clear: both;
+        height: 50px;
+        /* Gray squares at the places of the floats without the offsets */
+        background:
+          linear-gradient(silver, silver) left top / 40px 40px no-repeat,
+          linear-gradient(silver, silver) right top / 40px 40px no-repeat;
+      }
+      span {
+        position: relative;
+        float: left;
+        width: 40px;
+        height: 40px;
+        margin-right: 20px;
+        background: rgb(0 128 0 / 0.6);
+      }
+      span.right {
+        float: right;
+        margin: 0 0 0 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The green squares are moved from the gray squares by 10px.</p>
+    <div>
+      <span style="top: 10px"></span>
+      <span class="right" style="top: 10px"></span>
+      Down
+    </div>
+    <div>
+      <span style="bottom: 10px"></span>
+      <span class="right" style="top: -10px"></span>
+      Up
+    </div>
+    <div>
+      <span style="left: 10px; right: 20px"></span>
+      <span class="right" style="--offset: AUTO; left: var(--offset); right: -10px"></span>
+      To the right
+    </div>
+    <div>
+      <span style="left: 10px"></span>
+      <span class="right" style="left: 10px"></span>
+      To the right
+    </div>
+    <div>
+      <span style="right: 10px"></span>
+      <span class="right" style="right: 10px"></span>
+      To the left
+    </div>
+    <div dir="rtl">
+      <span style="left: 20px; right: 10px"></span>
+      <span class="right" style="left: 20px; right: 10px"></span>
+      To the left (right-to-left text)
+    </div>
+  </body>
+</html>
