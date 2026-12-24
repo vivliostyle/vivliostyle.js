@@ -160,6 +160,11 @@ export namespace Layout {
     isNonFirstColumn: boolean;
     isFloat: boolean;
     isFootnote: boolean;
+    /**
+     * Whether a footnote is placed even if it overflows or has to be divided
+     * at a place that `break-inside`, `widows` or `orphans` forbids
+     */
+    forceFootnote: boolean;
     startEdge: number;
     endEdge: number;
     beforeEdge: number;

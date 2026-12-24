@@ -2884,6 +2884,10 @@ module.exports = [
         title: "Footnote fragmentation across pages (Issue #1875)",
       },
       {
+        file: "footnotes/footnote-larger-than-page.html",
+        title: "Footnotes larger than the page (Issue #2735)",
+      },
+      {
         file: "footnotes/footnote-fragmentation-inline-anchor.html",
         title: "Footnote fragmentation from inline anchor (PR #1903)",
       },
