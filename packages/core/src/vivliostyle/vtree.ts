@@ -54,6 +54,32 @@ export const delayedPropsIfRelativePositioned = {
   right: true,
 };
 
+/**
+ * Move a float with `position: relative`, which Column.layoutFloat() placed
+ * with `position: absolute`, by its specified offsets. (Issue #2613)
+ */
+function shiftRelativePositionedFloat(
+  target: Element,
+  offsets: { [name: string]: string },
+): void {
+  const isAuto = (value: string) => !value || value === "auto";
+  for (const [start, end] of [
+    ["left", "right"],
+    ["top", "bottom"],
+  ]) {
+    // The start offset wins if both are specified
+    const specified = isAuto(offsets[start]) ? end : start;
+    const offset = offsets[specified];
+    if (isAuto(offset) || offset === "0") {
+      continue;
+    }
+    const placed = isAuto(Base.getCSSProperty(target, start)) ? end : start;
+    const position = Base.getCSSProperty(target, placed);
+    const sign = specified === placed ? "+" : "-";
+    Base.setCSSProperty(target, placed, `calc(${position} ${sign} ${offset})`);
+  }
+}
+
 export class DelayedItem {
   constructor(
     public target: Element,
@@ -269,6 +295,7 @@ export class Page extends Base.SimpleEventTarget {
       }
     });
     const list = this.delayedItems;
+    const floatOffsets = new Map<Element, { [name: string]: string }>();
     for (let i = 0; i < list.length; i++) {
       const item = list[i];
       if (
@@ -283,8 +310,20 @@ export class Page extends Base.SimpleEventTarget {
         // to avoid wrong page resizing.
         continue;
       }
+      if (
+        delayedPropsIfRelativePositioned[item.name] &&
+        item.target.hasAttribute("data-viv-float")
+      ) {
+        const offsets = floatOffsets.get(item.target) ?? {};
+        offsets[item.name] = item.value.toString();
+        floatOffsets.set(item.target, offsets);
+        continue;
+      }
       Base.setCSSProperty(item.target, item.name, item.value.toString());
     }
+    floatOffsets.forEach((offsets, target) => {
+      shiftRelativePositionedFloat(target, offsets);
+    });
 
     // use size of the container of the PageMasterInstance
     const rect = clientLayout.getElementClientRect(this.container);

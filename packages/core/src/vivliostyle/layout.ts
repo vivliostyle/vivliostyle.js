@@ -1805,16 +1805,28 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         floatBox = GeometryUtil.unrotateBox(floatHorBox, this.getBoxDir());
       }
       const insets = this.getComputedInsets(element);
-      Base.setCSSProperty(
-        element,
-        "width",
-        `${floatBox.x2 - floatBox.x1 - insets.left - insets.right}px`,
-      );
-      Base.setCSSProperty(
-        element,
-        "height",
-        `${floatBox.y2 - floatBox.y1 - insets.top - insets.bottom}px`,
-      );
+      // Keep an auto block size, because percentages in the content must not be
+      // resolved against the measured size. (Issue #2713)
+      // The size of a table, flex or grid container is kept as measured above
+      // with `display: inline-block`.
+      const autoSizeProp =
+        nodeContext.vertical !== this.vertical ||
+        /table|flex|grid/.test(nodeContext.display) ||
+        LayoutHelper.REPLACED_OR_CONTROL.test(element.localName)
+          ? null
+          : this.vertical
+            ? "width"
+            : "height";
+      const setSize = (prop: string, size: number) => {
+        if (
+          prop !== autoSizeProp ||
+          !/^(auto)?$/.test(Base.getCSSProperty(element, prop))
+        ) {
+          Base.setCSSProperty(element, prop, `${size}px`);
+        }
+      };
+      setSize("width", floatBox.x2 - floatBox.x1 - insets.left - insets.right);
+      setSize("height", floatBox.y2 - floatBox.y1 - insets.top - insets.bottom);
       Base.setCSSProperty(element, "position", "absolute");
       Asserts.assert(nodeContext.display);
       Base.setCSSProperty(element, "display", nodeContext.display);
@@ -2252,7 +2264,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
 
   /**
    * Set the left/right and top properties of an absolutely positioned float
-   * element so that its margin box is placed at floatBox.
+   * element so that its margin box is placed at floatBox. The opposite offsets
+   * are reset, because they would stretch a box with an auto size.
    * Returns the margin box where the float is actually placed, which differs
    * from floatBox when the offsets are clamped.
    */
@@ -2312,14 +2325,17 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     ) {
       const rightValue = clamp(offsets.right - floatBox.x2);
       Base.setCSSProperty(element, "right", `${rightValue}px`);
+      Base.setCSSProperty(element, "left", "auto");
       dx = offsets.right - rightValue - floatBox.x2;
     } else {
       const leftValue = clamp(floatBox.x1 - offsets.left);
       Base.setCSSProperty(element, "left", `${leftValue}px`);
+      Base.setCSSProperty(element, "right", "auto");
       dx = offsets.left + leftValue - floatBox.x1;
     }
     const topValue = clamp(floatBox.y1 - offsets.top);
     Base.setCSSProperty(element, "top", `${topValue}px`);
+    Base.setCSSProperty(element, "bottom", "auto");
     const dy = offsets.top + topValue - floatBox.y1;
     return new GeometryUtil.Rect(
       floatBox.x1 + dx,
