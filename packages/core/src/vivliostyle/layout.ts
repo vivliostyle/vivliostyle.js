@@ -437,8 +437,6 @@ type FloatSpacer = {
   floatHorBox: GeometryUtil.Rect;
   /** The browser cannot put the spacer where the float is */
   misplaced?: boolean;
-  /** The content after the float has been laid out */
-  settled?: boolean;
 };
 
 /**
@@ -1285,28 +1283,20 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
-   * Check the spacers when the content after the floats has been laid out. If a
-   * line cannot break beside a float in it, the browser moves the spacer to the
-   * next line together with the words.
-   *
-   * @param position the position after the content that has been laid out. If it
-   *     is another float, the line may continue after it and still move the
-   *     spacers, so they are checked again next time.
+   * Check the spacers when more content has been laid out. If a line cannot
+   * break beside a float in it, the browser moves the spacer to the next line
+   * together with the words.
    */
-  private settleFloatSpacers(position: Vtree.NodeContext | null): void {
-    const settledNow = !position?.floatSide;
+  private checkFloatSpacers(): void {
     for (const floatSpacer of this.floatSpacers) {
-      const { spacer, misplaced, settled } = floatSpacer;
-      if (!settled) {
-        floatSpacer.settled = settledNow;
-        if (
-          !misplaced &&
-          spacer.isConnected &&
-          spacer.style.display !== "none" &&
-          !this.isSpacerInPlace(floatSpacer)
-        ) {
-          this.avoidMisplacedFloat(floatSpacer);
-        }
+      const { spacer, misplaced } = floatSpacer;
+      if (
+        !misplaced &&
+        spacer.isConnected &&
+        spacer.style.display !== "none" &&
+        !this.isSpacerInPlace(floatSpacer)
+      ) {
+        this.avoidMisplacedFloat(floatSpacer);
       }
     }
   }
@@ -3947,7 +3937,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
 
         // Text-spacing etc. must be done before calculating edge. (Issue #898)
         this.postLayoutBlock(resNodeContext, checkPoints);
-        this.settleFloatSpacers(resNodeContext);
+        this.checkFloatSpacers();
 
         let lineCont: Task.Result<Vtree.NodeContext | null>;
         if (nodeContext.firstPseudo) {
