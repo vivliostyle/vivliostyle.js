@@ -2366,6 +2366,22 @@ module.exports = [
           "Floats as tall as the lines beside them (vertical, Issue #2719)",
       },
       {
+        file: "float-content-between.html",
+        title: "Content between floats (Issue #1290)",
+      },
+      {
+        file: "float-content-between-vertical.html",
+        title: "Content between floats (vertical, Issue #1290)",
+      },
+      {
+        file: "list-marker-beside-float.html",
+        title: "List markers beside floats (Issue #2656)",
+      },
+      {
+        file: "list-marker-beside-float-vertical.html",
+        title: "List markers beside floats (vertical, Issue #2656)",
+      },
+      {
         file: "float-inherit-from-inline.html",
         title: "Float inherits from its inline parent (Issue #1479)",
       },

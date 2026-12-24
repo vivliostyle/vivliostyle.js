@@ -426,6 +426,22 @@ export function validateCheckPoints(
 }
 
 /**
+ * An invisible box left at the place of a CSS float in the flow, as a float of
+ * the browser, so that the content after it avoids the float. (Issue #1290)
+ */
+type FloatSpacer = {
+  spacer: HTMLElement;
+  floatSide: string;
+  clearLR: string | null;
+  /** The margin box of the float, rotated for vertical writing mode */
+  floatHorBox: GeometryUtil.Rect;
+  /** The browser cannot put the spacer where the float is */
+  misplaced?: boolean;
+  /** The smallest line height of the content beside the float */
+  lineHeight: number;
+};
+
+/**
  * A float laid out in a column, recorded to be placed again later if its
  * block parent moves (Issue #1292).
  */
@@ -449,6 +465,7 @@ type PendingFloat = {
   parentViewNode: Element | null;
   /** The block-start edge of the parent when the float was laid out */
   parentBlockStart: number;
+  floatSpacer: FloatSpacer;
 };
 
 /**
@@ -489,6 +506,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   footnoteEdge: number = 0;
   chunkPositions: Vtree.ChunkPosition[] = [];
   bands: GeometryUtil.Band[];
+  /** The bands without the CSS floats */
+  private exclusionBands: GeometryUtil.Band[];
+  private floatSpacers: FloatSpacer[] = [];
   overflown: boolean = false;
   breakPositions: BreakPosition.BreakPosition[] = [];
   pageBreakType: string | null = null;
@@ -587,8 +607,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // measure() writes the width/height CSS; a freshly created element's left/top
     // CSS is written by the caller before construction. An adopted container's
     // element keeps its existing position.
-    this.bands = this.measure();
+    this.exclusionBands = this.measure();
+    this.floatSpacers = [];
     this.createFloats();
+    this.bands = this.cloneBands(this.exclusionBands);
   }
 
   getTopEdge(): number {
@@ -1183,6 +1205,128 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       }
       c = nc;
     }
+    for (const { spacer } of this.floatSpacers) {
+      spacer.style.display = "none";
+    }
+  }
+
+  /**
+   * Put the spacer of a CSS float where the float is.
+   *
+   * @returns false if the browser cannot put it there
+   */
+  private placeFloatSpacer(floatSpacer: FloatSpacer): boolean {
+    const { spacer, floatSide, clearLR, floatHorBox, lineHeight } = floatSpacer;
+    const { style } = spacer;
+    const width = floatHorBox.x2 - floatHorBox.x1;
+    const height = this.fitHeightToLines(
+      Math.min(floatHorBox.y2, this.getBoxDir() * this.afterEdge) -
+        floatHorBox.y1,
+      lineHeight,
+    );
+    if (width <= 0 || height <= 0) {
+      style.display = "none";
+      return true;
+    }
+    style.cssText = "";
+    style.setProperty(this.vertical ? "height" : "width", `${width}px`);
+    style.setProperty(this.vertical ? "width" : "height", `${height}px`);
+    style.setProperty("float", this.floatSideInGeometry(floatSide));
+    if (clearLR) {
+      this.setCssClear(spacer, clearLR);
+    }
+    return this.isSpacerInPlace(floatSpacer);
+  }
+
+  /**
+   * Lines are slightly shorter than specified (--viv-layoutUnitAdj, and the
+   * rounding to the layout unit). Make a spacer shorter by as much as the lines
+   * beside it. Otherwise a float that is exactly as tall as these lines narrows
+   * the next line. (Issue #1494, #1738, #2720)
+   */
+  private fitHeightToLines(height: number, lineHeight: number): number {
+    const { layoutUnitPerPixel } = this.clientLayout;
+    if (Base.browserType === "webkit" || lineHeight === Infinity) {
+      return height;
+    }
+    const lineCount = Math.round(height / lineHeight);
+    // Add 0.1 because the computed value is rounded to six digits.
+    const linesHeight =
+      (lineCount * Math.floor(lineHeight * layoutUnitPerPixel + 0.1)) /
+      layoutUnitPerPixel;
+    return Math.abs(height - linesHeight) <=
+      (lineCount * 3 + 1) / layoutUnitPerPixel
+      ? linesHeight
+      : height - lineCount / layoutUnitPerPixel;
+  }
+
+  /**
+   * @returns the computed line height in px, or Infinity for `normal`
+   */
+  private getLineHeight(element: Element): number {
+    const { lineHeight } = this.clientLayout.getElementComputedStyle(element);
+    return parseFloat(lineHeight) || Infinity;
+  }
+
+  private getHorBox(element: Element): GeometryUtil.Rect {
+    const { left, top, right, bottom } =
+      LayoutHelper.getElementClientRectAdjusted(
+        this.clientLayout,
+        element,
+        this.writingMode,
+      );
+    const box = new GeometryUtil.Rect(left, top, right, bottom);
+    return this.vertical ? GeometryUtil.rotateBox(box, this.getBoxDir()) : box;
+  }
+
+  private isSpacerInPlace({ spacer, floatHorBox }: FloatSpacer): boolean {
+    const box = this.getHorBox(spacer);
+    return (
+      Math.abs(box.x1 - floatHorBox.x1) < 1 &&
+      Math.abs(box.y1 - floatHorBox.y1) < 1 &&
+      // The box is larger if the browser divided the spacer into two columns.
+      box.y2 < floatHorBox.y2 + 1
+    );
+  }
+
+  /**
+   * Check the spacers when more content has been laid out. If a line cannot
+   * break beside a float in it, the browser moves the spacer to the next line
+   * together with the words.
+   *
+   * @param node the first node of the content
+   */
+  private checkFloatSpacers(node: Node): void {
+    if (this.floatSpacers.length === 0) {
+      return;
+    }
+    const element =
+      node.nodeType === 1 ? (node as Element) : node.parentElement;
+    const lineHeight = this.getLineHeight(element);
+    for (const floatSpacer of this.floatSpacers) {
+      const { spacer, misplaced } = floatSpacer;
+      if (!misplaced && spacer.isConnected && spacer.style.display !== "none") {
+        if (
+          lineHeight < floatSpacer.lineHeight &&
+          this.getHorBox(element).y1 < floatSpacer.floatHorBox.y2 - 1
+        ) {
+          floatSpacer.lineHeight = lineHeight;
+          this.placeFloatSpacer(floatSpacer);
+        }
+        if (!this.isSpacerInPlace(floatSpacer)) {
+          this.avoidMisplacedFloat(floatSpacer);
+        }
+      }
+    }
+  }
+
+  /**
+   * Exclude a CSS float with the exclusion floats at the start of the column.
+   */
+  private avoidMisplacedFloat(floatSpacer: FloatSpacer): void {
+    floatSpacer.misplaced = true;
+    this.killFloats();
+    this.createFloats();
   }
 
   /**
@@ -1190,7 +1334,23 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    */
   createFloats(): void {
     const ref = this.element.firstChild;
-    const bands = this.bands;
+    let bands = this.exclusionBands;
+    const misplacedFloats = this.floatSpacers.filter(
+      ({ spacer, misplaced }) => misplaced && spacer.isConnected,
+    );
+    if (misplacedFloats.length > 0) {
+      bands = this.cloneBands(bands);
+      const bandsBox = this.getFloatBandsBox();
+      for (const { floatHorBox, floatSide } of misplacedFloats) {
+        GeometryUtil.addFloatToBands(
+          bandsBox,
+          bands,
+          floatHorBox,
+          null,
+          floatSide,
+        );
+      }
+    }
     const x1 = this.vertical ? this.getTopEdge() : this.getLeftEdge();
     const x2 = this.vertical ? this.getBottomEdge() : this.getRightEdge();
     const y1 = this.getBoxDir() * this.beforeEdge;
@@ -1362,6 +1522,17 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     }
     // Fix for footnotes/block-end-page-floats and table/multicol issue (#1662, #1460)
     this.adjustColumnBlockSizeForBlockEndFloats();
+    for (const floatSpacer of this.floatSpacers) {
+      const { spacer, misplaced } = floatSpacer;
+      if (
+        !misplaced &&
+        spacer.isConnected &&
+        !this.placeFloatSpacer(floatSpacer)
+      ) {
+        this.avoidMisplacedFloat(floatSpacer);
+        return;
+      }
+    }
   }
 
   private adjustColumnBlockSizeForBlockEndFloats(): void {
@@ -1720,6 +1891,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         parent = parent.parent;
       }
       const parentRendered = parent && VtreeImpl.asRenderedNodeContext(parent);
+      const spacer = this.viewDocument.createElement("div");
+      spacer.setAttribute(LayoutHelper.SPECIAL_ATTR, "1");
+      spacer.style.display = "none";
+      element.after(spacer);
       if (parentRendered) {
         const parentViewNode = parentRendered.viewNode;
         // Position it at the parent element's edge.
@@ -1852,7 +2027,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         (this.breakPositions.length == 0 && !this.isZeroBlockSizeRegion())
       ) {
         // no overflow
-        this.killFloats();
+        const floatSpacer = {
+          spacer,
+          floatSide,
+          clearLR,
+          floatHorBox,
+          lineHeight: this.getLineHeight(spacer),
+        };
         const parentBlockStart = this.pseudoParent
           ? null
           : this.getMovableFloatParentBlockStart(parentRendered, element);
@@ -1869,6 +2050,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             staticFloatHorBox.y2 = staticFloatHorBox.y1 + extent;
           }
           this.pendingFloats.push({
+            floatSpacer,
             element: element as HTMLElement,
             floatSide,
             clearLR,
@@ -1891,7 +2073,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           null,
           floatSide,
         );
-        this.createFloats();
+        this.floatSpacers.push(floatSpacer);
+        if (!this.placeFloatSpacer(floatSpacer)) {
+          this.avoidMisplacedFloat(floatSpacer);
+        }
         this.cssFloatAfterEdges.set(
           element,
           this.getRectAfterEdge(placedFloatBox),
@@ -1901,6 +2086,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         this.updateMaxReachedAfterEdge(floatBoxEdge);
         frame.finish(nodeContextAfter);
       } else {
+        spacer.remove();
         nodeContext = nodeContext.modify();
         nodeContext.overflow = true;
         frame.finish(nodeContext);
@@ -2368,7 +2554,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    *
    * Returns the block-start edge of the parent if it may move this way,
    * otherwise null. This must be called after the float is made absolutely
-   * positioned and with the exclusion floats removed.
+   * positioned.
    */
   private getMovableFloatParentBlockStart(
     parent: Vtree.RenderedNodeContext | null,
@@ -2716,6 +2902,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         pendingFloat.element,
         this.getRectAfterEdge(placedFloatBox),
       );
+      pendingFloat.floatSpacer.floatHorBox = this.vertical
+        ? GeometryUtil.rotateBox(floatBox, this.getBoxDir())
+        : floatBox;
       this.updateMaxReachedAfterEdge(this.getRectAfterEdge(floatBox));
     });
     this.createFloats();
@@ -3773,6 +3962,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
 
         // Text-spacing etc. must be done before calculating edge. (Issue #898)
         this.postLayoutBlock(resNodeContext, checkPoints);
+        this.checkFloatSpacers(checkPoints[0].viewNode);
 
         let lineCont: Task.Result<Vtree.NodeContext | null>;
         if (nodeContext.firstPseudo) {
@@ -7016,8 +7206,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   private remeasure(): void {
     this.chunkPositions = [];
     this.clearPendingFloats();
-    this.bands = this.measure();
+    this.exclusionBands = this.measure();
+    this.floatSpacers = [];
     this.createFloats();
+    this.bands = this.cloneBands(this.exclusionBands);
     this.computedBlockSize = 0;
     this.overflown = false;
     this.pageBreakType = null;
