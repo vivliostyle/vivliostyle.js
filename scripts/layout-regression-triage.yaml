@@ -1818,6 +1818,24 @@
   pageCountBaseline: 2
   diffPages:
     - 1
+- id: "0523"
+  category: Float and clear
+  title: "Floats directly in tables (Issue #2695, #2542)"
+  file: float-in-table.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2733 (Issue #2695, #2542)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2695-floats-in-table-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-in-table.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-in-table.html&zoom=1&spread=false
+  pageCountActual: 1
+  pageCountBaseline: 2
+  diffPages:
+    - 1
 - id: "0526"
   category: Footnotes
   title: "Footnote and page counter-reset (Issue #421)"
