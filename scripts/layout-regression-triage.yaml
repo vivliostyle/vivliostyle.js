@@ -1546,6 +1546,46 @@
     - 1
     - 4
     - 6
+- id: "0507"
+  category: Float and clear
+  title: "Floats as tall as the lines beside them (Issue #2719)"
+  file: float-below-exact-height-float.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2721 (Issue #2719)"
+  approvedViewer: https://vivliostyle-git-fix-float-below-exact-height-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-below-exact-height-float.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-below-exact-height-float.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 6
+- id: "0508"
+  category: Float and clear
+  title: "Floats as tall as the lines beside them (vertical, Issue #2719)"
+  file: float-below-exact-height-float-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2721 (Issue #2719)"
+  approvedViewer: https://vivliostyle-git-fix-float-below-exact-height-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-below-exact-height-float-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-below-exact-height-float-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 6
 - id: "0526"
   category: Footnotes
   title: "Footnote and page counter-reset (Issue #421)"
