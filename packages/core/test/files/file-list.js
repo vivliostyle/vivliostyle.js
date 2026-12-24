@@ -2357,6 +2357,15 @@ module.exports = [
           "Floats with relative offsets in vertical writing mode (Issue #2613)",
       },
       {
+        file: "float-below-exact-height-float.html",
+        title: "Floats as tall as the lines beside them (Issue #2719)",
+      },
+      {
+        file: "float-below-exact-height-float-vertical.html",
+        title:
+          "Floats as tall as the lines beside them (vertical, Issue #2719)",
+      },
+      {
         file: "float-inherit-from-inline.html",
         title: "Float inherits from its inline parent (Issue #1479)",
       },
