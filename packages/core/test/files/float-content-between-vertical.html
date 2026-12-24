@@ -53,6 +53,9 @@
       .left {
         float: left;
       }
+      .empty {
+        float: left;
+      }
       .nowrap {
         white-space: nowrap;
       }
@@ -108,6 +111,13 @@
         The box is after
         <span class="nowrap"
           >some<span class="note left"></span> words that stay on one line</span
+        >, which move to the next line together.
+      </p>
+      <p>
+        The boxes are after
+        <span class="nowrap"
+          >some<span class="note left"></span> words<span class="empty"></span>
+          that stay on one line</span
         >, which move to the next line together.
       </p>
     </section>

@@ -1288,12 +1288,17 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * Check the spacers when the content after the floats has been laid out. If a
    * line cannot break beside a float in it, the browser moves the spacer to the
    * next line together with the words.
+   *
+   * @param position the position after the content that has been laid out. If it
+   *     is another float, the line may continue after it and still move the
+   *     spacers, so they are checked again next time.
    */
-  private settleFloatSpacers(): void {
+  private settleFloatSpacers(position: Vtree.NodeContext | null): void {
+    const settledNow = !position?.floatSide;
     for (const floatSpacer of this.floatSpacers) {
       const { spacer, misplaced, settled } = floatSpacer;
       if (!settled) {
-        floatSpacer.settled = true;
+        floatSpacer.settled = settledNow;
         if (
           !misplaced &&
           spacer.isConnected &&
@@ -3942,7 +3947,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
 
         // Text-spacing etc. must be done before calculating edge. (Issue #898)
         this.postLayoutBlock(resNodeContext, checkPoints);
-        this.settleFloatSpacers();
+        this.settleFloatSpacers(resNodeContext);
 
         let lineCont: Task.Result<Vtree.NodeContext | null>;
         if (nodeContext.firstPseudo) {
