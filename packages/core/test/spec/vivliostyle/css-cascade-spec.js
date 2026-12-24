@@ -3193,7 +3193,7 @@ describe("css-cascade", function () {
         ["calc(clamp(7, 20px, 30px))", "unset"],
         ["calc(min(20px, 7px))", "7px"],
         ["calc(max(20px, 7px))", "20px"],
-        ["calc(clamp(7px, 20px, 30px))", "calc(clamp(7px,20px,30px))"],
+        ["calc(clamp(7px, 20px, 30px))", "20px"],
         ["calc(min(2pvw, 7))", "unset"],
       ].forEach(([input, expected]) => {
         var style = {
@@ -3246,6 +3246,33 @@ describe("css-cascade", function () {
       };
       applyCalcFilter(style);
       expect(style.size.value.toString()).toBe("300px 500px");
+    });
+
+    it("evaluates standalone math in bleed and crop-offset", function () {
+      const style = {};
+      for (const name of ["bleed", "crop-offset"]) {
+        style[name] = new adapt_csscasc.CascadeValue(
+          parseValue("min(3mm, 10px)"),
+          1,
+        );
+      }
+      applyCalcFilter(style);
+      expect(style["bleed"].value.toString()).toBe("10px");
+      expect(style["crop-offset"].value.toString()).toBe("10px");
+    });
+
+    it("evaluates functions with three or more arguments (Issue #2738)", function () {
+      for (const [input, expected] of [
+        ["calc(clamp(10px, 16px, 30px) + 2px)", "18px"],
+        ["calc(1px + 2 * max(1px, 2px + 3px, 4px))", "11px"],
+        ["calc(min(max(1px, 2px, 3px), 9px, 8px, 7px))", "3px"],
+      ]) {
+        const style = {
+          width: new adapt_csscasc.CascadeValue(parseValue(input), 1),
+        };
+        applyCalcFilter(style);
+        expect(style.width.value.toString()).withContext(input).toBe(expected);
+      }
     });
 
     it("evaluates calculations in Vivliostyle page properties", function () {

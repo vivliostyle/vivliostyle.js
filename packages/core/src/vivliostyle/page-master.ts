@@ -318,6 +318,62 @@ export class Partition<
 //---------------------------- Instance --------------------------------
 
 /**
+ * Replaces lengths and percentages with px values
+ */
+class LengthToPxVisitor extends Css.FilterVisitor {
+  constructor(
+    private context: Exprs.Context,
+    private percentRef: number,
+  ) {
+    super();
+  }
+
+  override visitNumeric(numeric: Css.Numeric): Css.Val {
+    return numeric.unit === "%"
+      ? new Css.Numeric((numeric.num * this.percentRef) / 100, "px")
+      : Css.convertNumericToPx(numeric, this.context);
+  }
+}
+
+/**
+ * Evaluate a math function of lengths and percentages, such as
+ * `min(10mm, 5%)` or `calc(1em + 5%)`, to px.
+ */
+function evaluateFuncToPx(
+  context: Exprs.Context,
+  func: Css.Func,
+  percentRef: number,
+): number {
+  const value = func.visit(new LengthToPxVisitor(context, percentRef));
+  const result = CssCascade.evaluateCSSToCSS(
+    context,
+    new Css.Func("calc", [value]),
+  );
+  return Css.toNumber(result, context) || 0;
+}
+
+/**
+ * @param ref the size that percentages refer to
+ */
+function toExpr(
+  scope: Exprs.LexicalScope,
+  val: Css.Val,
+  ref: Exprs.Val | null,
+): Exprs.Val | null {
+  if (CssValidator.isMathFunction(val)) {
+    return new Exprs.Native(
+      scope,
+      function (this: Exprs.Context) {
+        const percentRef = ref ? (ref.evaluate(this) as number) : 0;
+        return evaluateFuncToPx(this, val, percentRef);
+      },
+      val.toString(),
+    );
+  }
+  return val.toExpr(scope, ref);
+}
+
+/**
  * @param def default value
  */
 export function toExprIdent(
@@ -339,7 +395,7 @@ export function toExprAuto(
   if (!val || val === Css.ident.auto || Css.isDefaultingValue(val)) {
     return null;
   }
-  return val.toExpr(scope, ref);
+  return toExpr(scope, val, ref);
 }
 
 export function toExprNormal(
@@ -350,7 +406,7 @@ export function toExprNormal(
   if (!val || val === Css.ident.normal || Css.isDefaultingValue(val)) {
     return null;
   }
-  return val.toExpr(scope, ref);
+  return toExpr(scope, val, ref);
 }
 
 export function toExprZero(
@@ -361,7 +417,7 @@ export function toExprZero(
   if (!val || val === Css.ident.auto || Css.isDefaultingValue(val)) {
     return scope.zero;
   }
-  return val.toExpr(scope, ref);
+  return toExpr(scope, val, ref);
 }
 
 /**
@@ -379,7 +435,7 @@ export function toExprZeroAuto(
   } else if (val === Css.ident.auto) {
     return null;
   } else {
-    return val.toExpr(scope, ref);
+    return toExpr(scope, val, ref);
   }
 }
 
@@ -392,7 +448,7 @@ export function toExprZeroBorder(
   if (!val || styleVal === Css.ident.none || Css.isDefaultingValue(val)) {
     return scope.zero;
   }
-  return val.toExpr(scope, ref);
+  return toExpr(scope, val, ref);
 }
 
 export function toExprBool(
@@ -996,9 +1052,19 @@ export class PageBoxInstance<P extends PageBox = PageBox<any>> {
     for (const name in cascMap) {
       if (
         CssValidator.isEngineEvaluatedLengthProperty(name, true) &&
-        CssValidator.containsBrowserViewportUnit(cascMap[name].value)
+        CssValidator.isUnevaluableLength(cascMap[name].value)
       ) {
         cascMap[name] = cascMap[name].withValue(Css.ident.unset);
+      } else if (
+        /^(padding|border|column-(width|gap|rule)|(min-|max-)?(width|height|block-size|inline-size)$)/.test(
+          name,
+        ) &&
+        CssValidator.isMathFunction(cascMap[name].value)
+      ) {
+        // Negative results are clamped to zero
+        cascMap[name] = cascMap[name].withValue(
+          new Css.Func("max", [new Css.Numeric(0, "px"), cascMap[name].value]),
+        );
       }
     }
     this.writingMode = CssCascade.resolveWritingMode(
@@ -1080,6 +1146,9 @@ export class PageBoxInstance<P extends PageBox = PageBox<any>> {
       let percentRef = /\b(height|top|bottom)\b/.test(name)
         ? (context.pageAreaHeight ?? context.pageHeight())
         : (context.pageAreaWidth ?? context.pageWidth());
+      if (CssValidator.isMathFunction(val)) {
+        return evaluateFuncToPx(context, val, percentRef);
+      }
       val = CssCascade.evaluateCSSToCSS(context, val, name, percentRef);
     }
     return Css.toNumber(val, context);

@@ -1524,13 +1524,7 @@ class MathFunctionVisitor extends Css.Visitor {
   hasNonCalcMath = false;
 
   override visitFunc(func: Css.Func): Css.Val | null {
-    if (
-      func.name.toLowerCase() !== "calc" &&
-      func.name.toLowerCase() !== "min" &&
-      func.name.toLowerCase() !== "max" &&
-      func.name.toLowerCase() !== "clamp" &&
-      !OTHER_MATH_FUNCTION_NAMES.includes(func.name.toLowerCase())
-    ) {
+    if (!CssValidator.isMathFunction(func)) {
       this.isMath = false;
     } else if (this.isMath) {
       if (func.name.toLowerCase() !== "calc") {
@@ -2139,21 +2133,10 @@ function withoutNumberMathFunctionArguments(value: Css.Val): string {
  * e.g. a `translate()`, is not attempted.
  */
 function isOtherMathFunction(func: Css.Func): boolean {
-  return OTHER_MATH_FUNCTION_NAMES.includes(func.name.toLowerCase());
+  return CssValidator.OTHER_MATH_FUNCTION_NAMES.includes(
+    func.name.toLowerCase(),
+  );
 }
-
-const OTHER_MATH_FUNCTION_NAMES = [
-  "abs",
-  "exp",
-  "hypot",
-  "log",
-  "mod",
-  "pow",
-  "rem",
-  "round",
-  "sign",
-  "sqrt",
-];
 
 /**
  * Evaluate a math function of CSS Values 4 that is not a `clamp()`/`min()`/
@@ -7565,7 +7548,7 @@ export class CascadeInstance {
         }
         if (
           CssValidator.isEngineEvaluatedLengthProperty(name) &&
-          CssValidator.containsBrowserViewportUnit(value)
+          CssValidator.isUnevaluableLength(value)
         ) {
           value = Css.ident.unset;
         }
@@ -7701,7 +7684,10 @@ export class CascadeInstance {
           rejectedFunction
             ? Css.ident.unset
             : cascVal.value.visit(visitor);
-        if (name === "size" && !rejectedFunction) {
+        if (
+          (name === "size" || name === "bleed" || name === "crop-offset") &&
+          !rejectedFunction
+        ) {
           // Page dimensions must be numeric: unlike element properties they
           // cannot leave standalone math functions for the browser to resolve.
           const evaluateDimension = (dimension: Css.Val): Css.Val =>

@@ -213,8 +213,7 @@ export function resolvePageSizeAndBleed(style: {
   // Such descriptors are invalid at computed-value time and use defaults.
   const descriptor = (name: string): CssCascade.CascadeValue | undefined => {
     const declaration = style[name];
-    return declaration &&
-      !CssValidator.containsBrowserViewportUnit(declaration.value)
+    return declaration && !CssValidator.isUnevaluableLength(declaration.value)
       ? declaration
       : undefined;
   };

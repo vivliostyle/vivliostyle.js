@@ -383,6 +383,39 @@ export class PropertyValidator extends Css.Visitor {
 }
 
 /**
+ * The math functions of CSS Values 4, other than `calc()`, `clamp()`, `min()`
+ * and `max()`, that the expression evaluator evaluates
+ */
+export const OTHER_MATH_FUNCTION_NAMES = [
+  "abs",
+  "exp",
+  "hypot",
+  "log",
+  "mod",
+  "pow",
+  "rem",
+  "round",
+  "sign",
+  "sqrt",
+];
+
+const NON_CALC_MATH_FUNCTION_NAMES = [
+  "clamp",
+  "max",
+  "min",
+  ...OTHER_MATH_FUNCTION_NAMES,
+];
+
+/** Whether it is a math function that the expression evaluator evaluates */
+export function isMathFunction(val: Css.Val): val is Css.Func {
+  if (!(val instanceof Css.Func)) {
+    return false;
+  }
+  const name = val.name.toLowerCase();
+  return name === "calc" || NON_CALC_MATH_FUNCTION_NAMES.includes(name);
+}
+
+/**
  * Validate a primitive CSS value (not a list or function).
  * @param allowed mask of ALLOW_*** constants.
  */
@@ -553,7 +586,32 @@ export class PrimitiveValidator extends PropertyValidator {
     ) {
       return func;
     }
+    if (
+      NON_CALC_MATH_FUNCTION_NAMES.includes(func.name.toLowerCase()) &&
+      this.isMathFunctionOfAllowedType(func)
+    ) {
+      return func;
+    }
     return null;
+  }
+
+  /**
+   * Whether the browser accepts the math function as a number, length or
+   * percentage that is allowed here
+   */
+  private isMathFunctionOfAllowedType(func: Css.Func): boolean {
+    // Properties that accept only values of the type
+    const properties: string[] = [];
+    if (this.allowed & (ALLOW_POS_NUM | ALLOW_POS_INT)) {
+      properties.push("flex-grow");
+    }
+    if (this.units["px"]) {
+      properties.push(this.units["%"] ? "text-indent" : "outline-offset");
+    } else if (this.units["%"]) {
+      properties.push("font-stretch");
+    }
+    const text = Css.withoutPageViewportUnits(func.toString());
+    return properties.some((name) => CSS.supports(name, text));
   }
 
   override visitExpr(expr: Css.Expr): Css.Val | null {
@@ -1632,14 +1690,12 @@ export class FontShorthandValidator extends SimpleShorthandValidator {
       this.values["font-stretch"] = fontStretch;
     }
 
-    // must at least have font-size and font-family at the end
-    if (index + 2 > list.length) {
-      this.error = true;
-      return index;
-    }
     this.error = false;
     const validators = this.validatorSet.validators;
-    if (!list[index].visit(validators.get("font-size"))) {
+    // must at least have font-size and font-family at the end
+    const isFontSizeAt = (i: number) =>
+      i + 2 <= list.length && !!list[i].visit(validators.get("font-size"));
+    if (!isFontSizeAt(index)) {
       // If font-size validation fails and a calc() was incorrectly consumed
       // as font-weight by super.validateList (calc() is ambiguous between
       // font-weight <number> and font-size <length>), backtrack to the
@@ -1649,10 +1705,7 @@ export class FontShorthandValidator extends SimpleShorthandValidator {
         fontWeight instanceof Css.Func && fontWeight.name === "calc"
           ? list.indexOf(fontWeight)
           : -1;
-      if (
-        calcIndex >= 0 &&
-        list[calcIndex].visit(validators.get("font-size"))
-      ) {
+      if (calcIndex >= 0 && isFontSizeAt(calcIndex)) {
         delete this.values["font-weight"];
         index = calcIndex;
       } else {
@@ -2827,7 +2880,7 @@ export class ValidatorSet {
     }
     if (
       isEngineEvaluatedLengthProperty(name, ruleType === "page") &&
-      containsBrowserViewportUnit(value)
+      isUnevaluableLength(value)
     ) {
       // These values are evaluated numerically by the engine and never
       // reach the browser. Keep browser-only viewport units out of page
@@ -2928,9 +2981,14 @@ export function baseValidatorSet(): ValidatorSet {
   return validatorSet;
 }
 
-/** Browser-only viewport lengths cannot be evaluated numerically by the engine. */
-export function containsBrowserViewportUnit(value: Css.Val): boolean {
-  const visitor = new BrowserViewportUnitVisitor();
+/**
+ * Whether the engine cannot evaluate the value numerically: it contains a
+ * browser-only viewport unit, an `env()` with a fallback value, or a math
+ * function with a keyword or a function that is not a math function, e.g.
+ * `round(up, 16px, 5px)`.
+ */
+export function isUnevaluableLength(value: Css.Val): boolean {
+  const visitor = new UnevaluableLengthVisitor();
   value.visit(visitor);
   return visitor.found;
 }
@@ -2975,8 +3033,32 @@ export function isEngineEvaluatedLengthProperty(
   );
 }
 
-class BrowserViewportUnitVisitor extends Css.Visitor {
+class UnevaluableLengthVisitor extends Css.Visitor {
   found = false;
+  private parentFunc: "math" | "other" | null = null;
+
+  override visitFunc(func: Css.Func): Css.Val | null {
+    const parentFunc = this.parentFunc;
+    const isMath = isMathFunction(func);
+    this.found ||= parentFunc === "math" && !isMath;
+    // Keywords are allowed in e.g. `oklch(from red calc(l / 2) c h)`
+    this.parentFunc = isMath && parentFunc !== "other" ? "math" : "other";
+    this.visitValues(func.values);
+    this.parentFunc = parentFunc;
+    return null;
+  }
+
+  override visitExpr(expr: Css.Expr): Css.Val | null {
+    // `env()` with a fallback value
+    this.found ||= expr.expr instanceof Exprs.Comma;
+    return null;
+  }
+
+  override visitIdent(ident: Css.Ident): Css.Val | null {
+    this.found ||=
+      this.parentFunc === "math" && !/^(e|pi|infinity|nan)$/i.test(ident.name);
+    return null;
+  }
 
   override visitNumeric(numeric: Css.Numeric): Css.Val | null {
     this.found ||= /^[sld]v(?:[whbi]|min|max)$/i.test(numeric.unit);
