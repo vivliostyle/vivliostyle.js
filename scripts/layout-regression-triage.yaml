@@ -1719,6 +1719,22 @@
     - 2
 - id: "0513"
   category: Float and clear
+  title: "Float with a negative margin on an earlier float (Issue #2657)"
+  file: float-on-earlier-float.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2724 (Issue #2657)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2657-float-negativ-3e0c0f-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-on-earlier-float.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-on-earlier-float.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0514"
+  category: Float and clear
   title: "Float inherits from its inline parent (Issue #1479)"
   file: float-inherit-from-inline.html
   type: difference
