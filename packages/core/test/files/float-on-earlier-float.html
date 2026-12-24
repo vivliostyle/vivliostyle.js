@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Float with a negative margin on an earlier float (Issue #2657)</title>
+    <style>
+      @page {
+        size: 300px 400px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      div {
+        height: 80px;
+        margin-bottom: 20px;
+        background: #eee;
+      }
+      i {
+        float: left;
+        width: 100px;
+        height: 60px;
+        background: lightblue;
+      }
+      .on {
+        width: 50px;
+        height: 40px;
+        margin-left: -100px;
+        background: orange;
+      }
+      .next {
+        width: 30px;
+        height: 20px;
+        background: lime;
+      }
+      .right i {
+        float: right;
+      }
+      .right .on {
+        margin: 0 -100px 0 0;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The orange box is on the blue box. The text and the green box are beside
+      the blue box.
+    </p>
+    <div>
+      <i></i><i class="on"></i>Text beside<br />
+      <i class="next"></i>Next line
+    </div>
+    <div class="right">
+      <i></i><i class="on"></i>Text beside<br />
+      <i class="next"></i>Next line
+    </div>
+  </body>
+</html>

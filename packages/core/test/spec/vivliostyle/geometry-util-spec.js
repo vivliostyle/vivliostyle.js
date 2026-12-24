@@ -58,4 +58,39 @@ describe("geometry-util", () => {
       expect(place(0, 40, "left", 0.5, thin)).toEqual([true, 60, 0, 120, 40]);
     });
   });
+
+  describe("addFloatToBands", () => {
+    const box = new Geometry.Rect(0, 0, 300, 300);
+    const add = (...floats) => {
+      const bands = [];
+      for (const [side, x1, y1, x2, y2] of floats) {
+        const float = new Geometry.Rect(x1, y1, x2, y2);
+        Geometry.addFloatToBands(box, bands, float, null, side);
+      }
+      return bands.map(({ y1, y2, x1, x2 }) => [y1, y2, x1, x2]);
+    };
+
+    it("narrows the area beside a float", () => {
+      expect(add(["left", 0, 0, 100, 60], ["right", 250, 20, 300, 80])).toEqual(
+        [
+          [0, 20, 100, 300],
+          [20, 60, 100, 250],
+          [60, 80, 0, 250],
+        ],
+      );
+    });
+
+    it("keeps the area of a float when a later float is on top of it (Issue #2657)", () => {
+      expect(add(["left", 0, 0, 100, 60], ["left", 0, 0, 50, 80])).toEqual([
+        [0, 60, 100, 300],
+        [60, 80, 50, 300],
+      ]);
+      expect(
+        add(["right", 200, 0, 300, 60], ["right", 250, 0, 300, 80]),
+      ).toEqual([
+        [0, 60, 0, 200],
+        [60, 80, 0, 250],
+      ]);
+    });
+  });
 });
