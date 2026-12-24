@@ -58,6 +58,15 @@
       .fixed {
         position: fixed;
       }
+      .lines {
+        line-height: normal;
+      }
+      .lines p {
+        line-height: 20px;
+      }
+      .lines .f {
+        block-size: 60px;
+      }
       .nowrap {
         white-space: nowrap;
       }
@@ -128,6 +137,15 @@
           >some<span class="note left"></span> words<span class="empty"></span>
           that stay on one line</span
         >, which move to the next line together.
+      </p>
+    </section>
+    <section class="lines">
+      <div class="f"></div>
+      <p>
+        The box is as tall as three lines of this paragraph, but the line height
+        of its parent is different. Only three lines are beside the box, and the
+        fourth line starts at the left edge, like the lines after it. This is
+        the case even if the lines are slightly shorter than specified.
       </p>
     </section>
   </body>

@@ -437,6 +437,8 @@ type FloatSpacer = {
   floatHorBox: GeometryUtil.Rect;
   /** The browser cannot put the spacer where the float is */
   misplaced?: boolean;
+  /** The smallest line height of the content beside the float */
+  lineHeight: number;
 };
 
 /**
@@ -1214,13 +1216,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * @returns false if the browser cannot put it there
    */
   private placeFloatSpacer(floatSpacer: FloatSpacer): boolean {
-    const { spacer, floatSide, clearLR, floatHorBox } = floatSpacer;
+    const { spacer, floatSide, clearLR, floatHorBox, lineHeight } = floatSpacer;
     const { style } = spacer;
     const width = floatHorBox.x2 - floatHorBox.x1;
     const height = this.fitHeightToLines(
       Math.min(floatHorBox.y2, this.getBoxDir() * this.afterEdge) -
         floatHorBox.y1,
-      spacer,
+      lineHeight,
     );
     if (width <= 0 || height <= 0) {
       style.display = "none";
@@ -1242,12 +1244,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * beside it. Otherwise a float that is exactly as tall as these lines narrows
    * the next line. (Issue #1494, #1738, #2720)
    */
-  private fitHeightToLines(height: number, spacer: Element): number {
+  private fitHeightToLines(height: number, lineHeight: number): number {
     const { layoutUnitPerPixel } = this.clientLayout;
-    const lineHeight = parseFloat(
-      this.clientLayout.getElementComputedStyle(spacer).lineHeight,
-    );
-    if (Base.browserType === "webkit" || !(lineHeight > 0)) {
+    if (Base.browserType === "webkit" || lineHeight === Infinity) {
       return height;
     }
     const lineCount = Math.round(height / lineHeight);
@@ -1259,6 +1258,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       (lineCount * 3 + 1) / layoutUnitPerPixel
       ? linesHeight
       : height - lineCount / layoutUnitPerPixel;
+  }
+
+  /**
+   * @returns the computed line height in px, or Infinity for `normal`
+   */
+  private getLineHeight(node: Node): number {
+    const element =
+      node.nodeType === 1 ? (node as Element) : node.parentElement;
+    const { lineHeight } = this.clientLayout.getElementComputedStyle(element);
+    return parseFloat(lineHeight) || Infinity;
   }
 
   private getSpacerHorBox(spacer: Element): GeometryUtil.Rect {
@@ -1286,17 +1295,24 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * Check the spacers when more content has been laid out. If a line cannot
    * break beside a float in it, the browser moves the spacer to the next line
    * together with the words.
+   *
+   * @param node the first node of the content
    */
-  private checkFloatSpacers(): void {
+  private checkFloatSpacers(node: Node): void {
+    if (this.floatSpacers.length === 0) {
+      return;
+    }
+    const lineHeight = this.getLineHeight(node);
     for (const floatSpacer of this.floatSpacers) {
       const { spacer, misplaced } = floatSpacer;
-      if (
-        !misplaced &&
-        spacer.isConnected &&
-        spacer.style.display !== "none" &&
-        !this.isSpacerInPlace(floatSpacer)
-      ) {
-        this.avoidMisplacedFloat(floatSpacer);
+      if (!misplaced && spacer.isConnected && spacer.style.display !== "none") {
+        if (lineHeight < floatSpacer.lineHeight) {
+          floatSpacer.lineHeight = lineHeight;
+          this.placeFloatSpacer(floatSpacer);
+        }
+        if (!this.isSpacerInPlace(floatSpacer)) {
+          this.avoidMisplacedFloat(floatSpacer);
+        }
       }
     }
   }
@@ -2008,7 +2024,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         (this.breakPositions.length == 0 && !this.isZeroBlockSizeRegion())
       ) {
         // no overflow
-        const floatSpacer = { spacer, floatSide, clearLR, floatHorBox };
+        const floatSpacer = {
+          spacer,
+          floatSide,
+          clearLR,
+          floatHorBox,
+          lineHeight: this.getLineHeight(spacer),
+        };
         const parentBlockStart = this.pseudoParent
           ? null
           : this.getMovableFloatParentBlockStart(parentRendered, element);
@@ -3937,7 +3959,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
 
         // Text-spacing etc. must be done before calculating edge. (Issue #898)
         this.postLayoutBlock(resNodeContext, checkPoints);
-        this.checkFloatSpacers();
+        this.checkFloatSpacers(checkPoints[0].viewNode);
 
         let lineCont: Task.Result<Vtree.NodeContext | null>;
         if (nodeContext.firstPseudo) {
