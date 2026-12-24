@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Lines past the end of a box with a specified block size, vertical-rl
+    </title>
+    <style>
+      @page {
+        size: 240px 200px;
+        margin: 20px;
+      }
+      html {
+        writing-mode: vertical-rl;
+      }
+      body {
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .box {
+        block-size: 100px;
+        background: #ddf;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Each line is on the page</p>
+    <p>that it names (2 pages).</p>
+    <div class="box">
+      Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page
+      1<br />Page 1<br />Page 2, in a box<br />Page 2<br />Page 2
+    </div>
+    <p>Page 2, after the box</p>
+  </body>
+</html>

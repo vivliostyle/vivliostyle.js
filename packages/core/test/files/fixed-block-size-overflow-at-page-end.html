@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Lines and images past the end of a box with a specified height</title>
+    <style>
+      @page {
+        size: 360px 240px;
+        margin: 20px;
+        @top-left {
+          content: "Page " counter(page);
+          font: 12px/20px sans-serif;
+        }
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .box {
+        background: #ddf;
+      }
+      .block {
+        height: 120px;
+        background: #bdf;
+      }
+      img {
+        width: 40px;
+        height: 40px;
+        background: green;
+        vertical-align: bottom;
+      }
+      .footnote {
+        float: footnote;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Each line is on the page that it names. There are 4 pages.</p>
+    <div class="box" style="height: 100px">
+      Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page
+      1<br />Page 1<br />Page 1<br />Page 2, in a box with height<br />Page 2<br />Page
+      2
+    </div>
+    <p>Page 2, after the box</p>
+    <div class="box" style="max-height: 120px">
+      <div class="block">Page 2, in a box with max-height</div>
+      <img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" /> Page 3, with an image
+    </div>
+    <p>Page 3, after the box</p>
+    Page 3, in the body<span class="footnote">Page 3, footnote</span><br />Page
+    3<br />Page 3<br />Page 3<br />Page 3<br />Page 4<br />Page 4
+  </body>
+</html>

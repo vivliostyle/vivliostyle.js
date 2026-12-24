@@ -1985,6 +1985,16 @@ module.exports = [
         file: "fragmented-min-block-size.html",
         title: "Minimum block size of a box broken between pages (Issue #2687)",
       },
+      {
+        file: "fixed-block-size-overflow-at-page-end.html",
+        title:
+          "Lines and images past the end of a box with a specified height (Issue #2703)",
+      },
+      {
+        file: "fixed-block-size-overflow-at-page-end-vertical.html",
+        title:
+          "Lines past the end of a box with a specified block size, vertical-rl (Issue #2703)",
+      },
     ],
   },
   {

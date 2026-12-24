@@ -3758,21 +3758,36 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           // ::first-line style, which can make it look taller than it is
           // and cause a false overflow.
           let overflown = false;
+          let contentOverflown = false;
           const checkPointIndex = checkPoints.length - 1;
           if (checkPointIndex >= 0) {
             // Suppress ancestor block-end padding/border during edge
             // calculation to prevent false overflow from browser column
             // breaking. (Issue #1846)
-            let edge = this.withOpenAncestorBlockEndInsetSuppressed(
-              resNodeContext ?? nodeContext,
-              () =>
-                this.calculateEdge(
-                  resNodeContext,
-                  checkPoints,
-                  checkPointIndex,
-                  checkPoints[checkPointIndex].boxOffset,
-                ),
-            );
+            const calculateEdge = (position: Vtree.NodeContext | null) =>
+              this.withOpenAncestorBlockEndInsetSuppressed(
+                resNodeContext ?? nodeContext,
+                () =>
+                  this.calculateEdge(
+                    position,
+                    checkPoints,
+                    checkPointIndex,
+                    checkPoints[checkPointIndex].boxOffset,
+                  ),
+              );
+            let edge = calculateEdge(resNodeContext);
+            if (
+              !this.isOverflown(edge) &&
+              this.canContentExceedBlockSize(resNodeContext)
+            ) {
+              // The box ends within the page, but the browser may have moved
+              // the last lines in it to a later column. (Issue #2703)
+              const contentEdge = calculateEdge(null);
+              if (LayoutHelper.isEdgeInLaterColumn(contentEdge, this)) {
+                edge = contentEdge;
+                contentOverflown = true;
+              }
+            }
             if (
               !resNodeContext ||
               !LayoutHelper.isOrphan(resNodeContext.viewNode)
@@ -3816,7 +3831,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             this.saveBoxBreakPosition(checkPoints);
 
             // TODO: how to signal overflow in the last pagargaph???
-            if (overflown && !this.isLoneImage(checkPoints) && resNodeContext) {
+            if (
+              overflown &&
+              (contentOverflown || !this.isLoneImage(checkPoints)) &&
+              resNodeContext
+            ) {
               resNodeContext = resNodeContext.modify();
               resNodeContext.overflow = true;
             }
@@ -3826,6 +3845,27 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       },
     );
     return frame.result();
+  }
+
+  /**
+   * @return true if the position is at the end of a box whose block size does
+   *     not depend on its content, and the content is visible outside it
+   */
+  private canContentExceedBlockSize(
+    nodeContext: Vtree.NodeContext | null,
+  ): boolean {
+    if (!nodeContext?.after || nodeContext.inline) {
+      return false;
+    }
+    const { style } = nodeContext.viewNode as HTMLElement;
+    const [size, maxSize] = this.vertical
+      ? [style.width, style.maxWidth]
+      : [style.height, style.maxHeight];
+    return (
+      ((!!size && size !== "auto") || (!!maxSize && maxSize !== "none")) &&
+      this.clientLayout.getElementComputedStyle(nodeContext.viewNode as Element)
+        .overflow === "visible"
+    );
   }
 
   postLayoutBlock(
