@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Floats directly in tables (Issue #2695, #2542)</title>
+    <style>
+      @page {
+        size: 400px 500px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      .example {
+        width: 240px;
+        margin-bottom: 10px;
+        background: yellow;
+      }
+      .table {
+        display: table;
+      }
+      .inline-table {
+        display: inline-table;
+      }
+      .row {
+        display: table-row;
+      }
+      i {
+        float: left;
+        width: 60px;
+        height: 20px;
+        margin: 5px;
+        background: teal;
+      }
+      .row-group {
+        display: table-row-group;
+      }
+      .cell {
+        display: table-cell;
+      }
+      .right {
+        float: right;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      In each yellow box, two boxes should be side by side at the left, and one
+      at the right.
+    </p>
+    <p>table:</p>
+    <div class="example table"><i></i><i></i><i class="right"></i></div>
+    <p>table-row:</p>
+    <div class="example table">
+      <div class="row"><i></i><i></i><i class="right"></i></div>
+    </div>
+    <p>inline-table:</p>
+    <div class="example inline-table"><i></i><i></i><i class="right"></i></div>
+    <p>table-row-group and table-cell:</p>
+    <div class="example table">
+      <i class="row-group"></i><i class="cell"></i><i class="cell right"></i>
+    </div>
+    <p>Here, the text should be beside the boxes:</p>
+    <div class="example table">left <i></i><i class="right"></i> right</div>
+  </body>
+</html>
