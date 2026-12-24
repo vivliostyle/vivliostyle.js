@@ -612,6 +612,32 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-combine-upright/digits-marker.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0283"
+  category: Named pages
+  title: "Page names in wrappers, out-of-flow boxes, and inline-blocks (Issue #2684)"
+  file: named-pages/page-name-in-wrapper.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2707 (Issue #2684)"
+  approvedViewer: https://vivliostyle-git-fix-named-page-start-in-wrapper-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-pages/page-name-in-wrapper.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-pages/page-name-in-wrapper.html&zoom=1&spread=false
+  pageCountActual: 9
+  pageCountBaseline: 17
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
 - id: "0305"
   category: Named strings
   title: "Named string of a heading moved to the next page by a footnote (Issue #2315)"
