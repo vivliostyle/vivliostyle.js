@@ -499,6 +499,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   isNonFirstColumn: boolean = false;
   isFloat: boolean = false;
   isFootnote: boolean = false;
+  forceFootnote: boolean = false;
   startEdge: number = 0;
   endEdge: number = 0;
   beforeEdge: number = 0;
@@ -3177,6 +3178,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             c.nodePosition,
           );
           const prevRootViewNodeCount = floatArea.getRootViewNodeCount();
+          // A footnote at the start of a page would not get more space on the
+          // next page either. (Issue #2735)
+          floatArea.forceFootnote =
+            floatArea.forceNonfitting && anchorEdge === null && i === 0;
           floatArea.layout(floatChunkPosition, true).then((newPosition) => {
             result.newPosition = newPosition;
             if (!newPosition || allowFragmented) {
@@ -3189,6 +3194,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               if (
                 newPosition &&
                 floatArea.isFootnote &&
+                !floatArea.forceFootnote &&
                 floatArea.breakPositions
               ) {
                 const hasNewLineContent =
@@ -4717,9 +4723,20 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       number | undefined;
     let widows = Math.max(specifiedWidows || 2, 1);
     let orphans = Math.max(specifiedOrphans || 2, 1);
-    if (force && !this.isFootnote) {
-      // Last resort. Keep enforcing widows/orphans in footnote bodies.
+    if (force && (!this.isFootnote || this.forceFootnote)) {
+      // Last resort. Keep enforcing widows/orphans in footnote bodies that
+      // can be deferred.
       widows = orphans = 1;
+      if (this.forceFootnote) {
+        // Otherwise the browser moves the whole block to its next column,
+        // because the footnote separator comes before the block.
+        for (let nc: Vtree.NodeContext | null = block; nc; nc = nc.parent) {
+          const elem = nc.viewNode as Element;
+          Base.setCSSProperty(elem, "break-inside", "auto");
+          Base.setCSSProperty(elem, "orphans", "1");
+          Base.setCSSProperty(elem, "widows", "1");
+        }
+      }
     } else if (
       // WebKit can clip lines in nested multicol fragments. Keep the normal
       // break search when the document specifies a line constraint (#1821).
@@ -5082,7 +5099,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           previous as Element | Text,
         ).length;
         if (linesBefore < orphans) {
-          if (this.isFootnote) {
+          if (this.isFootnote && !this.forceFootnote) {
             return null;
           }
           penalty++;
@@ -5157,7 +5174,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     let forceRemoveSelf = false;
     if (!nodeContext) {
       // Last resort
-      if (this.forceNonfitting && !this.isFootnote) {
+      if (this.forceNonfitting && (!this.isFootnote || this.forceFootnote)) {
         Logging.logger.warn("Could not find any page breaks?!!");
         this.skipTailEdges(overflownNodeContext).then((nodeContext) => {
           if (nodeContext) {
