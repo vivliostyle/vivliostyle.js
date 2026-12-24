@@ -1356,6 +1356,26 @@
     - 17
     - 18
     - 19
+- id: "0500"
+  category: Float and clear
+  title: "Images with percentage width and height attributes (Issue #2694)"
+  file: image-percentage-size-attributes.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2711 (Issue #2694)"
+  approvedViewer: https://vivliostyle-git-fix-image-percentage-size-at-26d3ee-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/image-percentage-size-attributes.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/image-percentage-size-attributes.html&zoom=1&spread=false
+  pageCountActual: 4
+  pageCountBaseline: 3
+  diffPages:
+    - 1
+    - 2
+    - 3
 - id: "0506"
   category: Footnotes
   title: "Footnote in footnote (Issue #1352)"
