@@ -2320,6 +2320,10 @@ module.exports = [
         title: "Clearance and margins, vertical-rl (Issue #2618)",
       },
       {
+        file: "line-before-float.html",
+        title: "Lines before floats with fractional line heights (Issue #2705)",
+      },
+      {
         file: "float-inherit-from-inline.html",
         title: "Float inherits from its inline parent (Issue #1479)",
       },
