@@ -2414,6 +2414,10 @@ module.exports = [
         file: "float-in-relative-bug.html",
         title: "Float in position:relative bug (PR #388)",
       },
+      {
+        file: "float-after-space.html",
+        title: "Floats that fit exactly after a space (Issue #2693)",
+      },
     ],
   },
   {
