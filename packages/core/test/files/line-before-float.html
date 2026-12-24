@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Lines before floats with fractional line heights</title>
+    <style>
+      @page {
+        size: 400px 320px;
+        margin: 10mm;
+      }
+      html {
+        font: 16px/1.7 serif;
+      }
+      body,
+      p {
+        margin: 0;
+      }
+      .float {
+        float: left;
+        width: 60px;
+        height: 60px;
+        margin-right: 8px;
+        background: #ccc;
+      }
+      .right {
+        float: right;
+        margin: 0 0 0 8px;
+      }
+      .small {
+        line-height: 1.33;
+      }
+      .right-text {
+        text-align: right;
+      }
+      .page {
+        break-before: page;
+      }
+      .box {
+        overflow: hidden;
+        background: #ddf;
+      }
+    </style>
+  </head>
+  <body>
+    <p>This line starts at the left edge.</p>
+    <div class="float"></div>
+    <p>Beside the float<br />Beside the float<br />Beside the float</p>
+    <p class="small">This line starts at the left edge.</p>
+    <p>This line starts at the left edge.</p>
+    <div class="float"></div>
+    <p>Beside the float<br />Beside the float<br />Beside the float</p>
+
+    <p class="page right-text">This line ends at the right edge.</p>
+    <div class="float right"></div>
+    <div class="box">A box beside the float</div>
+    <p>Beside the float<br />Beside the float</p>
+
+    <p class="page">
+      This line and the next one start at the left edge, not beside the float
+      that comes below them.
+      <span class="float"></span>
+      The rest of the paragraph.
+    </p>
+  </body>
+</html>

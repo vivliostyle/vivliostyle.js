@@ -1147,6 +1147,14 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       }
       Base.setCSSProperty(div, "width", `${width}px`);
       Base.setCSSProperty(div, "height", `${height}px`);
+
+      // In horizontal writing mode, WebKit rounds the top of a float down to a
+      // whole pixel when it looks for the floats beside a line. Leave out the
+      // first pixel, so that the float does not shorten the line before it.
+      // (Issue #2705)
+      if (Base.browserType === "webkit" && width > 0 && height > 2) {
+        Base.setCSSProperty(div, "shape-outside", "inset(1px 0 0 0)");
+      }
     }
     Base.setCSSProperty(div, "float", this.floatSideInGeometry(side));
     Base.setCSSProperty(div, "clear", this.floatSideInGeometry(side));
@@ -1234,19 +1242,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // Compute float heights rounded to renderable precision and adjust at
     // boundaries between bands with different float widths to prevent text
     // from wrapping incorrectly due to sub-pixel float height rounding.
-    // WebKit only supports 1px precision for float heights and truncates
-    // (floors) non-integer values, so when compensation is enabled we use
-    // Math.floor for WebKit and Math.round for other browsers. (Issue #1738)
+    // (Issue #1738)
     // This also fixes incorrect wrapping when float heights specified with
     // lh/rlh units slightly exceed actual line heights. (Issue #1494)
     // When pixelRatio=0, skip rounding/adjustment and keep native float
     // measurements as-is. (Issue #1913)
     const floatUnit = this.getFloatLayoutUnit();
-    const roundToUnit = Base.browserType === "webkit" ? Math.floor : Math.round;
     const floatHeights = bands.map((band) =>
       floatUnit > 0
-        ? (roundToUnit(band.y2 / floatUnit) -
-            roundToUnit(band.y1 / floatUnit)) *
+        ? (Math.round(band.y2 / floatUnit) - Math.round(band.y1 / floatUnit)) *
           floatUnit
         : band.y2 - band.y1,
     );
