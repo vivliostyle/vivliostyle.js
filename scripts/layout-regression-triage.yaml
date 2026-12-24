@@ -54,6 +54,23 @@
   errorSide: stable
   errorName: TimeoutError
   errorMessage: "Timeout (30000ms): waiting for viewer ready"
+- id: "0025"
+  category: Document and media
+  title: "Embedded documents moved to the next page (Issue #2725)"
+  file: iframe-page-break.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2729 (Issue #2725)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2725-iframe-load-delay-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/iframe-page-break.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/iframe-page-break.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: TimeoutError
+  errorMessage: "Timeout (30000ms): waiting for viewer ready"
 - id: "0027"
   category: Ruby and text emphasis
   title: "Ruby and emphasis start borders (horizontal, Issue #1604)"
