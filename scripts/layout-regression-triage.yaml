@@ -37,6 +37,23 @@
     - 5
     - 6
     - 7
+- id: "0024"
+  category: Document and media
+  title: "Images in object and embed elements (Issue #2712)"
+  file: object-embed-image.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2728 (Issue #2712, 5 pages). Stable does not finish in time (timeout): SVG images in object and embed elements are not loaded on hidden pages."
+  approvedViewer: https://vivliostyle-git-fix-issue-2712-object-embed-size-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/object-embed-image.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/object-embed-image.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: TimeoutError
+  errorMessage: "Timeout (30000ms): waiting for viewer ready"
 - id: "0027"
   category: Ruby and text emphasis
   title: "Ruby and emphasis start borders (horizontal, Issue #1604)"
