@@ -4767,12 +4767,17 @@ export class ViewFactory
    * The first child of the source node to process, or null for an img element,
    * because the fallback content of an object element rendered as an img element
    * is not used.
+   * @param nodeContext the context of the source node, or a descendant of it in
+   *     its shadow tree, e.g., for ::first-line
    */
   private firstSourceChild(
-    nodeContext: Vtree.NodeContext,
+    nodeContext: Vtree.NodeContext | null,
     sourceNode: Node,
   ): Node | null {
-    return (nodeContext.viewNode as Element | null)?.localName === "img"
+    while (nodeContext && nodeContext.sourceNode !== sourceNode) {
+      nodeContext = nodeContext.parent;
+    }
+    return (nodeContext?.viewNode as Element | null)?.localName === "img"
       ? null
       : sourceNode.firstChild;
   }
