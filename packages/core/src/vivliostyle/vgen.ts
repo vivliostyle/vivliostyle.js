@@ -649,24 +649,35 @@ export function limitOrthogonalSize(
 ): void {
   const pageAreaSize = vertical ? pageAreaHeight : pageAreaWidth;
   const style = elem.ownerDocument.defaultView?.getComputedStyle(elem);
-  if (pageAreaSize == null || !style) {
+  if (
+    pageAreaSize == null ||
+    !style ||
+    LayoutHelper.REPLACED_OR_CONTROL.test(elem.localName)
+  ) {
     return;
   }
-  const [marginStart, marginEnd, maxSize] = vertical
-    ? [style.marginTop, style.marginBottom, style.maxHeight]
-    : [style.marginLeft, style.marginRight, style.maxWidth];
+  const maxSizeName = vertical ? "max-height" : "max-width";
+  const maxSize = style.getPropertyValue(maxSizeName);
   if (maxSize !== "none" && !/\d/.test(maxSize)) {
     return; // content-based keyword
   }
-  const available =
-    pageAreaSize -
-    parseFloat(marginStart) -
-    parseFloat(marginEnd) -
-    (style.boxSizing === "border-box" ? 0 : getBlockEdgeSize(style, !vertical));
+  let available = pageAreaSize;
+  for (const margin of vertical
+    ? ["margin-top", "margin-bottom"]
+    : ["margin-left", "margin-right"]) {
+    // The used value of an auto margin depends on the content, which is not
+    // there yet.
+    if (Base.getCSSProperty(elem, margin) !== "auto") {
+      available -= parseFloat(style.getPropertyValue(margin));
+    }
+  }
+  if (style.boxSizing !== "border-box") {
+    available -= getBlockEdgeSize(style, !vertical);
+  }
   const limit = `${Math.max(available, 0)}px`;
   Base.setCSSProperty(
     elem,
-    vertical ? "max-height" : "max-width",
+    maxSizeName,
     maxSize === "none" ? limit : `min(${maxSize}, ${limit})`,
   );
 }
@@ -1822,14 +1833,8 @@ export class ViewFactory
       const inlineSize = computedStyle[vertical ? "height" : "width"];
       if (!inlineSize || inlineSize === Css.ident.auto) {
         computedStyle[vertical ? "height" : "width"] = Css.ident.max_content;
-        if (
-          !LayoutHelper.REPLACED_OR_CONTROL.test(
-            (this.sourceNode as Element)?.localName,
-          )
-        ) {
-          // See limitOrthogonalSize()
-          computedStyle["--viv-limit-inline-size"] = Css.ident._true;
-        }
+        // See limitOrthogonalSize()
+        computedStyle["--viv-limit-inline-size"] = Css.ident._true;
       }
     }
 

@@ -167,8 +167,8 @@ describe("vgen", function () {
       parent.remove();
     });
 
-    function getMaxSize(cssText, vertical = false) {
-      const elem = document.createElement("div");
+    function getMaxSize(cssText, vertical = false, localName = "div") {
+      const elem = document.createElement(localName);
       elem.style.cssText = `font-size: 20px; ${cssText}`;
       parent.appendChild(elem);
       const context = { pageAreaWidth: 700, pageAreaHeight: 500 };
@@ -187,6 +187,14 @@ describe("vgen", function () {
       expect(getMaxSize(style, true)).toBe("400px");
       expect(getMaxSize(`${style} box-sizing: inherit`)).toBe("690px");
       expect(getMaxSize("margin-left: 800px")).toBe("0px");
+    });
+    it("does not leave room for auto margins of an empty box", function () {
+      const style = "position: absolute; inset: 0; width: max-content;";
+      expect(getMaxSize(`${style} margin: auto`)).toBe("700px");
+      expect(getMaxSize(`${style} margin: 0 auto 0 10px`)).toBe("690px");
+    });
+    it("does not apply to replaced elements", function () {
+      expect(getMaxSize("", false, "img")).toBe("");
     });
     it("keeps a specified limit", function () {
       expect(getMaxSize("max-width: 50%")).toBe("min(50%, 700px)");
@@ -227,7 +235,7 @@ describe("vgen", function () {
       ancestor.appendChild(parent);
       Object.assign(ancestor.style, options.ancestorStyle);
       const source = document.createElement(
-        options.localName ?? (display === "inline" ? "progress" : "div"),
+        display === "inline" ? "progress" : "div",
       );
       const factory = Object.create(Vgen.ViewFactory.prototype);
       Object.assign(factory, {
@@ -303,15 +311,13 @@ describe("vgen", function () {
       expect(result).toBe(Css.ident.max_content);
       expect(reads).toBeLessThan(500);
     });
-    it("marks an auto size to be limited, except for replaced elements", function () {
-      const isLimited = (size, localName) =>
+    it("marks an auto size to be limited", function () {
+      const isLimited = (size) =>
         !!compute("horizontal-tb", "", "block", size, "", "", "", {
           resultName: "--viv-limit-inline-size",
-          localName,
         });
       expect(isLimited()).toBe(true);
       expect(isLimited(new Css.Numeric(900, "px"))).toBe(false);
-      expect(isLimited(undefined, "img")).toBe(false);
     });
     it("does not read ancestor styles without a writing-axis change", function () {
       expect(
