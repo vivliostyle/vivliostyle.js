@@ -156,6 +156,53 @@ describe("vgen", function () {
     });
   });
 
+  describe("limitOrthogonalSize", function () {
+    let parent;
+    beforeEach(function () {
+      parent = document.createElement("div");
+      parent.style.cssText = "width: 200px; box-sizing: border-box";
+      document.body.appendChild(parent);
+    });
+    afterEach(function () {
+      parent.remove();
+    });
+
+    function getMaxSize(cssText, vertical = false, localName = "div") {
+      const elem = document.createElement(localName);
+      elem.style.cssText = `font-size: 20px; ${cssText}`;
+      parent.appendChild(elem);
+      const context = { pageAreaWidth: 700, pageAreaHeight: 500 };
+      Vgen.limitOrthogonalSize(elem, vertical, context);
+      return vertical ? elem.style.maxHeight : elem.style.maxWidth;
+    }
+
+    it("limits the size to the page area", function () {
+      expect(getMaxSize("")).toBe("700px");
+      expect(getMaxSize("", true)).toBe("500px");
+    });
+    it("leaves room for margins, borders and paddings", function () {
+      const style =
+        "margin: 100px auto 0 10px; padding: 0 10% 0 calc(1em + 2px); border-left: solid; border-right: 5px none;";
+      expect(getMaxSize(style)).toBe("645px");
+      expect(getMaxSize(style, true)).toBe("400px");
+      expect(getMaxSize(`${style} box-sizing: inherit`)).toBe("690px");
+      expect(getMaxSize("margin-left: 800px")).toBe("0px");
+    });
+    it("does not leave room for auto margins of an empty box", function () {
+      const style = "position: absolute; inset: 0; width: max-content;";
+      expect(getMaxSize(`${style} margin: auto`)).toBe("700px");
+      expect(getMaxSize(`${style} margin: 0 auto 0 10px`)).toBe("690px");
+    });
+    it("does not apply to replaced elements", function () {
+      expect(getMaxSize("", false, "img")).toBe("");
+    });
+    it("keeps a specified limit", function () {
+      expect(getMaxSize("max-width: 50%")).toBe("min(50%, 700px)");
+      expect(getMaxSize("max-width: max-content")).toBe("max-content");
+      expect(getMaxSize("max-width: initial")).toBe("700px");
+    });
+  });
+
   describe("orthogonal inline sizing", function () {
     function compute(
       mode,
@@ -224,7 +271,7 @@ describe("vgen", function () {
           style,
           result,
         );
-        return result[dimension];
+        return result[options.resultName ?? dimension];
       } finally {
         ancestor.remove();
       }
@@ -263,6 +310,14 @@ describe("vgen", function () {
       );
       expect(result).toBe(Css.ident.max_content);
       expect(reads).toBeLessThan(500);
+    });
+    it("marks an auto size to be limited", function () {
+      const isLimited = (size) =>
+        !!compute("horizontal-tb", "", "block", size, "", "", "", {
+          resultName: "--viv-limit-inline-size",
+        });
+      expect(isLimited()).toBe(true);
+      expect(isLimited(new Css.Numeric(900, "px"))).toBe(false);
     });
     it("does not read ancestor styles without a writing-axis change", function () {
       expect(

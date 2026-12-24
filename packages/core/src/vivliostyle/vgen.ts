@@ -638,6 +638,50 @@ function getBlockEdgeSize(
   return edges.reduce((size, edge) => size + parseFloat(edge), 0);
 }
 
+/**
+ * Limit the inline size of an orthogonal flow in the view so that its margin
+ * box fits in the page area, and its text wraps there. (Issue #2647, #2550)
+ */
+export function limitOrthogonalSize(
+  elem: Element,
+  vertical: boolean,
+  { pageAreaWidth, pageAreaHeight }: Exprs.Context,
+): void {
+  const pageAreaSize = vertical ? pageAreaHeight : pageAreaWidth;
+  const style = elem.ownerDocument.defaultView?.getComputedStyle(elem);
+  if (
+    pageAreaSize == null ||
+    !style ||
+    LayoutHelper.REPLACED_OR_CONTROL.test(elem.localName)
+  ) {
+    return;
+  }
+  const maxSizeName = vertical ? "max-height" : "max-width";
+  const maxSize = style.getPropertyValue(maxSizeName);
+  if (maxSize !== "none" && !/\d/.test(maxSize)) {
+    return; // content-based keyword
+  }
+  let available = pageAreaSize;
+  for (const margin of vertical
+    ? ["margin-top", "margin-bottom"]
+    : ["margin-left", "margin-right"]) {
+    // The used value of an auto margin depends on the content, which is not
+    // there yet.
+    if (Base.getCSSProperty(elem, margin) !== "auto") {
+      available -= parseFloat(style.getPropertyValue(margin));
+    }
+  }
+  if (style.boxSizing !== "border-box") {
+    available -= getBlockEdgeSize(style, !vertical);
+  }
+  const limit = `${Math.max(available, 0)}px`;
+  Base.setCSSProperty(
+    elem,
+    maxSizeName,
+    maxSize === "none" ? limit : `min(${maxSize}, ${limit})`,
+  );
+}
+
 let wrapBeforeAfterSupported: boolean | undefined;
 
 /**
@@ -1789,6 +1833,8 @@ export class ViewFactory
       const inlineSize = computedStyle[vertical ? "height" : "width"];
       if (!inlineSize || inlineSize === Css.ident.auto) {
         computedStyle[vertical ? "height" : "width"] = Css.ident.max_content;
+        // See limitOrthogonalSize()
+        computedStyle["--viv-limit-inline-size"] = Css.ident._true;
       }
     }
 
@@ -4702,6 +4748,19 @@ export class ViewFactory
             parent.insertBefore(view, before);
           } else {
             parent.appendChild(this.viewNode);
+          }
+          if (
+            this.viewNode.nodeType === 1 &&
+            Base.getCSSProperty(
+              this.viewNode as Element,
+              "--viv-limit-inline-size",
+            )
+          ) {
+            limitOrthogonalSize(
+              this.viewNode as Element,
+              nodeContext.vertical,
+              this.context,
+            );
           }
           if (
             parent.namespaceURI === Base.NS.SVG &&

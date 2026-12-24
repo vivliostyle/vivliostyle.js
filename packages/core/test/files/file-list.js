@@ -1385,6 +1385,14 @@ module.exports = [
         title: "Orthogonal intrinsic and percentage sizing (PR #2240)",
       },
       {
+        file: [
+          "writing-mode/orthogonal-auto-size-in-vertical.html",
+          "writing-mode/orthogonal-auto-size-in-horizontal.html",
+        ],
+        title:
+          "Orthogonal blocks wrapping within the page (Issue #2647, #2550)",
+      },
+      {
         file: "writing-mode/horizontal-tb.html",
         title: "Pagination in horizontal-tb (Issue #1480)",
       },
