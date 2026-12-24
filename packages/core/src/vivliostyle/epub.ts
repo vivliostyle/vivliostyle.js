@@ -1928,6 +1928,11 @@ export class OPFView implements Vgen.CustomRendererFactory {
       "data-vivliostyle-page-side",
       page.side as string,
     );
+    // Do not wait for elements that have been removed from the page, e.g.,
+    // because they are moved to the next page. (Issue #2725)
+    page.fetchers = page.fetchers.filter(
+      ({ element }) => !element || page.container.contains(element),
+    );
     const oldPage = viewItem.pages[pageIndex];
     const deferredOldPage = this.takeDeferredPageReplacement(
       viewItem.item.spineIndex,
@@ -1950,11 +1955,10 @@ export class OPFView implements Vgen.CustomRendererFactory {
       this.opf.epageCountCallback?.(this.opf.epageCount);
     }
 
+    const { contentContainer } = viewItem.instance.viewport;
     if (oldPage) {
-      viewItem.instance.viewport.contentContainer.replaceChild(
-        page.container,
-        oldPage.container,
-      );
+      this.movePage(page, contentContainer, oldPage.container);
+      oldPage.container.remove();
     } else {
       // Find insert position in contentContainer.
       let insertPos: Element | null = null;
@@ -1973,10 +1977,7 @@ export class OPFView implements Vgen.CustomRendererFactory {
           }
         }
       }
-      viewItem.instance.viewport.contentContainer.insertBefore(
-        page.container,
-        insertPos,
-      );
+      this.movePage(page, contentContainer, insertPos);
     }
     if (oldPage) {
       this.dispatchPageReplacement(oldPage, page);
@@ -1994,6 +1995,25 @@ export class OPFView implements Vgen.CustomRendererFactory {
       viewItem.instance.pageNumberOffset + pageIndex,
       page.container,
     );
+  }
+
+  /**
+   * Move a page from the box where it has been laid out to the place where it
+   * is displayed.
+   */
+  private movePage(
+    page: Vtree.Page,
+    parent: HTMLElement,
+    before: Element | null,
+  ): void {
+    // insertBefore() unloads the content of object, embed and iframe elements,
+    // and that of object and embed elements may not be loaded again on a hidden
+    // page. (Issue #2725)
+    if ("moveBefore" in parent && page.container.isConnected) {
+      (parent as any).moveBefore(page.container, before);
+    } else {
+      parent.insertBefore(page.container, before);
+    }
   }
 
   private getRenderedPageCount(): number {

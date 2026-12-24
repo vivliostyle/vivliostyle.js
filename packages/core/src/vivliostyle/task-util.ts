@@ -36,6 +36,11 @@ export class Fetcher<T> {
   resource: T | null = null;
   task: Task.Task | null = null;
   piggybacks: ((p1: any) => void)[] | null = [];
+  /**
+   * The element whose content is loaded, if that is possible only while the
+   * element is in the document (object, embed and iframe).
+   */
+  element: Element | null = null;
   private fetch: (() => Task.Result<T>) | null;
 
   constructor(fetch: () => Task.Result<T>, opt_name?: string) {

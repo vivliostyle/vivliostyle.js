@@ -94,6 +94,10 @@ module.exports = [
         file: "object-embed-image.html",
         title: "Images in object and embed elements (Issue #2712)",
       },
+      {
+        file: "iframe-page-break.html",
+        title: "Embedded documents moved to the next page (Issue #2725)",
+      },
     ],
   },
   {

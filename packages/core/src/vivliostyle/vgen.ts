@@ -3887,41 +3887,24 @@ export class ViewFactory
           }
         }
 
-        // Wait for object element content to load (e.g., embedded HTML via
-        // <object data="...">). This ensures proper pagination by waiting for
-        // the embedded document to fully render before proceeding.
+        // Wait for the content of object, embed and iframe elements to load.
+        // This ensures embedded documents (including their images and
+        // resources) are fully rendered.
         // Use result.localName instead of tag because custom renderer may
         // convert <object> to <iframe> (e.g., for bound content).
         if (
-          result.localName === "object" &&
           result.namespaceURI === Base.NS.XHTML &&
-          result.hasAttribute("data")
+          ((result.localName === "object" && result.hasAttribute("data")) ||
+            (/^(embed|iframe)$/.test(result.localName) &&
+              result.hasAttribute("src")))
         ) {
-          this.page.fetchers.push(Net.loadElement(result));
-        }
-
-        // Wait for embed element content to load (e.g., <embed src="image.png">).
-        if (
-          result.localName === "embed" &&
-          result.namespaceURI === Base.NS.XHTML &&
-          result.hasAttribute("src")
-        ) {
-          this.page.fetchers.push(Net.loadElement(result));
-        }
-
-        // Wait for iframe content to load. This ensures embedded documents
-        // (including their images and resources) are fully rendered.
-        // Handle loading="lazy" by forcing eager loading to prevent blocking.
-        if (
-          result.localName === "iframe" &&
-          result.namespaceURI === Base.NS.XHTML &&
-          result.hasAttribute("src")
-        ) {
-          const iframeElem = result as HTMLIFrameElement;
-          if (iframeElem.loading === "lazy") {
-            iframeElem.loading = "eager";
+          // Force eager loading of loading="lazy" to prevent blocking.
+          if ((result as HTMLIFrameElement).loading === "lazy") {
+            (result as HTMLIFrameElement).loading = "eager";
           }
-          this.page.fetchers.push(Net.loadElement(result));
+          const fetcher = Net.loadElement(result);
+          fetcher.element = result;
+          this.page.fetchers.push(fetcher);
         }
 
         this.preprocessElementStyle(nodeContext, computedStyle);
