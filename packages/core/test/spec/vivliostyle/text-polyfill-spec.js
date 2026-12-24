@@ -1236,8 +1236,13 @@ describe("text-polyfill", function () {
         [`あ${abs}`, false],
         [`あ<br>${abs}`, true],
         [`あ<br>${abs} ${abs}`, true],
+        [`あ<br>${abs} ${abs} ${abs}`, true],
+        [`あ${abs} ${abs} ${abs}`, false],
         [`あ<b>い${abs}</b>`, false],
         [`あ<b>い<br>${abs}</b>`, true],
+        [`あ<br><b>${abs}</b>`, true],
+        [`あ<b>${abs}</b>`, false],
+        [`あ<br><b><i>${abs}</i> </b>${abs}`, true],
       ]) {
         element.innerHTML = `${before}「漢字」`;
         const { blockContext, points } = createCheckPoints({
