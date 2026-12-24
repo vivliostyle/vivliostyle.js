@@ -3793,16 +3793,19 @@ export class ViewFactory
             }
             return false;
           };
-          const hasPercentBlockSize = (): boolean => {
-            // Check if the image has percentage block size, which is usually same as auto,
-            // which means the size is not determined until the image is loaded.
+          const hasFixedBlockSize = (): boolean => {
+            // A percentage or a keyword is usually same as auto, which means
+            // the size is not determined until the image is loaded.
             const blockSize = nodeContext.vertical ? cssWidth : cssHeight;
-            return blockSize instanceof Css.Numeric && blockSize.unit === "%";
+            const attrBlockSize = nodeContext.vertical ? attrWidth : attrHeight;
+            return blockSize
+              ? blockSize.isNumeric() && (blockSize as Css.Numeric).unit !== "%"
+              : /^\s*\d[\d.]*(?![\d.%])/.test(attrBlockSize);
           };
           if (
             !hasAutoWidth &&
             !hasAutoHeight &&
-            !hasPercentBlockSize() &&
+            hasFixedBlockSize() &&
             !isInsideRunningElement()
           ) {
             // No need to wait for the image, does not affect layout
