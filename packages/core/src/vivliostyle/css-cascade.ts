@@ -7689,12 +7689,10 @@ export class CascadeInstance {
           !rejectedFunction
         ) {
           // Page dimensions must be numeric: unlike element properties they
-          // cannot leave standalone math functions for the browser to resolve.
+          // cannot leave math functions for the browser to resolve.
           const evaluateDimension = (dimension: Css.Val): Css.Val =>
-            dimension instanceof Css.Func &&
-            dimension.name.toLowerCase() !== "calc" &&
-            needsMathFunctionTypeCheck(dimension)
-              ? new Css.Func("calc", [dimension]).visit(visitor)
+            CssValidator.isMathFunction(dimension)
+              ? evaluateMathFunction(this.context, dimension, 0)
               : dimension;
           value =
             value instanceof Css.SpaceList
@@ -10073,6 +10071,38 @@ export class RootSizingCalcFilterVisitor extends CalcFilterVisitor {
   protected override isLengthExpr(exprText: string): boolean {
     return /\d(px|in|pt|pc|cm|mm|q|rem|r?lh)\W/i.test(exprText);
   }
+}
+
+/**
+ * Replaces lengths and percentages with px values
+ */
+class LengthToPxVisitor extends Css.FilterVisitor {
+  constructor(
+    private context: Exprs.Context,
+    private percentRef: number,
+  ) {
+    super();
+  }
+
+  override visitNumeric(numeric: Css.Numeric): Css.Val {
+    return numeric.unit === "%"
+      ? new Css.Numeric((numeric.num * this.percentRef) / 100, "px")
+      : Css.convertNumericToPx(numeric, this.context);
+  }
+}
+
+/**
+ * Evaluate a math function of lengths and percentages, such as
+ * `min(10mm, 5%)` or `calc(1em + 5%)`, to a px value or a number. The function
+ * is kept if it cannot be evaluated.
+ */
+export function evaluateMathFunction(
+  context: Exprs.Context,
+  func: Css.Func,
+  percentRef: number,
+): Css.Val {
+  const value = func.visit(new LengthToPxVisitor(context, percentRef));
+  return evaluateCSSToCSS(context, new Css.Func("calc", [value]));
 }
 
 export function evaluateCSSToCSS(

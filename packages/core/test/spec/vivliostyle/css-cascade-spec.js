@@ -3261,6 +3261,23 @@ describe("css-cascade", function () {
       expect(style["crop-offset"].value.toString()).toBe("10px");
     });
 
+    it("evaluates font-relative units in page descriptors", function () {
+      for (const [name, input, expected] of [
+        ["bleed", "min(1em, 20px)", "16px"],
+        ["crop-offset", "calc(1em + 2px)", "18px"],
+        ["size", "min(20em, 400px) calc(10rem + 5px)", "320px 165px"],
+        ["size", "calc(20px / 2px)", "10"],
+      ]) {
+        const style = {
+          [name]: new adapt_csscasc.CascadeValue(parseValue(input), 1),
+        };
+        applyCalcFilter(style);
+        expect(style[name].value.toString())
+          .withContext(`${name}: ${input}`)
+          .toBe(expected);
+      }
+    });
+
     it("evaluates functions with three or more arguments (Issue #2738)", function () {
       for (const [input, expected] of [
         ["calc(clamp(10px, 16px, 30px) + 2px)", "18px"],

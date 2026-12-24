@@ -23,8 +23,34 @@
         padding: 10px;
         border: 2px solid orange;
       }
+      @page math2 {
+        size: min(20em, 400px) max(200px, 5em);
+        crop-offset: calc(2em + 8px);
+        margin: calc(-1px * -16);
+        padding: calc(10px - 20px);
+        border: calc(1px - 2px) solid;
+        @top-center {
+          content: none;
+        }
+      }
+      @page fixed2 {
+        size: 320px 200px;
+        crop-offset: 40px;
+        margin: 16px;
+        padding: 0;
+        border: 0 solid;
+        @top-center {
+          content: none;
+        }
+      }
       .fixed {
         page: fixed;
+      }
+      .math2 {
+        page: math2;
+      }
+      .fixed2 {
+        page: fixed2;
       }
       html {
         font: 16px/20px Arial, sans-serif;
@@ -101,6 +127,12 @@
       <div class="inset">Inset</div>
       <div class="font">Font</div>
       <div class="columns">Line 1<br />Line 2<br />Line 3<br />Line 4</div>
+    </section>
+    <section class="math2">
+      This page should look the same as the next page.
+    </section>
+    <section class="fixed2">
+      This page should look the same as the previous page.
     </section>
   </body>
 </html>

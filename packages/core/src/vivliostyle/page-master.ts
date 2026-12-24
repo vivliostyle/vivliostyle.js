@@ -318,38 +318,15 @@ export class Partition<
 //---------------------------- Instance --------------------------------
 
 /**
- * Replaces lengths and percentages with px values
- */
-class LengthToPxVisitor extends Css.FilterVisitor {
-  constructor(
-    private context: Exprs.Context,
-    private percentRef: number,
-  ) {
-    super();
-  }
-
-  override visitNumeric(numeric: Css.Numeric): Css.Val {
-    return numeric.unit === "%"
-      ? new Css.Numeric((numeric.num * this.percentRef) / 100, "px")
-      : Css.convertNumericToPx(numeric, this.context);
-  }
-}
-
-/**
- * Evaluate a math function of lengths and percentages, such as
- * `min(10mm, 5%)` or `calc(1em + 5%)`, to px.
+ * Evaluate a math function of lengths and percentages to a number (px)
  */
 function evaluateFuncToPx(
   context: Exprs.Context,
   func: Css.Func,
   percentRef: number,
 ): number {
-  const value = func.visit(new LengthToPxVisitor(context, percentRef));
-  const result = CssCascade.evaluateCSSToCSS(
-    context,
-    new Css.Func("calc", [value]),
-  );
-  return Css.toNumber(result, context) || 0;
+  const value = CssCascade.evaluateMathFunction(context, func, percentRef);
+  return Css.toNumber(value, context) || 0;
 }
 
 /**
@@ -1055,15 +1032,26 @@ export class PageBoxInstance<P extends PageBox = PageBox<any>> {
         CssValidator.isUnevaluableLength(cascMap[name].value)
       ) {
         cascMap[name] = cascMap[name].withValue(Css.ident.unset);
+        continue;
+      }
+      // The results of calculations are clamped to the allowed range
+      const value = cascMap[name].value;
+      const isMath = CssValidator.isMathFunction(value);
+      if (name === "column-count") {
+        if (isMath || value instanceof Css.Num) {
+          const one = new Css.Num(1);
+          cascMap[name] = cascMap[name].withValue(
+            new Css.Func("max", [one, new Css.Func("round", [value, one])]),
+          );
+        }
       } else if (
         /^(padding|border|column-(width|gap|rule)|(min-|max-)?(width|height|block-size|inline-size)$)/.test(
           name,
         ) &&
-        CssValidator.isMathFunction(cascMap[name].value)
+        (isMath || (value instanceof Css.Numeric && value.num < 0))
       ) {
-        // Negative results are clamped to zero
         cascMap[name] = cascMap[name].withValue(
-          new Css.Func("max", [new Css.Numeric(0, "px"), cascMap[name].value]),
+          new Css.Func("max", [new Css.Numeric(0, "px"), value]),
         );
       }
     }
