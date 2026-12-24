@@ -547,38 +547,45 @@ function limitOrthogonalSize(
   context: Exprs.Context,
 ): void {
   const { pageAreaWidth, pageAreaHeight } = context;
+  if (pageAreaWidth == null || pageAreaHeight == null) {
+    return;
+  }
+  const isLength = (value: Css.Val | undefined): boolean =>
+    value instanceof Css.Numeric ||
+    (value instanceof Css.Func && /^(calc|min|max|clamp)$/i.test(value.name));
   const maxSizeName = vertical ? "max-height" : "max-width";
   const maxSize = computedStyle[maxSizeName];
   const hasMaxSize = !!maxSize && maxSize !== Css.ident.none;
-  if (
-    pageAreaWidth == null ||
-    pageAreaHeight == null ||
-    (hasMaxSize && !maxSize.isNumeric())
-  ) {
+  if (hasMaxSize && !isLength(maxSize)) {
     return;
   }
   const isContentBox = computedStyle["box-sizing"] !== Css.ident.border_box;
   let available = `${vertical ? pageAreaHeight : pageAreaWidth}px`;
   for (const side of vertical ? ["top", "bottom"] : ["left", "right"]) {
-    const borderStyle = computedStyle[`border-${side}-style`];
-    const hasBorder =
-      !!borderStyle &&
-      borderStyle !== Css.ident.none &&
-      borderStyle !== Css.ident.hidden;
-    for (const name of [
-      `margin-${side}`,
-      ...(isContentBox ? [`padding-${side}`] : []),
-      ...(isContentBox && hasBorder ? [`border-${side}-width`] : []),
-    ]) {
-      const value = computedStyle[name];
-      if (value instanceof Css.Numeric) {
-        // Percentages refer to the other dimension of the containing block,
-        // which is not larger than the page area.
-        available +=
-          value.unit === "%"
-            ? ` - ${((vertical ? pageAreaWidth : pageAreaHeight) * value.num) / 100}px`
-            : ` - ${value.toString()}`;
+    const spaces = [computedStyle[`margin-${side}`]];
+    if (isContentBox) {
+      spaces.push(computedStyle[`padding-${side}`]);
+      const borderStyle = computedStyle[`border-${side}-style`];
+      if (
+        borderStyle &&
+        borderStyle !== Css.ident.none &&
+        borderStyle !== Css.ident.hidden
+      ) {
+        spaces.push(
+          computedStyle[`border-${side}-width`] ?? new Css.Numeric(3, "px"), // medium
+        );
       }
+    }
+    for (const space of spaces.filter(isLength)) {
+      // Percentages refer to the other dimension of the containing block,
+      // which is not larger than the page area.
+      available += ` - ${space
+        .toString()
+        .replace(
+          /([\d.]+)%/g,
+          (_match, percentage) =>
+            `${((vertical ? pageAreaWidth : pageAreaHeight) * percentage) / 100}px`,
+        )}`;
     }
   }
   computedStyle[maxSizeName] = new Css.AnyToken(

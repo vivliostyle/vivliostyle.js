@@ -308,6 +308,21 @@ describe("vgen", function () {
           }),
         ).toBe("calc(700px - 10px)");
       });
+      it("leaves room for math functions and default border widths", function () {
+        const em = new Css.Numeric(1, "em");
+        const percent = new Css.Numeric(10, "%");
+        expect(
+          getMaxSize("horizontal-tb", {
+            "margin-left": new Css.Func("max", [em, percent]),
+            "border-left-style": Css.getName("solid"),
+          }),
+        ).toBe("calc(700px - max(1em,50px) - 3px)");
+        expect(
+          getMaxSize("horizontal-tb", {
+            "max-width": new Css.Func("max", [em, px(900)]),
+          }),
+        ).toBe("min(max(1em,900px), 700px)");
+      });
       it("does not replace a smaller specified limit", function () {
         expect(getMaxSize("horizontal-tb", { "max-width": px(200) })).toBe(
           "min(200px, 700px)",
