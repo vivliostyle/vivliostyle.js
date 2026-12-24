@@ -212,6 +212,17 @@ export function adjustRectForColumnBreaking(
 }
 
 /**
+ * Check if a block-end edge, measured with adjustRectForColumnBreaking(), is
+ * in a later column than the current one due to the browser's column breaking.
+ */
+export function isEdgeInLaterColumn(
+  edge: number,
+  column: Layout.Column,
+): boolean {
+  return column.getBoxDir() * (edge - column.afterEdge) > BIG_GAP / 2;
+}
+
+/**
  * Adjust multiple client rectangles for column breaking.
  */
 export function adjustRectsForColumnBreaking(
