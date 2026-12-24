@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Floats as tall as the lines beside them (vertical, Issue #2719)</title>
+    <style>
+      @page {
+        size: 300px 300px;
+        margin: 20px;
+      }
+      :root {
+        writing-mode: vertical-rl;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      section {
+        break-after: page;
+        background: #eee;
+      }
+      .float {
+        float: left;
+        inline-size: 60px;
+        block-size: 40px;
+        background: lime;
+      }
+      .right {
+        float: right;
+      }
+      .narrow {
+        inline-size: 40px;
+        background: cyan;
+      }
+      .wide {
+        inline-size: 80px;
+        background: yellow;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <div><div class="float"></div>The green boxes are<br />in one column</div>
+      <div><div class="float"></div>at the top edge,<br />not like stairs</div>
+      <div><div class="float"></div>going down<br />to the left.</div>
+    </section>
+    <section>
+      <div><div class="float"></div>Different widths:<br />the boxes start</div>
+      <div><div class="float narrow"></div>at the top edge<br />and the text</div>
+      <div><div class="float wide"></div>touches the box<br />beside it.</div>
+      <div>No box here<br />and no indent.</div>
+    </section>
+    <section>
+      <div>
+        <div class="float" style="block-size: 2lh"></div>
+        Height of two lines<br />(2lh)
+      </div>
+      <div>
+        <div class="float" style="block-size: 2lh"></div>
+        Height of two lines<br />(2lh)
+      </div>
+    </section>
+    <section>
+      <div>
+        <div class="float" style="block-size: 200px"></div>
+        Ten lines<br />2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />10
+      </div>
+      <div><div class="float narrow"></div>The blue box is<br />at the top edge.</div>
+    </section>
+    <section>
+      <div class="float"></div>
+      <div class="float" style="block-size: 1px"></div>
+      <div class="float narrow"></div>
+      Side by side:<br />green, line, blue
+    </section>
+    <section>
+      <div><div class="float right"></div>The green boxes are<br />in one column</div>
+      <div><div class="float right"></div>at the bottom edge.<br />Second</div>
+      <div><div class="float right"></div>Third<br />Third</div>
+    </section>
+  </body>
+</html>

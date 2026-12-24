@@ -589,17 +589,23 @@ export function findBottommostFullyOpenRect(
 
 /**
  * @param side either "left" or "right"
+ * @param tolerance if a band ends at most this far below the top of the
+ *     float, the float is placed at the end of that band, not beside it
  */
 export function positionFloat(
   box: Rect,
   bands: Band[],
   floatBox: Rect,
   side: string,
+  tolerance: number = 0,
 ): boolean {
   let y = floatBox.y1;
   const floatWidth = floatBox.x2 - floatBox.x1;
   const floatHeight = floatBox.y2 - floatBox.y1;
-  let index = findBand(bands, y);
+  let index = findBand(bands, y + tolerance);
+  if (index > 0 && bands[index - 1].y2 + floatHeight <= box.y2) {
+    y = Math.max(y, bands[index - 1].y2);
+  }
   while (true) {
     // Check if it fits
     const floatBottom = y + floatHeight;

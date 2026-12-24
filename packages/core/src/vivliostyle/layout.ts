@@ -2152,13 +2152,26 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // sub-pixel rounding when clear pushes it near the column boundary.
     // With pixelRatio=0 this stays unchanged (no extra extension).
     // (Issue #1803, #1913)
+    const floatUnit = this.getFloatLayoutUnit();
     const box = new GeometryUtil.Rect(
       x1,
       dir * this.beforeEdge,
       x2,
-      dir * this.afterEdge + this.getFloatLayoutUnit(),
+      dir * this.afterEdge + floatUnit,
     );
-    return GeometryUtil.positionFloat(box, this.bands, floatHorBox, floatSide);
+    // Lines are slightly shorter than specified (--viv-layoutUnitAdj), so a
+    // float after lines that are exactly as tall as the previous float is
+    // measured slightly above the end of that float. It must be placed below
+    // that float, not beside it. The tolerance is less than 1px, the smallest
+    // height of a band. (Issue #2719)
+    const tolerance = Math.min(this.getFloatLayoutTolerance(floatUnit), 0.5);
+    return GeometryUtil.positionFloat(
+      box,
+      this.bands,
+      floatHorBox,
+      floatSide,
+      tolerance,
+    );
   }
 
   /**
