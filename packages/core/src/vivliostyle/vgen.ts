@@ -3404,26 +3404,29 @@ export class ViewFactory
       ) {
         custom = true;
       }
-      const elemResult = this.isEmbeddedImage(element).thenAsync((isImage) => {
-        if (isImage) {
-          // The size of an image in an object or embed element is not known
-          // before the element is in the document, and Chromium prints an SVG
-          // image there at a wrong size, or not at all if it is not on the
-          // displayed page. Render it as an img element. (Issue #2712)
-          tag = "img";
-          custom = false;
+      const parentNode = nodeContext.parent
+        ? nodeContext.parent.viewNode
+        : null;
+      const customResult = custom
+        ? this.customRenderer(element, parentNode as Element, computedStyle)
+        : Task.newResult<Element | null>(null);
+      const elemResult = customResult.thenAsync((result) => {
+        if (result && result.localName !== "object") {
+          // Including the handler of an EPUB media type for an object element
+          return Task.newResult<Element | null>(result);
         }
-        if (!custom) {
-          return Task.newResult<Element | null>(null);
-        }
-        const parentNode = nodeContext.parent
-          ? nodeContext.parent.viewNode
-          : null;
-        return this.customRenderer(
-          element,
-          parentNode as Element,
-          computedStyle,
-        );
+        return this.isEmbeddedImage(element).thenAsync((isImage) => {
+          if (isImage) {
+            // The size of an image in an object or embed element is not known
+            // before the element is in the document, and Chromium prints an SVG
+            // image there at a wrong size, or not at all if it is not on the
+            // displayed page. Render it as an img element. (Issue #2712)
+            tag = "img";
+            custom = false;
+            result = null;
+          }
+          return Task.newResult(result);
+        });
       });
       elemResult.then((result) => {
         if (result) {
