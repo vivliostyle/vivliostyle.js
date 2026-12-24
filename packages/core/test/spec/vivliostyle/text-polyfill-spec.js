@@ -1243,6 +1243,11 @@ describe("text-polyfill", function () {
         [`あ<br><b>${abs}</b>`, true],
         [`あ<b>${abs}</b>`, false],
         [`あ<br><b><i>${abs}</i> </b>${abs}`, true],
+        // The white space of the preceding element is preserved
+        ['あ<br><span style="white-space:pre"> </span>', false],
+        [`あ<span style="white-space:pre">い\n</span>${abs}`, true],
+        [`あ<span style="white-space:pre-line">い\n </span>${abs}`, true],
+        [`あ<span>い\n</span>${abs}`, false],
       ]) {
         element.innerHTML = `${before}「漢字」`;
         const { blockContext, points } = createCheckPoints({

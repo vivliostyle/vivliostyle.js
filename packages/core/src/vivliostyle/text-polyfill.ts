@@ -1849,6 +1849,7 @@ function isBetweenInlineContent(node: Text): boolean {
   });
 }
 
+/** Get the white space processing mode of the element in the view. */
 export function generatedWhitespace(element: Element): Vtree.Whitespace {
   const style = getComputedStyle(element);
   return (
@@ -2226,14 +2227,18 @@ export class TextSpacingPolyfill {
      * return null if it has nothing in the line, e.g., an absolutely
      * positioned element or collapsible white space.
      */
-    function endsWithForcedLineBreak(
-      node: Node,
-      whitespace: Vtree.Whitespace,
-    ): boolean | null {
+    function endsWithForcedLineBreak(node: Node): boolean | null {
       if (node.nodeType === Node.TEXT_NODE) {
         const text = node.textContent;
+        if (!text) {
+          return null;
+        }
+        if (!/[ \t\r\n\f]$/.test(text)) {
+          return false;
+        }
+        const whitespace = generatedWhitespace(node.parentElement);
         if (whitespace === Vtree.Whitespace.PRESERVE) {
-          return text ? text.endsWith("\n") : null;
+          return text.endsWith("\n");
         }
         if (
           whitespace === Vtree.Whitespace.NEWLINE &&
@@ -2258,7 +2263,7 @@ export class TextSpacingPolyfill {
         return !/^(inline|ruby)\b/.test(display);
       }
       return elem.lastChild
-        ? endsWithForcedLineBreakBefore(elem.lastChild, whitespace)
+        ? endsWithForcedLineBreakBefore(elem.lastChild)
         : false;
     }
 
@@ -2268,10 +2273,9 @@ export class TextSpacingPolyfill {
      */
     function endsWithForcedLineBreakBefore(
       node: Node | null | undefined,
-      whitespace: Vtree.Whitespace,
     ): boolean | null {
       for (; node; node = node.previousSibling) {
-        const result = endsWithForcedLineBreak(node, whitespace);
+        const result = endsWithForcedLineBreak(node);
         if (result !== null) {
           return result;
         }
@@ -2287,7 +2291,6 @@ export class TextSpacingPolyfill {
       ) {
         const result = endsWithForcedLineBreakBefore(
           p.viewNode?.previousSibling,
-          p.whitespace,
         );
         if (result !== null) {
           return result;
