@@ -1264,9 +1264,10 @@ export class NodeContext implements Vtree.NodeContext {
   isInsideBFC(): boolean {
     let parent = skippedFirstLetter(this)?.parent ?? this.parent;
     while (parent) {
-      // establishesBFC is false for tables, which have their own formatting
-      // context.
-      if (parent.establishesBFC || /^(inline-)?table$/.test(parent.display)) {
+      // establishesBFC is false for tables (`table`, `inline-table`,
+      // `inline table`, etc.), which have their own formatting context, and for
+      // table rows and row groups, whose contents are in an anonymous cell.
+      if (parent.establishesBFC || /\btable/i.test(parent.display)) {
         return true;
       }
       parent = parent.parent;

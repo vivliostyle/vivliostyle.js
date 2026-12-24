@@ -5,7 +5,7 @@
     <title>Floats directly in tables (Issue #2695, #2542)</title>
     <style>
       @page {
-        size: 400px 500px;
+        size: 400px 580px;
         margin: 20px;
       }
       body {
@@ -25,6 +25,9 @@
       }
       .inline-table {
         display: inline-table;
+      }
+      .inline-table-2 {
+        display: inline table;
       }
       .row {
         display: table-row;
@@ -60,11 +63,17 @@
     </div>
     <p>inline-table:</p>
     <div class="example inline-table"><i></i><i></i><i class="right"></i></div>
+    <p>inline table (two keywords):</p>
+    <div class="example inline-table-2">
+      <i></i><i></i><i class="right"></i>
+    </div>
     <p>table-row-group and table-cell:</p>
     <div class="example table">
       <i class="row-group"></i><i class="cell"></i><i class="cell right"></i>
     </div>
     <p>Here, the text should be beside the boxes:</p>
     <div class="example table">left <i></i><i class="right"></i> right</div>
+    <p>Here too (table-row without a table):</p>
+    <div class="example row">left <i></i><i class="right"></i> right</div>
   </body>
 </html>
