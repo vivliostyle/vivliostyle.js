@@ -874,6 +874,44 @@
   diffPages:
     - 2
     - 3
+- id: "0423"
+  category: Positioning and fragmentation
+  title: "Lines and images past the end of a box with a specified height (Issue #2703)"
+  file: fixed-block-size-overflow-at-page-end.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2709 (Issue #2703)"
+  approvedViewer: https://vivliostyle-git-fix-content-lost-in-fixed-he-76a34c-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/fixed-block-size-overflow-at-page-end.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/fixed-block-size-overflow-at-page-end.html&zoom=1&spread=false
+  pageCountActual: 4
+  pageCountBaseline: 3
+  diffPages:
+    - 1
+    - 2
+    - 3
+- id: "0424"
+  category: Positioning and fragmentation
+  title: "Lines past the end of a box with a specified block size, vertical-rl (Issue #2703)"
+  file: fixed-block-size-overflow-at-page-end-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2709 (Issue #2703)"
+  approvedViewer: https://vivliostyle-git-fix-content-lost-in-fixed-he-76a34c-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/fixed-block-size-overflow-at-page-end-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/fixed-block-size-overflow-at-page-end-vertical.html&zoom=1&spread=false
+  pageCountActual: 2
+  pageCountBaseline: 1
+  diffPages:
+    - 1
 - id: "0439"
   category: Table
   title: "Page break at a ::before or ::after with display: table (Issue #2405)"
