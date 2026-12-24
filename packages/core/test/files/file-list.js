@@ -2324,6 +2324,11 @@ module.exports = [
         title: "Lines before floats with fractional line heights (Issue #2705)",
       },
       {
+        file: "image-percentage-size-attributes.html",
+        title:
+          "Images with percentage width and height attributes (Issue #2694)",
+      },
+      {
         file: "float-inherit-from-inline.html",
         title: "Float inherits from its inline parent (Issue #1479)",
       },
