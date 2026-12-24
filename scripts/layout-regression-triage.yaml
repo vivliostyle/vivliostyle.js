@@ -37,6 +37,38 @@
     - 5
     - 6
     - 7
+- id: "0027"
+  category: Ruby and text emphasis
+  title: "Ruby and emphasis start borders (horizontal, Issue #1604)"
+  file: ruby-text-emphasis/ruby-emphasis-start-border-horizontal.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2722 (Issue #1290): on page 7 the absolutely positioned box is now at the same position as in browsers, where the float covers it (paint order, Issue #2674)"
+  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-emphasis-start-border-horizontal.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-emphasis-start-border-horizontal.html&zoom=1&spread=false
+  diffPages:
+    - 7
+- id: "0028"
+  category: Ruby and text emphasis
+  title: "Ruby and emphasis start borders (vertical, Issue #1604)"
+  file: ruby-text-emphasis/ruby-emphasis-start-border-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2722 (Issue #1290): on page 7 the absolutely positioned box is now at the same position as in browsers, where the float covers it (paint order, Issue #2674)"
+  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-emphasis-start-border-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-emphasis-start-border-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 7
 - id: "0033"
   category: Ruby and text emphasis
   title: "Ruby annotations are not counted as lines (Issue #2440)"
@@ -724,8 +756,9 @@
     PR #2424 extends the PR #2420 test. The first letter floats after
     collapsible spaces, comments and out-of-flow content, but not after
     a preserved line break or an inline image. Positioned notes retain
-    their alignment and styling.
-  approvedViewer: https://vivliostyle-git-codex-first-letter-leading-w-e5881a-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+    their alignment and styling. PR #2722: text below the floated first
+    letters is no longer shifted.
+  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-float-whitespace.html&zoom=1&spread=false
@@ -1182,8 +1215,8 @@
   file: floats-taller-than-page.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2587 (Issue #2500)"
-  approvedViewer: https://vivliostyle-git-fix-issue-2500-tall-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2587 (Issue #2500); one more line fits on the page beside the short float since PR #2722"
+  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page.html&zoom=1&spread=false
@@ -1255,8 +1288,8 @@
   file: floats-taller-than-page-vertical.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2587 (Issue #2500)"
-  approvedViewer: https://vivliostyle-git-fix-issue-2500-tall-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2587 (Issue #2500); one more line fits on the page beside the short float since PR #2722"
+  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page-vertical.html&zoom=1&spread=false
@@ -1426,6 +1459,38 @@
     - 17
     - 18
     - 19
+- id: "0496"
+  category: Float and clear
+  title: "Float in a parent whose margin collapses with a following block (Issue #1292)"
+  file: float-margin-collapse-through-parent.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2722 (Issue #1290): the following content is at the correct position beside the floats"
+  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-margin-collapse-through-parent.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-margin-collapse-through-parent.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0497"
+  category: Float and clear
+  title: "Float in a parent whose margin collapses with a following block, vertical-rl (Issue #1292)"
+  file: float-margin-collapse-through-parent-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2722 (Issue #1290): the following content is at the correct position beside the floats"
+  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-margin-collapse-through-parent-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-margin-collapse-through-parent-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0500"
   category: Float and clear
   title: "Images with percentage width and height attributes (Issue #2694)"
@@ -1586,6 +1651,89 @@
     - 3
     - 4
     - 6
+- id: "0509"
+  category: Float and clear
+  title: "Content between floats (Issue #1290)"
+  file: float-content-between.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2722 (Issue #1290)"
+  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-content-between.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-content-between.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0510"
+  category: Float and clear
+  title: "Content between floats (vertical, Issue #1290)"
+  file: float-content-between-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2722 (Issue #1290)"
+  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-content-between-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-content-between-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0511"
+  category: Float and clear
+  title: "List markers beside floats (Issue #2656)"
+  file: list-marker-beside-float.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2722 (Issue #2656)"
+  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/list-marker-beside-float.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/list-marker-beside-float.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+- id: "0512"
+  category: Float and clear
+  title: "List markers beside floats (vertical, Issue #2656)"
+  file: list-marker-beside-float-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2722 (Issue #2656)"
+  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/list-marker-beside-float-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/list-marker-beside-float-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+- id: "0513"
+  category: Float and clear
+  title: "Float inherits from its inline parent (Issue #1479)"
+  file: float-inherit-from-inline.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2722 (Issue #1290): the following content is at the correct position beside the floats"
+  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-inherit-from-inline.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-inherit-from-inline.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0526"
   category: Footnotes
   title: "Footnote and page counter-reset (Issue #421)"
