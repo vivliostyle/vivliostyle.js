@@ -1829,6 +1829,48 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * Measure a CSS float laid out as an inline-block in the line.
+   */
+  private measureInlineFloat(
+    element: Element,
+    whitespace: Vtree.Whitespace,
+  ): Vtree.ClientRect {
+    // Collapsible spaces before the float hang at the end of the line if the
+    // float is the last in it, so remove them while the line is laid out.
+    // Otherwise the float would move to the next line. (Issue #2693)
+    const spaces: { node: Text; data: string }[] = [];
+    if (whitespace === VtreeImpl.Whitespace.IGNORE) {
+      let node = element.previousSibling;
+      while (node) {
+        if (node.nodeType === 3) {
+          const text = node as Text;
+          const { data } = text;
+          const trimmed = data.replace(/[ \t\r\n]+$/, "");
+          if (trimmed !== data) {
+            spaces.push({ node: text, data });
+            text.data = trimmed;
+          }
+          if (trimmed) {
+            break;
+          }
+        } else if (!LayoutHelper.isOutOfFlow(node)) {
+          break;
+        }
+        node = node.previousSibling;
+      }
+    }
+    const rect = LayoutHelper.getElementClientRectAdjusted(
+      this.clientLayout,
+      element,
+      this.writingMode,
+    );
+    for (const { node, data } of spaces) {
+      node.data = data;
+    }
+    return rect;
+  }
+
+  /**
    * Layout a single float element.
    */
   layoutFloat(
@@ -1855,10 +1897,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         frame.finish(nodeContextAfter);
         return;
       }
-      const floatBBox = LayoutHelper.getElementClientRectAdjusted(
-        this.clientLayout,
+      const floatBBox = this.measureInlineFloat(
         element,
-        this.writingMode,
+        nodeContext.parent?.whitespace,
       );
       const margin = this.getComputedMargin(element);
       let floatBox = new GeometryUtil.Rect(
