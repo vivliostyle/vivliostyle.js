@@ -1322,6 +1322,11 @@ module.exports = [
         title: "Named page propagation (Issue #1998)",
       },
       {
+        file: "named-pages/page-name-in-wrapper.html",
+        title:
+          "Page names in wrappers, out-of-flow boxes, and inline-blocks (Issue #2684)",
+      },
+      {
         file: "named-pages/page-rule-override-first-page.html",
         title: "@page override on first page (Issue #2002)",
       },

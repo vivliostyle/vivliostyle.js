@@ -6500,7 +6500,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 // target-counter() target can move earlier forever. It now
                 // keeps the break (see overflowBeforeRejectedNode, Issue #2361).
                 (this.stopAtOverflow ||
-                  nodeContext.pageType != nodeContext.parent?.pageType || // Fix for issue #771
+                  (nodeContext.pageType !== undefined &&
+                    nodeContext.pageType != nodeContext.parent?.pageType) || // Fix for issue #771
                   !Break.isForcedBreakValue(breakAtTheEdge)) &&
                 !this.layoutConstraint.allowLayout(nodeContext)
               ) {

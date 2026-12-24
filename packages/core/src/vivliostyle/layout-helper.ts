@@ -1353,7 +1353,9 @@ export function isSpecialInlineDisplay(display: string): boolean {
  * Whether the node context is an atomic inline, such as an inline-block, or an
  * inline with an orthogonal writing mode. Its content must not be broken.
  */
-function isSpecialInlineNodeContext(nodeContext: Vtree.NodeContext): boolean {
+export function isSpecialInlineNodeContext(
+  nodeContext: Vtree.NodeContext,
+): boolean {
   return (
     (nodeContext.display !== "inline" ||
       nodeContext.vertical !== nodeContext.parent?.vertical) &&
