@@ -1376,6 +1376,72 @@
     - 1
     - 2
     - 3
+- id: "0501"
+  category: Float and clear
+  title: "Percentage heights in floats with an auto height (Issue #2713)"
+  file: percentage-height-in-float.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2715 (Issue #2713)"
+  approvedViewer: https://vivliostyle-git-fix-percentage-height-in-floats-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/percentage-height-in-float.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/percentage-height-in-float.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+- id: "0502"
+  category: Float and clear
+  title: "Percentage widths in floats with an auto width in vertical writing mode (Issue #2713)"
+  file: percentage-height-in-float-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2715 (Issue #2713)"
+  approvedViewer: https://vivliostyle-git-fix-percentage-height-in-floats-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/percentage-height-in-float-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/percentage-height-in-float-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+- id: "0503"
+  category: Float and clear
+  title: "Floats with relative offsets (Issue #2613)"
+  file: float-relative-offsets.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2715 (Issue #2613)"
+  approvedViewer: https://vivliostyle-git-fix-percentage-height-in-floats-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-relative-offsets.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-relative-offsets.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0504"
+  category: Float and clear
+  title: "Floats with relative offsets in vertical writing mode (Issue #2613)"
+  file: float-relative-offsets-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2715 (Issue #2613)"
+  approvedViewer: https://vivliostyle-git-fix-percentage-height-in-floats-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-relative-offsets-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-relative-offsets-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0506"
   category: Footnotes
   title: "Footnote in footnote (Issue #1352)"
