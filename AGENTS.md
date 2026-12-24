@@ -194,7 +194,7 @@ node packages/core/test/cross-reference-fuzz/iterate.mjs 780   # fixed point or 
 - `yarn test:core` transpiles TypeScript on the fly. The viewer/react builds and the layout regression/performance tools consume built bundles, so run `yarn build` (or `yarn dev` / `yarn dev:react` for the target package) before those checks.
 - A squash-merged PR branch is not an ancestor of `master`, so `git branch -d` refuses even though the PR is merged. After confirming the PR is merged and `git diff --stat master..<branch>` is empty, delete it with `git branch -D <branch>` and run `git fetch --prune`.
 - Node ≥20 required
-- Root tsconfig.json is empty—each package has its own
+- Root tsconfig.json only excludes `node_modules` and `artifacts` (large generated files there crash the TypeScript server of editors)—each package has its own
 
 ## Code Search
 
