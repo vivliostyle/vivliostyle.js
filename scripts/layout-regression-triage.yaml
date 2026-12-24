@@ -1800,6 +1800,24 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-after-space.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0522"
+  category: Float and clear
+  title: "Boxes that clear does not apply to (Issue #2543, #2621)"
+  file: clear-applies-to.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2732 (Issue #2543, #2621)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2621-clear-applies-to-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-applies-to.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-applies-to.html&zoom=1&spread=false
+  pageCountActual: 1
+  pageCountBaseline: 2
+  diffPages:
+    - 1
 - id: "0526"
   category: Footnotes
   title: "Footnote and page counter-reset (Issue #421)"
