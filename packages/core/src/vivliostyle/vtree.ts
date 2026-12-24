@@ -61,14 +61,24 @@ export const delayedPropsIfRelativePositioned = {
 function shiftRelativePositionedFloat(
   target: Element,
   offsets: { [name: string]: string },
+  clientLayout: ClientLayout,
 ): void {
-  const isAuto = (value: string) => !value || value === "auto";
+  if (!target.parentElement) {
+    return; // removed, e.g., because it did not fit in the page
+  }
+  const isAuto = (value: string) => !value || /^auto$/i.test(value);
+  const { direction } = clientLayout.getElementComputedStyle(
+    target.parentElement,
+  );
   for (const [start, end] of [
     ["left", "right"],
     ["top", "bottom"],
   ]) {
-    // The start offset wins if both are specified
-    const specified = isAuto(offsets[start]) ? end : start;
+    // If both are specified, `top` wins, and `left` or `right` depending on
+    // the direction of the containing block
+    const [winner, other] =
+      start === "left" && direction === "rtl" ? [end, start] : [start, end];
+    const specified = isAuto(offsets[winner]) ? other : winner;
     const offset = offsets[specified];
     if (isAuto(offset) || offset === "0") {
       continue;
@@ -322,7 +332,7 @@ export class Page extends Base.SimpleEventTarget {
       Base.setCSSProperty(item.target, item.name, item.value.toString());
     }
     floatOffsets.forEach((offsets, target) => {
-      shiftRelativePositionedFloat(target, offsets);
+      shiftRelativePositionedFloat(target, offsets, clientLayout);
     });
 
     // use size of the container of the PageMasterInstance

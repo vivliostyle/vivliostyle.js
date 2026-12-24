@@ -5,7 +5,7 @@
     <title>Floats with relative offsets</title>
     <style>
       @page {
-        size: 400px 300px;
+        size: 400px 380px;
         margin: 20px;
       }
       body {
@@ -50,6 +50,11 @@
       Up
     </div>
     <div>
+      <span style="left: 10px; right: 20px"></span>
+      <span class="right" style="--offset: AUTO; left: var(--offset); right: -10px"></span>
+      To the right
+    </div>
+    <div>
       <span style="left: 10px"></span>
       <span class="right" style="left: 10px"></span>
       To the right
@@ -58,6 +63,11 @@
       <span style="right: 10px"></span>
       <span class="right" style="right: 10px"></span>
       To the left
+    </div>
+    <div dir="rtl">
+      <span style="left: 20px; right: 10px"></span>
+      <span class="right" style="left: 20px; right: 10px"></span>
+      To the left (right-to-left text)
     </div>
   </body>
 </html>
