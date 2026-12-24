@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Images in object and embed elements (Issue #2712)</title>
+    <style>
+      @page {
+        size: 300px 240px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      section {
+        break-after: page;
+      }
+      .float {
+        float: left;
+        margin-right: 10px;
+      }
+      .wide {
+        width: 80px;
+      }
+      .clear {
+        clear: left;
+      }
+      .block {
+        display: block;
+      }
+      .after::after {
+        content: "After";
+      }
+      .after::first-line {
+        color: red;
+      }
+      .footnote {
+        float: footnote;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <p>
+        <object class="float" data="img/50x50.png">Fallback</object>
+        Text beside a floated object element
+      </p>
+      <p class="clear">
+        <embed class="float" src="img/50x50.png" />
+        Text beside a floated embed element
+      </p>
+      <p class="clear">
+        <object class="float wide" data="img/50x50.png"></object>
+        Text beside a floated object element with a width of 80px
+      </p>
+    </section>
+    <section>
+      <p>The green box is as tall as seven lines. All lines are visible.</p>
+      <object
+        class="block after"
+        type=" image/svg+xml"
+        data='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="140"><rect width="60" height="140" fill="green"/></svg>'
+      >
+        Fallback
+        <span class="footnote">This footnote is not visible.</span>
+      </object>
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+    </section>
+    <section>
+      <p>Also in an embed element:</p>
+      <embed
+        class="block"
+        src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="140"><rect width="60" height="140" fill="green"/></svg>'
+      />
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+    </section>
+  </body>
+</html>

@@ -3404,19 +3404,30 @@ export class ViewFactory
       ) {
         custom = true;
       }
-      let elemResult: Task.Result<Element | null>;
-      if (custom) {
-        const parentNode = nodeContext.parent
-          ? nodeContext.parent.viewNode
-          : null;
-        elemResult = this.customRenderer(
-          element,
-          parentNode as Element,
-          computedStyle,
-        );
-      } else {
-        elemResult = Task.newResult(null);
-      }
+      const parentNode = nodeContext.parent
+        ? nodeContext.parent.viewNode
+        : null;
+      const customResult = custom
+        ? this.customRenderer(element, parentNode as Element, computedStyle)
+        : Task.newResult<Element | null>(null);
+      const elemResult = customResult.thenAsync((result) => {
+        if (result && result.localName !== "object") {
+          // Including the handler of an EPUB media type for an object element
+          return Task.newResult<Element | null>(result);
+        }
+        return this.isEmbeddedImage(element).thenAsync((isImage) => {
+          if (isImage) {
+            // The size of an image in an object or embed element is not known
+            // before the element is in the document, and Chromium prints an SVG
+            // image there at a wrong size, or not at all if it is not on the
+            // displayed page. Render it as an img element. (Issue #2712)
+            tag = "img";
+            custom = false;
+            result = null;
+          }
+          return Task.newResult(result);
+        });
+      });
       elemResult.then((result) => {
         if (result) {
           if (custom) {
@@ -3515,6 +3526,13 @@ export class ViewFactory
         const attributeCount = attributes.length;
         let delayedSrc: string | null = null;
         let delayedAlt: string | null = null;
+        if (tag == "img" && originalTag == "object") {
+          // The fallback content describes the image
+          delayedAlt =
+            element.textContent?.trim() ||
+            element.querySelector("img[alt]")?.getAttribute("alt") ||
+            null;
+        }
 
         // Workaround for issue #1439
         // `<tr><a id="…"></a><td>…` causes table layout issue, so change to
@@ -3622,6 +3640,13 @@ export class ViewFactory
               continue;
             }
 
+            if (
+              attributeName == "data" &&
+              tag == "img" &&
+              originalTag == "object"
+            ) {
+              attributeName = "src";
+            }
             // TODO: understand the element we are working with.
             if (
               attributeName == "src" ||
@@ -4061,6 +4086,31 @@ export class ViewFactory
       });
     });
     return frame.result();
+  }
+
+  /**
+   * Check whether an HTML object or embed element shows an image.
+   */
+  private isEmbeddedImage(element: Element): Task.Result<boolean> {
+    const url =
+      element.namespaceURI !== Base.NS.XHTML
+        ? null
+        : element.localName === "object"
+          ? element.getAttribute("data")
+          : element.localName === "embed"
+            ? element.getAttribute("src")
+            : null;
+    if (
+      !url ||
+      !/^\s*(image\/.*)?$/i.test(element.getAttribute("type") ?? "")
+    ) {
+      return Task.newResult(false);
+    }
+    const src = Base.resolveWptResourceURL(this.resolveURL(url));
+    const image = new Image();
+    return Net.loadElement(image, src)
+      .get()
+      .thenAsync(() => Task.newResult(image.naturalWidth > 0));
   }
 
   /**
@@ -4716,6 +4766,25 @@ export class ViewFactory
     return this.createNodeView(nodeContext, firstTime);
   }
 
+  /**
+   * The first child of the source node to process, or null for an img element,
+   * because the fallback content of an object element rendered as an img element
+   * is not used.
+   * @param nodeContext the context of the source node, or a descendant of it in
+   *     its shadow tree, e.g., for ::first-line
+   */
+  private firstSourceChild(
+    nodeContext: Vtree.NodeContext | null,
+    sourceNode: Node,
+  ): Node | null {
+    while (nodeContext && nodeContext.sourceNode !== sourceNode) {
+      nodeContext = nodeContext.parent;
+    }
+    return (nodeContext?.viewNode as Element | null)?.localName === "img"
+      ? null
+      : sourceNode.firstChild;
+  }
+
   processShadowContent(pos: Vtree.ChildNodeContext): Vtree.NodeContext {
     if (
       pos.shadowContext == null ||
@@ -4740,7 +4809,7 @@ export class ViewFactory
         contentNode = contentNode.firstChild;
       }
     } else {
-      contentNode = shadow.owner.firstChild;
+      contentNode = this.firstSourceChild(pos.parent, shadow.owner);
       contentShadowType = Vtree.ShadowType.ROOTLESS;
     }
     const nextSibling = pos.sourceNode.nextSibling;
@@ -4826,7 +4895,7 @@ export class ViewFactory
       }
 
       // any children?
-      const child = pos.sourceNode.firstChild;
+      const child = this.firstSourceChild(pos, pos.sourceNode);
       if (child) {
         return this.processShadowContent(
           Vtree.NodeContext.childOf(child, pos, boxOffset),
