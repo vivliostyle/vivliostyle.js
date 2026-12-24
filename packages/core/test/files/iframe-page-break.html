@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Embedded documents moved to the next page (Issue #2725)</title>
+    <style>
+      @page {
+        size: 300px 240px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      iframe,
+      object,
+      embed {
+        display: block;
+        border: 0;
+        width: 200px;
+        height: 100px;
+      }
+      div {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      There is a green box on each of the four pages. The rendering completes
+      without a delay of 30 seconds.
+    </p>
+    <iframe src="data:text/html,<body style='background: green'>"></iframe>
+    <p>An iframe element:</p>
+    <iframe src="data:text/html,<body style='background: green'>"></iframe>
+    <div>
+      <p>An object element:</p>
+      <object
+        type="text/html"
+        data="data:text/html,<body style='background: green'>"
+      ></object>
+    </div>
+    <div>
+      <p>An embed element:</p>
+      <embed
+        type="text/html"
+        src="data:text/html,<body style='background: green'>"
+      />
+    </div>
+  </body>
+</html>
