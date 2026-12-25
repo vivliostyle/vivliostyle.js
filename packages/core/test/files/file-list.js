@@ -2211,6 +2211,10 @@ module.exports = [
     category: "Table",
     files: [
       {
+        file: "table/cellspacing.html",
+        title: "The cellspacing attribute of tables (Issue #2444)",
+      },
+      {
         file: "table/table_at_flow_root.html",
         title: "Table at flow root (PR #319)",
       },

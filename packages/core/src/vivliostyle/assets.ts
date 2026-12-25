@@ -1263,6 +1263,10 @@ table {
   border-collapse: separate;
   text-indent: initial;
 }
+table[cellspacing] {
+  /* a number, or a length such as "0px" */
+  border-spacing: attr(cellspacing px, attr(cellspacing type(<length>), 2px));
+}
 thead,
 tbody,
 tfoot,
