@@ -159,8 +159,12 @@ describe("vgen", function () {
   });
 
   describe("createHiddenSVG", function () {
-    function create(html, factory, hidden = ":scope > *") {
-      const source = document.createElement("div");
+    function create(
+      html,
+      factory,
+      hidden = ":scope > *",
+      source = document.createElement("div"),
+    ) {
       source.innerHTML = html;
       const parent = new Vtree.NodeContext(source, null, 0, null);
       parent.viewNode = document.createElement("div");
@@ -230,6 +234,26 @@ describe("vgen", function () {
         create("<svg id='s'><style>a { fill: red }</style></svg>", factory);
         expect(factory.page.container.innerHTML).toContain('id="s"');
         expect(factory.page.container.querySelector("style")).toBeNull();
+        done();
+        return Task.newResult(true);
+      });
+    });
+
+    it("creates style elements of an SVG document", function (done) {
+      Task.start(function () {
+        const { documentElement } = new DOMParser().parseFromString(
+          '<svg xmlns="http://www.w3.org/2000/svg"/>',
+          "image/svg+xml",
+        );
+        create(
+          "<g id='s'><style>a { fill: red }</style></g>",
+          factory,
+          undefined,
+          documentElement,
+        );
+        expect(factory.page.container.querySelector("style").textContent).toBe(
+          "a { fill: red }",
+        );
         done();
         return Task.newResult(true);
       });
