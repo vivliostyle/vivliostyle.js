@@ -524,6 +524,38 @@
   diffPages:
     - 1
     - 2
+- id: "0192"
+  category: Cross-references
+  title: "target-text() vs Named Strings - with ::before (PR #1575)"
+  file: target-text-vs-named-strings-3.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Fixed by PR #2762 (Issue #1578, Issue #2698): the named string with first-letter is no longer empty"
+  approvedViewer: https://vivliostyle-git-fix-issue-2698-first-letter-inlines-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-vs-named-strings-3.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-vs-named-strings-3.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0193"
+  category: Cross-references
+  title: "target-text() vs Named Strings - with ::before and ::after (PR #1575)"
+  file: target-text-vs-named-strings-4.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Fixed by PR #2762 (Issue #1578, Issue #2698): the named string with first-letter is no longer empty"
+  approvedViewer: https://vivliostyle-git-fix-issue-2698-first-letter-inlines-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-vs-named-strings-4.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-vs-named-strings-4.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0217"
   category: Counter style and list-style
   title: "::marker of ::before/::after with display: list-item (PR #2413)"
@@ -670,6 +702,24 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-image-size.html&zoom=1&spread=false
   pageCountActual: 3
   pageCountBaseline: 4
+  diffPages:
+    - 1
+    - 2
+    - 3
+- id: "0233"
+  category: Counter style and list-style
+  title: "details and summary (Issue #2682, Issue #2764)"
+  file: details.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2765 (Issue #2682, Issue #2764)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2682-details-summary-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/details.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/details.html&zoom=1&spread=false
   diffPages:
     - 1
     - 2
@@ -948,6 +998,23 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-float-whitespace.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0353"
+  category: Generated content and pseudo-elements
+  title: "::first-letter after punctuation in another inline element (Issue #1578, Issue #2698)"
+  file: first-letter-inlines.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2762 (Issue #1578, Issue #2698)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2698-first-letter-inlines-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-inlines.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-inlines.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0362"
   category: Page breaks
   title: "page-break-* in style attributes (Issue #2475)"
