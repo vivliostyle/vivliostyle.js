@@ -1134,6 +1134,10 @@ module.exports = [
         file: "counter-style/cjk-names.html",
         title: "New names of the CJK counter styles (Issue #2459)",
       },
+      {
+        file: "counter-style/symbols-function.html",
+        title: "symbols() in counter functions (Issue #2662)",
+      },
     ],
   },
   {

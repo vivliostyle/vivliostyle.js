@@ -206,6 +206,8 @@ See also: [Properties in CSS Fonts 3](#css-fonts-3-2)
 
 - [@counter-style](https://www.w3.org/TR/css-counter-styles-3/#the-counter-style-rule)
 - [Extending `list-style-type`, `counter()`, and `counters()`](https://www.w3.org/TR/css-counter-styles-3/#extending-css2)
+- [Anonymous counter styles: `symbols()`](https://www.w3.org/TR/css-counter-styles-3/#symbols-function)
+  - Images in `symbols()` are not supported in `counter()` and other counter functions.
 - [Predefined Counter Styles](https://www.w3.org/TR/css-counter-styles-3/#predefined-counters)
   - The new names in the [editor's draft](https://drafts.csswg.org/css-counter-styles-3/#complex-cjk), `japanese`, `korean-hangul`, `korean-hanja`, `simp-chinese`, and `trad-chinese`, are also supported, as well as the old names (`japanese-informal`, `korean-hangul-formal`, `korean-hanja-informal`, `simp-chinese-informal`, `trad-chinese-informal`, and `cjk-ideographic`).
 

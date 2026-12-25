@@ -17,7 +17,9 @@
 
 import * as adapt_cssvalid from "../../../src/vivliostyle/css-validator";
 import * as adapt_ops from "../../../src/vivliostyle/ops";
+import * as adapt_css from "../../../src/vivliostyle/css";
 import * as adapt_cssparse from "../../../src/vivliostyle/css-parser";
+import * as adapt_csstok from "../../../src/vivliostyle/css-tokenizer";
 import * as adapt_task from "../../../src/vivliostyle/task";
 import { UserAgentCounterStylesCss } from "../../../src/vivliostyle/assets";
 
@@ -1814,6 +1816,50 @@ describe("css-counter-style", function () {
             expect(result).toBeTruthy();
             expect(counterStyles.format("test", 1)).toBe("01");
           },
+        );
+      });
+    });
+  });
+
+  describe("symbols() (Issue #2662)", function () {
+    const cases = {
+      'symbols("*" "†")': ["*", "†", "**", "††"],
+      'symbols(symbolic "*" "†")': ["*", "†", "**", "††"],
+      'symbols(cyclic "*" "†")': ["*", "†", "*", "†"],
+      'symbols(fixed "a" "b")': ["a", "b", "3", "4"],
+      'symbols(alphabetic "a" "b")': ["a", "b", "aa", "ab"],
+      'symbols(alphabetic "A" "B")': ["A", "B", "AA", "AB"],
+      'symbols(numeric "0" "1")': ["1", "10", "11", "100"],
+      'SYMBOLS(CYCLIC "*")': ["*", "*", "*", "*"],
+      // Not enough symbols
+      'symbols(numeric "0")': ["1", "2", "3", "4"],
+      "symbols()": ["1", "2", "3", "4"],
+    };
+
+    it("defines an anonymous counter style", function (done) {
+      parseStylesheet(done, "", function (result, counterStyles) {
+        for (const text in cases) {
+          const value = adapt_cssparse.parseValue(
+            null,
+            new adapt_csstok.Tokenizer(
+              text,
+              new adapt_cssparse.ParserHandler(null),
+            ),
+            "",
+          );
+          const name = counterStyles.getStyleName(value);
+          expect([1, 2, 3, 4].map((n) => counterStyles.format(name, n)))
+            .withContext(text)
+            .toEqual(cases[text]);
+        }
+      });
+    });
+
+    it("returns other names as they are", function (done) {
+      parseStylesheet(done, "", function (result, counterStyles) {
+        expect(counterStyles.getStyleName(undefined)).toBe("decimal");
+        expect(counterStyles.getStyleName(adapt_css.getName("disc"))).toBe(
+          "disc",
         );
       });
     });

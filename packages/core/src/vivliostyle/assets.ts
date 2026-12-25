@@ -290,7 +290,8 @@ bottom = APLENGTH;
 caption-side = top | bottom;
 clip = rect(ALENGTH{4}) | rect(SPACE(ALENGTH{4})) | auto;
 color = COLOR;
-LIST_STYLE_TYPE = IDENT;
+LIST_STYLE_TYPE = IDENT | symbols( SPACE( [cyclic | fixed | symbolic]? STRING+ ) ) |
+    symbols( SPACE( [alphabetic | numeric] STRING STRING+ ) );
 CONTENT_LIST = [ STRING | URI | counter(IDENT LIST_STYLE_TYPE?) |
     counters(IDENT STRING LIST_STYLE_TYPE?) | ATTR |
     target-counter([ STRING | URI ] IDENT LIST_STYLE_TYPE?) |

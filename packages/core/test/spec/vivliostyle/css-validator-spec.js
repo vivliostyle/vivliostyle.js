@@ -889,6 +889,30 @@ describe("css-validator", function () {
     }
   });
 
+  describe("symbols() in counter functions (Issue #2662)", function () {
+    const cases = {
+      'counter(c, symbols("*" "†"))': true,
+      'counter(c, symbols(cyclic "*"))': true,
+      'counters(c, ".", symbols(numeric "0" "1")) leader(".")': true,
+      'target-counter(url(#a), c, symbols(fixed "a"))': true,
+      'target-counters(url(#a), c, ".", symbols(alphabetic "a" "b"))': true,
+      "counter(c, symbols())": false,
+      "counter(c, symbols(cyclic))": false,
+      "counter(c, symbols(a b))": false,
+      'counter(c, symbols(numeric "0"))': false,
+      'counter(c, symbols(alphabetic "a"))': false,
+      'counter(c, symbols(additive "a" "b"))': false,
+      'target-counter(url(#a), c, symbols(numeric "0"))': false,
+    };
+    for (const value in cases) {
+      it(`${cases[value] ? "accepts" : "rejects"} ${value}`, function (done) {
+        parseCascade(`p { content: ${value} }`, done, (cascade) => {
+          expect(!!cascade.tags.get("p")?.style["content"]).toBe(cases[value]);
+        });
+      });
+    }
+  });
+
   describe("numbers with a decimal point (Issue #2625)", function () {
     it("does not accept 2.0 as an integer", function (done) {
       parseCascade(
