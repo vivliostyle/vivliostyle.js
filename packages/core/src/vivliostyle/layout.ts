@@ -579,6 +579,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * float element, it is not affected by the browser's column breaking.
    */
   private readonly cssFloatAfterEdges = new WeakMap<Element, number>();
+  /**
+   * The CSS floats processed by layoutFloat() that belong beside the preceding
+   * float, also when they do not fit there in the block direction.
+   */
+  private readonly cssFloatsBesidePrevious = new WeakSet<Element>();
 
   readonly pageFloatLayoutContext: PageFloats.AttachedPageFloatLayoutContext;
 
@@ -2020,6 +2025,21 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       );
       // Handle clear property on inline floats (Issue #1803)
       const clearLR = this.resolveFloatClearSide(nodeContext, floatSide);
+      // Try the block-start edge of the preceding float with a thin box,
+      // because a float that does not fit in the column gets no position.
+      const previousTop = this.bottommostFloatTop * this.getBoxDir();
+      const thinHorBox = new GeometryUtil.Rect(
+        floatHorBox.x1,
+        previousTop,
+        floatHorBox.x2,
+        previousTop + 1,
+      );
+      if (
+        this.placeFloatHorBox(thinHorBox, x1, x2, floatSide, clearLR) &&
+        thinHorBox.y1 - previousTop < 1
+      ) {
+        this.cssFloatsBesidePrevious.add(element);
+      }
       this.placeFloatHorBox(floatHorBox, x1, x2, floatSide, clearLR);
       if (this.vertical) {
         floatBox = GeometryUtil.unrotateBox(floatHorBox, this.getBoxDir());
@@ -2428,6 +2448,79 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               this.getClientRectAfterEdge(float)),
         ),
       )
+    );
+  }
+
+  /**
+   * Whether the break is between two CSS floats side by side, i.e. whose
+   * block-start edges are the same. Such a break leaves only a part of a row
+   * of floats on the page, so a break before the row is better. (Issue #2742)
+   */
+  isBreakInFloatRow(bp: Layout.EdgeBreakPosition): boolean {
+    // The floats before the break are in the reverse order.
+    const previousFloat = this.floatsBeforeBreakPositions.get(bp)?.[0];
+    const { viewNode, after } = bp.position;
+    if (!previousFloat || after || !LayoutHelper.isCssFloat(viewNode)) {
+      return false;
+    }
+    const float = viewNode as HTMLElement;
+    if (LayoutHelper.isDividedFloat(float) || this.isTallerThanColumn(float)) {
+      // The row does not fit on the next page either.
+      return false;
+    }
+    if (float.hasAttribute("data-viv-float")) {
+      return this.cssFloatsBesidePrevious.has(float);
+    }
+    const distance =
+      this.measureFloatBeforeEdge(float) -
+      this.getMarginBoxBeforeEdge(previousFloat);
+    return Math.abs(distance) < 1;
+  }
+
+  /**
+   * Block-start edge of the margin box of a CSS float placed by the browser if
+   * it fitted in the column. The float itself can be in a later column of the
+   * browser, so a thin float with the same inline size is measured instead.
+   */
+  private measureFloatBeforeEdge(float: HTMLElement): number {
+    const { float: floatSide, clear } =
+      this.clientLayout.getElementComputedStyle(float);
+    const [rect] = this.clientLayout.getElementClientRects(float);
+    const { left, right, top, bottom } = this.getComputedMargin(float);
+    const probe = float.ownerDocument.createElement("div");
+    Base.setCSSProperty(probe, "float", floatSide);
+    Base.setCSSProperty(probe, "clear", clear);
+    Base.setCSSProperty(
+      probe,
+      "width",
+      this.vertical ? "1px" : `${rect.width + left + right}px`,
+    );
+    Base.setCSSProperty(
+      probe,
+      "height",
+      this.vertical ? `${rect.height + top + bottom}px` : "1px",
+    );
+    float.before(probe);
+    const edge = this.getMarginBoxBeforeEdge(probe);
+    probe.remove();
+    return edge;
+  }
+
+  /**
+   * Block-start edge of the margin box of an element in the client coordinates.
+   */
+  private getMarginBoxBeforeEdge(element: Element): number {
+    const { left, right, top } = this.getComputedMargin(element);
+    const margin = this.vertical ? (this.getBoxDir() < 0 ? right : left) : top;
+    return (
+      this.getBeforeEdge(
+        LayoutHelper.getElementClientRectAdjusted(
+          this.clientLayout,
+          element,
+          this.writingMode,
+        ),
+      ) -
+      this.getBoxDir() * margin
     );
   }
 

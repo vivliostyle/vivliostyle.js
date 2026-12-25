@@ -549,6 +549,95 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#isBreakInFloatRow", function () {
+    let root;
+
+    beforeEach(function () {
+      root = document.createElement("div");
+      root.style.cssText = "width: 300px; position: absolute";
+      document.body.appendChild(root);
+    });
+
+    afterEach(function () {
+      root.remove();
+    });
+
+    // Whether the break between two floats is in a row of floats
+    function isInRow(style1, style2, { vertical = false, setUp } = {}) {
+      if (vertical) {
+        root.style.cssText =
+          "height: 300px; position: absolute; writing-mode: vertical-rl";
+      }
+      root.innerHTML = `<div style="${style1}"></div><div style="${style2}"></div>`;
+      const [float1, float2] = root.children;
+      const breakPosition = { position: { viewNode: float2, after: false } };
+      const column = Object.create(adapt_layout.Column.prototype);
+      Object.assign(column, {
+        vertical,
+        writingMode: vertical ? "vertical-rl" : "horizontal-tb",
+        clientLayout: {
+          getElementClientRect: (element) => element.getBoundingClientRect(),
+          getElementClientRects: (element) => [...element.getClientRects()],
+          getElementComputedStyle: (element) =>
+            window.getComputedStyle(element),
+          adjustLengthValue: (value) => value,
+        },
+        getBoxDir: () => (vertical ? -1 : 1),
+        isTallerThanColumn: () => false,
+        cssFloatsBesidePrevious: new WeakSet(),
+        floatsBeforeBreakPositions: new Map([[breakPosition, [float1]]]),
+      });
+      setUp?.(column, float2);
+      const result = column.isBreakInFloatRow(breakPosition);
+      expect(root.children.length).toBe(2);
+      return result;
+    }
+
+    const float = "float: left; width: 100px; height: 50px;";
+
+    it("compares the block-start edges of floats placed by the browser", function () {
+      expect(isInRow(float, float)).toBe(true);
+      expect(isInRow(float, `${float} margin-top: 10px`)).toBe(true);
+      expect(isInRow(`${float} margin-top: 10px`, float)).toBe(true);
+      expect(isInRow(float, `${float} float: right`)).toBe(true);
+      expect(isInRow(float, `${float} width: 200px`)).toBe(true);
+      expect(isInRow(float, `${float} width: 201px`)).toBe(false);
+      expect(isInRow(float, `${float} margin-left: 101px`)).toBe(false);
+      expect(isInRow(float, `${float} clear: left`)).toBe(false);
+    });
+
+    it("works in vertical-rl", function () {
+      const vertical = true;
+      expect(isInRow(float, float, { vertical })).toBe(true);
+      expect(isInRow(float, `${float} height: 251px`, { vertical })).toBe(
+        false,
+      );
+    });
+
+    it("uses the result of layoutFloat()", function () {
+      const placed = `${float} position: absolute`;
+      const setUp = (column, element) => {
+        element.setAttribute("data-viv-float", "left");
+        column.cssFloatsBesidePrevious.add(element);
+      };
+      expect(isInRow(placed, placed, { setUp })).toBe(true);
+      expect(
+        isInRow(placed, placed, {
+          setUp: (column, element) =>
+            element.setAttribute("data-viv-float", "left"),
+        }),
+      ).toBe(false);
+    });
+
+    it("returns false before a float taller than the column and before other boxes", function () {
+      const setUp = (column) => {
+        column.isTallerThanColumn = () => true;
+      };
+      expect(isInRow(float, float, { setUp })).toBe(false);
+      expect(isInRow(float, "display: block")).toBe(false);
+    });
+  });
+
   describe("Column#removeBreakPositionsInside", function () {
     it("keeps the break positions before the float", function () {
       const root = document.createElement("div");
