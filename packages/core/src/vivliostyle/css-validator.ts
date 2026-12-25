@@ -455,7 +455,10 @@ export class PrimitiveValidator extends PropertyValidator {
       return val;
     }
     if (this.allowed & ALLOW_IDENT) {
-      return ident;
+      // A CSS-wide keyword cannot be a name (Issue #2699)
+      return Css.isDefaultingValue(ident) || /^default$/i.test(ident.name)
+        ? null
+        : ident;
     }
     if (this.allowed & ALLOW_COLOR) {
       if (CSS.supports("color", ident.name)) {

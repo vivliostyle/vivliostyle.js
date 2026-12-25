@@ -889,6 +889,57 @@ describe("css-validator", function () {
     }
   });
 
+  describe("CSS-wide keywords as names (Issue #2699)", function () {
+    const cases = {
+      content: [
+        "counter(inherit)",
+        "counter(UNSET)",
+        "counter(default)",
+        'counters(revert, ".")',
+        '"a" counter(initial)',
+        "counter(c, inherit)",
+        "target-counter(url(#a), inherit)",
+        "string(inherit)",
+      ],
+      "counter-increment": ["inherit 2", "c inherit"],
+      "counter-reset": ["a initial"],
+      "counter-set": ["default 1"],
+      "font-family": ["inherit, serif", "serif, unset"],
+      "string-set": ['inherit "x"'],
+    };
+    for (const name in cases) {
+      for (const value of cases[name]) {
+        it(`rejects "${name}: ${value}"`, function (done) {
+          parseCascade(`p { ${name}: ${value} }`, done, (cascade) => {
+            expect(cascade.tags.get("p")?.style[name]).toBeUndefined();
+          });
+        });
+      }
+    }
+
+    it("accepts them alone, and other names", function (done) {
+      const valid = {
+        content: "counter(none)",
+        "counter-increment": "inherit",
+        "font-family": "unset",
+        "flow-into": "inherit",
+        page: "initial",
+        position: "inherit",
+        "string-set": "initial",
+        "list-style-type": "revert",
+      };
+      const css = Object.keys(valid).map((name) => `${name}: ${valid[name]}`);
+      parseCascade(`p { ${css.join("; ")} }`, done, (cascade) => {
+        const style = cascade.tags.get("p").style;
+        for (const name in valid) {
+          expect(style[name]?.value.toString())
+            .withContext(name)
+            .toBe(valid[name]);
+        }
+      });
+    });
+  });
+
   describe("numbers with a decimal point (Issue #2625)", function () {
     it("does not accept 2.0 as an integer", function (done) {
       parseCascade(

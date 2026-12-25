@@ -318,6 +318,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/background-shorthand-repeat-box.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0066"
+  category: CSS parsing
+  title: "Escaped quotation marks in url() (Issue #2785)"
+  file: css-parse-error/url-escaped-quotes.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2787 (Issue #2785)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2785-url-escape-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/css-parse-error/url-escaped-quotes.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/css-parse-error/url-escaped-quotes.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0070"
   category: Backgrounds, images, and effects
   title: "SVG definitions in elements with display: none (Issue #2640)"
@@ -334,6 +350,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-in-hidden-elements.html&zoom=1&spread=false
   diffPages:
     - 2
+- id: "0076"
+  category: Backgrounds, images, and effects
+  title: "image-resolution (PR #260)"
+  file: image-resolution.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "No icon for a nonexistent image with an empty alt (PR #2789, Issue #2786)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2786-empty-alt-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/image-resolution.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/image-resolution.html&zoom=1&spread=false
+  diffPages:
+    - 3
 - id: "0093"
   category: Fonts and relative units
   title: "Font size declared in a footnote resolved against the source parent (PR #2176)"
