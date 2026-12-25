@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Floated images taller than the page, vertical-rl (Issue #2727, #2757, #2758)</title>
+    <style>
+      @page {
+        size: 220px 300px;
+        margin: 10px;
+      }
+      html { writing-mode: vertical-rl; } body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .float {
+        float: left;
+        margin-inline-end: 10px;
+      }
+      .right {
+        float: right;
+        margin-inline: 10px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <img class="float" alt="" src="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' width='240' height='60'&gt;&lt;rect x='50%' width='50%' height='100%' fill='green'/&gt;&lt;rect width='50%' height='100%' fill='orange'/&gt;&lt;/svg&gt;" />
+    <p>The green part of the image is 120px wide, and the orange part begins at its left.</p>
+    <section style="break-before: page">
+      <p>The same image is on the next page.</p>
+      <img class="float" alt="" src="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' width='240' height='60'&gt;&lt;rect x='50%' width='50%' height='100%' fill='green'/&gt;&lt;rect width='50%' height='100%' fill='orange'/&gt;&lt;/svg&gt;" />
+      <p>Text below the image</p>
+    </section>
+    <section style="break-before: page">
+      <div style="padding-right: 40px">
+        <img class="float" alt="" src="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' width='240' height='60'&gt;&lt;rect x='50%' width='50%' height='100%' fill='green'/&gt;&lt;rect width='50%' height='100%' fill='orange'/&gt;&lt;/svg&gt;" />
+        <p>The image and this text begin 40px from the right of the page area.</p>
+      </div>
+    </section>
+    <section style="break-before: page">
+      <img class="float right" alt="" src="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' width='240' height='60'&gt;&lt;rect x='50%' width='50%' height='100%' fill='green'/&gt;&lt;rect width='50%' height='100%' fill='orange'/&gt;&lt;/svg&gt;" />
+      <p>The image is at the bottom of the page, and this text is above it.</p>
+    </section>
+  </body>
+</html>

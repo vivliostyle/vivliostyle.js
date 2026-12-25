@@ -2333,6 +2333,16 @@ module.exports = [
         title: "Floats taller than the page, multi-column (Issue #2500)",
       },
       {
+        file: "float-image-taller-than-page.html",
+        title:
+          "Floated images taller than the page (Issue #2727, #2757, #2758)",
+      },
+      {
+        file: "float-image-taller-than-page-vertical.html",
+        title:
+          "Floated images taller than the page, vertical-rl (Issue #2727, #2757, #2758)",
+      },
+      {
         file: [
           "root-margin-collapse/height.html",
           "root-margin-collapse/margin.html",
