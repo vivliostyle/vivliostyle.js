@@ -597,6 +597,8 @@ export class Styler implements AbstractStyler {
   primaryStack = [] as boolean[];
   rootBackgroundAssigned: boolean = false;
   rootLayoutAssigned: boolean = false;
+  /** Whether the overflow of the body element is applied to the viewport */
+  private bodyOverflowPropagates: boolean = false;
   lastOffset: number;
   breakBeforeValues = new Map<number, string | null>();
   boxStack: BoxStack;
@@ -703,6 +705,39 @@ export class Styler implements AbstractStyler {
   }
 
   /**
+   * Remove the overflow of the root element, or of the body element if that of
+   * the root element is `visible`, because it is applied to the viewport and
+   * the element itself is treated as `visible` (css-overflow-3 §3.3). It has no
+   * effect on the pages. (Issue #2633)
+   */
+  private propagateOverflowToViewport(
+    elemStyle: CssCascade.ElementStyle,
+    isBody: boolean,
+  ): void {
+    const isSpecified = (name: string, initial: Css.Val): boolean => {
+      const val = (elemStyle[name] as CssCascade.CascadeValue)?.evaluate(
+        this.context,
+        name,
+      );
+      return !!val && val !== initial && !Css.isDefaultingValue(val);
+    };
+    const hasContainment =
+      isSpecified("contain", Css.ident.none) ||
+      isSpecified("container-type", Css.ident.normal) ||
+      isSpecified("content-visibility", Css.ident.visible);
+    if (!isBody) {
+      this.bodyOverflowPropagates =
+        !hasContainment &&
+        !overflowProps.some((name) => isSpecified(name, Css.ident.visible));
+    } else if (!this.bodyOverflowPropagates || hasContainment) {
+      return;
+    }
+    for (const name of overflowProps) {
+      delete elemStyle[name];
+    }
+  }
+
+  /**
    * Transfer properties that should be applied on the container (partition)
    * level to this.rootStyle.
    * @param elemStyle (source) element style
@@ -711,6 +746,9 @@ export class Styler implements AbstractStyler {
     elemStyle: CssCascade.ElementStyle,
     isBody: boolean,
   ): void {
+    if (this.root.namespaceURI === Base.NS.XHTML) {
+      this.propagateOverflowToViewport(elemStyle, isBody);
+    }
     if (isBody) {
       for (const propName of ["writing-mode", "direction"]) {
         if (elemStyle[propName] && !this.rootStyle[propName]) {
@@ -1688,3 +1726,11 @@ export class Styler implements AbstractStyler {
 }
 
 export const columnProps = ["column-count", "column-width", "column-fill"];
+
+const overflowProps = [
+  "overflow",
+  "overflow-x",
+  "overflow-y",
+  "overflow-block",
+  "overflow-inline",
+];

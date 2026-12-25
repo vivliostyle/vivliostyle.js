@@ -2026,6 +2026,10 @@ module.exports = [
         title:
           "Lines past the end of a box with a specified block size, vertical-rl (Issue #2703)",
       },
+      {
+        file: "overflow-on-body.html",
+        title: "overflow on the body element (Issue #2633)",
+      },
     ],
   },
   {

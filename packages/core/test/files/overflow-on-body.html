@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>overflow on the body element</title>
+    <style>
+      @page {
+        size: 400px 240px;
+        margin: 20px;
+      }
+      html {
+        font: 16px/20px sans-serif;
+      }
+      body {
+        overflow: hidden;
+        width: 300px;
+        height: 100px;
+        margin: 0;
+        background: #eef;
+        border-inline: 1px solid blue;
+      }
+      p {
+        margin: 20px 0;
+      }
+      .wide {
+        width: 350px;
+        background: #cfc;
+      }
+      .float {
+        float: left;
+        width: 80px;
+        height: 50px;
+        margin-right: 10px;
+        background: #fc9;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The blue lines should start at this line, 20px below the top of the page
+      area.
+    </p>
+    <p class="wide">This green box should extend past the right blue line.</p>
+    <p>This text is below the blue lines and should be visible.</p>
+    <div class="float">Float</div>
+    <p>The float should be at the top of the second page, with this text.</p>
+    <p>This is the last line.</p>
+  </body>
+</html>
