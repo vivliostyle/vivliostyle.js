@@ -223,6 +223,33 @@ describe("xml-doc", function () {
     });
   });
 
+  describe("addBaseToSrcdoc", function () {
+    const baseURL = 'https://example.com/a/b.html?x=1&y="2"';
+
+    it("adds the base URL of the document", function () {
+      for (const srcdoc of [
+        "<!doctype html><img src='c.png'>",
+        "<base target='_blank'><img src='c.png'>",
+      ]) {
+        const result = adapt_xmldoc.addBaseToSrcdoc(srcdoc, baseURL);
+        expect(result.endsWith(srcdoc)).toBe(true);
+        const doc = new DOMParser().parseFromString(result, "text/html");
+        expect(doc.querySelector("base").getAttribute("href")).toBe(baseURL);
+      }
+    });
+
+    it("leaves plain text and content with a base element as they are", function () {
+      for (const srcdoc of [
+        "",
+        "text",
+        "<base href='https://example.org/'><img src='c.png'>",
+        "<!doctype html><BASE\nhref='https://example.org/'>",
+      ]) {
+        expect(adapt_xmldoc.addBaseToSrcdoc(srcdoc, baseURL)).toBe(srcdoc);
+      }
+    });
+  });
+
   describe("parseAndReturnNullIfError", function () {
     it("uses a parser passed by an optional argument", function () {
       var parser = { parseFromString: function () {} };

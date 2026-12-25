@@ -2229,6 +2229,56 @@ export class ValidatorSet {
     return browserShorthand;
   }
 
+  /**
+   * Parse the value of a shorthand into its longhands. The browser expands a
+   * value that it accepts but the grammar of the shorthand does not cover, e.g.
+   * `outline: auto red`, or `columns: calc(1 + 1)`, where the grammar takes the
+   * number for a width. (Issue #2773, Issue #2740)
+   */
+  parseShorthand(
+    shorthand: ShorthandValidator,
+    name: string,
+    value: Css.Val,
+    scope: Exprs.LexicalScope,
+  ): ShorthandValidator {
+    const result = shorthand.clone(scope);
+    value.visit(result);
+    if (
+      result instanceof BrowserShorthandValidator ||
+      (!result.error &&
+        !Object.entries(result.values).some(
+          ([prop, val]) =>
+            val instanceof Css.Func && !CSS.supports(prop, val.toString()),
+        ))
+    ) {
+      return result;
+    }
+    const style = this.getBrowserShorthandStyle();
+    if (!style) {
+      return result;
+    }
+    style.cssText = "";
+    style.setProperty(name, value.toString());
+    if (!style.length) {
+      return result;
+    }
+    const values: ValueMap = {};
+    for (const prop of result.propList) {
+      const text = style.getPropertyValue(prop);
+      const parsed =
+        text &&
+        CssParser.parseValue(scope, new CssTokenizer.Tokenizer(text, null), "");
+      if (!parsed) {
+        // Also a longhand with an internal name, e.g. inline-start
+        return result;
+      }
+      values[prop] = parsed;
+    }
+    result.values = values;
+    result.error = false;
+    return result;
+  }
+
   private addReplacement(
     val: ValidatingGroup,
     token: CssTokenizer.Token,
@@ -2925,17 +2975,17 @@ export class ValidatorSet {
         : value.toString();
     if (!px || !px.has(prefix)) {
       if (CSS.supports(origName, probeText)) {
-        const shorthand = this.getShorthand(lowerCaseName, probeText)?.clone(
-          scope,
-        );
+        const shorthand = this.getShorthand(lowerCaseName, probeText);
         if (shorthand) {
           if (Css.isDefaultingValue(value)) {
             shorthand.propagateDefaultingValue(value, important, receiver);
-          } else {
-            value.visit(shorthand);
-            if (!shorthand.finish(important, receiver)) {
-              receiver.invalidPropertyValue(origName, value);
-            }
+          } else if (
+            !this.parseShorthand(shorthand, lowerCaseName, value, scope).finish(
+              important,
+              receiver,
+            )
+          ) {
+            receiver.invalidPropertyValue(origName, value);
           }
         } else {
           // Browser supports this property
@@ -2984,18 +3034,20 @@ export class ValidatorSet {
         receiver.invalidPropertyValue(origName, value);
       }
     } else {
-      const shorthand = this.getShorthand(name, value)?.clone(scope);
+      const shorthand = this.getShorthand(name, value);
       if (!shorthand) {
         receiver.unknownProperty(origName, value);
         return;
       }
       if (Css.isDefaultingValue(value)) {
         shorthand.propagateDefaultingValue(value, important, receiver);
-      } else {
-        value.visit(shorthand);
-        if (!shorthand.finish(important, receiver)) {
-          receiver.invalidPropertyValue(origName, value);
-        }
+      } else if (
+        !this.parseShorthand(shorthand, name, value, scope).finish(
+          important,
+          receiver,
+        )
+      ) {
+        receiver.invalidPropertyValue(origName, value);
       }
     }
   }

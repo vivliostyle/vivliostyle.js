@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>The :open pseudo-class</title>
+    <style>
+      @page {
+        size: 400px 400px;
+        margin: 30px;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p,
+      details {
+        margin: 0 0 8px;
+      }
+      .open {
+        color: red;
+      }
+      .closed {
+        color: green;
+      }
+      :open {
+        color: green;
+        margin-left: 40px;
+      }
+      details:not(:open) {
+        border: 1px solid;
+      }
+      :open > summary {
+        font-weight: bold;
+      }
+      dialog {
+        position: static;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <p>All text should be green, and open elements should be indented.</p>
+    <details class="open" open>
+      <summary>Open, bold</summary>
+      <p>Content</p>
+    </details>
+    <details class="closed">
+      <summary>Closed, with a border</summary>
+      <p>Content</p>
+    </details>
+    <dialog class="open" open>Open dialog</dialog>
+  </body>
+</html>
