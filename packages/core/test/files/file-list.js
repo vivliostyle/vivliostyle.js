@@ -2267,6 +2267,16 @@ module.exports = [
         title:
           "Percentage heights in table cells (vertical writing-mode, Issue #2453)",
       },
+      {
+        file: "table/table-cell-fixed-height-content.html",
+        title:
+          "Lines past the end of a box with a specified height in a table cell (Issue #2708)",
+      },
+      {
+        file: "table/table-cell-fixed-height-content-vertical.html",
+        title:
+          "Lines past the end of a box with a specified block size in a table cell, vertical-rl (Issue #2708)",
+      },
     ],
   },
   {

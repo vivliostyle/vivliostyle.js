@@ -97,6 +97,9 @@ export class TableCellFragment {
       pseudoColumnContainer,
       cellNodeContext,
     );
+    this.pseudoColumn.getColumn().tableCell = pseudoColumnContainer.closest(
+      "[style*='display: table-cell']",
+    );
   }
 
   findAcceptableBreakPosition(): Layout.BreakPositionAndNodeContext {
@@ -1683,6 +1686,16 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
               const fragment =
                 this.formattingContext.getCellFragmentOfCell(cell);
               const pseudoColumn = fragment?.pseudoColumn.getColumn();
+              if (
+                pseudoColumn?.breakPositions.some(
+                  (bp) => bp.isContentOverflown,
+                ) &&
+                cell.rowIndex + cell.rowSpan - 1 === this.currentRowIndex
+              ) {
+                // For the outer cell if this is a nested table
+                this.column.breakPositions.at(-1).isContentOverflown = true;
+                return true;
+              }
               return pseudoColumn?.breakPositions.some(
                 (position) =>
                   position instanceof Layout.BoxBreakPosition &&
@@ -2012,19 +2025,20 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
         tableElement,
         column.writingMode,
       );
-      let edge = column.getAfterEdge(tableBBox);
-      edge +=
+      const offset =
         column.getBoxDir() *
         BreakPosition.calculateOffset(
           nodeContext,
           column.collectElementsOffset(),
         ).current;
+      const edge = column.getAfterEdge(tableBBox) + offset;
       if (
         !column.isOverflown(edge) &&
         !result.violatesLayoutConstraint &&
         (!tableLayoutOption ||
           !tableLayoutOption.calculateBreakPositionsInside) &&
-        !this.hasForcedBreakInRows(formattingContext)
+        !this.hasForcedBreakInRows(formattingContext) &&
+        !this.hasContentPastPageEnd(tableElement, column, offset)
       ) {
         column.breakPositions.push(
           new EntireTableBreakPosition(initialNodeContext),
@@ -2036,6 +2050,35 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       frame.finish(null);
     });
     return frame.result();
+  }
+
+  /**
+   * Check if a box with a specified block size in a table that ends within the
+   * page has content past the end of the page. (Issue #2708)
+   * @param offset for the repeated elements after the table
+   */
+  private hasContentPastPageEnd(
+    tableElement: Element,
+    column: Layout.Column,
+    offset: number,
+  ): boolean {
+    const { vertical, clientLayout, writingMode } = column;
+    const boxes = tableElement.querySelectorAll<HTMLElement>(
+      `[style*="${vertical ? "width" : "height"}"]`,
+    );
+    return [...boxes].some((box) => {
+      if (
+        !LayoutHelper.canContentExceedBlockSize(box, vertical, clientLayout)
+      ) {
+        return false;
+      }
+      const range = box.ownerDocument.createRange();
+      range.selectNodeContents(box);
+      return clientLayout.getRangeClientRects(range).some((rect) => {
+        LayoutHelper.adjustRectForColumnBreaking(rect, writingMode);
+        return column.isOverflown(column.getAfterEdge(rect) + offset);
+      });
+    });
   }
 
   /**

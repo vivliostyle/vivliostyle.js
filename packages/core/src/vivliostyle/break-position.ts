@@ -28,6 +28,8 @@ export type BreakPosition = Layout.BreakPosition;
 export abstract class AbstractBreakPosition
   implements Layout.AbstractBreakPosition
 {
+  isContentOverflown: boolean = false;
+
   abstract findAcceptableBreak(
     column: Layout.Column,
     penalty: number,

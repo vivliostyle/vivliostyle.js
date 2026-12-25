@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Lines past the end of a box with a specified height in a table cell</title>
+    <style>
+      @page {
+        size: 360px 240px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-spacing: 0;
+      }
+      table + table {
+        break-before: page;
+      }
+      th,
+      td {
+        padding: 0;
+        vertical-align: top;
+        font-weight: normal;
+        text-align: start;
+        box-shadow: inset 0 0 0 1px #aaa;
+      }
+      .box {
+        height: 100px;
+        background: #ddf;
+      }
+      .avoid {
+        break-inside: avoid;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Each line is on the page that it names. There are 11 pages.</p>
+    <table>
+      <tr>
+        <td>
+          <div class="box">Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 2, in a box with height<br />Page 2<br />Page 2<br />Page 2</div>
+        </td>
+      </tr>
+      <tr>
+        <td>Page 2, next row</td>
+      </tr>
+    </table>
+    <table>
+      <thead>
+        <tr>
+          <th>Header</th>
+          <th>Header</th>
+        </tr>
+      </thead>
+      <tr>
+        <td>
+          <div class="box" style="height: auto; max-height: 100px">
+            <p>Page 3, max-height<br />Page 3<br />Page 3<br />Page 3<br />Page 3</p>
+            <p>Page 3<br />Page 3<br />Page 3<br />Page 3</p>
+            <p>Page 4, max-height<br />Page 4<br />Page 4</p>
+          </div>
+          <p>Page 4, after the box</p>
+        </td>
+        <td>Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 4<br />Page 4</td>
+      </tr>
+    </table>
+    <table>
+      <tr>
+        <td rowspan="2">
+          <div class="box">Page 5, rowspan<br />Page 5<br />Page 5<br />Page 5<br />Page 5<br />Page 5<br />Page 5<br />Page 5<br />Page 5<br />Page 5<br />Page 6, rowspan<br />Page 6<br />Page 6</div>
+        </td>
+        <td>Page 5</td>
+      </tr>
+      <tr>
+        <td>Page 5</td>
+      </tr>
+      <tr>
+        <td>Page 6, next row</td>
+        <td>Page 6</td>
+      </tr>
+    </table>
+    <table>
+      <tr>
+        <td>
+          <table>
+            <tr>
+              <td>
+                <div class="box">Page 7, nested table<br />Page 7<br />Page 7<br />Page 7<br />Page 7<br />Page 7<br />Page 7<br />Page 7<br />Page 7<br />Page 7<br />Page 8, nested table<br />Page 8<br />Page 8</div>
+              </td>
+            </tr>
+            <tr>
+              <td>Page 8, next row</td>
+            </tr>
+          </table>
+          <p>Page 8, after the nested table</p>
+        </td>
+      </tr>
+    </table>
+    <table>
+      <tr>
+        <td>Page 9</td>
+      </tr>
+      <tr class="avoid">
+        <td>
+          <div class="box">Page 10, break-inside: avoid<br />Page 10<br />Page 10<br />Page 10<br />Page 10<br />Page 10<br />Page 10<br />Page 10<br />Page 10<br />Page 10<br />Page 11<br />Page 11<br />Page 11</div>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
