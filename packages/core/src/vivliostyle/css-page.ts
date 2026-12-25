@@ -1035,7 +1035,7 @@ export class PageRulePartition extends PageMaster.Partition<PageRulePartitionIns
       }
     }
     const visibility = (style["visibility"] as CssCascade.CascadeValue)?.value;
-    if (visibility === Css.ident.hidden) {
+    if (visibility && CssCascade.hasKeywordName(visibility, "hidden")) {
       // The page context is hidden, but not the content of the document,
       // footnotes and page floats, which are inside this box (Issue #2471)
       const specify = (prop: string, value: Css.Val): void => {
