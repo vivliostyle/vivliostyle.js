@@ -2106,6 +2106,61 @@ describe("css-cascade", function () {
         });
       });
 
+      describe("Values of HTML attributes (Issue #2654)", function () {
+        const matches = (
+          contentType,
+          markup,
+          ns,
+          name,
+          op,
+          value,
+          modifier,
+        ) => {
+          handler.attributeSelector(ns, name, op, value, modifier);
+          const element = new DOMParser()
+            .parseFromString(
+              `<html xmlns="http://www.w3.org/1999/xhtml"><body>${markup}</body></html>`,
+              contentType,
+            )
+            .querySelector("[lang], [data-x]");
+          return handler.chain.actions.pop().matches({
+            currentElement: element,
+          });
+        };
+        const { EQ, TILDE_EQ, BAR_EQ, HAT_EQ, DOLLAR_EQ, STAR_EQ } =
+          adapt_csstok.TokenType;
+        const html = "text/html";
+        const xhtml = "application/xhtml+xml";
+        const p = '<p lang="ES-MX"></p>';
+
+        it("compares them case-insensitively in HTML documents", function () {
+          [
+            [EQ, "es-mx"],
+            [TILDE_EQ, "es-mx"],
+            [BAR_EQ, "es"],
+            [HAT_EQ, "es"],
+            [DOLLAR_EQ, "mx"],
+            [STAR_EQ, "s-m"],
+          ].forEach(([op, value]) => {
+            ["", null].forEach((ns) => {
+              expect(matches(html, p, ns, "lang", op, value)).toBe(true);
+              expect(matches(html, p, ns, "LANG", op, value)).toBe(true);
+              expect(matches(html, p, ns, "lang", op, value, "s")).toBe(false);
+              expect(matches(xhtml, p, ns, "lang", op, value)).toBe(false);
+            });
+          });
+          expect(matches(xhtml, p, "", "lang", EQ, "ES-MX")).toBe(true);
+        });
+
+        it("compares those of other attributes and elements exactly", function () {
+          const data = '<p data-x="AB"></p>';
+          expect(matches(html, data, "", "data-x", EQ, "ab")).toBe(false);
+          const svg = '<svg><path lang="AB"/></svg>';
+          expect(matches(html, svg, "", "lang", EQ, "ab")).toBe(false);
+          expect(matches(html, svg, "", "lang", EQ, "AB")).toBe(true);
+        });
+      });
+
       describe("~= attribute selector", function () {
         it("use CheckAttributeRegExpAction when the value is not empty and contains no whitespaces", function () {
           handler.attributeSelector(
