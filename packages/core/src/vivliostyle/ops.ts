@@ -82,12 +82,20 @@ export type FontFace = {
 };
 
 /**
- * Sorts `@font-face` rules by cascade origin and layer, keeping the document
- * order within a layer (`Array.prototype.sort` is stable). The browser lets the
- * last matching rule win, so the winner of the cascade must be emitted last.
+ * A `@font-feature-values` or `@font-palette-values` rule
  */
-export function sortFontFaces(fontFaces: FontFace[]): FontFace[] {
-  return [...fontFaces].sort(CssCascade.comparePriority);
+export type FontValuesRule = Omit<FontFace, "properties"> & { text: string };
+
+/**
+ * Sorts `@font-face` etc. rules by cascade origin and layer, keeping the
+ * document order within a layer (`Array.prototype.sort` is stable). The browser
+ * lets the last matching rule win, so the winner of the cascade must be emitted
+ * last.
+ */
+export function sortFontFaces<T extends FontFace | FontValuesRule>(
+  rules: T[],
+): T[] {
+  return [...rules].sort(CssCascade.comparePriority);
 }
 
 class CounterStyleParserHandler extends CssCascade.PropSetParserHandler {
@@ -145,6 +153,7 @@ export class Style {
     public readonly viewportProps: CssCascade.ElementStyle[],
     public readonly pageProps: { [key: string]: CssCascade.ElementStyle },
     public readonly counterStyleStore: CounterStyle.CounterStyleStore,
+    public readonly fontValuesRules: FontValuesRule[],
   ) {
     this.fontDeobfuscator = store.fontDeobfuscator;
     this.validatorSet = store.validatorSet;
@@ -701,7 +710,15 @@ export class StyleInstance
       const srcFace = new Font.Face(properties);
       srcFaces.push(srcFace);
     }
-    this.fontMapper.findOrLoadFonts(srcFaces, this.faces).thenFinish(frame);
+    this.fontMapper.findOrLoadFonts(srcFaces, this.faces).then((result) => {
+      this.fontMapper.addFontValuesRules(
+        this.style.fontValuesRules
+          .filter(({ condition }) => !condition || condition.evaluate(this))
+          .map(({ text }) => text),
+        this.faces,
+      );
+      frame.finish(result);
+    });
     return frame.result();
   }
 
@@ -4161,6 +4178,15 @@ export class BaseParserHandler extends CssCascade.CascadeParserHandler {
     );
   }
 
+  override fontValuesRule(text: string): void {
+    this.masterHandler.fontValuesRules.push({
+      text,
+      condition: this.condition,
+      priority: this.getBaseSpecificity(),
+      layer: this.layer,
+    });
+  }
+
   override startCounterStyleRule(name: string): void {
     this.owner.delegateTo(
       (delegation) =>
@@ -4291,6 +4317,7 @@ export class StyleParserHandler extends CssParser.DispatchParserHandler<BasePars
   readonly cascadeParserHandler: BaseParserHandler;
   regionCount: number = 0;
   fontFaces = [] as FontFace[];
+  fontValuesRules = [] as FontValuesRule[];
   counterStyles = new CounterStyle.CounterStyleStore();
   footnoteProps = {} as CssCascade.ElementStyle;
   flowProps = {} as { [key: string]: CssCascade.ElementStyle };
@@ -4771,6 +4798,7 @@ export class OPSDocStore extends Net.ResourceStore<XmlDoc.XMLDocHolder> {
               sph.viewportProps,
               sph.pageProps,
               sph.counterStyles,
+              sortFontFaces(sph.fontValuesRules),
             );
             this.styleByKey[key] = style;
             delete this.styleFetcherByKey[key];
