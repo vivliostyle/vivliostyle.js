@@ -5347,7 +5347,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (
       !lastContent ||
       (lastContent.viewNode as Element).localName === "br" ||
-      (lastContent.lineBreaksPreserved &&
+      (lastContent.viewNode.nodeType === 3 &&
+        lastContent.lineBreaksPreserved &&
         /\n[ \t]*$/.test(lastContent.viewNode.textContent)) ||
       !this.layoutContext.hasFollowingInlineText(nodeContext, true)
     ) {
