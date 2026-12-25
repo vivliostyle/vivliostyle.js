@@ -6541,6 +6541,7 @@ export class CascadeInstance {
       element,
       pseudoName === "marker",
     );
+    const elementQuotes = this.pushPseudoElementQuotes(pseudoprops);
     // The marker precedes the content (e.g., for the depth of open-quote)
     this.processNestedMarker(pseudoprops, element, elementStyle);
     const content = pseudoprops["content"] as CascadeValue;
@@ -6555,7 +6556,21 @@ export class CascadeInstance {
         ),
       );
     }
+    this.quotes = elementQuotes;
     this.popCounters();
+  }
+
+  /**
+   * Use the `quotes` of the pseudo-element for its content
+   * @returns the quotes to restore after the content is resolved
+   */
+  private pushPseudoElementQuotes(pseudoprops: ElementStyle): Css.Str[] {
+    const originalQuotes = this.quotes;
+    this.quotes = resolveQuotes(
+      getProp(pseudoprops, "quotes")?.evaluate(this.context),
+      originalQuotes,
+    );
+    return originalQuotes;
   }
 
   /**
@@ -6590,6 +6605,7 @@ export class CascadeInstance {
       this.pushCounters(markerProps, elementStyle, true, element, true);
       const content = markerProps["content"] as CascadeValue;
       if (content) {
+        const originalQuotes = this.pushPseudoElementQuotes(markerProps);
         markerProps["content"] = content.filterValue(
           new ContentPropVisitor(
             this,
@@ -6599,6 +6615,7 @@ export class CascadeInstance {
             "marker",
           ),
         );
+        this.quotes = originalQuotes;
       }
       this.processMarkerPseudoelementProps(
         markerProps,
