@@ -1889,7 +1889,7 @@ export class Tokenizer {
           position -= 2;
           break;
         case Action.URL:
-          tokenPosition = position++;
+          tokenPosition = position;
           actions = actionsURLInside;
           continue;
         case Action.URL1:

@@ -473,6 +473,8 @@ describe("css-parser", function () {
           [String.raw`url('a\'b(c)') x`, "a'b(c)"],
           [String.raw`url(a\)b\(\"\ c) x`, 'a)b(" c'],
           [String.raw`url("a\22 b\62") x`, 'a"bb'],
+          [String.raw`url(\\) x`, "\\"],
+          [String.raw`url( \)a ) x`, ")a"],
         ]) {
           const tokens = tokenize(text);
           expect(tokens[0].type).withContext(text).toBe(URL);
