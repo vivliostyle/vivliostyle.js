@@ -118,6 +118,126 @@ describe("css-parser", function () {
         expect(expression.evaluate(context)).toBe(true);
       });
 
+      it("evaluates conditions as the browser does for print", function () {
+        Object.entries({
+          // Issue #2558
+          "(min-width: 99999px) or (min-width: 0)": true,
+          "(min-width: 99999px) or (max-width: 0)": false,
+          // Issue #2643
+          "not (max-width: 1px)": true,
+          "(not (max-width: 1px))": true,
+          "not (not (width))": true,
+          "not (min-width: 0)": false,
+          "(width) and (not (max-width: 1px))": true,
+          "print and not (max-width: 1px)": true,
+          // Issue #2559
+          "(min-width: 0px), not (min-width: 0px)": true,
+          "not (min-width: 0px), (min-width: 0px)": true,
+          // `not` before a media type negates the whole query
+          "not print": false,
+          "not screen": true,
+          "not print and (max-width: 1px)": true,
+          "not print and (width) and (max-width: 1px)": true,
+          "not print and (width)": false,
+          "not print, print": true,
+          // Issue #2557
+          "not and": false,
+          "not or": false,
+          "not not": false,
+          "not only": false,
+          "not layer": false,
+          // An unknown feature is neither true nor false
+          "(foo)": false,
+          "not (foo)": false,
+          "not (foo: 1)": false,
+          "not (foo > 1)": false,
+          "not (width: foo)": false,
+          "(foo) or (width)": true,
+          "(not (grid)) and (not (grid))": true,
+          "not ((grid) or (max-width: 1px))": true,
+          "not ((foo) or (grid))": false,
+          "not ((grid) or (foo))": false,
+          "not ((foo) and (max-width: 1px))": true,
+          "not ((max-width: 1px) and (foo))": true,
+          "not ((foo) and (width))": false,
+          "not ((width) and (foo))": false,
+          "(foo\\29\\2c\\28 width)": false,
+          "(foo\\29\\2c\\28 width: 1)": false,
+          "(update)": false,
+          "not (update)": true,
+          "(update: none)": true,
+          "not (orientation: bogus)": false,
+          "(min-orientation: landscape)": false,
+          "(monochrome = 0)": true,
+          "(0 = monochrome)": true,
+          "not (monochrome = 1)": true,
+          // An invalid value or range is unknown
+          "not (width > foo)": false,
+          "not (0 < foo < 1)": false,
+          "not (1px < width > 1px)": false,
+          "not (900px < width < 1000px)": true,
+          "not (700px < width < 1000px)": false,
+          "(aspect-ratio > -1)": false,
+          "not (max-aspect-ratio: -1)": false,
+          "not (orientation = portrait)": false,
+          "(min-width: 600)": false,
+          "(min-width: calc(1px + 1px))": true,
+          "(min-width: 1pvw)": true,
+          "(max-width: 1pvw)": false,
+          "(1pvw < width < 200pvw)": true,
+          "not (width > 1pvw)": false,
+          "(max-width: calc(1px - -1px))": false,
+          "(min-resolution: calc(1dpi + 1dpi))": true,
+          "(min-width)": false,
+          // Issue #2561, Issue #2644
+          aLL: true,
+          "Print AND (Min-Width: 0)": true,
+          "NOT (WIDTH > 1px)": false,
+          // Issue #2642
+          "(orientation: landscape)": true,
+          "(orientation: portrait)": false,
+          "(orientation)": true,
+          "(min-aspect-ratio: 4/3)": true,
+          "(aspect-ratio > 4/3)": false,
+          "(min-monochrome: 0)": true,
+          "(min-color-index: 0)": true,
+          // Issue #2592, Issue #2593
+          "(min-resolution: 1dpi)": true,
+          "(min-resolution: calc(1dpi * 2))": true,
+          "(max-resolution: 1dpi)": false,
+          "(grid: 0)": true,
+          "(grid)": false,
+          "not (grid)": true,
+        }).forEach(([query, expected]) => {
+          const { expression, mediaScope } = parseMediaQuery(query);
+          const context = new adapt_exprs.Context(mediaScope, 800, 600, 16, 20);
+          expect(!!expression.evaluate(context))
+            .withContext(query)
+            .toBe(expected);
+        });
+      });
+
+      it("rejects `not` mixed with `and` or `or`", function () {
+        [
+          "(width) and not (grid)",
+          "(grid) or not (grid)",
+          "(not (grid) and (width))",
+        ].forEach((query) => {
+          const mediaHandler = new adapt_cssparse.ParserHandler(
+            new adapt_exprs.LexicalScope(null),
+          );
+          expect(
+            adapt_cssparse.parseMediaQuery(
+              new adapt_csstok.Tokenizer(query, mediaHandler),
+              mediaHandler,
+              "",
+            ),
+          )
+            .withContext(query)
+            .toBeNull();
+        });
+      });
+
       it("evaluates media feature ranges (Issue #2591)", function () {
         Object.entries({
           "(width > 799px)": true,
@@ -170,7 +290,9 @@ describe("css-parser", function () {
           const { expression, mediaScope } = parseMediaQuery(text);
           const context = new adapt_exprs.Context(mediaScope, 800, 600, 16, 20);
           context.rootFontSize = 10;
-          expect(expression.evaluate(context)).withContext(text).toBe(expected);
+          expect(!!expression.evaluate(context))
+            .withContext(text)
+            .toBe(expected);
         });
       });
     });

@@ -708,6 +708,9 @@ export const OP_MEDIA_AND: number = TokenType.LAST + 1;
 export const OP_MEDIA_OR: number = TokenType.LAST + 2;
 export const OP_MEDIA_NOT: number = TokenType.LAST + 3;
 
+/** `not` before a media type, which negates the whole media query */
+const OP_MEDIA_NOT_QUERY: number = TokenType.LAST + 4;
+
 (() => {
   actionsBase[TokenType.IDENT] = Action.IDENT;
   actionsBase[TokenType.STAR] = Action.SELECTOR_START;
@@ -1063,7 +1066,14 @@ export class Parser {
           val = new Exprs.Not(handler.getScope(), val);
         } else if (tok == -TokenType.MINUS) {
           val = new Exprs.Negate(handler.getScope(), val);
-        } else if (tok == -OP_MEDIA_NOT) {
+        } else if (
+          (tok == -OP_MEDIA_NOT_QUERY && op == OP_MEDIA_AND) ||
+          (tok == -OP_MEDIA_NOT && op == TokenType.EOF)
+        ) {
+          // Not reduced yet, as `and` or `or` may follow
+          valStack.push(tok);
+          break;
+        } else if (tok == -OP_MEDIA_NOT || tok == -OP_MEDIA_NOT_QUERY) {
           // `not` operator in `@media` or `@supports`
           val = new Exprs.NotMedia(handler.getScope(), val);
         } else {
@@ -2282,8 +2292,27 @@ export class Parser {
             ) {
               if (token.text.toLowerCase() == "not") {
                 tokenizer.consume();
+                if (token1.type === TokenType.O_PAR) {
+                  // `not (...)` or `print and not (...)`,
+                  // but not `(...) and not (...)`
+                  if (
+                    valStack.at(-1) === OP_MEDIA_OR ||
+                    (valStack.at(-1) === OP_MEDIA_AND &&
+                      !(valStack.at(-2) as Exprs.Val).isMediaName())
+                  ) {
+                    this.exprError("E_CSS_SYNTAX", token);
+                  } else {
+                    valStack.push(-OP_MEDIA_NOT);
+                  }
+                  continue;
+                }
+                // `not` before an invalid media type is ignored, as neither
+                // of them matches
+                if (!/^(and|or|not|only|layer)$/i.test(token1.text)) {
+                  valStack.push(-OP_MEDIA_NOT_QUERY);
+                }
                 valStack.push(
-                  new Exprs.MediaName(handler.getScope(), true, token1.text),
+                  new Exprs.MediaName(handler.getScope(), token1.text),
                 );
               } else {
                 if (token.text.toLowerCase() == "only") {
@@ -2291,7 +2320,7 @@ export class Parser {
                   token = token1;
                 }
                 valStack.push(
-                  new Exprs.MediaName(handler.getScope(), false, token.text),
+                  new Exprs.MediaName(handler.getScope(), token.text),
                 );
               }
             } else if (
