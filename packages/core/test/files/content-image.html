@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Images in the content property</title>
+    <style>
+      @page {
+        size: 400px 640px;
+        margin: 30px;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p,
+      .block {
+        margin: 0 0 8px;
+      }
+      .fail {
+        color: red;
+      }
+      .image {
+        content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Crect width='40' height='20' fill='green'/%3E%3C/svg%3E");
+      }
+      .alt {
+        content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Crect width='40' height='20' fill='green'/%3E%3C/svg%3E") / "Alternative text";
+      }
+      .size {
+        width: 120px;
+        height: 30px;
+      }
+      .gradient {
+        content: linear-gradient(purple, yellow);
+        width: 120px;
+        height: 30px;
+      }
+      .set {
+        content: image-set(url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40'%3E%3Crect width='80' height='40' fill='green'/%3E%3C/svg%3E") 2x);
+      }
+      .not-replaced {
+        content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Crect width='40' height='20' fill='red'/%3E%3C/svg%3E") "FAIL";
+      }
+      .before-gradient::before {
+        content: linear-gradient(purple, yellow);
+        display: block;
+        width: 120px;
+        height: 30px;
+      }
+      .before-set::before {
+        content: image-set(url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40'%3E%3Crect width='80' height='40' fill='green'/%3E%3C/svg%3E") 2x);
+      }
+    </style>
+  </head>
+  <body>
+    <p>Green images of 40 × 20px, and no red:</p>
+    <p>Inline <span class="image fail">FAIL</span> element</p>
+    <p>Link <a class="image fail" href="#x">FAIL</a> element</p>
+    <p>An img <img class="image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Crect width='40' height='20' fill='red'/%3E%3C/svg%3E" alt="" /> element</p>
+    <p>Alternative text <span class="alt fail">FAIL</span> not displayed</p>
+    <p>image-set() <span class="set fail">FAIL</span></p>
+    <p class="before-set">image-set() in ::before</p>
+    <div class="image fail block"><p>FAIL</p></div>
+    <p>120 × 30px:</p>
+    <div class="image size fail block">FAIL</div>
+    <p>Purple to yellow, 120 × 30px:</p>
+    <div class="gradient fail block">FAIL</div>
+    <p class="before-gradient">after ::before</p>
+    <p class="not-replaced">An image and text do not replace the element.</p>
+  </body>
+</html>
