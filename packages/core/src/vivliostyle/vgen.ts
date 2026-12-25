@@ -239,6 +239,7 @@ const REPLACED_ELEMENTS = new Set([
   "audio",
   "button",
   "canvas",
+  "details",
   "embed",
   "iframe",
   "img",
@@ -332,6 +333,15 @@ function markerElementTarget(
       (value(style, "behavior") ?? Css.ident.none) !== Css.ident.none
     ) {
       // A block whose content is not rendered as its children, e.g., SVG
+      return null;
+    }
+    if (
+      ["overflow", "overflow-x", "overflow-y"].some(
+        (name) =>
+          (value(style, name) ?? Css.ident.visible) !== Css.ident.visible,
+      )
+    ) {
+      // The block would clip the marker
       return null;
     }
     const blockDirection = value(style, "direction");
@@ -429,6 +439,43 @@ function inheritMovedMarkerStyle(
   for (const probe of probes) {
     probe.remove();
   }
+}
+
+/**
+ * Whether each image of `list-style-image` has a natural size, or null if it
+ * could not be loaded, by URL (see ViewFactory.checkMarkerImage()).
+ */
+const markerImagesSized = new Map<string, boolean | null>();
+
+/**
+ * How the image of `list-style-image` is shown as the marker:
+ * - "content": as `content: <image> " "` of the native ::marker
+ * - "native": as the `list-style-image` of the list item
+ * - "element": as `list-style-image` in a ::marker generated as an element, or
+ *   "native" if it cannot be placed (see ViewFactory.placeMarkerElement())
+ *
+ * `content` has no default size for an image without a natural size, e.g., an
+ * SVG image with neither `width` nor `height`, or a gradient, unlike
+ * `list-style-image` (Issue #2696). However, the space that Chromium puts
+ * after the image of `list-style-image` is not enlarged by `zoom`, so it is
+ * lost in the zoomed view (see `--viv-outputPixelRatio`).
+ * @returns null if the marker is not the image of `list-style-image`
+ */
+function markerImageMethod(computedStyle: {
+  [key: string]: Css.Val;
+}): "content" | "native" | "element" | null {
+  const image = CssCascade.getMarkerListStyleImage(
+    computedStyle["--viv-marker-content"],
+    computedStyle["list-style-image"],
+  );
+  if (!image) {
+    return null;
+  }
+  if (Base.browserType !== "chromium") {
+    return "native";
+  }
+  const sized = image instanceof Css.URL && markerImagesSized.get(image.url);
+  return sized ? "content" : sized === null ? "native" : "element";
 }
 
 function applyWebKitMarkerFallback(computedStyle: {
@@ -2656,14 +2703,18 @@ export class ViewFactory
   ): CssCascade.ElementStyle {
     const pseudos = CssCascade.getStyleMap(elementStyle, "_pseudos");
     if (pseudos?.["marker"]) {
-      const target = markerElementTarget(
-        element,
-        pseudos,
-        styler,
-        this.context,
-        nodeContext.writingMode,
-        nodeContext.direction,
-      );
+      const imageMethod = markerImageMethod(computedStyle);
+      const target =
+        imageMethod && imageMethod !== "element"
+          ? null
+          : markerElementTarget(
+              element,
+              pseudos,
+              styler,
+              this.context,
+              nodeContext.writingMode,
+              nodeContext.direction,
+            );
       if (target) {
         // No native marker
         computedStyle["list-style-type"] = Css.ident.none;
@@ -2701,6 +2752,46 @@ export class ViewFactory
       };
     }
     return elementStyle;
+  }
+
+  /**
+   * Load the image of `list-style-image` used as the marker, if how to show it
+   * depends on whether it has a natural size (see markerImageMethod()).
+   */
+  private checkMarkerImage(computedStyle: {
+    [key: string]: Css.Val;
+  }): Task.Result<boolean> {
+    const image = computedStyle["list-style-image"];
+    if (
+      !(image instanceof Css.URL) ||
+      markerImageMethod(computedStyle) !== "element" ||
+      markerImagesSized.has(image.url)
+    ) {
+      return Task.newResult(true);
+    }
+    const frame: Task.Frame<boolean> = Task.newFrame("checkMarkerImage");
+    const imageElement = new Image();
+    Net.loadElement(imageElement, image.url)
+      .get()
+      .then(() => {
+        const continuation = frame.suspend();
+        const finish = (sized: boolean) => {
+          markerImagesSized.set(
+            image.url,
+            imageElement.naturalWidth ? sized : null,
+          );
+          continuation.schedule(true);
+        };
+        // Rejected for an SVG image without a natural size
+        createImageBitmap(imageElement).then(
+          (bitmap) => {
+            bitmap.close();
+            finish(true);
+          },
+          () => finish(false),
+        );
+      });
+    return frame.result();
   }
 
   /**
@@ -2967,23 +3058,26 @@ export class ViewFactory
       !(blockSize === Css.ident.auto || Css.isDefaultingValue(blockSize));
     nodeContext.flexContainer =
       display === Css.ident.flex || isFixedSizeGridContainer;
-    elementStyle = this.placeMarkerElement(
-      nodeContext,
-      element,
-      elementStyle,
-      computedStyle,
-      styler,
-    );
-    this.createShadows(
-      nodeContext,
-      element,
-      isRoot,
-      elementStyle,
-      computedStyle,
-      styler,
-      this.context,
-      nodeContext.shadowContext,
-    ).then((shadowParam) => {
+    const shadowResult = this.checkMarkerImage(computedStyle).thenAsync(() => {
+      elementStyle = this.placeMarkerElement(
+        nodeContext,
+        element,
+        elementStyle,
+        computedStyle,
+        styler,
+      );
+      return this.createShadows(
+        nodeContext,
+        element,
+        isRoot,
+        elementStyle,
+        computedStyle,
+        styler,
+        this.context,
+        nodeContext.shadowContext,
+      );
+    });
+    shadowResult.then((shadowParam) => {
       nodeContext.nodeShadow = shadowParam;
       const position = computedStyle["position"] as Css.Ident;
       let floatSide: Css.Val | null = computedStyle["float"];
@@ -3459,7 +3553,11 @@ export class ViewFactory
         // Keep display: list-item so the browser's native ::marker is used.
         if (firstTime && !(markerNone && Base.browserType === "webkit")) {
           tag = "li";
-          if (markerContent && !markerNone) {
+          const imageMethod = markerImageMethod(computedStyle);
+          if (imageMethod && imageMethod !== "content") {
+            // Leave the image to list-style-image
+            delete computedStyle["--viv-marker-content"];
+          } else if (markerContent && !markerNone) {
             // We control marker content via --viv-marker-content CSS custom
             // property. WebKit cannot render content on ::marker, so fall
             // back to list-style-* when the resolved marker can be expressed
@@ -3970,9 +4068,12 @@ export class ViewFactory
         }
         delete computedStyle["content"];
 
-        // Preload marker images referenced via --viv-marker-content so that
-        // pagination waits for them, avoiding late reflow.
-        const markerContent = computedStyle["--viv-marker-content"];
+        // Preload marker images referenced via --viv-marker-content or
+        // list-style-image so that pagination waits for them, avoiding late
+        // reflow.
+        const markerContent =
+          computedStyle["--viv-marker-content"] ||
+          (isListItem && computedStyle["list-style-image"]);
         if (markerContent) {
           const markerValues =
             markerContent instanceof Css.SpaceList

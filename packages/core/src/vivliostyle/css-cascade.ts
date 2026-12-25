@@ -997,6 +997,26 @@ export function getStyleMap(
   return style[name] as ElementStyleMap;
 }
 
+/**
+ * The image of `list-style-image`, if the content of ::marker is made of it
+ * (see CascadeInstance.resolveMarkerContent()).
+ */
+export function getMarkerListStyleImage(
+  content: Css.Val | undefined,
+  listStyleImage: Css.Val | undefined,
+): Css.Val | null {
+  if (!(content instanceof Css.SpaceList) || !listStyleImage) {
+    return null;
+  }
+  const [image, space, ...rest] = content.values;
+  return image.toString() === listStyleImage.toString() &&
+    space instanceof Css.Str &&
+    !space.str.trim() &&
+    !rest.length
+    ? listStyleImage
+    : null;
+}
+
 export function getMutableStyleMap(
   style: ElementStyle,
   name: string,
@@ -7011,7 +7031,9 @@ export class CascadeInstance {
    * `text-combine-upright: digits` in vertical text, or `text-spacing-trim`
    * for adjacent punctuation, e.g., `１．\u3000` from
    * `text-transform: full-width`, which only Chromium supports natively, and
-   * only if the list item has its own text. Which of them is used is decided
+   * only if the list item has its own text. Also, in Chromium, if it is the
+   * image of `list-style-image`, which the native one cannot show well if the
+   * image has no natural size (Issue #2696). Which of them is used is decided
    * when the view of the list item is generated, by where the marker can be
    * put (see ViewFactory.placeMarkerElement()). An outside marker is an
    * inline-flex box of zero inline size at the start of the first line, which
@@ -7030,6 +7052,19 @@ export class CascadeInstance {
     if (!Display.isListItem(display) || Display.isInlineLevel(display)) {
       return false;
     }
+    // The content resolved for the native ::marker
+    const content = (elementStyle["--viv-marker-content"] as CascadeValue)
+      ?.value;
+    if (!content) {
+      return false;
+    }
+    const image =
+      Base.browserType === "chromium"
+        ? getMarkerListStyleImage(
+            content,
+            (elementStyle["list-style-image"] as CascadeValue)?.value,
+          )
+        : null;
     const digits =
       TextCombineUpright.isVerticalTypographicMode(
         this.getInheritedPropertyValue(
@@ -7052,21 +7087,17 @@ export class CascadeInstance {
       element,
       elementStyle,
     )?.toString();
-    if (!digits && spacingTrim === "space-all") {
-      return false;
-    }
-    // The content resolved for the native ::marker. Only a text marker, not
-    // an image
-    const content = (elementStyle["--viv-marker-content"] as CascadeValue)
-      ?.value;
-    if (!content) {
-      return false;
-    }
     const items = content instanceof Css.SpaceList ? content.values : [content];
-    if (!items.every((item) => item instanceof Css.Str)) {
-      return false;
+    if (!image) {
+      if (!digits && spacingTrim === "space-all") {
+        return false;
+      }
+      // Only a text marker, not `content` with an image
+      if (!items.every((item) => item instanceof Css.Str)) {
+        return false;
+      }
     }
-    if (!digits) {
+    if (!image && !digits) {
       let text = items.map((item) => (item as Css.Str).str).join("");
       let transform = (pseudoProps["text-transform"] as CascadeValue)?.evaluate(
         this.context,
@@ -7121,8 +7152,19 @@ export class CascadeInstance {
         elementStyle,
       ) ?? Css.ident.outside;
     pseudoProps["list-style-position"] = new CascadeValue(listStylePosition, 0);
+    if (image) {
+      pseudoProps["list-style-image"] = new CascadeValue(image, 0);
+    }
     if (listStylePosition === Css.ident.outside) {
       pseudoProps["display"] = new CascadeValue(Css.getName("inline-flex"), 0);
+      // The white space at the start of the list item is still at the start
+      // of the line
+      pseudoProps["white-space-trim"] = new CascadeValue(
+        Css.getName("discard-after"),
+        0,
+      );
+    } else if (image) {
+      pseudoProps["display"] = new CascadeValue(Css.ident.inline_block, 0);
     }
     return true;
   }
@@ -7161,12 +7203,21 @@ export class CascadeInstance {
         elementStyle,
         ownerProps,
       );
-      if (listStyleImage instanceof Css.URL) {
-        // list-style-image: <URL> -> content: <URL> " "
+      if (
+        listStyleImage instanceof Css.URL ||
+        listStyleImage instanceof Css.Func
+      ) {
+        // list-style-image: <image> -> content: <image> " "
         pseudoProps["content"] = new CascadeValue(
           new Css.SpaceList([listStyleImage, new Css.Str(" ")]),
           0,
         );
+        // The view of the list item may use the list-style-image instead (see
+        // getMarkerListStyleImage())
+        owner["list-style-image"] =
+          (owner["list-style-image"] as CascadeValue)?.withValue(
+            listStyleImage,
+          ) ?? new CascadeValue(listStyleImage, 0);
       } else if (listStyleType instanceof Css.Str) {
         // list-style-type: <string>
         pseudoProps["content"] = new CascadeValue(listStyleType, 0);

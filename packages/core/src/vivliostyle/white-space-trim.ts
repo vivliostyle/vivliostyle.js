@@ -292,7 +292,12 @@ function computeElementInfo(
   }
   const inlineBox = !replaced && NON_ATOMIC_INLINE_DISPLAY.test(display);
   const blockContainer = !replaced && BLOCK_CONTAINER_DISPLAY.test(display);
-  const applies = inlineBox || blockContainer;
+  const applies =
+    inlineBox ||
+    blockContainer ||
+    // An outside ::marker generated as an element, though it is inline-flex
+    // (see CascadeInstance.processMarkerElementProps())
+    element.getAttribute("data-adapt-pseudo") === "marker";
   if (applies) {
     discardAfterInUse ||= trim.after;
     discardInnerInUse ||= trim.inner;

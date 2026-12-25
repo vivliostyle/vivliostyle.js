@@ -1771,6 +1771,12 @@ span[data-viv-leader] {
 [data-adapt-pseudo="marker"] > ._viv-marker-outside-content {
   flex: none;
 }
+[data-adapt-pseudo="marker"] > ._viv-marker-image {
+  display: list-item !important;
+  list-style-position: inside;
+  /* Cancel the 7px that Chromium puts after the image, not enlarged by zoom */
+  margin-inline-end: calc(-7px * var(--viv-devicePixelRatio,1) / var(--viv-outputPixelRatio,1));
+}
 /* ::footnote-marker inherits --viv-marker-content from the footnote element */
 .-vivliostyle-footnote-content::marker {
   content: var(--viv-marker-content);

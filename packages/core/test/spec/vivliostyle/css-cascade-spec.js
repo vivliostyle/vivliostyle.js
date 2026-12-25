@@ -2788,6 +2788,63 @@ describe("css-cascade", function () {
         );
       });
 
+      it("resolves the marker content from list-style-image", function () {
+        for (const image of [
+          new adapt_css.URL("marker.svg"),
+          new adapt_css.Func("linear-gradient", [
+            adapt_css.getName("red"),
+            adapt_css.getName("blue"),
+          ]),
+        ]) {
+          const elementStyle = listItemStyle(adapt_css.getName("decimal"));
+          elementStyle["list-style-image"] = value(image);
+          newCascadeInstance().processMarkerPseudoelementProps(
+            {},
+            document.createElement("li"),
+            elementStyle,
+          );
+          const content = elementStyle["--viv-marker-content"].value;
+          expect(content.toString()).toBe(`${image} " "`);
+          const listStyleImage = elementStyle["list-style-image"].value;
+          expect(listStyleImage).toBe(image);
+          expect(
+            adapt_csscasc.getMarkerListStyleImage(content, listStyleImage),
+          ).toBe(image);
+        }
+      });
+
+      it("tells the content of ::marker from the list-style-image", function () {
+        const elementStyle = listItemStyle(adapt_css.getName("decimal"));
+        const image = new adapt_css.URL("list-style-image.svg");
+        elementStyle["list-style-image"] = value(image);
+        const content = new adapt_css.SpaceList([
+          new adapt_css.URL("content.svg"),
+          new adapt_css.Str(" "),
+        ]);
+        newCascadeInstance().processMarkerPseudoelementProps(
+          { content: value(content) },
+          document.createElement("li"),
+          elementStyle,
+        );
+        const markerContent = elementStyle["--viv-marker-content"].value;
+        expect(markerContent.toString()).toBe(content.toString());
+        expect(
+          adapt_csscasc.getMarkerListStyleImage(markerContent, image),
+        ).toBeNull();
+        for (const other of [
+          undefined,
+          new adapt_css.Str("1. "),
+          image,
+          new adapt_css.SpaceList([image, new adapt_css.Str(" 1. ")]),
+          new adapt_css.SpaceList([image, image]),
+          new adapt_css.SpaceList([image, new adapt_css.Str(" "), image]),
+        ]) {
+          expect(adapt_csscasc.getMarkerListStyleImage(other, image))
+            .withContext(String(other))
+            .toBeNull();
+        }
+      });
+
       it("keeps content: none instead of list-style-type", function () {
         for (const type of ["decimal", "disc"]) {
           const elementStyle = listItemStyle(adapt_css.getName(type));

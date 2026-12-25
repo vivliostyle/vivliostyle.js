@@ -1032,6 +1032,11 @@ module.exports = [
         title: "::marker with content: none",
       },
       {
+        file: "counter-style/marker-image-size.html",
+        title:
+          "list-style-image without a natural size (Issue #2696, Issue #2697)",
+      },
+      {
         file: "counter-style/list-style-position.html",
         title: "list-style-position (PR #1609)",
       },

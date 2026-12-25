@@ -437,6 +437,24 @@ describe("white-space-trim", function () {
     );
   });
 
+  it("trims the white space after an outside marker box (inline-flex)", function () {
+    for (const pseudo of [null, "marker"]) {
+      const listItem = document.createElement("div");
+      container.appendChild(listItem);
+      registerElement(listItem, "block");
+      const box = document.createElement("span");
+      box.style.display = "inline-flex";
+      if (pseudo) {
+        box.setAttribute("data-adapt-pseudo", pseudo);
+      }
+      listItem.appendChild(box);
+      registerElement(box, "inline-flex", "discard-after");
+      expect(trimText({}, "\n  text", Vtree.Whitespace.IGNORE, listItem))
+        .withContext(pseudo)
+        .toBe(pseudo ? "text" : "\n  text");
+    }
+  });
+
   it("does not apply discard-before to an inline-flex box", function () {
     const scope = {};
     const textNode = addText(container, "a ", Vtree.Whitespace.IGNORE, scope);
