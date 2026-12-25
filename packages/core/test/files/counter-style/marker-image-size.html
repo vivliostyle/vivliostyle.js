@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>list-style-image without a natural size</title>
+    <style>
+      @page {
+        size: 640px 900px;
+        margin: 30px;
+      }
+      :root {
+        font: 18px/27px sans-serif;
+      }
+      body {
+        margin: 0;
+      }
+      p {
+        margin: 0 0 9px;
+      }
+      ul,
+      ol {
+        margin: 0 0 9px;
+        padding-inline-start: 36px;
+      }
+      .columns {
+        columns: 2;
+        margin-block-end: 9px;
+      }
+      .ratio {
+        list-style-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22%3E%3Ccircle cx=%225%22 cy=%225%22 r=%225%22 fill=%22blue%22/%3E%3C/svg%3E");
+      }
+      .no-ratio {
+        list-style-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22blue%22/%3E%3C/svg%3E");
+      }
+      .width {
+        list-style-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22 width=%229%22%3E%3Ccircle cx=%225%22 cy=%225%22 r=%225%22 fill=%22blue%22/%3E%3C/svg%3E");
+      }
+      .sized {
+        list-style-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22 width=%229%22 height=%229%22%3E%3Ccircle cx=%225%22 cy=%225%22 r=%225%22 fill=%22blue%22/%3E%3C/svg%3E");
+      }
+      .gradient {
+        list-style-image: linear-gradient(blue, blue);
+      }
+      .broken {
+        list-style-image: url("data:image/png;base64,AAAA");
+      }
+      .inside {
+        list-style-position: inside;
+      }
+      .large-marker li::marker {
+        font-size: 2em;
+      }
+      .full-width-marker li::marker {
+        text-transform: full-width;
+      }
+      .before::before {
+        content: "Generated: ";
+      }
+      .pseudo {
+        margin: 0 0 9px 36px;
+      }
+      .pseudo::before {
+        display: list-item;
+        content: "Generated list item";
+      }
+      .clipped {
+        overflow: hidden;
+      }
+      table {
+        border-spacing: 0;
+      }
+      td {
+        padding: 0;
+      }
+      .vertical {
+        writing-mode: vertical-rl;
+        block-size: 90px;
+        inline-size: 180px;
+      }
+      .page {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Every marker in this file is a small blue image, about half as high as
+      the font size, with a space before the text, unless the item says
+      something else.
+    </p>
+    <div class="columns">
+      <ul>
+        <li class="ratio">SVG with a viewBox only</li>
+        <li class="no-ratio">SVG without a viewBox</li>
+        <li class="width">SVG with a viewBox and a width</li>
+        <li class="sized">SVG with a width and a height</li>
+        <li class="gradient">Gradient</li>
+      </ul>
+      <ul class="inside">
+        <li class="ratio">SVG with a viewBox only</li>
+        <li class="no-ratio">SVG without a viewBox</li>
+        <li class="width">SVG with a viewBox and a width</li>
+        <li class="sized">SVG with a width and a height</li>
+        <li class="gradient">Gradient</li>
+      </ul>
+    </div>
+    <p>In ordered lists (no numbers):</p>
+    <div class="columns">
+      <ol>
+        <li class="ratio">SVG with a viewBox only</li>
+        <li class="gradient">Gradient</li>
+      </ol>
+      <ol class="inside">
+        <li class="ratio">SVG with a viewBox only</li>
+        <li class="gradient">Gradient</li>
+      </ol>
+    </div>
+    <p>If the image cannot be loaded, a bullet and the number 1:</p>
+    <div class="columns">
+      <ul>
+        <li class="broken">Bullet</li>
+      </ul>
+      <ol>
+        <li class="broken">Number</li>
+      </ol>
+    </div>
+    <p>Relative to the font size, and on the right in right-to-left text:</p>
+    <ul class="ratio" style="font-size: 36px; line-height: 45px">
+      <li>Image twice as large</li>
+    </ul>
+    <ul class="ratio large-marker">
+      <li>Image twice as large (::marker with font-size: 2em)</li>
+    </ul>
+    <ul class="ratio" dir="rtl">
+      <li>Marker on the right</li>
+    </ul>
+    <p>With text-transform: full-width, the space can be wider:</p>
+    <ul class="ratio full-width-marker">
+      <li>::marker with text-transform: full-width</li>
+    </ul>
+    <p class="page">In list items that start with other content:</p>
+    <ul class="ratio">
+      <li>
+        <p>Paragraph</p>
+        <p>Second paragraph, no marker</p>
+      </li>
+      <li class="before">text after ::before</li>
+      <li></li>
+      <li>After an empty list item, which has a marker</li>
+      <li>
+        <div class="clipped">Block with overflow: hidden</div>
+      </li>
+      <li>
+        <table>
+          <tr>
+            <td>Table</td>
+          </tr>
+        </table>
+      </li>
+      <li>
+        <ul>
+          <li>Nested list, a marker for each list</li>
+        </ul>
+      </li>
+      <li style="list-style-image: none">
+        list-style-image: none, a black bullet
+      </li>
+    </ul>
+    <div class="pseudo ratio">After ::before with display: list-item</div>
+    <p>In vertical text:</p>
+    <div class="vertical">
+      <ul class="ratio">
+        <li>Outside</li>
+      </ul>
+      <ul class="ratio inside">
+        <li>Inside</li>
+      </ul>
+    </div>
+    <ul class="ratio">
+      <li>
+        List item divided by a page break
+        <div class="page">Second page of the list item, no marker</div>
+      </li>
+      <li>Next list item</li>
+    </ul>
+  </body>
+</html>

@@ -129,13 +129,16 @@ export class PseudoelementStyler implements PseudoElement.PseudoelementStyler {
 
 export const MARKER_OUTSIDE_CLASS = "_viv-marker-outside";
 export const MARKER_OUTSIDE_CONTENT_CLASS = "_viv-marker-outside-content";
+export const MARKER_IMAGE_CLASS = "_viv-marker-image";
 
 /**
  * ::marker generated as an element (see
  * CascadeInstance.processMarkerElementProps()). Return the element that
  * receives the marker content. The content of an outside marker is wrapped
  * in a single flex item of the zero-size inline-flex marker box, so that it
- * overflows the box on the start side.
+ * overflows the box on the start side. The image of `list-style-image`, the
+ * first item of the content, is shown by the native ::marker of a list item
+ * in the marker box, followed by the rest of the content, a space.
  */
 function processMarker(
   element: Element,
@@ -143,12 +146,21 @@ function processMarker(
 ): Element {
   const outside = styles["list-style-position"] === Css.ident.outside;
   delete styles["list-style-position"];
-  if (!outside) {
+  const items =
+    styles["content"] instanceof Css.SpaceList ? styles["content"].values : [];
+  const image = items[0] instanceof Css.Str ? null : items[0];
+  if (!outside && !image) {
     return element;
   }
-  element.classList.add(MARKER_OUTSIDE_CLASS);
   const content = element.ownerDocument.createElementNS(Base.NS.XHTML, "span");
-  content.classList.add(MARKER_OUTSIDE_CONTENT_CLASS);
+  if (outside) {
+    element.classList.add(MARKER_OUTSIDE_CLASS);
+    content.classList.add(MARKER_OUTSIDE_CONTENT_CLASS);
+  }
+  if (image) {
+    content.classList.add(MARKER_IMAGE_CLASS);
+    styles["content"] = new Css.SpaceList(items.slice(1));
+  }
   element.appendChild(content);
   return content;
 }
