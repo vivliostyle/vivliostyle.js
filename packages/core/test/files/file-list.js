@@ -240,6 +240,10 @@ module.exports = [
         file: "css-parse-error/any-link-pseudo-class.html",
         title: ":any-link pseudo-class (PR #2093)",
       },
+      {
+        file: "css-parse-error/empty-and-malformed-declarations.html",
+        title: "Empty and malformed declarations (Issue #2653)",
+      },
     ],
   },
   {

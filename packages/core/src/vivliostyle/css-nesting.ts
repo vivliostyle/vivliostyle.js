@@ -115,17 +115,20 @@ function expandBlock(
       continue;
     }
 
-    flushDeclarations();
     const rule = readStyleRule(input, index, end);
     if (!rule) {
+      // An empty or malformed declaration stays in the rule. As a statement,
+      // it would invalidate the rule that follows.
       const raw = readUntilSemicolonOrBrace(input, index, end);
-      statements.push(compactWhitespace(raw.text));
+      (parentSelector ? declarations : statements).push(
+        compactWhitespace(raw.text),
+      );
       index = raw.end;
       continue;
     }
     if (
       parentSelector &&
-      shouldKeepRuleLikeChunkInDeclarations(input, index, rule)
+      !isPlausibleNestedSelectorPrelude(input, index, rule.blockStart - 1)
     ) {
       const raw = readRuleLikeDeclaration(input, index, rule.end, end);
       declarations.push(compactWhitespace(raw.text));
@@ -133,6 +136,7 @@ function expandBlock(
       continue;
     }
 
+    flushDeclarations();
     const selector = parentSelector
       ? expandNestedSelectorList(parentSelector, rule.prelude)
       : replaceScopeAmpersands(rule.prelude);
@@ -518,23 +522,6 @@ function readStyleRule(
     blockEnd,
     end: blockEnd + 1,
   };
-}
-
-function shouldKeepRuleLikeChunkInDeclarations(
-  input: string,
-  start: number,
-  rule: {
-    prelude: string;
-    blockStart: number;
-    blockEnd: number;
-    end: number;
-  },
-): boolean {
-  if (!isPlausibleNestedSelectorPrelude(input, start, rule.blockStart - 1)) {
-    return true;
-  }
-  const bodyStart = skipIgnorable(input, rule.blockStart, rule.blockEnd);
-  return bodyStart < rule.blockEnd && input[bodyStart] === ";";
 }
 
 function isPlausibleNestedSelectorPrelude(

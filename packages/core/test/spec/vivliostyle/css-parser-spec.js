@@ -293,6 +293,110 @@ describe("css-parser", function () {
       });
     });
 
+    describe("empty and malformed declarations (Issue #2653)", function () {
+      let events;
+
+      beforeEach(function () {
+        events = [];
+        spyOn(handler, "property").and.callFake((name) => events.push(name));
+        spyOn(handler, "startRuleBody").and.callFake(() => events.push("{"));
+        spyOn(handler, "endRule").and.callFake(() => events.push("}"));
+      });
+
+      function parseStyleAttribute(text) {
+        events.length = 0;
+        handler.error.calls.reset();
+        adapt_cssparse.parseStyleAttribute(
+          new adapt_csstok.Tokenizer(text, handler),
+          handler,
+          "",
+        );
+        return events.join(" ");
+      }
+
+      it("ignores empty declarations in a style attribute", function () {
+        expect(parseStyleAttribute("; color: green;; top: 0;")).toBe(
+          "color top",
+        );
+        expect(parseStyleAttribute(" ; ")).toBe("");
+        expect(handler.error).not.toHaveBeenCalled();
+      });
+
+      it("skips a malformed declaration in a style attribute", function () {
+        for (const malformed of [
+          ":red",
+          "*zoom: 1",
+          "foo",
+          "10px",
+          "(a; b) left: 0",
+          "left: 0 }",
+          "} left: 0",
+          "{ left: 0; right: 0 } bottom: 0",
+        ]) {
+          expect(
+            parseStyleAttribute(`color: green; ${malformed}; top: 0`),
+          ).toBe("color top");
+          expect(handler.error).toHaveBeenCalled();
+        }
+      });
+
+      it("ends an at-rule in a style attribute at its block", function () {
+        expect(
+          parseStyleAttribute("color: green; @media all { left: 0 } top: 0"),
+        ).toBe("color top");
+        expect(parseStyleAttribute("color: green; @x; top: 0")).toBe(
+          "color top",
+        );
+      });
+
+      it("ignores empty declarations in every kind of rule", function (done) {
+        parse(
+          done,
+          `p { ; color: green;; top: 0 }
+          @page { ; margin: 0;; @top-left { ; content: "";; top: 0 }; left: 0 }
+          @font-face { ; font-family: A;; src: url(a) }
+          div { p { ; color: green;; top: 0 }; left: 0 }`,
+          function () {
+            expect(events.join(" ")).toBe(
+              "{ color top } " +
+                "{ margin { content top } left } " +
+                "{ font-family src } " +
+                "{ color top } { left }",
+            );
+            expect(handler.error).not.toHaveBeenCalled();
+          },
+        );
+      });
+
+      it("skips a malformed declaration in every kind of rule", function (done) {
+        parse(
+          done,
+          `p { :red; color: green; *zoom: 1; top: 0; #x: 1 }
+          @page { *zoom: 1; margin: 0; @top-left { :red; top: 0; foo } 10px; left: 0 }
+          div { p { *zoom: 1; color: green; [a]; top: 0 } :red; left: 0 }`,
+          function () {
+            expect(events.join(" ")).toBe(
+              "{ color top } " +
+                "{ margin { top } left } " +
+                "{ color top } { left }",
+            );
+          },
+        );
+      });
+
+      it("ends the rule after an unknown at-rule without a semicolon", function (done) {
+        parse(
+          done,
+          "p { color: green; @x } .a { top: 0 } @page { left: 0; @x } .b { right: 0 }",
+          function () {
+            expect(events.join(" ")).toBe(
+              "{ color } { top } { left } { right }",
+            );
+          },
+        );
+      });
+    });
+
     describe("tokenizer recovery", function () {
       it("advances past standalone invalid delimiter characters after previous tokens", function () {
         var tokens = tokenize("a `");
