@@ -44,6 +44,13 @@
       .broken {
         list-style-image: url("data:image/png;base64,AAAA");
       }
+      .broken-function {
+        list-style-image: image-set(url("data:image/png;base64,AAAA") 1x);
+      }
+      .invalid {
+        --image: linear-gradient(1);
+        list-style-image: var(--image);
+      }
       .inside {
         list-style-position: inside;
       }
@@ -115,13 +122,17 @@
         <li class="gradient">Gradient</li>
       </ol>
     </div>
-    <p>If the image cannot be loaded, a bullet and the number 1:</p>
+    <p>If the image cannot be loaded, bullets and the numbers 1 to 3:</p>
     <div class="columns">
       <ul>
         <li class="broken">Bullet</li>
+        <li class="broken-function">Bullet (image-set())</li>
+        <li class="invalid">Bullet (invalid value of var())</li>
       </ul>
       <ol>
         <li class="broken">Number</li>
+        <li class="broken-function">Number (image-set())</li>
+        <li class="invalid">Number (invalid value of var())</li>
       </ol>
     </div>
     <p>Relative to the font size, and on the right in right-to-left text:</p>

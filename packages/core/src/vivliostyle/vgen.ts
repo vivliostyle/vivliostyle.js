@@ -473,7 +473,15 @@ function markerImageMethod(computedStyle: {
   if (Base.browserType !== "chromium") {
     return "native";
   }
-  const sized = image instanceof Css.URL && markerImagesSized.get(image.url);
+  if (!(image instanceof Css.URL)) {
+    // Only the browser knows whether the image of another function, e.g.,
+    // `image-set()`, can be shown
+    return /-gradient$/.test((image as Css.Func).name) &&
+      CSS.supports("list-style-image", image.toString())
+      ? "element"
+      : "native";
+  }
+  const sized = markerImagesSized.get(image.url);
   return sized ? "content" : sized === null ? "native" : "element";
 }
 
