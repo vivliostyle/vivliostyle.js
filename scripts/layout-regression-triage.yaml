@@ -220,6 +220,22 @@
   diffPages:
     - 1
     - 2
+- id: "0065"
+  category: Backgrounds, images, and effects
+  title: "background shorthand with space, round and box keywords (Issue #2655, Issue #2636)"
+  file: background-shorthand-repeat-box.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2767 (Issue #2655, Issue #2636, Issue #2610)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2655-background-shorthand-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/background-shorthand-repeat-box.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/background-shorthand-repeat-box.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0070"
   category: Backgrounds, images, and effects
   title: "SVG definitions in elements with display: none (Issue #2640)"
