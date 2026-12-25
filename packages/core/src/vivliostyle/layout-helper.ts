@@ -244,7 +244,7 @@ export function clipsBlockOverflow(
   vertical: boolean,
 ): boolean {
   return (
-    display !== "inline" &&
+    !/^(inline|contents)$/.test(display) &&
     /^(hidden|clip)$/.test(vertical ? overflowX : overflowY)
   );
 }
