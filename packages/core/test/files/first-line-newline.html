@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>::first-line when the first line is empty</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      p {
+        margin: 0 0 20px;
+        line-height: 20px;
+        white-space: pre-wrap;
+      }
+      p::first-line {
+        color: red;
+        font-weight: bold;
+      }
+      .text::first-line {
+        color: green;
+      }
+      .narrow {
+        width: 1em;
+        word-break: break-all;
+      }
+      .break {
+        orphans: 1;
+        widows: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+This paragraph begins with a newline, so that the first line is empty and there is no red text.</p>
+    <p class="text">Only this line is green.
+
+There is an empty line before this line.</p>
+    <p class="text narrow">WW</p>
+    <p class="break">
+This paragraph also begins with an empty line, on the first page. There is no red text.</p>
+  </body>
+</html>

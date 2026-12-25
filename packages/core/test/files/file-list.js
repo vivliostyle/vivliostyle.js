@@ -1772,6 +1772,10 @@ module.exports = [
           "Block after ::first-line is not pushed to the next page (PR #2205)",
       },
       {
+        file: "first-line-newline.html",
+        title: "::first-line when the first line is empty (Issue #2429)",
+      },
+      {
         file: "pseudo-element-quotes.html",
         title: "quotes on pseudo-elements (Issue #2476)",
       },
