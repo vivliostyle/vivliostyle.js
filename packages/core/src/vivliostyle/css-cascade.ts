@@ -4321,6 +4321,17 @@ export class ContentPropVisitor extends Css.FilterVisitor {
   /** Whether content(first-letter) is being evaluated */
   private inFirstLetter = false;
 
+  override visitSpaceList(list: Css.SpaceList): Css.Val {
+    // Alternative text after a slash is not displayed. It is kept for the
+    // native ::marker. (Issue #2781)
+    const slashIndex = list.values.indexOf(Css.slash);
+    return super.visitSpaceList(
+      slashIndex > 0 && this.pseudoName !== "marker"
+        ? new Css.SpaceList(list.values.slice(0, slashIndex))
+        : list,
+    );
+  }
+
   constructor(
     public cascade: CascadeInstance,
     public element: Element | null,

@@ -304,7 +304,8 @@ CONTENT_LIST = [ STRING | URI | counter(IDENT LIST_STYLE_TYPE?) |
     content([ text | before | after | first-letter | marker ]?) |
     string(IDENT [first | start | last | first-except]?) |
     element(IDENT [first | start | last | first-except]?) ]+;
-CONTENT = normal | none | CONTENT_LIST;
+CONTENT_ALT = [ STRING | counter(IDENT LIST_STYLE_TYPE?) | counters(IDENT STRING LIST_STYLE_TYPE?) | ATTR ]+;
+CONTENT = normal | none | [ CONTENT_LIST [ SLASH CONTENT_ALT ]? ];
 content = CONTENT;
 COUNTER = [ IDENT INT? ]+ | none;
 counter-increment = COUNTER;

@@ -1074,6 +1074,10 @@ module.exports = [
         title: "details and summary (Issue #2682, Issue #2764)",
       },
       {
+        file: "content-alternative-text.html",
+        title: "Alternative text in the content property (Issue #2781)",
+      },
+      {
         file: "counter-style/list-style-position.html",
         title: "list-style-position (PR #1609)",
       },
