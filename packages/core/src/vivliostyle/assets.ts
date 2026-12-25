@@ -258,7 +258,7 @@ background-attachment = COMMA( [scroll | fixed | local]+ );
 background-color = COLOR;
 background-image = COMMA( IMAGE+ );
 background-position = COMMA( SPACE(BG_POSITION_TERM{1,4})+ ); /* relaxed */
-background-repeat = COMMA( [repeat | repeat-x | repeat-y | no-repeat]+ );
+background-repeat = COMMA( SPACE( [repeat | space | round | no-repeat]{1,2} | repeat-x | repeat-y )+ );
 border-collapse = collapse | separate;
 BORDER_SIDE_COLOR = COLOR;
 BORDER_SIDE_STYLE = none | hidden | dotted | dashed | solid | double | groove | ridge | inset | outset;
@@ -440,7 +440,7 @@ BOX = border-box | padding-box | content-box;
 SHADOW = SPACE(inset || LENGTH{2,4} || COLOR); /* relaxed */
 [webkit]background-size = COMMA( SPACE( [PLENGTH | auto ]{1,2} | cover | contain)+ );
 [webkit]background-origin = COMMA( BOX+ );
-[webkit]background-clip = COMMA( BOX+ );
+[webkit]background-clip = COMMA( [BOX | text]+ );
 [webkit]box-shadow = none | COMMA( SHADOW+ );
 text-shadow = none |  COMMA( SHADOW+ );
 [webkit]box-decoration-break = slice | clone;
@@ -788,7 +788,7 @@ SHORTHANDS
 
 all = ALL;
 background = COMMA background-image [background-position [ / background-size ]] background-repeat
-     background-attachment [background-origin background-clip] background-color; /* background-color is a special case, see the code */
+     background-attachment background-origin background-clip background-color; /* background-color is a special case, see the code */
 border-top = border-top-width border-top-style border-top-color;
 border-right = border-right-width border-right-style border-right-color;
 border-bottom = border-bottom-width border-bottom-style border-bottom-color;

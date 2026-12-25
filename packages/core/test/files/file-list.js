@@ -275,6 +275,11 @@ module.exports = [
         title: "Background shorthand (PR #213)",
       },
       {
+        file: "background-shorthand-repeat-box.html",
+        title:
+          "background shorthand with space, round and box keywords (Issue #2655, Issue #2636)",
+      },
+      {
         file: "background-position-var.html",
         title: "background-position with var() (Issue #2116)",
       },

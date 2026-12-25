@@ -1613,6 +1613,16 @@ export class InsetsSlashShorthandValidator extends ShorthandValidator {
 }
 
 export class CommaShorthandValidator extends SimpleShorthandValidator {
+  override validateList(list: Css.Val[]): number {
+    const index = super.validateList(list);
+    // A single box value sets both background-origin and background-clip
+    const origin = this.values["background-origin"];
+    if (origin) {
+      this.values["background-clip"] ??= origin;
+    }
+    return index;
+  }
+
   mergeIn(acc: { [key: string]: Css.Val[] }, values: ValueMap) {
     for (const name of this.propList) {
       const val =
