@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>
+      Floats in the middle of a line at the end of the page (Issue #2743)
+    </title>
+    <style>
+      @page {
+        size: 240px 240px;
+        margin: 20px;
+      }
+      :root {
+        font: 12px/20px sans-serif;
+      }
+      body,
+      h2,
+      p {
+        margin: 0;
+      }
+      h2 {
+        break-before: page;
+        font-size: 12px;
+      }
+      .space {
+        height: 100px;
+        background: lightgray;
+      }
+      .float {
+        float: left;
+        width: 40px;
+        height: 70px;
+        margin-right: 5px;
+        background: gold;
+        break-inside: avoid;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The text before and after the gold float must be on the same line, and the
+      line must be at the top of the next page unless noted.
+    </p>
+    <h2>1. A short paragraph</h2>
+    <div class="space" style="height: 120px"></div>
+    <p>Before<span class="float">Float</span> after</p>
+    <h2>2. A long paragraph: two lines on this page, two before the float</h2>
+    <div class="space" style="height: 60px"></div>
+    <p>
+      Line 1<br />Line 2<br />Line 3<br />Line 4,
+      <span class="float">Float</span> the same line<br />Line 5<br />Line 6
+    </p>
+    <h2>3. The next lines do not fit</h2>
+    <div class="space" style="height: 140px"></div>
+    <p>
+      Before
+      <span class="float" style="height: 20px">Float</span> after<br />Line 2<br />Line
+      3
+    </p>
+    <h2>4. An inline-block after the float</h2>
+    <div class="space" style="height: 120px"></div>
+    <div style="display: flow-root">
+      Before<span class="float">Float</span
+      ><span style="display: inline-block">after</span>
+    </div>
+    <h2>5. The float at the end of the line: only the float moves</h2>
+    <div class="space" style="height: 100px"></div>
+    <p>
+      Before
+      <span class="float">Float</span>
+    </p>
+    <h2>6. After a line break: only the float and the last line move</h2>
+    <div class="space" style="height: 80px"></div>
+    <p>
+      Before<br />
+      <span class="float">Float</span> after
+    </p>
+  </body>
+</html>

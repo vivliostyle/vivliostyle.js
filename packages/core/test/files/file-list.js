@@ -2432,6 +2432,11 @@ module.exports = [
         title: "Float in position:relative bug (PR #388)",
       },
       {
+        file: "float-in-line-at-page-end.html",
+        title:
+          "Floats in the middle of a line at the end of the page (Issue #2743)",
+      },
+      {
         file: "float-after-space.html",
         title: "Floats that fit exactly after a space (Issue #2693)",
       },
