@@ -1112,6 +1112,23 @@
   pageCountBaseline: 1
   diffPages:
     - 1
+- id: "0432"
+  category: Positioning and fragmentation
+  title: "overflow on the body element (Issue #2633)"
+  file: overflow-on-body.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2745 (Issue #2633)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2633-body-overflow-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/overflow-on-body.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/overflow-on-body.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0439"
   category: Table
   title: "Page break at a ::before or ::after with display: table (Issue #2405)"
