@@ -4276,6 +4276,9 @@ function buildDeferredStringSetVal(
 }
 
 export class ContentPropVisitor extends Css.FilterVisitor {
+  /** Whether content(first-letter) is being evaluated */
+  private inFirstLetter = false;
+
   constructor(
     public cascade: CascadeInstance,
     public element: Element | null,
@@ -4849,32 +4852,38 @@ export class ContentPropVisitor extends Css.FilterVisitor {
         }
         break;
       case "first-letter":
-        {
+        // Not in the ::before or ::after that the text is taken from
+        if (!this.inFirstLetter) {
           // Respect ::before/after pseudo-elements (Issue #1174)
           const pseudos = getStyleMap(this.elementStyle, "_pseudos");
           const beforeVal = (pseudos?.["before"]?.["content"] as CascadeValue)
             ?.value;
           const afterVal = (pseudos?.["after"]?.["content"] as CascadeValue)
             ?.value;
-          stringValue = FirstLetter.firstLetterText(
-            this.evaluateAndGetString(beforeVal) ||
-              this.element.textContent ||
-              this.evaluateAndGetString(afterVal),
-            {
-              // The ::after of an element is processed after the cascade has
-              // restored the language of the parent of the element.
-              lang: Base.getLangAttribute(this.element) || this.cascade.lang,
-              lineBreaksPreserved: Vtree.preservesLineBreaks(
-                this.cascade
-                  .getInheritedPropertyValue(
-                    "white-space-collapse",
-                    this.element,
-                    this.elementStyle,
-                  )
-                  ?.toString() ?? "",
-              ),
-            },
-          );
+          const options = {
+            // The ::after of an element is processed after the cascade has
+            // restored the language of the parent of the element.
+            lang: Base.getLangAttribute(this.element) || this.cascade.lang,
+            lineBreaksPreserved: Vtree.preservesLineBreaks(
+              this.cascade
+                .getInheritedPropertyValue(
+                  "white-space-collapse",
+                  this.element,
+                  this.elementStyle,
+                )
+                ?.toString() ?? "",
+            ),
+          };
+          this.inFirstLetter = true;
+          const text =
+            this.evaluateAndGetString(beforeVal) + this.element.textContent;
+          stringValue =
+            FirstLetter.firstLetterText(text, options) ||
+            FirstLetter.firstLetterText(
+              text + this.evaluateAndGetString(afterVal),
+              options,
+            );
+          this.inFirstLetter = false;
         }
         break;
     }

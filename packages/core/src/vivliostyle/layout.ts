@@ -824,82 +824,63 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       if (textPosition) {
         const viewNode = textPosition.viewNode;
         const text = viewNode.textContent;
-        // Leave leading white space in the pseudo-element while traversing
-        // comments and inline wrappers. A preserved break ends the first line.
+        let firstLetterContext = position.parent;
+        while (
+          firstLetterContext?.parent?.firstPseudo === position.firstPseudo
+        ) {
+          firstLetterContext = firstLetterContext.parent;
+        }
+        const firstLetterView = firstLetterContext?.viewNode as Element;
+        // The text left in the pseudo-element before this text: white space
+        // and punctuation. Its line breaks are not preserved ones, even if
+        // those of this text are.
+        const leadingText =
+          firstLetterView?.textContent
+            .slice(0, firstLetterView.textContent.length - text.length)
+            .replace(/[\n\r\f]/g, " ") ?? "";
+        let containingBlock = position.parent;
+        while (containingBlock?.inline && !containingBlock.establishesBFC) {
+          containingBlock = containingBlock.parent;
+        }
+        const firstLetterText = FirstLetter.firstLetterText(
+          leadingText + text,
+          {
+            lang: containingBlock?.lang,
+            lineBreaksPreserved: position.lineBreaksPreserved,
+          },
+        );
+        // Leave leading white space and punctuation in the pseudo-element while
+        // traversing comments and inline wrappers. A preserved break ends the
+        // first line.
         if (
-          VtreeImpl.canIgnoreText(
-            text,
-            position.lineBreaksPreserved
-              ? VtreeImpl.Whitespace.NEWLINE
-              : VtreeImpl.Whitespace.IGNORE,
+          FirstLetter.canPrecedeFirstLetter(
+            leadingText + text,
+            position.lineBreaksPreserved,
           ) &&
           this.layoutContext.hasFollowingInlineText(position)
         ) {
           return Task.newResult(position);
         }
-        let containingBlock = position.parent;
-        while (containingBlock?.inline && !containingBlock.establishesBFC) {
-          containingBlock = containingBlock.parent;
-        }
-        const firstLetterOptions = {
-          lang: containingBlock?.lang,
-          lineBreaksPreserved: position.lineBreaksPreserved,
-        };
-        let firstLetterLength = FirstLetter.firstLetterText(
-          text,
-          firstLetterOptions,
-        ).length;
-        if (
-          !firstLetterLength &&
-          position.sourceNode?.nodeType === 3 &&
-          position.sourceNode.nextSibling?.nodeType === 3 &&
-          text === position.sourceNode.textContent
-        ) {
-          // The text '“Foo' may be split to '“' and 'Foo'
-          const text2 = text + position.sourceNode.nextSibling.textContent;
-          const firstLetterText = FirstLetter.firstLetterText(
-            text2,
-            firstLetterOptions,
-          );
-          if (firstLetterText) {
-            firstLetterLength = firstLetterText.length;
-            position.sourceNode.textContent = firstLetterText;
-            viewNode.textContent = firstLetterText;
-            position.sourceNode.nextSibling.textContent =
-              text2.slice(firstLetterLength);
-          }
-        }
+        let firstLetterLength = Math.max(
+          firstLetterText.length - leadingText.length,
+          0,
+        );
         if (firstLetterLength > 0) {
           const source = VtreeImpl.caseSources.get(viewNode);
           while (source?.[firstLetterLength] === "") firstLetterLength++;
-          const viewText = viewNode.textContent ?? "";
-          viewNode.textContent = viewText.slice(0, firstLetterLength);
+          viewNode.textContent = text.slice(0, firstLetterLength);
         }
         const peeled = this.layoutContext.peelOff(
           textPosition,
           firstLetterLength,
         );
-        if (!firstLetterLength) {
-          let firstLetterContext = position.parent;
-          while (
-            firstLetterContext?.parent?.firstPseudo === position.firstPseudo
-          ) {
-            firstLetterContext = firstLetterContext.parent;
-          }
-          const firstLetterView = firstLetterContext?.viewNode;
-          if (
-            firstLetterView?.nodeType === 1 &&
-            PseudoElement.getPseudoName(firstLetterView as Element) ===
-              "first-letter" &&
-            VtreeImpl.canIgnoreText(
-              firstLetterView.textContent,
-              position.whitespace,
-            )
-          ) {
-            (firstLetterView as Element).replaceWith(
-              ...firstLetterView.childNodes,
-            );
-          }
+        if (
+          !firstLetterLength &&
+          firstLetterView?.nodeType === 1 &&
+          PseudoElement.getPseudoName(firstLetterView) === "first-letter" &&
+          FirstLetter.canPrecedeFirstLetter(firstLetterView.textContent)
+        ) {
+          firstLetterView.replaceWith(...firstLetterView.childNodes);
         }
         return peeled;
       }
@@ -962,6 +943,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           const position1 = position1Param as Vtree.NodeContext;
           if (position1 !== position) {
             position = position1;
+            if (checkPoints.at(-1)?.viewNode.parentNode === null) {
+              // The text is moved out of ::first-letter
+              checkPoints.pop();
+            }
             const renderedPeeled = VtreeImpl.asRenderedNodeContext(position1);
             if (
               renderedPeeled &&

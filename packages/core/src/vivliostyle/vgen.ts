@@ -32,7 +32,7 @@ import * as CssStyler from "./css-styler";
 import * as Diff from "./diff";
 import * as Display from "./display";
 import * as Exprs from "./exprs";
-import type { FirstLetterOptions } from "./first-letter";
+import { canPrecedeFirstLetter, type FirstLetterOptions } from "./first-letter";
 import * as Font from "./font";
 import { fontMetricProperties, type FontProperties } from "./font-metrics";
 import * as LayoutHelper from "./layout-helper";
@@ -4903,7 +4903,8 @@ export class ViewFactory
             ? (p as Vtree.ChildNodeContext)
             : null;
         let parent = p
-          ? pFirstLetter?.viewNode?.hasChildNodes()
+          ? pFirstLetter &&
+            !canPrecedeFirstLetter(pFirstLetter.viewNode.textContent)
             ? (pFirstLetter.parent.viewNode as Element) // Fix for issue #1175
             : (p.viewNode as Element)
           : this.viewRoot;

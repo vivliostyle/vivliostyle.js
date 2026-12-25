@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>::first-letter after punctuation in another inline element</title>
+    <style>
+      @page {
+        size: 560px 800px;
+        margin: 40px 30px;
+        @top-left {
+          content: "Named string: [" string(letter, first) "], “‘A expected";
+        }
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .case {
+        margin: 0 0 10px;
+        break-inside: avoid;
+      }
+      .test::first-letter,
+      .ref > span {
+        color: #c00;
+        background: #fd6;
+      }
+      .before::before {
+        content: "“";
+      }
+      .after::after {
+        content: "After”";
+      }
+      .both::before {
+        content: "“‘";
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 20px;
+        string-set: letter content(first-letter);
+      }
+      h2 {
+        margin: 0 0 10px;
+        font-size: 16px;
+      }
+      h2::before {
+        content: "Chapter ";
+      }
+      .target::after {
+        content: target-text("#h", first-letter);
+      }
+      .target-before::after {
+        content: target-text("#h2", before);
+      }
+      .target-content::after {
+        content: target-text("#h", content);
+      }
+      .drop-cap::first-letter,
+      .cap {
+        float: left;
+        margin-inline-end: 6px;
+        font-size: 48px;
+        line-height: 48px;
+        color: #c00;
+      }
+      .vertical {
+        writing-mode: vertical-rl;
+        inline-size: 200px;
+        block-size: 72px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 id="h" class="test both"><em>A</em> heading</h1>
+    <h2 id="h2" class="test">One</h2>
+    <p>
+      In each pair, the first line has ::first-letter and the second line a
+      span with the same style. Both lines look the same.
+    </p>
+    <div class="case">
+      <p class="test"><span>“</span>Mark in a span”</p>
+      <p class="ref"><span>“M</span>ark in a span”</p>
+    </div>
+    <div class="case">
+      <p class="test">“<span>Letter in a span”</span></p>
+      <p class="ref"><span>“L</span>etter in a span”</p>
+    </div>
+    <div class="case">
+      <p class="test">
+        <q>Quotation with a <b>q</b> element</q>
+      </p>
+      <p class="ref"><span>“Q</span>uotation with a <b>q</b> element”</p>
+    </div>
+    <div class="case">
+      <p class="test"><b>(<i>“</i></b><!-- -->Marks in nested elements”)</p>
+      <p class="ref"><span><b>(<i>“</i></b>M</span>arks in nested elements”)</p>
+    </div>
+    <div class="case">
+      <p class="test before">Mark in ::before”</p>
+      <p class="ref"><span>“M</span>ark in ::before”</p>
+    </div>
+    <div class="case">
+      <p class="test before after"></p>
+      <p class="ref"><span>“A</span>fter”</p>
+    </div>
+    <div class="case" lang="ja">
+      <p class="test"><span>「</span><em>約</em>物が別の要素」</p>
+      <p class="ref"><span>「<em>約</em></span>物が別の要素」</p>
+    </div>
+    <div class="case">
+      <p class="target">target-text(): </p>
+      <p>target-text(): “‘A</p>
+      <p class="target-content">target-text(): </p>
+      <p>target-text(): A heading</p>
+      <p class="target-before">target-text(): </p>
+      <p>target-text(): Chapter </p>
+    </div>
+    <div class="case">
+      <p class="drop-cap"><q>Drop cap with float: the quotation mark and the first letter are both enlarged, and the text is beside them.</q></p>
+      <p><span class="cap">“D</span>rop cap with float: the quotation mark and the first letter are both enlarged, and the text is beside them.”</p>
+    </div>
+    <div class="case">
+      <p class="test">“<br />No letter in the first line</p>
+      <p class="ref">“<br />No letter in the first line</p>
+    </div>
+    <div class="case vertical" lang="ja">
+      <p class="test"><span>「</span>縦書きの段落」</p>
+      <p class="ref"><span>「縦</span>書きの段落」</p>
+    </div>
+  </body>
+</html>

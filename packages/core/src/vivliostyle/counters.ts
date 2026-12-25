@@ -156,6 +156,14 @@ function getSourceTextContent(node: Node): string {
 }
 
 /**
+ * Whether the element is ::first-letter or ::first-line, which has a part of
+ * the content of an element, unlike the other pseudo-elements.
+ */
+function isFirstLetterOrLine(element: Element): boolean {
+  return !!element.getAttribute("data-adapt-pseudo")?.startsWith("first-");
+}
+
+/**
  * Extract text content from an element for a specific pseudo-element.
  * @param element The DOM element to extract text from
  * @param pseudoElement The pseudo-element type: "content", "before", "after" or "marker"
@@ -206,10 +214,28 @@ function extractPseudoElementText(
     return pseudoElem ? getSourceTextContent(pseudoElem) : "";
   } else {
     // Extract ::before or ::after content
-    const pseudoElem = element.querySelector(
+    const [pseudoElem, ...others] = element.querySelectorAll(
       `[data-adapt-pseudo="${pseudoElement}"]`,
     );
-    return pseudoElem ? getSourceTextContent(pseudoElem) : "";
+    if (!pseudoElem) {
+      return "";
+    }
+    // The rest of it is in another box, outside ::first-letter, if
+    // ::first-letter ends in it
+    const getOriginatingElement = (pseudo: Element) => {
+      let parent = pseudo.parentElement;
+      while (isFirstLetterOrLine(parent)) {
+        parent = parent.parentElement;
+      }
+      return parent;
+    };
+    const originatingElement = getOriginatingElement(pseudoElem);
+    const rest = others.filter(
+      (other) =>
+        isBoxBrokenAt(other, "start") &&
+        getOriginatingElement(other) === originatingElement,
+    );
+    return [pseudoElem, ...rest].map(getSourceTextContent).join("");
   }
 }
 
@@ -251,7 +277,10 @@ function extractFragmentsContentText(
         }
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         const elem = child as Element;
-        if (elem.hasAttribute("data-adapt-pseudo")) {
+        if (
+          elem.hasAttribute("data-adapt-pseudo") &&
+          !isFirstLetterOrLine(elem)
+        ) {
           continue;
         }
         const repeated =
