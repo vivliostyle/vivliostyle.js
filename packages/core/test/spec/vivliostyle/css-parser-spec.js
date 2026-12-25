@@ -272,6 +272,14 @@ describe("css-parser", function () {
         ).toBe(":is(.foo) |a { color: red; }");
       });
 
+      it("keeps custom properties with a block in the value", function () {
+        for (const value of ["foo{;}", "foo{a}bar", "hover{ color: red }"]) {
+          expect(
+            adapt_cssnesting.expandNesting(`p { --x:${value}; b { top: 0 } }`),
+          ).toBe(`p { --x:${value}; }\n:is(p) b { top: 0; }`);
+        }
+      });
+
       it("parses semicolonless declarations after preprocessing", function (done) {
         spyOn(handler, "property");
         parse(done, "ul { background: green }", function () {

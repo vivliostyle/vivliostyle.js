@@ -404,6 +404,10 @@ function isDeclarationStart(
   if (colonIndex >= end || input[colonIndex] !== ":") {
     return false;
   }
+  if (input.startsWith("--", identStart)) {
+    // A custom property can have a block in its value.
+    return true;
+  }
   const terminator = findTopLevelTerminator(
     input,
     colonIndex + 1,
