@@ -4056,12 +4056,23 @@ export class ViewFactory
         }
         if (replacingImage instanceof Css.URL && tag === "img") {
           delayedSrc = replacingImage.url;
-        } else if (replacingImage) {
-          for (const match of replacingImage
-            .toString()
-            .matchAll(/url\("([^"]+)"\)/g)) {
-            fetchers.push(Net.loadElement(new Image(), match[1]));
+          const content = computedStyle["content"];
+          if (content instanceof Css.SpaceList) {
+            // Alternative text after a slash
+            const strings = content.values.filter((v) => v instanceof Css.Str);
+            if (strings.length) {
+              delayedAlt = strings.map((v) => (v as Css.Str).str).join("");
+            }
           }
+        } else if (replacingImage) {
+          replacingImage.visit(
+            new (class extends Css.FilterVisitor {
+              override visitURL(url: Css.URL): Css.Val {
+                fetchers.push(Net.loadElement(new Image(), url.url));
+                return url;
+              }
+            })(),
+          );
         }
         if (delayedSrc) {
           const image = tag === "input" ? new Image() : result;
