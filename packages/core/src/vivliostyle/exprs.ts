@@ -823,6 +823,7 @@ export class Context {
    *     Its negation is not true either.
    */
   matchNativeMedia(condition: string): boolean | null {
+    condition = Base.withoutPageViewportUnits(condition);
     return window.matchMedia(condition).matches
       ? true
       : window.matchMedia(`not ${condition}`).matches
