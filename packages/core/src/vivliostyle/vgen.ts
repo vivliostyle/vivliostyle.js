@@ -816,16 +816,27 @@ function giveWayToFirstLetter(
 ): void {
   if (
     Display.isAbsolutelyPositioned(computedStyle["position"] as Css.Ident) ||
-    (computedStyle["float"] && computedStyle["float"] !== Css.ident.none)
+    isFloatSide(computedStyle["float"])
   ) {
     return; // not in the first letter
   }
+  const isUnset = (name: string, noneValue: string) =>
+    !letterStyle[name] ||
+    CssCascade.hasKeywordName(letterStyle[name], "initial") ||
+    CssCascade.hasKeywordName(letterStyle[name], noneValue);
+  const hasBackground =
+    !isUnset("background-color", "transparent") ||
+    !isUnset("background-image", "none");
   for (const name of Object.keys(computedStyle)) {
     const letterValue = letterStyle[name];
     if (
       !letterValue ||
-      !(isOverriddenByFirstLetter(name) || name.startsWith("background-")) ||
-      (Css.isDefaultingValue(letterValue) && letterValue !== Css.ident.initial)
+      !(name.startsWith("background-")
+        ? hasBackground
+        : isOverriddenByFirstLetter(name)) ||
+      CssCascade.isInheritingValue(name, letterValue) ||
+      (Css.isDefaultingValue(letterValue) &&
+        !CssCascade.hasKeywordName(letterValue, "initial"))
     ) {
       continue;
     }
