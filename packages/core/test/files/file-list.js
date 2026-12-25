@@ -1159,6 +1159,10 @@ module.exports = [
         title:
           "Text split for text spacing at the start of a page laid out again (PR #2439)",
       },
+      {
+        file: "text-spacing/display-contents-kerning.html",
+        title: "Kerning in elements with display: contents (Issue #2608)",
+      },
     ],
   },
   {

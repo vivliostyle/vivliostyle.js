@@ -157,6 +157,50 @@ describe("text-polyfill", function () {
       expect(element.childNodes.length).toBe(1);
     });
 
+    it("sets the spacing of an element with display: contents on its parent box (Issue #2608)", function () {
+      const properties = hasTrimProperty
+        ? ["text-autospace", "text-spacing-trim"]
+        : ["text-autospace"];
+      const normal = {
+        "text-autospace": "normal",
+        "text-spacing-trim": "normal",
+      };
+      const values = () =>
+        properties.map((name) => element.style.getPropertyValue(name));
+      const contents = (html, props = {}) =>
+        `<span style="display: contents" data-props='${JSON.stringify(props)}'>${html}</span>`;
+      const reset = () =>
+        properties.forEach((name) => element.style.removeProperty(name));
+
+      layout(contents("Text"), normal);
+      const childStyle = element.firstChild.style;
+      expect(values()).toEqual(
+        properties.map((name) => childStyle.getPropertyValue(name)),
+      );
+      expect(values()[0]).toBe(
+        CSS.supports("text-autospace", "normal") ? "normal" : "",
+      );
+
+      reset();
+      layout(contents(contents("Text")), normal);
+      expect(values()[0]).toBe(childStyle.getPropertyValue("text-autospace"));
+
+      // The parent has other text spacing
+      reset();
+      layout(contents("Text", normal));
+      expect(values().join("")).toBe("");
+
+      // Not display: contents
+      layout("<span>Text</span>", normal);
+      expect(values().join("")).toBe("");
+
+      // The parent has its own text
+      layout(`${contents("Text", normal)}Text`);
+      expect(values()[0]).toBe(
+        CSS.supports("text-autospace", "normal") ? "no-autospace" : "",
+      );
+    });
+
     it("keeps the source offset of the after check point of split text", function () {
       spyOn(CSS, "supports").and.callFake(
         (property, value) => value !== "ideograph-alpha",
