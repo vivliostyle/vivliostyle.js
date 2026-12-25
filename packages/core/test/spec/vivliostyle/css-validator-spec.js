@@ -853,6 +853,42 @@ describe("css-validator", function () {
     });
   });
 
+  describe("border-image shorthand (Issue #2673)", function () {
+    const names = ["slice", "width", "outset", "repeat"];
+    const cases = {
+      1: "1 | 1 | 0 | stretch",
+      "1 / 2": "1 | 2 | 0 | stretch",
+      "1 / 2 / 3px round": "1 | 2 | 3px | round",
+      "1 / / 3px": "1 | 1 | 3px | stretch",
+      "1 fill // 3px 4px round": "1 fill | 1 | 3px 4px | round",
+      // Invalid values are ignored
+      "1 /": null,
+      "1 / /": null,
+      "1 / 2 /": null,
+      "/ 2 / 3": null,
+      "/ / 3": null,
+      "1 / / 2 / 3": null,
+      "1 / 2 / / 3": null,
+      "1 round / / 3": null,
+    };
+    for (const value in cases) {
+      it(`parses "${value}"`, function (done) {
+        parseCascade(
+          `p { border-image: 7 / 7 / 7 space; border-image: url(a.png) ${value} }`,
+          done,
+          (cascade) => {
+            const style = cascade.tags.get("p").style;
+            expect(
+              names
+                .map((name) => style[`border-image-${name}`].value.toString())
+                .join(" | "),
+            ).toBe(cases[value] ?? "7 | 7 | 7 | space");
+          },
+        );
+      });
+    }
+  });
+
   describe("browser shorthand expansion", function () {
     it("expands place-items into longhands", function (done) {
       parseCascade(
