@@ -224,39 +224,29 @@ describe("xml-doc", function () {
   });
 
   describe("addBaseToSrcdoc", function () {
-    const resolve = (srcdoc) => {
-      const result = adapt_xmldoc.addBaseToSrcdoc(
-        srcdoc,
-        "https://example.com/a/b.html?x=1&y=2",
-      );
-      expect(result.endsWith(srcdoc)).toBe(true);
-      const doc = new DOMParser().parseFromString(result, "text/html");
-      return doc.querySelector("base").getAttribute("href");
-    };
+    const baseURL = 'https://example.com/a/b.html?x=1&y="2"';
 
     it("adds the base URL of the document", function () {
-      expect(resolve("<!doctype html><img src='c.png'>")).toBe(
-        "https://example.com/a/b.html?x=1&y=2",
-      );
-    });
-
-    it("leaves plain text as it is", function () {
-      for (const text of ["", "text"]) {
-        expect(adapt_xmldoc.addBaseToSrcdoc(text, "https://example.com/")).toBe(
-          text,
-        );
+      for (const srcdoc of [
+        "<!doctype html><img src='c.png'>",
+        "<base target='_blank'><img src='c.png'>",
+      ]) {
+        const result = adapt_xmldoc.addBaseToSrcdoc(srcdoc, baseURL);
+        expect(result.endsWith(srcdoc)).toBe(true);
+        const doc = new DOMParser().parseFromString(result, "text/html");
+        expect(doc.querySelector("base").getAttribute("href")).toBe(baseURL);
       }
     });
 
-    it("resolves the base element of the content", function () {
-      expect(resolve("<base href='../c/'>")).toBe("https://example.com/c/");
-      expect(resolve("<base href='/d/'>")).toBe("https://example.com/d/");
-      expect(resolve("<base href='https://example.org/'>")).toBe(
-        "https://example.org/",
-      );
-      expect(resolve("<base target='_blank'>")).toBe(
-        "https://example.com/a/b.html?x=1&y=2",
-      );
+    it("leaves plain text and content with a base element as they are", function () {
+      for (const srcdoc of [
+        "",
+        "text",
+        "<base href='https://example.org/'><img src='c.png'>",
+        "<!doctype html><BASE\nhref='https://example.org/'>",
+      ]) {
+        expect(adapt_xmldoc.addBaseToSrcdoc(srcdoc, baseURL)).toBe(srcdoc);
+      }
     });
   });
 

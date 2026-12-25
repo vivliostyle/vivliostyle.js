@@ -76,20 +76,15 @@ export function getDocumentBaseURL(
  * relative URLs resolve against the base URL of the document with the iframe,
  * which is the viewer page in the view. (Issue #2686)
  *
- * The added element comes first, so it also replaces a `base` in the content.
- * A srcdoc document needs no doctype for the standards mode.
+ * Content with its own base URL is left as it is, and so is plain text,
+ * which has no URLs. A srcdoc document needs no doctype for the standards mode.
  */
 export function addBaseToSrcdoc(srcdoc: string, baseURL: string): string {
-  if (!srcdoc.includes("<")) {
-    // Plain text has no URLs
+  if (!srcdoc.includes("<") || /<base\s[^>]*href/i.test(srcdoc)) {
     return srcdoc;
   }
-  const content = new DOMParser().parseFromString(srcdoc, "text/html");
-  const base = content.createElement("base");
-  base.setAttribute(
-    "href",
-    Base.resolveWptResourceURL(getDocumentBaseURL(content, baseURL)),
-  );
+  const base = document.createElement("base");
+  base.setAttribute("href", Base.resolveWptResourceURL(baseURL));
   return base.outerHTML + srcdoc;
 }
 
