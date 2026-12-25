@@ -236,6 +236,20 @@ export function hasSpecifiedBlockSize(
 }
 
 /**
+ * @return true if the box clips its content in the block direction, and the
+ *     content cannot be reached by scrolling
+ */
+export function clipsBlockOverflow(
+  { display, overflowX, overflowY }: CSSStyleDeclaration,
+  vertical: boolean,
+): boolean {
+  return (
+    !/^(inline|contents)$/.test(display) &&
+    /^(hidden|clip)$/.test(vertical ? overflowX : overflowY)
+  );
+}
+
+/**
  * @return true if the block size of the element does not depend on its content,
  *     and the content is visible outside it
  */

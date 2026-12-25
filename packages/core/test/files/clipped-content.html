@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Clipped content that is longer than the page</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      p {
+        margin: 0;
+        line-height: 20px;
+      }
+      .clip {
+        overflow: hidden;
+        height: 40px;
+        margin-bottom: 10px;
+        background: lightgreen;
+      }
+      .max {
+        overflow: clip;
+        height: auto;
+        max-height: 30px;
+      }
+      .columns {
+        columns: 2;
+        height: 40px;
+        margin-bottom: 10px;
+      }
+      .long {
+        height: 260px;
+        color: red;
+      }
+      .page {
+        height: 260px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="clip">
+      <p>The boxes on this page are clipped.</p>
+      <p>There is no red text.</p>
+      <p class="long">Clipped</p>
+      <p class="long">Clipped</p>
+    </div>
+    <div class="clip max">
+      <p>The maximum height of this box is 30px.</p>
+      <p class="long"></p>
+      <p class="long">Clipped</p>
+    </div>
+    <div class="columns">
+      <div class="clip">
+        <p>This box is in a column.</p>
+        <p class="long"></p>
+        <p class="long">Clipped</p>
+      </div>
+    </div>
+    <p>This text is on the first page.</p>
+    <div class="clip page" style="break-before: page">
+      <p>This box is as high as the page.</p>
+      <p style="height: 240px"></p>
+      <p>The rest of its content is on the third page.</p>
+    </div>
+  </body>
+</html>

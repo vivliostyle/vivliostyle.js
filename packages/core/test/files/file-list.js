@@ -2193,6 +2193,10 @@ module.exports = [
         file: "overflow-on-body.html",
         title: "overflow on the body element (Issue #2633)",
       },
+      {
+        file: "clipped-content.html",
+        title: "Clipped content that is longer than the page (Issue #2441)",
+      },
     ],
   },
   {
