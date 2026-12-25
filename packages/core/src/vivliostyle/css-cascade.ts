@@ -388,7 +388,8 @@ export interface CascadePriority {
 function originOf(cascVal: CascadeValue): number {
   switch (Math.floor(cascVal.priority / ORIGIN_UNIT)) {
     case 0:
-      return 0; // user agent (shares one bucket with its !important side)
+    case 7:
+      return 0; // user agent
     case 1:
     case 6:
       return 1; // user
@@ -407,6 +408,7 @@ function originOf(cascVal: CascadeValue): number {
 function layerSetOf(cascVal: CascadeValue): number {
   switch (Math.floor(cascVal.priority / ORIGIN_UNIT)) {
     case 0:
+    case 7:
       return 0; // user agent
     case 1:
     case 6:
@@ -6835,7 +6837,14 @@ export class CascadeInstance {
                   element,
                   baseStyle,
                 );
-              if (fnMarkerListStylePos === Css.ident.outside) {
+              if (
+                fnMarkerListStylePos === Css.ident.outside &&
+                // A semantic footnote is hidden only at its original place
+                !(
+                  isFootnoteFloat &&
+                  getProp(baseStyle, "display")?.value === Css.ident.none
+                )
+              ) {
                 // Use native ::marker with CSS custom properties
                 this.processMarkerPseudoelementProps(
                   pseudoProps,

@@ -579,6 +579,7 @@ const customStyleKeys = [
   "--viv-marker-text-emphasis-color",
   "--viv-marker-text-emphasis-position",
   "--viv-marker-text-shadow",
+  "--viv-marker-disclosure",
   "--viv-footnote-white-space",
   "--viv-initialLetter",
   "--viv-firstLineFontFamily",

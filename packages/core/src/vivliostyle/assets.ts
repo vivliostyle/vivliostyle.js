@@ -1072,6 +1072,7 @@ hr,
 menu,
 pre,
 details,
+summary,
 dialog,
 legend,
 listing,
@@ -1096,7 +1097,7 @@ li {
   display: list-item;
 }
 head {
-  display: none !important;
+  display: none;
 }
 table {
   display: table;
@@ -1320,6 +1321,23 @@ ul[type=none i], li[type=none i] { list-style-type: none; }
 ul[type=disc i], li[type=disc i] { list-style-type: disc; }
 ul[type=circle i], li[type=circle i] { list-style-type: circle; }
 ul[type=square i], li[type=square i] { list-style-type: square; }
+/* https://html.spec.whatwg.org/multipage/rendering.html#the-details-and-summary-elements */
+details > summary:first-of-type,
+details:not(:has(> summary))::before {
+  display: list-item;
+  counter-increment: list-item 0;
+  list-style: disclosure-closed inside;
+}
+details[open] > summary:first-of-type,
+details[open]:not(:has(> summary))::before {
+  list-style-type: disclosure-open;
+}
+details:not(:has(> summary))::before {
+  content: "Details";
+}
+details:not([open]) > :not(summary:first-of-type) {
+  display: none !important;
+}
 u,
 ins {
   text-decoration: underline;
@@ -1785,6 +1803,14 @@ span[data-viv-leader] {
   list-style-position: inside;
   /* Cancel the 7px that Chromium puts after the image, not enlarged by zoom */
   margin-inline-end: calc(-7px * var(--viv-devicePixelRatio,1) / var(--viv-outputPixelRatio,1));
+}
+/* Add the part of the space of 0.4em after the marker of summary that
+   Chromium loses with zoom */
+[data-viv-style~="--viv-marker-disclosure"]::before {
+  content: "";
+  /* Stay at the start of the line before text of the other direction */
+  unicode-bidi: isolate;
+  margin-inline-end: calc(0.4em * (1 - var(--viv-devicePixelRatio,1) / var(--viv-outputPixelRatio,1)));
 }
 /* ::footnote-marker inherits --viv-marker-content from the footnote element */
 .-vivliostyle-footnote-content::marker {

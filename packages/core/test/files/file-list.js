@@ -1041,6 +1041,10 @@ module.exports = [
           "list-style-image without a natural size (Issue #2696, Issue #2697)",
       },
       {
+        file: "details.html",
+        title: "details and summary (Issue #2682, Issue #2764)",
+      },
+      {
         file: "counter-style/list-style-position.html",
         title: "list-style-position (PR #1609)",
       },
