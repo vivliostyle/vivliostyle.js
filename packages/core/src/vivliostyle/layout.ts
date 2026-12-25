@@ -4756,9 +4756,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
 
   /**
    * Measure the client rects of an element box (a replaced element, an
-   * inline-block, `<br>`, an empty inline element, etc.). Keep BR range rects
-   * unchanged for line grouping in fragmented browser columns; calculateEdge
-   * measures their line-height-adjusted ends separately with a marker.
+   * inline-block, `<br>`, an empty inline element, etc.). BR range rects are
+   * adjusted like those of text, so that they do not overlap the next line
+   * (Issue #2818); calculateEdge measures their ends separately with a marker.
    */
   private measureBoxesOfNode(node: Node, arr: Vtree.ClientRect[]): void {
     const boxes = RangeClientRects.getLayoutClientRectsBetween(
@@ -4770,7 +4770,14 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // Adjust boxes' positions for column breaking
     LayoutHelper.adjustRectsForColumnBreaking(boxes, this.writingMode);
 
-    if (node.nodeType === 1 && (node as Element).localName !== "br") {
+    if (node.nodeType === 1 && (node as Element).localName === "br") {
+      LayoutHelper.adjustTextRectsForLineHeight(
+        boxes,
+        node.parentElement,
+        this.clientLayout,
+        this.vertical,
+      );
+    } else if (node.nodeType === 1) {
       LayoutHelper.adjustInlineRectsForLineHeight(
         boxes,
         node as Element,
