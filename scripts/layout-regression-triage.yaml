@@ -790,6 +790,22 @@
     - 1
     - 2
     - 3
+- id: "0236"
+  category: Counter style and list-style
+  title: "letter-spacing, word-spacing and font features on ::marker (Issue #2666, Issue #2508)"
+  file: counter-style/marker-letter-spacing.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2772 (Issue #2666, Issue #2508)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2666-marker-spacing-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-letter-spacing.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-letter-spacing.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0247"
   category: Text spacing
   title: "Text split for text spacing at the start of a page laid out again (PR #2439)"
