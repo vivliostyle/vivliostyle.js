@@ -1762,6 +1762,10 @@ module.exports = [
         title:
           "Block after ::first-line is not pushed to the next page (PR #2205)",
       },
+      {
+        file: "pseudo-element-quotes.html",
+        title: "quotes on pseudo-elements (Issue #2476)",
+      },
     ],
   },
   {
