@@ -1013,6 +1013,59 @@ describe("target-text() of a marker", function () {
   });
 });
 
+describe("target-text() of a target with ::first-letter (Issue #1578)", function () {
+  function targetText(html) {
+    const store = new Counters.CounterStore({
+      transformFragment: (id) => id,
+      transformURL: (url) => url,
+      restoreURL: (url) => [url],
+    });
+    const container = document.createElement("div");
+    const page = new Vtree.Page(container, container);
+    const target = document.createElement("h2");
+    target.innerHTML = html;
+    container.append(target);
+    page.registerElementWithId(target, "h", true);
+    store.setCurrentPage(page);
+    store.finishPage(0, 0);
+    const { before, content, after } = store.pageTextById.h;
+    return { before, content, after };
+  }
+  const letter = (html) =>
+    `<span data-adapt-pseudo="first-letter">${html}</span>`;
+  const pseudo = (name, text, flag = "") =>
+    `<span data-adapt-pseudo="${name}" data-adapt-eloff="1" ${flag}>${text}</span>`;
+
+  it("takes the first letter as content", function () {
+    expect(targetText(letter("A") + " heading")).toEqual({
+      before: "",
+      content: "A heading",
+      after: "",
+    });
+    expect(
+      targetText(letter(pseudo("before", "“") + "<em>A</em>") + " heading"),
+    ).toEqual({ before: "“", content: "A heading", after: "" });
+  });
+
+  it("takes the whole text of ::before and ::after divided by ::first-letter", function () {
+    const rest = 'data-viv-box-break="inline-start"';
+    expect(
+      targetText(
+        letter(pseudo("before", "C")) + pseudo("before", "hapter ", rest) + "1",
+      ),
+    ).toEqual({ before: "Chapter ", content: "1", after: "" });
+    expect(
+      targetText(letter(pseudo("after", "A")) + pseudo("after", "fter", rest)),
+    ).toEqual({ before: "", content: "", after: "After" });
+  });
+
+  it("does not add the pseudo-elements of other elements", function () {
+    expect(
+      targetText(pseudo("before", "“") + `<q>${pseudo("before", "‘")}Text</q>`),
+    ).toEqual({ before: "“", content: "Text", after: "" });
+  });
+});
+
 describe("target-text() of a target split across pages (Issue #2311)", function () {
   let root;
   let pages;

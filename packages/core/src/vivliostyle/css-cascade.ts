@@ -4856,25 +4856,29 @@ export class ContentPropVisitor extends Css.FilterVisitor {
             ?.value;
           const afterVal = (pseudos?.["after"]?.["content"] as CascadeValue)
             ?.value;
-          stringValue = FirstLetter.firstLetterText(
-            this.evaluateAndGetString(beforeVal) ||
-              this.element.textContent ||
-              this.evaluateAndGetString(afterVal),
-            {
-              // The ::after of an element is processed after the cascade has
-              // restored the language of the parent of the element.
-              lang: Base.getLangAttribute(this.element) || this.cascade.lang,
-              lineBreaksPreserved: Vtree.preservesLineBreaks(
-                this.cascade
-                  .getInheritedPropertyValue(
-                    "white-space-collapse",
-                    this.element,
-                    this.elementStyle,
-                  )
-                  ?.toString() ?? "",
-              ),
-            },
-          );
+          const options = {
+            // The ::after of an element is processed after the cascade has
+            // restored the language of the parent of the element.
+            lang: Base.getLangAttribute(this.element) || this.cascade.lang,
+            lineBreaksPreserved: Vtree.preservesLineBreaks(
+              this.cascade
+                .getInheritedPropertyValue(
+                  "white-space-collapse",
+                  this.element,
+                  this.elementStyle,
+                )
+                ?.toString() ?? "",
+            ),
+          };
+          const text =
+            this.evaluateAndGetString(beforeVal) + this.element.textContent;
+          // ::after can have content(first-letter) itself
+          stringValue =
+            FirstLetter.firstLetterText(text, options) ||
+            FirstLetter.firstLetterText(
+              text + this.evaluateAndGetString(afterVal),
+              options,
+            );
         }
         break;
     }

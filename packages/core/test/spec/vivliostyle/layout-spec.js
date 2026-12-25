@@ -74,6 +74,53 @@ describe("layout", function () {
       expect(paragraph.innerHTML).toBe(original);
     });
 
+    it("continues to the first letter after punctuation in another node (Issue #2698)", function () {
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = "“<!---->‘<!---->T’est";
+      const letterView = document.createElement("span");
+      letterView.setAttribute("data-adapt-pseudo", "first-letter");
+      document.createElement("p").append(letterView);
+      const column = Object.create(adapt_layout.Column.prototype);
+      const peelOff = jasmine.createSpy("peelOff");
+      column.layoutContext = Object.create(Vgen.ViewFactory.prototype);
+      column.layoutContext.peelOff = peelOff;
+      for (const node of paragraph.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE) continue;
+        const position = firstLetterPosition(node);
+        position.parent.viewNode = letterView;
+        letterView.append(position.viewNode);
+        column.maybePeelOff(position, 0);
+        if (node === paragraph.lastChild) {
+          expect(peelOff).toHaveBeenCalledOnceWith(position, 2);
+        } else {
+          expect(peelOff).not.toHaveBeenCalled();
+        }
+      }
+      expect(letterView.textContent).toBe("“‘T’");
+      expect(letterView.parentNode).not.toBeNull();
+    });
+
+    it("removes the first-letter box if punctuation is not followed by a letter", function () {
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = "“<!---->‘";
+      const letterView = document.createElement("span");
+      letterView.setAttribute("data-adapt-pseudo", "first-letter");
+      const view = document.createElement("p");
+      view.append(letterView);
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.layoutContext = Object.create(Vgen.ViewFactory.prototype);
+      column.layoutContext.peelOff = (position) => {
+        position.viewNode.remove();
+      };
+      for (const node of [paragraph.firstChild, paragraph.lastChild]) {
+        const position = firstLetterPosition(node);
+        position.parent.viewNode = letterView;
+        letterView.append(position.viewNode);
+        column.maybePeelOff(position, 0);
+      }
+      expect(view.innerHTML).toBe("“");
+    });
+
     it("continues through inline wrappers but stops at breaks and atomic boxes", function () {
       const paragraph = document.createElement("p");
       const column = Object.create(adapt_layout.Column.prototype);

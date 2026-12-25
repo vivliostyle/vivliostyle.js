@@ -1629,6 +1629,11 @@ module.exports = [
         title: "Floating ::first-letter with leading white space (PR #2420)",
       },
       {
+        file: "first-letter-inlines.html",
+        title:
+          "::first-letter after punctuation in another inline element (Issue #1578, Issue #2698)",
+      },
+      {
         file: "env-doc-title.html",
         title: "env(doc-title) function (PR #1841)",
       },

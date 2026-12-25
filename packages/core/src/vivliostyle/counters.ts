@@ -206,10 +206,20 @@ function extractPseudoElementText(
     return pseudoElem ? getSourceTextContent(pseudoElem) : "";
   } else {
     // Extract ::before or ::after content
-    const pseudoElem = element.querySelector(
+    const [pseudoElem, ...others] = element.querySelectorAll(
       `[data-adapt-pseudo="${pseudoElement}"]`,
     );
-    return pseudoElem ? getSourceTextContent(pseudoElem) : "";
+    if (!pseudoElem) {
+      return "";
+    }
+    // The rest of it is in another box if ::first-letter ends in it
+    const offset = pseudoElem.getAttribute(Base.ELEMENT_OFFSET_ATTR);
+    const rest = others.filter(
+      (other) =>
+        other.getAttribute(Base.ELEMENT_OFFSET_ATTR) === offset &&
+        isBoxBrokenAt(other, "start"),
+    );
+    return [pseudoElem, ...rest].map(getSourceTextContent).join("");
   }
 }
 
@@ -251,7 +261,9 @@ function extractFragmentsContentText(
         }
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         const elem = child as Element;
-        if (elem.hasAttribute("data-adapt-pseudo")) {
+        // ::first-letter and ::first-line have a part of the content
+        const pseudoName = elem.getAttribute("data-adapt-pseudo");
+        if (pseudoName && !pseudoName.startsWith("first-")) {
           continue;
         }
         const repeated =

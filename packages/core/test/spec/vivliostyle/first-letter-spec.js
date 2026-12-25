@@ -202,4 +202,20 @@ describe("first-letter", function () {
       expectFirstLetterTexts([["\u0301Abc", ""]]);
     });
   });
+
+  describe("canPrecedeFirstLetter", function () {
+    it("accepts only white space and punctuation (Issue #2698)", function () {
+      for (const text of ["", " ", "\n", "“", "「『", " “‘", "« ", "…"]) {
+        expect(FirstLetter.canPrecedeFirstLetter(text))
+          .withContext(text)
+          .toBe(true);
+      }
+      for (const text of ["a", "“a", "1", "$", "「\u3000"]) {
+        expect(FirstLetter.canPrecedeFirstLetter(text))
+          .withContext(text)
+          .toBe(false);
+      }
+      expect(FirstLetter.canPrecedeFirstLetter("“\n", true)).toBe(false);
+    });
+  });
 });

@@ -129,3 +129,18 @@ export function firstLetterText(
   }
   return text.slice(0, end);
 }
+
+/**
+ * Whether the text has only white space and punctuation that can precede the
+ * first letter in the first-letter text, so that the first letter can be in
+ * the text after it, e.g., in another inline element. (Issue #2698)
+ */
+export function canPrecedeFirstLetter(
+  text: string,
+  lineBreaksPreserved = false,
+): boolean {
+  const options = { lineBreaksPreserved };
+  return (
+    !firstLetterText(text, options) && !!firstLetterText(text + "a", options)
+  );
+}
