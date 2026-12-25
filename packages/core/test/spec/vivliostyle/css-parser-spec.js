@@ -149,6 +149,14 @@ describe("css-parser", function () {
           "(min-width: calc(foo * 1px))": false,
           "(min-width: calc(constructor))": false,
           "(min-width: calc(100px, 1000px))": false,
+          '(min-width: calc("100"))': false,
+          "(min-width: calc((pi) * 200px))": true,
+          "(min-width: calc((pi) * 400px))": false,
+          "(min-width: calc(-infinity * 1px))": true,
+          "(max-width: calc(-infinity * 1px))": false,
+          "(min-width: CALC(800px))": true,
+          "(min-width: Calc(801px))": false,
+          "(min-width: MAX(100px, 801px))": false,
         }).forEach(([text, expected]) => {
           const { expression, mediaScope } = parseMediaQuery(text);
           const context = new adapt_exprs.Context(mediaScope, 800, 600, 16, 20);

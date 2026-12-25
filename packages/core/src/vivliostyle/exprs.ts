@@ -129,7 +129,8 @@ export class LexicalScope {
     if (!parent) {
       // root scope
       const builtIns = this.builtIns;
-      builtIns["calc"] = (...args) => (args.length === 1 ? args[0] : NaN);
+      builtIns["calc"] = (...args) =>
+        args.length === 1 && typeof args[0] === "number" ? args[0] : NaN;
       builtIns["floor"] = Math.floor;
       builtIns["ceil"] = Math.ceil;
       builtIns["round"] = round;
@@ -527,6 +528,7 @@ export type ScopeContext = Map<string, Result>;
 
 const calculationConstants = new Map([
   ["infinity", Infinity],
+  ["-infinity", -Infinity],
   ["nan", NaN],
   ["pi", Math.PI],
   ["e", Math.E],
@@ -749,7 +751,8 @@ export class Context {
           return body;
         }
       }
-      const fn = s.builtIns[qualifiedName];
+      const fn =
+        s.builtIns[qualifiedName] ?? s.builtIns[qualifiedName.toLowerCase()];
       if (fn) {
         if (noBuiltInEval) {
           return s.zero;
@@ -1681,6 +1684,10 @@ export class MediaBooleanTest extends Val {
   }
 
   override evaluateCore(context: Context): Result {
+    if (context.resolvingMediaQuery) {
+      // Name in parentheses in a calculation, e.g. `calc((pi) * 100px)`
+      return this.name.evaluate(context);
+    }
     return context.evalMediaBooleanTest(this.name.name);
   }
 }
