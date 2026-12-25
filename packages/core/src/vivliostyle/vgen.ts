@@ -1122,11 +1122,11 @@ export class ViewFactory
   }
 
   /**
-   * Find the block or ruby box inside an element that its first letter is in.
-   * @return null if there is none before the first text or atomic box, or
-   *     undefined if there is no content at all
+   * Find the first box inside an element that is not a plain inline box.
+   * @return null if there is text or an atomic inline before it, or undefined
+   *     if there is no content at all
    */
-  private findFirstLetterBox(
+  private findFirstBox(
     root: Element,
     styler: CssStyler.AbstractStyler,
   ): { element: Element; display: Css.Val } | null | undefined {
@@ -1148,13 +1148,13 @@ export class ViewFactory
       if (!display) {
         continue; // not displayed, or out of flow
       }
-      if (atomicInlineTags.has(element.localName)) {
-        return null;
-      }
       if (!isInlineWrapper(display)) {
         return { element, display };
       }
-      const box = this.findFirstLetterBox(element, styler);
+      if (atomicInlineTags.has(element.localName)) {
+        return null;
+      }
+      const box = this.findFirstBox(element, styler);
       if (box !== undefined) {
         return box;
       }
@@ -1163,12 +1163,14 @@ export class ViewFactory
   }
 
   /**
-   * If the first letter of an element is in a block or ruby box inside it, give
-   * the box the `::first-letter` style, unless it has its own. The box then
-   * generates the pseudo-element. (Issue #2431, Issue #2623)
+   * If the first letter or the first line of an element is in a block inside
+   * it, or the first letter is in a ruby, give that box the style of the
+   * pseudo-element, unless it has its own. The box then generates the
+   * pseudo-element. (Issue #2431, Issue #2432, Issue #2486, Issue #2623)
    * @return true if the element does not generate the pseudo-element itself
    */
-  private passFirstLetterToChild(
+  private passFirstPseudoToChild(
+    name: "first-letter" | "first-line",
     nodeContext: Vtree.NodeContext,
     element: Element,
     display: Css.Val,
@@ -1176,36 +1178,42 @@ export class ViewFactory
     styler: CssStyler.AbstractStyler,
     pseudoMap: CssCascade.ElementStyleMap,
   ): boolean {
+    const isFirstLine = name === "first-line";
+    const elementDisplay = Display.normalizeDisplay(display);
+    if (isFirstLine && elementDisplay.startsWith("ruby")) {
+      return true; // not a block container
+    }
     const textBefore = this.generatedFirstLetterText(
       pseudoMap["before"],
       nodeContext.writingMode,
     );
-    const box = textBefore ? null : this.findFirstLetterBox(element, styler);
-    if (!box) {
+    const box = textBefore ? null : this.findFirstBox(element, styler);
+    if (!box || (isFirstLine && Display.isInlineLevel(box.display))) {
       return false;
     }
     const boxDisplay = Display.normalizeDisplay(box.display);
     const isRuby = /^ruby(-base(-container)?)?$/.test(boxDisplay);
     if (
       textBefore === null &&
-      // Flex, grid and table boxes have no first letter
-      !/(flex|grid|table)$/.test(Display.normalizeDisplay(display)) &&
+      // Flex, grid and table boxes have no first letter or line
+      !/(flex|grid|table)$/.test(elementDisplay) &&
       // "inline" is an inline list item here
-      (isRuby || /^(block|flow-root|list-item|inline)$/.test(boxDisplay))
+      (isRuby || /^(block|flow-root|list-item|inline)$/.test(boxDisplay)) &&
+      !atomicInlineTags.has(box.element.localName)
     ) {
       const boxStyle = styler.getStyle(box.element, false);
       const boxPseudos = CssCascade.getMutableStyleMap(boxStyle, "_pseudos");
-      if (!boxPseudos["first-letter"]) {
-        const letterStyle = {
-          ...CssCascade.getStyleMap(style, "_pseudos")["first-letter"],
+      if (!boxPseudos[name]) {
+        const pseudoStyle = {
+          ...CssCascade.getStyleMap(style, "_pseudos")[name],
         };
         if (isRuby) {
           // Keep the letter with its annotation
-          delete letterStyle["float"];
-        } else if (style["--viv-initialLetter"]) {
+          delete pseudoStyle["float"];
+        } else if (!isFirstLine && style["--viv-initialLetter"]) {
           boxStyle["--viv-initialLetter"] = style["--viv-initialLetter"];
         }
-        boxPseudos["first-letter"] = letterStyle;
+        boxPseudos[name] = pseudoStyle;
       }
     }
     return true;
@@ -1429,8 +1437,8 @@ export class ViewFactory
             continue;
           }
           if (
-            name === "first-letter" &&
-            this.passFirstLetterToChild(
+            this.passFirstPseudoToChild(
+              name as "first-letter" | "first-line",
               nodeContext,
               element,
               display,
@@ -1438,39 +1446,6 @@ export class ViewFactory
               styler,
               pseudoMap,
             )
-          ) {
-            continue;
-          }
-          let childDisplay: Css.Val | undefined;
-          for (
-            let child = element.firstChild;
-            child;
-            child = child.nextSibling
-          ) {
-            if (Vtree.canIgnore(child)) {
-              continue;
-            }
-            if (child.nodeType === Node.ELEMENT_NODE) {
-              const childStyle = styler.getStyle(child as Element, false);
-              const value =
-                childStyle &&
-                CssCascade.flattenCascadedStyle(
-                  childStyle,
-                  context,
-                  this.regionIds,
-                  this.isFootnote,
-                )["display"]?.value;
-              if (value === Css.ident.none) {
-                continue;
-              }
-              childDisplay = value;
-            }
-            break;
-          }
-          if (
-            name !== "first-letter" &&
-            childDisplay &&
-            !isInlineWrapper(childDisplay)
           ) {
             continue;
           }

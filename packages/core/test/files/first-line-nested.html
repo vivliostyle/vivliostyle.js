@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>::first-line of a line inside a nested block or starting with ruby</title>
+    <style>
+      @page {
+        size: 400px 320px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/28px serif;
+      }
+      div,
+      p,
+      ul {
+        margin: 0 0 8px;
+      }
+      .a::first-line {
+        color: red;
+      }
+      .inner::first-line {
+        background: yellow;
+      }
+      ruby::first-line,
+      rt::first-line {
+        color: blue;
+      }
+      .page {
+        break-before: page;
+      }
+      .fill {
+        height: 180px;
+        background: #eee;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="a">
+      <ruby>漢字<rt>かんじ</rt></ruby
+      >で始まる行です。段落の最初の行だけが赤くなり、次の行からは黒です。
+    </p>
+    <p class="a">
+      途中に<ruby>漢字<rt>かんじ</rt></ruby
+      >がある行です。段落の最初の行だけが赤くなり、次の行からは黒です。
+    </p>
+    <p class="a">
+      改行の前<ruby>漢字<rt>かんじ</rt></ruby
+      ><br />改行の後<ruby>漢字<rt>かんじ</rt></ruby>
+    </p>
+    <div class="a page">
+      <div style="position: absolute; right: 0">Absolute</div>
+      <div><p>Nested block<br />Second line</p></div>
+      <p>Second paragraph</p>
+    </div>
+    <ul class="a">
+      <li>List item<br />Second line</li>
+      <li>Second item</li>
+    </ul>
+    <div class="a page">
+      <div style="float: left">Float</div>
+      <p>After a float<br />Second line</p>
+    </div>
+    <div class="a"><p class="inner">Inner style only</p></div>
+    <p class="a">
+      <span style="display: inline-block">Inline block</span> at the start<br />
+      Second line
+    </p>
+    <div class="a page">
+      <div class="fill"></div>
+      <p>Not the first block</p>
+    </div>
+    <div class="a">
+      <p style="orphans: 1; widows: 1">
+        Paragraph divided between two pages. The first line is on the first
+        page, and the lines on the next page are not styled.
+      </p>
+    </div>
+  </body>
+</html>

@@ -70,17 +70,19 @@ describe("vgen", function () {
     }
   });
 
-  describe("::first-letter of a letter in a nested box (Issue #2431, Issue #2623)", function () {
+  describe("::first-letter and ::first-line in a nested box (Issue #2431, Issue #2432, Issue #2486, Issue #2623)", function () {
     const cascadeValue = (name) =>
       new CssCascade.CascadeValue(Css.getName(name), 0);
 
     /**
-     * Create the shadow tree of a div with a red, floated ::first-letter.
+     * Create the shadow tree of a div with a red, floated ::first-letter, or a
+     * red ::first-line.
      * @param html elements with their display and float in class names
-     * @returns whether the div generates ::first-letter itself, and the ids of
-     *     the elements that received its style
+     * @returns whether the div generates the pseudo-element itself, and the ids
+     *     of the elements that received its style
      */
-    function getFirstLetterBoxes(
+    function getFirstPseudoBoxes(
+      name,
       html,
       pseudos = {},
       childPseudos,
@@ -106,7 +108,7 @@ describe("vgen", function () {
         { writingMode: "horizontal-tb" },
         element,
         false,
-        { _pseudos: { "first-letter": letter, ...pseudos } },
+        { _pseudos: { [name]: letter, ...pseudos } },
         { display: Css.getName(display) },
         { getStyle: (element) => styles.get(element) },
         null,
@@ -115,18 +117,21 @@ describe("vgen", function () {
       );
       const boxes = [];
       for (const [child, style] of styles) {
-        const received = style._pseudos?.["first-letter"];
+        const received = style._pseudos?.[name];
         if (received?.color?.value === Css.getName("red")) {
           boxes.push(child.id + (received.float ? "" : " without float"));
         }
       }
       return [
         !!shadow?.root.querySelector(
-          `[${PseudoElement.PSEUDO_ATTR}="first-letter"]`,
+          `[${PseudoElement.PSEUDO_ATTR}="${name}"]`,
         ),
         boxes,
       ];
     }
+
+    const getFirstLetterBoxes = (...args) =>
+      getFirstPseudoBoxes("first-letter", ...args);
 
     it("passes the style to the first block or ruby box", function () {
       for (const [html, id] of [
@@ -176,6 +181,32 @@ describe("vgen", function () {
       });
       expect(getFirstLetterBoxes(html, before("x"))).toEqual([true, []]);
       expect(getFirstLetterBoxes(html, before(""))).toEqual([false, ["a"]]);
+    });
+
+    it("passes the style of ::first-line to the first block only", function () {
+      for (const [html, own, boxes] of [
+        ["<p id=a class=block>A</p><p id=b class=block>B</p>", false, ["a"]],
+        [
+          "<p class=block/left>F</p><p id=a class=list-item>A</p>",
+          false,
+          ["a"],
+        ],
+        ["<table id=a class=table></table>", false, []],
+        ["text <p id=a class=block>A</p>", true, []],
+        ["<ruby id=a class=ruby>A<rt>a</rt></ruby>", true, []],
+        ["<b id=a class=inline-block>A</b>", true, []],
+      ]) {
+        expect(getFirstPseudoBoxes("first-line", html))
+          .withContext(html)
+          .toEqual([own, boxes]);
+      }
+      for (const display of ["ruby", "ruby-text"]) {
+        expect(
+          getFirstPseudoBoxes("first-line", "text", {}, undefined, display),
+        )
+          .withContext(display)
+          .toEqual([false, []]);
+      }
     });
   });
 
