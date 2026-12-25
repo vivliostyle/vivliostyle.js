@@ -332,6 +332,10 @@ describe("css-parser", function () {
           "left: 0 }",
           "} left: 0",
           "{ left: 0; right: 0 } bottom: 0",
+          ":foo(a; left: 0;)",
+          "foo(a; bar(b); left: 0;)",
+          "@x foo(a; left: 0;)",
+          "@x } left: 0",
         ]) {
           expect(
             parseStyleAttribute(`color: green; ${malformed}; top: 0`),

@@ -807,6 +807,7 @@ export const OP_MEDIA_NOT: number = TokenType.LAST + 3;
   actionsError[TokenType.O_BRK] = Action.ERROR_PUSH;
   actionsError[TokenType.C_BRK] = Action.ERROR_POP;
   actionsError[TokenType.O_PAR] = Action.ERROR_PUSH;
+  actionsError[TokenType.FUNC] = Action.ERROR_PUSH;
   actionsError[TokenType.C_PAR] = Action.ERROR_POP;
   actionsError[TokenType.SEMICOL] = Action.ERROR_SEMICOL;
   actionsErrorDecl[TokenType.EOF] = Action.DONE;
@@ -815,6 +816,7 @@ export const OP_MEDIA_NOT: number = TokenType.LAST + 3;
   actionsErrorDecl[TokenType.O_BRK] = Action.ERROR_PUSH;
   actionsErrorDecl[TokenType.C_BRK] = Action.ERROR_POP;
   actionsErrorDecl[TokenType.O_PAR] = Action.ERROR_PUSH;
+  actionsErrorDecl[TokenType.FUNC] = Action.ERROR_PUSH;
   actionsErrorDecl[TokenType.C_PAR] = Action.ERROR_POP;
   actionsErrorDecl[TokenType.SEMICOL] = Action.ERROR_SEMICOL;
   actionsErrorSelector[TokenType.EOF] = Action.DONE;
@@ -2835,7 +2837,9 @@ export class Parser {
           continue;
         case Action.ERROR_PUSH:
           // Open bracket while skipping error syntax
-          this.errorBrackets.push(token.type + 1);
+          this.errorBrackets.push(
+            token.type === TokenType.FUNC ? TokenType.C_PAR : token.type + 1,
+          );
 
           // Expected closing bracket
           tokenizer.consume();
@@ -2866,6 +2870,10 @@ export class Parser {
             this.errorBrackets.at(-1) == token.type
           ) {
             this.errorBrackets.pop();
+          } else if (parsingStyleAttr) {
+            // A stray bracket ends nothing.
+            tokenizer.consume();
+            continue;
           }
           if (
             this.errorBrackets.length == 0 &&
