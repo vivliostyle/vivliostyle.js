@@ -101,6 +101,13 @@ export namespace Layout {
    */
   export interface BreakPosition {
     /**
+     * true in a table cell if the block at this position is past the end of the
+     * page and in a box with a specified block size, and in a nested table for
+     * the row with such a cell. The cell can end within the page then. (Issue
+     * #2708)
+     */
+    isContentOverflown: boolean;
+    /**
      * @return break position, if found
      */
     findAcceptableBreak(
@@ -193,6 +200,7 @@ export namespace Layout {
     lastAfterPosition: Vtree.NodePosition | null;
     fragmentLayoutConstraints: FragmentLayoutConstraint[];
     pseudoParent: Column | null;
+    tableCell: Element | null;
     nodeContextOverflowingDueToRepetitiveElements: Vtree.NodeContext | null;
     blockDistanceToBlockEndFloats: number;
     lastLineStride: number;

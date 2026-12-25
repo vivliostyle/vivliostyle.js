@@ -538,6 +538,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   lastAfterPosition: Vtree.NodePosition | null = null;
   fragmentLayoutConstraints: FragmentLayoutConstraint[] = [];
   pseudoParent: Column | null = null;
+  /**
+   * The view element of the table cell, in the column for its contents
+   */
+  tableCell: Element | null = null;
   nodeContextOverflowingDueToRepetitiveElements: Vtree.NodeContext | null =
     null;
   /**
@@ -4149,7 +4153,14 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               // The box ends within the page, but the browser may have moved
               // the last lines in it to a later column. (Issue #2703)
               const contentEdge = calculateEdge(null);
-              if (LayoutHelper.isEdgeInLaterColumn(contentEdge, this)) {
+              if (
+                this.tableCell
+                  ? this.isOverflownInTableCell(
+                      contentEdge,
+                      checkPoints[checkPointIndex],
+                    )
+                  : LayoutHelper.isEdgeInLaterColumn(contentEdge, this)
+              ) {
                 edge = contentEdge;
                 contentOverflown = true;
               }
@@ -4195,6 +4206,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
 
           if (checkPoints.length > 0) {
             this.saveBoxBreakPosition(checkPoints);
+            if (
+              overflown &&
+              this.tableCell &&
+              this.isInTableCellBoxWithinPage(checkPoints[0].viewNode)
+            ) {
+              this.breakPositions.at(-1).isContentOverflown = true;
+            }
 
             // TODO: how to signal overflow in the last pagargaph???
             if (
@@ -4214,6 +4232,84 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * @return true if the node in this table cell is in a box that has a
+   *     specified block size and ends within the page, and no box clips it
+   *     before the end of the page
+   */
+  private isInTableCellBoxWithinPage(node: Node): boolean {
+    // This disables the browser's column breaking if the browser has moved the
+    // cell to a later column, as when the row is measured.
+    LayoutHelper.getElementClientRectAdjusted(
+      this.clientLayout,
+      this.tableCell,
+      this.writingMode,
+    );
+    const offsets = BreakPosition.calculateOffset(
+      null,
+      this.collectElementsOffset(),
+    );
+    // A nested table can also be in such a box in the outer cell.
+    let pageColumn: Column = this;
+    while (pageColumn.pseudoParent) {
+      pageColumn = pageColumn.pseudoParent;
+    }
+    let found = false;
+    for (
+      let element = node.parentElement;
+      element && element !== pageColumn.element;
+      element = element.parentElement
+    ) {
+      const { display, overflow } =
+        this.clientLayout.getElementComputedStyle(element);
+      const clips = overflow !== "visible" && display !== "inline";
+      if (
+        !clips &&
+        !LayoutHelper.hasSpecifiedBlockSize(element, this.vertical)
+      ) {
+        continue;
+      }
+      const rect = LayoutHelper.getElementClientRectAdjusted(
+        this.clientLayout,
+        element,
+        this.writingMode,
+      );
+      const afterEdge =
+        this.getAfterEdge(rect) + this.getBoxDir() * offsets.current;
+      if (!this.isOverflown(afterEdge)) {
+        if (clips) {
+          return false;
+        }
+        found = true;
+      }
+    }
+    return found;
+  }
+
+  /**
+   * The lines in a table can be past the end of the page without being in a
+   * later column: Firefox does not break tables, and the browser's column
+   * breaking is not used for a table that extends beyond the page. Subscripts
+   * etc. slightly past the end are ignored. (Issue #2708)
+   */
+  private isOverflownInTableCell(
+    edge: number,
+    nodeContext: Vtree.NodeContext,
+  ): boolean {
+    const offsets = BreakPosition.calculateOffset(
+      nodeContext,
+      this.collectElementsOffset(),
+    );
+    const { viewNode } = nodeContext;
+    const { fontSize } = this.clientLayout.getElementComputedStyle(
+      viewNode.nodeType === 1 ? (viewNode as Element) : viewNode.parentElement,
+    );
+    const tolerance = this.parseComputedLength(fontSize) / 4;
+    return this.isOverflown(
+      edge + this.getBoxDir() * (offsets.minimum - tolerance),
+    );
+  }
+
+  /**
    * @return true if the position is at the end of a box whose block size does
    *     not depend on its content, and the content is visible outside it
    */
@@ -4223,14 +4319,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (!nodeContext?.after || nodeContext.inline) {
       return false;
     }
-    const { style } = nodeContext.viewNode as HTMLElement;
-    const [size, maxSize] = this.vertical
-      ? [style.width, style.maxWidth]
-      : [style.height, style.maxHeight];
-    return (
-      ((!!size && size !== "auto") || (!!maxSize && maxSize !== "none")) &&
-      this.clientLayout.getElementComputedStyle(nodeContext.viewNode as Element)
-        .overflow === "visible"
+    return LayoutHelper.canContentExceedBlockSize(
+      nodeContext.viewNode as HTMLElement,
+      this.vertical,
+      this.clientLayout,
     );
   }
 
@@ -7948,6 +8040,12 @@ export class PseudoColumn {
     return this.column.layout(chunkPosition, leadingEdge);
   }
   findAcceptableBreakPosition(): Layout.BreakPositionAndNodeContext {
+    const { breakPositions } = this.column;
+    const index = breakPositions.findIndex((bp) => bp.isContentOverflown);
+    if (index >= 0) {
+      // The positions after it can be within the page. (Issue #2708)
+      breakPositions.length = index + 1;
+    }
     const p = this.findFirstOverflowingBreakPosition(
       this.column.findAcceptableBreakPosition(),
     );

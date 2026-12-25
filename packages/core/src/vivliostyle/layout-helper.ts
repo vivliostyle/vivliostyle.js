@@ -223,6 +223,34 @@ export function isEdgeInLaterColumn(
 }
 
 /**
+ * @return true if the block size of the element does not depend on its content
+ */
+export function hasSpecifiedBlockSize(
+  { style }: HTMLElement,
+  vertical: boolean,
+): boolean {
+  const [size, maxSize] = vertical
+    ? [style.width, style.maxWidth]
+    : [style.height, style.maxHeight];
+  return (!!size && size !== "auto") || (!!maxSize && maxSize !== "none");
+}
+
+/**
+ * @return true if the block size of the element does not depend on its content,
+ *     and the content is visible outside it
+ */
+export function canContentExceedBlockSize(
+  element: HTMLElement,
+  vertical: boolean,
+  clientLayout: Vtree.ClientLayout,
+): boolean {
+  return (
+    hasSpecifiedBlockSize(element, vertical) &&
+    clientLayout.getElementComputedStyle(element).overflow === "visible"
+  );
+}
+
+/**
  * Adjust multiple client rectangles for column breaking.
  */
 export function adjustRectsForColumnBreaking(

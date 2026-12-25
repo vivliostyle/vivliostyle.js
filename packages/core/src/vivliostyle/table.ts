@@ -29,6 +29,7 @@ import * as LayoutUtil from "./layout-util";
 import * as PageFloats from "./page-floats";
 import * as Plugin from "./plugin";
 import * as PseudoElement from "./pseudo-element";
+import * as RangeClientRects from "./range-client-rects";
 import * as RepetitiveElementImpl from "./repetitive-element";
 import * as Task from "./task";
 import * as Vgen from "./vgen";
@@ -96,6 +97,9 @@ export class TableCellFragment {
       column,
       pseudoColumnContainer,
       cellNodeContext,
+    );
+    this.pseudoColumn.getColumn().tableCell = pseudoColumnContainer.closest(
+      "[style*='display: table-cell']",
     );
   }
 
@@ -1660,13 +1664,17 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       const pending = cont && cont.isPending() ? cont : Task.newResult(true);
       return pending.thenAsync(() => {
         if (!state.break) {
-          // The cells that end in this row
+          // A rowspan can be larger than the number of rows in the row group.
+          const nextRow = this.formattingContext.rows[this.currentRowIndex + 1];
+          const isLastRowInGroup =
+            nextRow?.sourceNode?.parentNode !==
+            nodeContext.sourceNode.parentNode;
+          const endsInThisRow = (cell: TableCell) =>
+            isLastRowInGroup ||
+            cell.rowIndex + cell.rowSpan - 1 === this.currentRowIndex;
           const cells = this.formattingContext
             .getCellsFallingOnRow(this.currentRowIndex)
-            .filter(
-              (cell) =>
-                cell.rowIndex + cell.rowSpan - 1 === this.currentRowIndex,
-            )
+            .filter(endsInThisRow)
             .map((cell) => this.formattingContext.getCellFragmentOfCell(cell))
             .filter((fragment) => !!fragment)
             .map((fragment) => fragment.cellNodeContext.viewNode as Element);
@@ -1683,6 +1691,16 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
               const fragment =
                 this.formattingContext.getCellFragmentOfCell(cell);
               const pseudoColumn = fragment?.pseudoColumn.getColumn();
+              if (
+                pseudoColumn?.breakPositions.some(
+                  (bp) => bp.isContentOverflown,
+                ) &&
+                endsInThisRow(cell)
+              ) {
+                // For the outer cell if this is a nested table
+                this.column.breakPositions.at(-1).isContentOverflown = true;
+                return true;
+              }
               return pseudoColumn?.breakPositions.some(
                 (position) =>
                   position instanceof Layout.BoxBreakPosition &&
@@ -2012,19 +2030,20 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
         tableElement,
         column.writingMode,
       );
-      let edge = column.getAfterEdge(tableBBox);
-      edge +=
+      const offset =
         column.getBoxDir() *
         BreakPosition.calculateOffset(
           nodeContext,
           column.collectElementsOffset(),
         ).current;
+      const edge = column.getAfterEdge(tableBBox) + offset;
       if (
         !column.isOverflown(edge) &&
         !result.violatesLayoutConstraint &&
         (!tableLayoutOption ||
           !tableLayoutOption.calculateBreakPositionsInside) &&
-        !this.hasForcedBreakInRows(formattingContext)
+        !this.hasForcedBreakInRows(formattingContext) &&
+        !this.hasContentPastPageEnd(tableElement, column, offset)
       ) {
         column.breakPositions.push(
           new EntireTableBreakPosition(initialNodeContext),
@@ -2036,6 +2055,36 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       frame.finish(null);
     });
     return frame.result();
+  }
+
+  /**
+   * Check if a box with a specified block size in a table that ends within the
+   * page has content past the end of the page. (Issue #2708)
+   * @param offset for the repeated elements after the table
+   */
+  private hasContentPastPageEnd(
+    tableElement: Element,
+    column: Layout.Column,
+    offset: number,
+  ): boolean {
+    const { vertical, clientLayout, writingMode } = column;
+    const boxes = tableElement.querySelectorAll<HTMLElement>(
+      `[style*="${vertical ? "width" : "height"}"]`,
+    );
+    return [...boxes].some((box) => {
+      if (
+        !LayoutHelper.canContentExceedBlockSize(box, vertical, clientLayout)
+      ) {
+        return false;
+      }
+      return RangeClientRects.getLayoutClientRectsOfNodeContents(
+        clientLayout,
+        box,
+      ).some((rect) => {
+        LayoutHelper.adjustRectForColumnBreaking(rect, writingMode);
+        return column.isOverflown(column.getAfterEdge(rect) + offset);
+      });
+    });
   }
 
   /**

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Lines past the end of a box with a specified block size in a table cell, vertical-rl</title>
+    <style>
+      @page {
+        size: 240px 200px;
+        margin: 20px;
+      }
+      html {
+        writing-mode: vertical-rl;
+      }
+      body {
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-spacing: 0;
+      }
+      table + table {
+        break-before: page;
+      }
+      th,
+      td {
+        padding: 0;
+        vertical-align: top;
+        font-weight: normal;
+        text-align: start;
+        box-shadow: inset 0 0 0 1px #aaa;
+      }
+      .box {
+        block-size: 100px;
+        background: #ddf;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Each line is on the page</p>
+    <p>that it names (4 pages).</p>
+    <table>
+      <tr>
+        <td>
+          <div class="box">Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 1<br />Page 2, in a box<br />Page 2<br />Page 2<br />Page 2</div>
+        </td>
+      </tr>
+      <tr>
+        <td>Page 2, next row</td>
+      </tr>
+    </table>
+    <table>
+      <thead>
+        <tr>
+          <th>Header</th>
+          <th>Header</th>
+        </tr>
+      </thead>
+      <tr>
+        <td>
+          <div class="box"><p>Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3</p><p>Page 4<br />Page 4<br />Page 4</p></div>
+        </td>
+        <td>Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 3<br />Page 4<br />Page 4</td>
+      </tr>
+    </table>
+  </body>
+</html>
