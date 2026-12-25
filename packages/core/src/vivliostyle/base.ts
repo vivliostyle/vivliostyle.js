@@ -149,8 +149,6 @@ export function resolveWptResourceURL(url: string): string {
  * @return resolved (absolute) URL
  */
 export function resolveURL(relURL: string, baseURL: string): string {
-  // As the URL parser of browsers does
-  relURL = relURL.replace(/^[\u0000-\u0020]+|[\u0000-\u0020]+$/g, "");
   if (/^data:/i.test(baseURL)) {
     return relURL || baseURL;
   }

@@ -52,6 +52,17 @@ describe("urls", function () {
         'url("aaa|https://example.com/a.svg#f|") url("aaa|https://example.com/b.svg#f|") url("aaa|https://example.com/c.svg#f|")',
       );
     });
+    it("ignores the spaces around a URL before resolving it", function () {
+      expect(
+        module.transformURIs(
+          "url(' #f ') url(\"\ta.svg#f \")",
+          "aaa",
+          transformer,
+          (url) =>
+            url.startsWith("#") ? url : "https://example.com/base/" + url,
+        ),
+      ).toEqual('url("aaa|#f|") url("aaa|https://example.com/base/a.svg#f|")');
+    });
     it("transform all urls with url-modifier.", function () {
       expect(
         module.transformURIs(

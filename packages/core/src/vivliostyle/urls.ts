@@ -35,7 +35,8 @@ const serializeUrlForCssString = (url) => `"${escapeUrlForCssString(url)}"`;
 const transformUrlForCss = (url, baseUrl, documentURLTransformer, resolveUrl) =>
   serializeUrlForCssString(
     documentURLTransformer.transformHref(
-      resolveUrl(escapeParse(String(url))),
+      // The URL parser of browsers ignores the spaces around the URL
+      resolveUrl(escapeParse(String(url)).trim()),
       baseUrl,
     ),
   );

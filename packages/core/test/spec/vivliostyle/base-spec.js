@@ -144,19 +144,6 @@ describe("base", function () {
       ).toBe("https://example.com/book/?b");
     });
 
-    it("ignores white space around the URL", function () {
-      const base = "https://example.com/book/index.html";
-      for (const [url, expected] of [
-        [" a.svg#b\n", "https://example.com/book/a.svg#b"],
-        ["\t/a.svg ", "https://example.com/a.svg"],
-        [" https://example.org/a.svg ", "https://example.org/a.svg"],
-        [" #b ", "https://example.com/book/index.html#b"],
-        ["a b.svg", "https://example.com/book/a b.svg"],
-      ]) {
-        expect(module.resolveURL(url, base)).toBe(expected);
-      }
-    });
-
     it("keeps repo-root absolute paths within the WPT raw.githack.com mirror", function () {
       expect(
         module.resolveURL(
