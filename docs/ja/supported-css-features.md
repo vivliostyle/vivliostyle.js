@@ -98,6 +98,8 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [`:has()` 擬似クラス](https://www.w3.org/TR/selectors-4/#relational)
 - [`:nth-child(An+B of S)` 擬似クラス](https://www.w3.org/TR/selectors-4/#nth-child-pseudo)
 - [`:nth-last-child(An+B of S)` 擬似クラス](https://www.w3.org/TR/selectors-4/#nth-last-child-pseudo)
+- [`:open` 擬似クラス](https://www.w3.org/TR/selectors-4/#open-state)
+  - `open` 属性のある `details` 要素と `dialog` 要素に一致します。
 
 ### [CSS Nesting 1](https://www.w3.org/TR/css-nesting-1/)
 

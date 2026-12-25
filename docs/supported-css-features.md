@@ -98,6 +98,8 @@ In addition, essentially all CSS properties and values supported by the browser 
 - [`:has()` pseudo-class](https://www.w3.org/TR/selectors-4/#relational)
 - [`:nth-child(An+B of S)` pseudo-class](https://www.w3.org/TR/selectors-4/#nth-child-pseudo)
 - [`:nth-last-child(An+B of S)` pseudo-class](https://www.w3.org/TR/selectors-4/#nth-last-child-pseudo)
+- [`:open` pseudo-class](https://www.w3.org/TR/selectors-4/#open-state)
+  - Matches `details` and `dialog` elements that have the `open` attribute.
 
 ### [CSS Nesting 1](https://www.w3.org/TR/css-nesting-1/)
 
