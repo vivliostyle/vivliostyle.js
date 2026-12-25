@@ -1690,6 +1690,10 @@ module.exports = [
         title: "initial-letter property (PR #1617)",
       },
       {
+        file: "initial-letter-font-size.html",
+        title: "initial-letter with font-size and line-height (Issue #2451)",
+      },
+      {
         file: "first-letter-text.html",
         title:
           "::first-letter text: first letter, punctuation and white space (PR #2412)",

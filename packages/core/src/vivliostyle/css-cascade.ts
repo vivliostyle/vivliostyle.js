@@ -6958,6 +6958,10 @@ export class CascadeInstance {
                   initialLetterVal,
                   0,
                 );
+                // They do not apply to an initial letter, but would make the
+                // line that contains the element of the pseudo-element taller.
+                delete pseudoProps["font-size"];
+                delete pseudoProps["line-height"];
               }
               delete pseudoProps["initial-letter"];
             }

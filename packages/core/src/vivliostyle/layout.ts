@@ -3999,14 +3999,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           loopFrame.breakLoop();
           return;
         }
-        const linePositions = this.findLinePositions(lastCheckPoints);
+        const lineCheckPoints = this.excludeInitialLetter(lastCheckPoints);
+        const linePositions = this.findLinePositions(lineCheckPoints);
         const count = firstPseudo.count - totalLineCount;
         if (linePositions.length <= count) {
           loopFrame.breakLoop();
           return;
         }
         const lineBreak = this.findAcceptableBreakInside(
-          lastCheckPoints,
+          lineCheckPoints,
           linePositions[count - 1],
           true,
         );
@@ -4059,6 +4060,25 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         frame.finish(resNodeContext);
       });
     return frame.result();
+  }
+
+  /**
+   * Leave out a `::first-letter` with `initial-letter`, whose box is not
+   * aligned with the first line and would be taken for a line of its own.
+   */
+  private excludeInitialLetter(
+    checkPoints: Vtree.RenderedNodeContext[],
+  ): Vtree.RenderedNodeContext[] {
+    const rest = checkPoints.filter(
+      (checkPoint) => checkPoint.firstPseudo?.count !== 0,
+    );
+    return rest.length > 0 &&
+      rest.length < checkPoints.length &&
+      rest[0].viewNode.parentElement?.closest(
+        `[${Base.STYLE_KEYS_ATTR}~="--viv-initialLetter"]`,
+      )
+      ? rest
+      : checkPoints;
   }
 
   private registerLineFootnoteOverflowEdge(edge: number): void {
