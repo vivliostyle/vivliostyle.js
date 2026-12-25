@@ -829,9 +829,10 @@ function makeScrollContainerDivisible(
   ) {
     return;
   }
+  for (const name of ["x", "y", "block", "inline", "clip-margin"]) {
+    delete computedStyle["overflow-" + name];
+  }
   computedStyle["overflow"] = Css.ident.clip;
-  delete computedStyle["overflow-x"];
-  delete computedStyle["overflow-y"];
   computedStyle["display"] = Css.ident.flow_root;
 }
 
