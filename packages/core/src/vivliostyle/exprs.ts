@@ -833,8 +833,8 @@ export class Context {
   evalMediaBooleanTest(feature: string): boolean | null {
     const actual = this.actualMediaFeatureValue(feature);
     return actual == null
-      ? this.matchNativeMedia(`(${feature})`)
-      : actual !== 0;
+      ? this.matchNativeMedia(`(${Base.escapeCSSIdent(feature)})`)
+      : actual !== 0 && actual !== "none";
   }
 
   /**
@@ -856,11 +856,13 @@ export class Context {
   evalMediaTest(feature: string, value: Val): boolean | null {
     const parsedFeature = this.parseMediaFeature(feature);
     const actual = this.actualMediaFeatureValue(parsedFeature.feature);
-    if (actual == null) {
-      return this.matchNativeMedia(`(${feature}: ${value})`);
-    }
-    if (typeof actual === "string") {
-      return actual === value.toString().toLowerCase();
+    if (actual == null || typeof actual === "string") {
+      const matches = this.matchNativeMedia(
+        `(${Base.escapeCSSIdent(feature)}: ${value})`,
+      );
+      return actual == null || matches == null
+        ? matches
+        : actual === value.toString().toLowerCase();
     }
     const req = this.evalMediaValue(value);
     if (req == null || Number.isNaN(req)) {
@@ -1111,7 +1113,8 @@ export abstract class Comparison extends EagerInfix {
       feature &&
       context.actualMediaFeatureValue((feature as MediaName).name) == null
     ) {
-      return context.matchNativeMedia(`(${lhs}${this.getOp()}${this.rhs})`);
+      const op = this.getOp().replace("==", "=");
+      return context.matchNativeMedia(`(${lhs}${op}${this.rhs})`);
     }
     if (feature) {
       // Media feature range, e.g. `(width >= 40em)` (Issue #2591)
@@ -1213,6 +1216,16 @@ export class AndMedia extends And {
 
   override getOp(): string {
     return " and ";
+  }
+
+  override evaluateCore(context: Context): Result {
+    const lhs = this.lhs.evaluate(context);
+    if (lhs != null && !lhs) {
+      return lhs;
+    }
+    const rhs = this.rhs.evaluate(context);
+    // The result is unknown if one is unknown and the other is not false
+    return rhs ? lhs : rhs;
   }
 }
 
