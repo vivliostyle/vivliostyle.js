@@ -1881,6 +1881,18 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       element,
       this.writingMode,
     );
+    if (this.clientLayout.getElementClientRects(element).length > 1) {
+      // WebKit divides the float, even if it is an image, between browser
+      // columns, which are far apart. (Issue #2727)
+      const extent = this.getBlockExtent(element);
+      if (!this.vertical) {
+        rect.bottom = rect.top + extent;
+      } else if (this.getBoxDir() < 0) {
+        rect.left = rect.right + extent;
+      } else {
+        rect.right = rect.left + extent;
+      }
+    }
     for (const { node, data } of spaces) {
       node.data = data;
     }
@@ -1939,6 +1951,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         this.isFloatRestarted = true;
         frame.finish(nodeContextMod);
         return;
+      }
+      if (
+        this.breakPositions.length === 0 &&
+        this.isOverflown(this.getRectAfterEdge(floatBox))
+      ) {
+        this.moveToStaticPosition(floatBox, element);
       }
       let x1 = this.getInlineDir() < 0 ? this.endEdge : this.startEdge;
       let x2 = this.getInlineDir() < 0 ? this.startEdge : this.endEdge;
@@ -2052,6 +2070,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           previousTop + 1,
         );
         placed = this.placeFloatHorBox(rowHorBox, x1, x2, floatSide, clearLR);
+        if (placed) {
+          floatHorBox.x1 = rowHorBox.x1;
+          floatHorBox.x2 = rowHorBox.x2;
+        }
       }
       if (placed && rowHorBox.y1 - previousTop < 1) {
         this.cssFloatsBesidePrevious.add(element);
@@ -2245,19 +2267,63 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
-   * Whether a float is too tall for any page. A float at the end of the column
-   * may be fragmented by the browser, so add up the fragments.
+   * Move the measured box of the first float in the page, which does not fit in
+   * it, to the line where the float is. The browser moved it to the next browser
+   * column or divided it there. (Issue #2727)
    */
-  private isTallerThanColumn(element: Element): boolean {
-    const extent = this.clientLayout
+  private moveToStaticPosition(
+    floatBox: GeometryUtil.Rect,
+    element: Element,
+  ): void {
+    const probe = this.viewDocument.createElement("div");
+    probe.style.display = "inline-block";
+    // The block-start side of the line
+    probe.style.verticalAlign =
+      this.vertical && this.getBoxDir() > 0 ? "bottom" : "top";
+    probe.style[this.vertical ? "height" : "width"] =
+      `${this.vertical ? floatBox.y2 - floatBox.y1 : floatBox.x2 - floatBox.x1}px`;
+    element.before(probe);
+    Base.setCSSProperty(element, "display", "none");
+    const rect = LayoutHelper.getElementClientRectAdjusted(
+      this.clientLayout,
+      probe,
+      this.writingMode,
+    );
+    Base.setCSSProperty(element, "display", "inline-block");
+    probe.remove();
+    const shift = this.getBeforeEdge(rect) - this.getRectBeforeEdge(floatBox);
+    if (this.vertical) {
+      floatBox.x1 += shift;
+      floatBox.x2 += shift;
+    } else {
+      floatBox.y1 += shift;
+      floatBox.y2 += shift;
+    }
+  }
+
+  /**
+   * The distance from the before edge to the after edge of a float (negative
+   * in `vertical-rl`). The float may be fragmented by the browser at the end of
+   * the column, so add up the fragments.
+   */
+  private getBlockExtent(element: Element): number {
+    return this.clientLayout
       .getElementClientRects(element)
       .reduce(
         (sum, rect) => sum + this.getAfterEdge(rect) - this.getBeforeEdge(rect),
         0,
       );
+  }
+
+  /**
+   * Whether a float is too tall for any page
+   */
+  private isTallerThanColumn(element: Element): boolean {
     return (
       !this.isZeroBlockSizeRegion() &&
-      this.isBeyondOriginalColumn(this.beforeEdge + extent)
+      this.isBeyondOriginalColumn(
+        this.beforeEdge + this.getBlockExtent(element),
+      )
     );
   }
 
