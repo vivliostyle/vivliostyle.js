@@ -1764,6 +1764,11 @@ module.exports = [
           "::first-line inside a nested block or starting with ruby (Issue #2432, Issue #2486)",
       },
       {
+        file: "first-letter-line-in-table-cells.html",
+        title:
+          "::first-letter and ::first-line in table cells (Issue #2507, Issue #2548)",
+      },
+      {
         file: "env-doc-title.html",
         title: "env(doc-title) function (PR #1841)",
       },
