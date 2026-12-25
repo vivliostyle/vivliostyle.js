@@ -1716,6 +1716,10 @@ module.exports = [
         title:
           "Block after ::first-line is not pushed to the next page (PR #2205)",
       },
+      {
+        file: "first-line-newline.html",
+        title: "::first-line when the first line is empty (Issue #2429)",
+      },
     ],
   },
   {

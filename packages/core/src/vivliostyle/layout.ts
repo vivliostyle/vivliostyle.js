@@ -4009,6 +4009,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           lastCheckPoints,
           linePositions[count - 1],
           true,
+          true,
         );
         let childLineBreak =
           lineBreak && VtreeImpl.asChildNodeContext(lineBreak);
@@ -4454,16 +4455,22 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     };
   }
 
+  /**
+   * @param allowAfterFirstCharacter whether the break can be after the first
+   *     character, which is the whole first line, e.g. a preserved newline
+   */
   findAcceptableBreakInside(
     checkPoints: Vtree.RenderedNodeContext[],
     edgePosition: number,
     force: boolean,
+    allowAfterFirstCharacter = false,
   ): Vtree.NodeContext | null {
     const position = this.findEndOfLine(edgePosition, checkPoints, true);
     const cpNodeContext = position.nodeContext;
     let nodeContext: Vtree.NodeContext = cpNodeContext;
 
     if (
+      !allowAfterFirstCharacter &&
       position.checkPointIndex === 0 &&
       position.index === nodeContext.boxOffset
     ) {
