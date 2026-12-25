@@ -3231,6 +3231,10 @@ export class ViewFactory
           if (Break.forcedBreakValues[nodeContext.breakBefore]) {
             if (this.isAtStartOfPage()) {
               delete computedStyle["break-before"];
+              if (this.getStartBreakType() === Break.START_MARGIN_BREAK) {
+                // The break was before the empty column.
+                nodeContext.breakBefore = null;
+              }
             } else {
               // Set to "column" so that the browser can handle it.
               computedStyle["break-before"] = Css.ident.column;
@@ -4196,6 +4200,7 @@ export class ViewFactory
     if (this.isInsideTable(nodeContext)) {
       return null;
     }
+    const startBreakType = this.getStartBreakType();
     for (
       let nc: Vtree.NodeContext | null = nodeContext;
       nc && !nc.after;
@@ -4205,7 +4210,11 @@ export class ViewFactory
         return nc.breakBefore; // forced break
       }
       const parent = nc.parent;
-      if (nc.fragmentIndex === 1 && !parent) {
+      if (
+        nc.fragmentIndex === 1 &&
+        !parent &&
+        startBreakType !== Break.START_MARGIN_BREAK
+      ) {
         if (nc.sourceNode === nc.sourceNode.ownerDocument?.documentElement) {
           // beginning of document
           return "page";
@@ -4247,19 +4256,38 @@ export class ViewFactory
       }
     }
 
-    const startBreakType =
-      (
-        this.context as Exprs.Context & {
-          currentLayoutPosition: Vtree.LayoutPosition | null;
-        }
-      )?.currentLayoutPosition?.flowPositions[this.flowName]?.startBreakType ??
-      null;
-
     if (Break.isForcedBreakValue(startBreakType)) {
       return startBreakType; // forced break
     } else {
       return "auto"; // unforced break
     }
+  }
+
+  /**
+   * The break before the current column, "auto" for an unforced break, or null
+   * at the start of the flow.
+   */
+  private getStartBreakType(): string | null {
+    return (
+      (
+        this.context as Exprs.Context & {
+          currentLayoutPosition: Vtree.LayoutPosition | null;
+        }
+      )?.currentLayoutPosition?.flowPositions[this.flowName]?.startBreakType ??
+      null
+    );
+  }
+
+  /** @override */
+  canTruncateStartMargin(nodeContext: Vtree.NodeContext): boolean {
+    if (nodeContext.after) {
+      nodeContext = nodeContext.copy().modify();
+      nodeContext.after = false;
+    }
+    return (
+      this.getStartBreakType() !== Break.START_MARGIN_BREAK &&
+      this.getBreakTypeAt(nodeContext) !== null
+    );
   }
 
   private isInsideTable(nodeContext: Vtree.NodeContext): boolean {

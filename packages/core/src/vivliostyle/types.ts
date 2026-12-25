@@ -176,6 +176,7 @@ export namespace Layout {
     breakPositions: BreakPosition[];
     pageBreakType: string | null;
     forceNonfitting: boolean;
+    pushedOutByStartMargin: boolean;
     leftFloatEdge: number;
     /**
      * bottom of the bottommost left float
@@ -1143,6 +1144,11 @@ export namespace Vtree {
       nodeContext: NodeContext,
       atUnforcedBreak?: boolean,
     ): Task.Result<NodeContext | null>;
+    /**
+     * Whether the element would start without its block-start margin if it was
+     * moved to the next column (see Break.START_MARGIN_BREAK).
+     */
+    canTruncateStartMargin(nodeContext: NodeContext): boolean;
     /**
      * Apply pseudo-element styles (if any).
      * @param target element to apply styles to

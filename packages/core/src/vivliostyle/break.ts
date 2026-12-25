@@ -254,6 +254,13 @@ export function resolveEffectiveBreakValue(
   }
 }
 
+/**
+ * The start break type of a column whose first content was moved from an empty
+ * column by its block-start margin (see Column.isPushedOutByStartMargin()).
+ * The break is unforced although a forced break can be at the same position.
+ */
+export const START_MARGIN_BREAK = "start-margin";
+
 export function breakValueToStartBreakType(breakValue: string | null): string {
   return breakValue != null && isForcedBreakValue(breakValue)
     ? breakValue

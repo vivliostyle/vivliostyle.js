@@ -25,6 +25,7 @@ import * as Display from "../../../src/vivliostyle/display";
 import * as Exprs from "../../../src/vivliostyle/exprs";
 import { FontMetrics } from "../../../src/vivliostyle/font-metrics";
 import * as Vgen from "../../../src/vivliostyle/vgen";
+import * as Vtree from "../../../src/vivliostyle/vtree";
 
 // Firefox can quantize both independently measured values by one layout unit.
 // Allow two 1/60px units, plus CSSOM decimal serialization, when comparing them.
@@ -153,6 +154,53 @@ describe("vgen", function () {
       expect(factory.transformIdReferences("a\u00a0b title")).toBe(
         `${transform("a\u00a0b")} ${transform("title")}`,
       );
+    });
+  });
+
+  describe("canTruncateStartMargin", function () {
+    let factory, root, box;
+
+    function start(startBreakType) {
+      factory.context = {
+        currentLayoutPosition: { flowPositions: { body: { startBreakType } } },
+      };
+    }
+
+    beforeEach(function () {
+      const view = document.createElement("div");
+      view.innerHTML = "<p></p>";
+      factory = Object.create(Vgen.ViewFactory.prototype);
+      factory.flowName = "body";
+      factory.viewport = { window };
+      root = new Vtree.NodeContext(document.documentElement, null, 0, null);
+      root.viewNode = view;
+      box = Vtree.NodeContext.childOf(document.body, root, 1);
+      box.viewNode = view.firstChild;
+    });
+
+    it("is true for the first box after any break", function () {
+      for (const startBreakType of [null, "auto", "page", "right"]) {
+        start(startBreakType);
+        expect(factory.canTruncateStartMargin(box)).toBe(true);
+      }
+      box.after = true;
+      expect(factory.canTruncateStartMargin(box)).toBe(true);
+      expect(box.after).toBe(true);
+    });
+
+    it("is false if the box was already moved because of its margin", function () {
+      start("start-margin");
+      expect(factory.canTruncateStartMargin(box)).toBe(false);
+      // The margin is truncated then, also at the start of the document.
+      expect(factory.getBreakTypeAt(box)).toBe("auto");
+      start("auto");
+      expect(factory.getBreakTypeAt(box)).toBe("page");
+    });
+
+    it("is false for a box after other content", function () {
+      start("page");
+      root.viewNode.prepend("Text");
+      expect(factory.canTruncateStartMargin(box)).toBe(false);
     });
   });
 
