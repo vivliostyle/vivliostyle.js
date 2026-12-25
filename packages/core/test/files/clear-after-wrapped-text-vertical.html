@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>
+      Clearance after text wrapped beside a float in vertical writing mode
+    </title>
+    <style>
+      @page {
+        size: 640px 400px;
+        margin: 20px;
+      }
+      html {
+        writing-mode: vertical-rl;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 0 10px;
+      }
+      h2 {
+        margin: 0 20px 0 10px;
+        font-size: 20px;
+        line-height: 24px;
+      }
+      .float {
+        float: left;
+        width: 100px;
+        height: 180px;
+        margin-bottom: 10px;
+        background: silver;
+      }
+      .wide {
+        width: 60px;
+        height: 350px;
+      }
+      section {
+        clear: both;
+        background: lightgreen;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      <span class="float"></span>This text below the gray box takes four lines,
+      but only two without the box.
+    </p>
+    <section>
+      <h2>Heading</h2>
+      <p>The green area starts directly to the left of the gray box.</p>
+    </section>
+    <p>
+      <span class="float"></span>This text below the gray box takes four lines,
+      but only two without the box.
+    </p>
+    <section>
+      <span class="float"></span>
+      <p style="margin: 0 20px">
+        The two gray boxes touch each other and this text starts below the
+        second one.
+      </p>
+    </section>
+    <section>
+      <span class="float wide"></span>
+      <p>This text is to the left of a long gray box.</p>
+    </section>
+    <section>
+      <span class="float"></span>
+      <p>This text starts below a gray box.</p>
+    </section>
+  </body>
+</html>

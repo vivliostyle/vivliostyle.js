@@ -77,6 +77,11 @@ module.exports = [
           "Relative lengths, calc() and ranges in media queries (Issue #2669, Issue #2488, Issue #2591)",
       },
       {
+        file: "media-query-conditions.html",
+        title:
+          "Conditions and media features in media queries (Issue #2557, Issue #2558, Issue #2559, Issue #2561, Issue #2592, Issue #2593, Issue #2642, Issue #2643, Issue #2644)",
+      },
+      {
         file: "lowercase-doctype",
         title: "Lowercase doctype must not cause parser error (Issue #2101)",
       },
@@ -236,6 +241,10 @@ module.exports = [
         title: "Gradient background-image (PR #142)",
       },
       {
+        file: "import-supports.html",
+        title: "@import with supports() (Issue #2477)",
+      },
+      {
         file: "css-parse-error/forgiving-selector-list.html",
         title: "Syntax error in a forgiving selector list (PR #2083)",
       },
@@ -323,6 +332,11 @@ module.exports = [
       { file: "filter_property.html", title: "Filter property (Issue #220)" },
       { file: "image-resolution.html", title: "image-resolution (PR #260)" },
       { file: "svg_properties.html", title: "SVG properties (PR #296)" },
+      {
+        file: "svg-document.svg",
+        title:
+          "SVG document without white space between the elements (PR #2798)",
+      },
       {
         file: [
           "svg-fragment-references/first.html",
@@ -636,6 +650,11 @@ module.exports = [
         title: "Browser viewport units in adaptive page boxes (PR #2198)",
         // Older viewers cannot render NaN page geometry; use the local reftest.
         skipLayoutRegression: true,
+      },
+      {
+        file: "integer-property-calc.html",
+        title:
+          "calc() with a fractional result in integer properties (Issue #2474)",
       },
     ],
   },
@@ -1096,6 +1115,11 @@ module.exports = [
           "list-style-image without a natural size (Issue #2696, Issue #2697)",
       },
       {
+        file: "content-image.html",
+        title:
+          "Images in the content property (Issue #2470, Issue #2603, Issue #2663)",
+      },
+      {
         file: "details.html",
         title: "details and summary (Issue #2682, Issue #2764)",
       },
@@ -1142,6 +1166,10 @@ module.exports = [
       {
         file: "counter-style/cjk-names.html",
         title: "New names of the CJK counter styles (Issue #2459)",
+      },
+      {
+        file: "counter-style/symbols-function.html",
+        title: "symbols() in counter functions (Issue #2662)",
       },
     ],
   },
@@ -1634,6 +1662,10 @@ module.exports = [
         title:
           "z-index on @page and page-margin boxes (bare text after an empty inline element and a float, Issue #2285)",
       },
+      {
+        file: "page-visibility.html",
+        title: "visibility: hidden in the page context (Issue #2471)",
+      },
     ],
   },
   {
@@ -1695,6 +1727,10 @@ module.exports = [
         title: "initial-letter property (PR #1617)",
       },
       {
+        file: "initial-letter-font-size.html",
+        title: "initial-letter with font-size and line-height (Issue #2451)",
+      },
+      {
         file: "first-letter-text.html",
         title:
           "::first-letter text: first letter, punctuation and white space (PR #2412)",
@@ -1709,6 +1745,16 @@ module.exports = [
           "::first-letter after punctuation in another inline element (Issue #1578, Issue #2698)",
       },
       {
+        file: "first-letter-nested.html",
+        title:
+          "::first-letter inside a nested block or ruby (Issue #2431, Issue #2623)",
+      },
+      {
+        file: "first-line-nested.html",
+        title:
+          "::first-line inside a nested block or starting with ruby (Issue #2432, Issue #2486)",
+      },
+      {
         file: "env-doc-title.html",
         title: "env(doc-title) function (PR #1841)",
       },
@@ -1720,6 +1766,10 @@ module.exports = [
         file: "first-line-next-block-pushed.html",
         title:
           "Block after ::first-line is not pushed to the next page (PR #2205)",
+      },
+      {
+        file: "pseudo-element-quotes.html",
+        title: "quotes on pseudo-elements (Issue #2476)",
       },
     ],
   },
@@ -2061,6 +2111,10 @@ module.exports = [
         title: "box-decoration-break (PR #250)",
       },
       {
+        file: "text-box-trim-page-break.html",
+        title: "text-box-trim in blocks divided by page breaks (Issue #2430)",
+      },
+      {
         file: "forced-break-box-decoration.html",
         title:
           "Box decorations of a box fragment before a forced break (Issue #2392)",
@@ -2215,6 +2269,10 @@ module.exports = [
   {
     category: "Table",
     files: [
+      {
+        file: "table/cellspacing.html",
+        title: "The cellspacing attribute of tables (Issue #2444)",
+      },
       {
         file: "table/table_at_flow_root.html",
         title: "Table at flow root (PR #319)",
@@ -2481,6 +2539,15 @@ module.exports = [
           "Float in a parent whose margin collapses, near the column end (Issue #1292)",
       },
       {
+        file: "clear-after-wrapped-text.html",
+        title: "Clearance after text wrapped beside a float (Issue #2800)",
+      },
+      {
+        file: "clear-after-wrapped-text-vertical.html",
+        title:
+          "Clearance after text wrapped beside a float in vertical writing mode (Issue #2800)",
+      },
+      {
         file: "clearance-margins.html",
         title: "Clearance and margins (Issue #2618)",
       },
@@ -2505,6 +2572,16 @@ module.exports = [
         file: "percentage-height-in-float-vertical.html",
         title:
           "Percentage widths in floats with an auto width in vertical writing mode (Issue #2713)",
+      },
+      {
+        file: "float-table-flex-grid.html",
+        title:
+          "Size of floated tables, flex and grid containers (Issue #2646, Issue #2648)",
+      },
+      {
+        file: "float-table-flex-grid-vertical.html",
+        title:
+          "Size of floated tables, flex and grid containers in vertical writing mode (Issue #2646, Issue #2648)",
       },
       {
         file: "float-relative-offsets.html",

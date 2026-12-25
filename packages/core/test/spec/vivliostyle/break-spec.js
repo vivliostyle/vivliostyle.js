@@ -125,4 +125,30 @@ describe("break", function () {
       expect(resolveEffectiveBreakValue("auto", "auto")).toBe("auto");
     });
   });
+
+  describe("removeTextBoxTrim", function () {
+    // Not a real element, because Firefox does not support text-box-trim.
+    function trimAfter(trim, ...sides) {
+      const element = { style: { "text-box-trim": trim } };
+      sides.forEach((side) =>
+        vivliostyle_break.removeTextBoxTrim(element, side),
+      );
+      return element.style["text-box-trim"];
+    }
+
+    it("removes the trim only at the side of the break", function () {
+      expect(trimAfter("trim-both", "start")).toBe("trim-end");
+      expect(trimAfter("trim-both", "end")).toBe("trim-start");
+      expect(trimAfter("trim-both", "start", "end")).toBe("none");
+      expect(trimAfter("trim-start", "start")).toBe("none");
+      expect(trimAfter("trim-start", "end")).toBe("trim-start");
+      expect(trimAfter("trim-end", "start")).toBe("trim-end");
+      expect(trimAfter("trim-end", "end")).toBe("none");
+    });
+
+    it("leaves elements without text-box-trim as they are", function () {
+      expect(trimAfter("", "start", "end")).toBe("");
+      expect(trimAfter(undefined, "start", "end")).toBe(undefined);
+    });
+  });
 });

@@ -31,6 +31,14 @@ describe("font", function () {
       );
     });
 
+    it("ignores comments", function () {
+      expect(
+        faces.filterFontValuesRule(
+          '@font-palette-values --c { /* font-family: C; */ font-family: "A B", "/*"; }',
+        ),
+      ).toBe('@font-palette-values --c {  font-family:Fnt_1,  "A B", "/*"; }');
+    });
+
     it("keeps rules for other fonts", function () {
       const rule = "@font-palette-values --c { font-family: Other }";
       expect(faces.filterFontValuesRule(rule)).toBe(rule);

@@ -144,6 +144,8 @@ export class DocumentFaces {
    * `@font-feature-values` or `@font-palette-values` rule
    */
   filterFontValuesRule(rule: string): string {
+    // Remove comments, but not in strings
+    rule = rule.replace(/("[^"]*"|'[^']*')|\/\*.*?\*\//gs, "$1");
     return rule.replace(
       /^(@font-feature-values\s|@font-palette-values.*?\bfont-family\s*:)([^;{}]*)/is,
       (_, start: string, families: string) =>

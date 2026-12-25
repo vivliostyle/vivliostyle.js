@@ -40,6 +40,33 @@ describe("urls", function () {
         'url("aaa|http://foo.com/test/?x=#bar|" ),url("aaa|#test|" ), url("aaa|#test?x=\\22 |") url other text',
       );
     });
+    it("resolves the urls before the transformation (Issue #2612)", function () {
+      expect(
+        module.transformURIs(
+          "url(a.svg#f) url('b.svg#f') url(\"c.svg#f\")",
+          "aaa",
+          transformer,
+          (url) => "https://example.com/" + url,
+        ),
+      ).toEqual(
+        'url("aaa|https://example.com/a.svg#f|") url("aaa|https://example.com/b.svg#f|") url("aaa|https://example.com/c.svg#f|")',
+      );
+    });
+    it("ignores the spaces around a URL before resolving it", function () {
+      expect(
+        module.transformURIs(
+          "url(' #f ') url(\"\ta.svg#f \")",
+          "aaa",
+          transformer,
+          (url) =>
+            url.startsWith("#") ? url : "https://example.com/base/" + url,
+        ),
+      ).toEqual('url("aaa|#f|") url("aaa|https://example.com/base/a.svg#f|")');
+      // Only ASCII spaces: an id can end with a no-break space
+      expect(
+        module.transformURIs('url(" #f\u00a0 ")', "aaa", transformer),
+      ).toEqual('url("aaa|#f\u00a0|")');
+    });
     it("transform all urls with url-modifier.", function () {
       expect(
         module.transformURIs(

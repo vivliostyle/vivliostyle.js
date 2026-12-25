@@ -87,6 +87,24 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/media-query-units.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0020"
+  category: Document and media
+  title: >-
+    Conditions and media features in media queries (Issue #2557, Issue #2558, Issue #2559, Issue #2561, Issue #2592,
+    Issue #2593, Issue #2642, Issue #2643, Issue #2644)
+  file: media-query-conditions.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2784 (Issue #2557, Issue #2558, Issue #2559, Issue #2561, Issue #2592, Issue #2593, Issue #2642, Issue #2643, Issue #2644)"
+  approvedViewer: https://vivliostyle-git-fix-media-query-conditions-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/media-query-conditions.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/media-query-conditions.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0024"
   category: Document and media
   title: "Images in object and embed elements (Issue #2712)"
@@ -366,6 +384,23 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/image-resolution.html&zoom=1&spread=false
   diffPages:
     - 3
+- id: "0079"
+  category: Backgrounds, images, and effects
+  title: "SVG document without white space between the elements (PR #2798)"
+  file: svg-document.svg
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2798"
+  approvedViewer: https://vivliostyle-git-fix-svg-document-without-spaces-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-document.svg&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-document.svg&zoom=1&spread=false
+  errorSide: stable
+  errorName: Error
+  errorMessage: "Viewer error: TypeError: Cannot read properties of undefined (reading 'endSlipped')"
 - id: "0093"
   category: Fonts and relative units
   title: "Font size declared in a footnote resolved against the source parent (PR #2176)"
@@ -936,6 +971,23 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/content-alternative-text.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0246"
+  category: Counter style and list-style
+  title: "Images in the content property (Issue #2470, Issue #2603, Issue #2663)"
+  file: content-image.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2783 (Issue #2470, Issue #2603, Issue #2663)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2470-content-image-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/content-image.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/content-image.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 3
 - id: "0247"
   category: Text spacing
   title: "Text split for text spacing at the start of a page laid out again (PR #2439)"
@@ -959,6 +1011,23 @@
     - 3
     - 4
     - 5
+- id: "0258"
+  category: Counter style and list-style
+  title: "symbols() in counter functions (Issue #2662)"
+  file: counter-style/symbols-function.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2793 (Issue #2662)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2662-symbols-function-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/symbols-function.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/symbols-function.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0259"
   category: Named pages
   title: "Named Pages (PR #714)"
@@ -1280,6 +1349,46 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/running-elements.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0372"
+  category: Generated content and pseudo-elements
+  title: "::first-letter inside a nested block or ruby (Issue #2431, Issue #2623)"
+  file: first-letter-nested.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2797 (Issue #2431, Issue #2623)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2431-first-letter-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-nested.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-nested.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+- id: "0373"
+  category: Generated content and pseudo-elements
+  title: "::first-line inside a nested block or starting with ruby (Issue #2432, Issue #2486)"
+  file: first-line-nested.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2797 (Issue #2432, Issue #2486)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2431-first-letter-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-line-nested.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-line-nested.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
 - id: "0380"
   category: Positioning and fragmentation
   title: "Absolute positioned boxes not moved to next page (Issue #1869)"
@@ -1855,6 +1964,23 @@
     - 6
     - 7
     - 8
+- id: "0478"
+  category: Table
+  title: "The cellspacing attribute of tables (Issue #2444)"
+  file: table/cellspacing.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2795 (Issue #2444)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2444-cellspacing-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/cellspacing.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/cellspacing.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0479"
   category: Float and clear
   title: Clear after a float at the end of the page

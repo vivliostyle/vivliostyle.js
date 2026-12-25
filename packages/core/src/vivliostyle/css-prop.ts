@@ -283,7 +283,11 @@ export class UrlTransformVisitor extends Css.FilterVisitor {
   override visitURL(url: Css.URL): Css.Val {
     return new Css.URL(
       Base.resolveWptResourceURL(
-        this.transformer.transformHref(url.url, this.baseUrl),
+        // Without a fragment it is a file, e.g. an image, even if the file is
+        // also a document of the publication
+        url.url.includes("#")
+          ? this.transformer.transformHref(url.url, this.baseUrl)
+          : url.url,
       ),
     );
   }

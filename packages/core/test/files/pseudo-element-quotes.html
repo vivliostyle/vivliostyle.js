@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>quotes on pseudo-elements</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      ol {
+        quotes: "‘" "’";
+        padding: 0 0 0 40px;
+      }
+      li::marker {
+        content: open-quote counter(list-item) close-quote " ";
+      }
+      li:nth-child(2)::marker {
+        quotes: "«" "»";
+      }
+      .before {
+        quotes: "“" "”";
+      }
+      .before::before {
+        display: list-item;
+        list-style-position: inside;
+        content: open-quote "before";
+        quotes: "<" ">";
+      }
+      .before::before::marker {
+        content: open-quote "marker" close-quote " ";
+        quotes: "[" "]";
+      }
+      .before::after {
+        content: close-quote;
+        quotes: "«" "»";
+      }
+      .none::before {
+        content: "(" open-quote ")";
+        quotes: none;
+      }
+    </style>
+  </head>
+  <body>
+    <ol>
+      <li>The number is in ‘single quotation marks’.</li>
+      <li>The number is in «angle quotation marks».</li>
+      <li>The number is in ‘single quotation marks’.</li>
+    </ol>
+    <p class="before">
+      This is <q>quoted</q>. A “before” line with a marker in square brackets
+      precedes the text, and an angle quotation mark follows it
+    </p>
+    <p class="none">There is nothing between the parentheses.</p>
+  </body>
+</html>

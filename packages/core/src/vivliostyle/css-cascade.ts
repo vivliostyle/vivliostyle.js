@@ -4623,7 +4623,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
 
   visitFuncCounter(values: Css.Val[]): Css.Val {
     const counterName = values[0].toString();
-    const type = values.length > 1 ? values[1].stringValue() : "decimal";
+    const type = this.cascade.counterStyleStore.getStyleName(values[1]);
     const cascadeDocCounters = (
       this.cascade.counters[counterName] || []
     ).slice();
@@ -4684,7 +4684,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
   visitFuncCounters(values: Css.Val[]): Css.Val {
     const counterName = values[0].toString();
     const separator = values[1].stringValue();
-    const type = values.length > 2 ? values[2].stringValue() : "decimal";
+    const type = this.cascade.counterStyleStore.getStyleName(values[2]);
     const cascadeDocCounters = (
       this.cascade.counters[counterName] || []
     ).slice();
@@ -4768,7 +4768,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
       targetUrlStr = targetUrl.stringValue();
     }
     const counterName = values[1].toString();
-    const type = values.length > 2 ? values[2].stringValue() : "decimal";
+    const type = this.cascade.counterStyleStore.getStyleName(values[2]);
     const c = new Css.Expr(
       this.counterResolver.getTargetCounterVal(
         targetUrlStr,
@@ -4789,7 +4789,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
     }
     const counterName = values[1].toString();
     const separator = values[2].stringValue();
-    const type = values.length > 3 ? values[3].stringValue() : "decimal";
+    const type = this.cascade.counterStyleStore.getStyleName(values[3]);
     const c = new Css.Expr(
       this.counterResolver.getTargetCountersVal(
         targetUrlStr,
@@ -6541,6 +6541,7 @@ export class CascadeInstance {
       element,
       pseudoName === "marker",
     );
+    const elementQuotes = this.pushPseudoElementQuotes(pseudoprops);
     // The marker precedes the content (e.g., for the depth of open-quote)
     this.processNestedMarker(pseudoprops, element, elementStyle);
     const content = pseudoprops["content"] as CascadeValue;
@@ -6555,7 +6556,21 @@ export class CascadeInstance {
         ),
       );
     }
+    this.quotes = elementQuotes;
     this.popCounters();
+  }
+
+  /**
+   * Use the `quotes` of the pseudo-element for its content
+   * @returns the quotes to restore after the content is resolved
+   */
+  private pushPseudoElementQuotes(pseudoprops: ElementStyle): Css.Str[] {
+    const originalQuotes = this.quotes;
+    this.quotes = resolveQuotes(
+      getProp(pseudoprops, "quotes")?.evaluate(this.context),
+      originalQuotes,
+    );
+    return originalQuotes;
   }
 
   /**
@@ -6590,6 +6605,7 @@ export class CascadeInstance {
       this.pushCounters(markerProps, elementStyle, true, element, true);
       const content = markerProps["content"] as CascadeValue;
       if (content) {
+        const originalQuotes = this.pushPseudoElementQuotes(markerProps);
         markerProps["content"] = content.filterValue(
           new ContentPropVisitor(
             this,
@@ -6599,6 +6615,7 @@ export class CascadeInstance {
             "marker",
           ),
         );
+        this.quotes = originalQuotes;
       }
       this.processMarkerPseudoelementProps(
         markerProps,
@@ -6951,13 +6968,21 @@ export class CascadeInstance {
               ] as CascadeValue;
               const initialLetterVal = initialLetter.evaluate(this.context);
               if (
-                initialLetterVal !== Css.ident.normal &&
-                !Css.isDefaultingValue(initialLetterVal)
+                !hasKeywordName(initialLetterVal, "normal") &&
+                !Css.isDefaultingValue(initialLetterVal) &&
+                // A value substituted for var() has not been validated
+                ["initial-letter", "-webkit-initial-letter"].some((name) =>
+                  CSS.supports(name, initialLetterVal.toString()),
+                )
               ) {
                 baseStyle["--viv-initialLetter"] = new CascadeValue(
                   initialLetterVal,
                   0,
                 );
+                // They do not apply to an initial letter, but would make the
+                // line that contains the element of the pseudo-element taller.
+                delete pseudoProps["font-size"];
+                delete pseudoProps["line-height"];
               }
               delete pseudoProps["initial-letter"];
             }
@@ -7905,6 +7930,14 @@ export class CascadeInstance {
             value instanceof Css.Numeric
               ? new Css.Numeric(0, value.unit)
               : new Css.Num(0);
+        } else if (
+          value instanceof Css.Num &&
+          !Number.isInteger(value.num) &&
+          value !== cascVal.value &&
+          isIntegerProperty(name)
+        ) {
+          // e.g. `z-index: calc(3 / 2)`
+          value = new Css.Int(Math.round(value.num));
         }
         elementStyle[name] = cascVal.withValue(value);
       }
@@ -10090,6 +10123,10 @@ function hasUnevaluableKeyword(value: Css.Val): boolean {
   const visitor = new KeywordVisitor();
   value.visit(visitor);
   return visitor.found;
+}
+
+function isIntegerProperty(name: string): boolean {
+  return CSS.supports(name, "1") && !CSS.supports(name, "1.5");
 }
 
 /**
