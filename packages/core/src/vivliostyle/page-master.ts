@@ -1198,11 +1198,14 @@ export class PageBoxInstance<P extends PageBox = PageBox<any>> {
       }
       const bleedBoxParent = element.parentElement;
       if (
-        (name.startsWith("background") || name === "z-index") &&
+        (name.startsWith("background") ||
+          name === "z-index" ||
+          name === "visibility") &&
         bleedBoxParent?.hasAttribute("data-vivliostyle-bleed-box")
       ) {
-        // Move background properties and z-index to the parent bleed-box element.
-        // (Fix for issue #644, #1166)
+        // Move background properties, z-index and visibility (which hides the
+        // background) to the parent bleed-box element.
+        // (Fix for issue #644, #1166, #2471)
         element = bleedBoxParent;
       }
       Base.setCSSProperty(element, name, val.toString());
