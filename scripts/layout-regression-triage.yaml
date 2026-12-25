@@ -169,6 +169,22 @@
   diffPages:
     - 1
     - 4
+- id: "0051"
+  category: Selectors
+  title: "Case sensitivity of attribute values of HTML elements (Issue #2654)"
+  file: case_sensitivity/attribute-values.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2769 (Issue #2654)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2654-attribute-value-case-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/case_sensitivity/attribute-values.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/case_sensitivity/attribute-values.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0059"
   category: CSS parsing
   title: "Empty and malformed declarations (Issue #2653)"
