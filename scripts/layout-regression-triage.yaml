@@ -1797,6 +1797,27 @@
   diffPages:
     - 1
     - 2
+- id: "0502"
+  category: Float and clear
+  title: "Floated images taller than the page (Issue #2727, #2757, #2758)"
+  file: float-image-taller-than-page.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2759 (Issue #2727, #2757, #2758)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2727-webkit-tall-f-41ddf2-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-image-taller-than-page.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-image-taller-than-page.html&zoom=1&spread=false
+  pageCountActual: 7
+  pageCountBaseline: 8
+  diffPages:
+    - 4
+    - 5
+    - 6
+    - 7
 - id: "0503"
   category: Float and clear
   title: "Floats with relative offsets (Issue #2613)"
@@ -1813,6 +1834,25 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-relative-offsets.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0503"
+  category: Float and clear
+  title: "Floated images taller than the page, vertical-rl (Issue #2727, #2757, #2758)"
+  file: float-image-taller-than-page-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2759 (Issue #2727, #2757, #2758)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2727-webkit-tall-f-41ddf2-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-image-taller-than-page-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-image-taller-than-page-vertical.html&zoom=1&spread=false
+  pageCountActual: 5
+  pageCountBaseline: 6
+  diffPages:
+    - 4
+    - 5
 - id: "0504"
   category: Float and clear
   title: "Floats with relative offsets in vertical writing mode (Issue #2613)"
