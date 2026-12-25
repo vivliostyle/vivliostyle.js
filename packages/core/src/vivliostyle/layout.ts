@@ -5270,6 +5270,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       return false;
     }
     const blockSize = this.getBoxDir() * (this.footnoteEdge - this.beforeEdge);
+    let largeMargin = 0;
+    let negativeMargin = 0;
+    let truncatable = false;
     for (let nc = nodeContext; nc; nc = nc.parent) {
       if (nc.viewNode?.nodeType === 1) {
         const margin = this.getComputedMargin(nc.viewNode as Element);
@@ -5278,12 +5281,19 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           : this.getBoxDir() < 0
             ? margin.right
             : margin.left;
-        if (start > 0 && start >= blockSize) {
-          return nc.startMarginTruncatable;
+        negativeMargin = Math.min(negativeMargin, start);
+        if (!largeMargin && start > 0 && start >= blockSize) {
+          largeMargin = start;
+          // The block-start margin of a box with another writing mode is on
+          // another side.
+          truncatable =
+            nc.startMarginTruncatable && nc.vertical === this.vertical;
         }
       }
     }
-    return false;
+    // The content can start within the column if the margin collapses with a
+    // negative one.
+    return truncatable && largeMargin + negativeMargin >= blockSize;
   }
 
   doFinishBreak(
