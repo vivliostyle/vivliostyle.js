@@ -78,6 +78,7 @@ export class EdgeBreakPosition
   overflowIfRepetitiveElementsDropped: boolean;
   protected isEdgeUpdated: boolean = false;
   private edge: number = 0;
+  private isInFloatRow: boolean = false;
   edgeWhenSaved: number = NaN;
 
   constructor(
@@ -109,7 +110,7 @@ export class EdgeBreakPosition
       this.isFirstContentOfRepetitiveElementsOwner() &&
       !this.overflowIfRepetitiveElementsDropped;
     return (
-      (Break.isAvoidBreakValue(this.breakOnEdge) ? 1 : 0) +
+      (Break.isAvoidBreakValue(this.breakOnEdge) || this.isInFloatRow ? 1 : 0) +
       (this.overflows && !preferDropping ? 3 : 0) +
       (this.position.parent ? this.position.parent.breakPenalty : 0)
     );
@@ -206,6 +207,7 @@ export class EdgeBreakPosition
       }
     }
 
+    this.isInFloatRow = column.isBreakInFloatRow(this);
     this.isEdgeUpdated = true;
   }
 

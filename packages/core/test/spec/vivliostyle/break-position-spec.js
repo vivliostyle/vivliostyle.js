@@ -69,6 +69,7 @@ function createColumn(rects) {
     writingMode: "horizontal-tb",
     calculateClonedPaddingBorder: () => 0,
     getEdgeBetweenCssFloats: () => NaN,
+    isBreakInFloatRow: () => false,
     collectElementsOffset: () => [],
     isOverflown: (edge) => edge > 200,
     getBoxDir: () => 1,
@@ -88,6 +89,28 @@ function createPositionAfter(viewNode) {
 
 describe("break-position", function () {
   describe("EdgeBreakPosition", function () {
+    it("avoids a break in a row of floats like an avoid value (Issue #2742)", function () {
+      const viewNode = document.createElement("div");
+      const getPenalty = (breakOnEdge, isInFloatRow) => {
+        const column = createColumn(
+          new Map([[viewNode, createRect(0, 0, 100, 100)]]),
+        );
+        column.isBreakInFloatRow = () => isInFloatRow;
+        const bp = new BreakPosition.EdgeBreakPosition(
+          createPositionAfter(viewNode),
+          breakOnEdge,
+          false,
+          0,
+        );
+        bp.findAcceptableBreak(column, 0);
+        return bp.getMinBreakPenalty();
+      };
+      expect(getPenalty(null, false)).toBe(0);
+      expect(getPenalty(null, true)).toBe(1);
+      expect(getPenalty("avoid", false)).toBe(1);
+      expect(getPenalty("avoid", true)).toBe(1);
+    });
+
     it("takes the edge measured when saved when the browser moved the whole table to a later column", function () {
       const { table, rows } = createTableInMultiColumn();
       // Firefox moves a table that overflows the column as a whole to the

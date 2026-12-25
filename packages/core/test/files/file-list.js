@@ -2291,6 +2291,10 @@ module.exports = [
         title: "Floats at the end of the page, vertical (Issue #2506)",
       },
       {
+        file: "float-row-at-page-end.html",
+        title: "Floats side by side at the end of the page (Issue #2742)",
+      },
+      {
         file: "floats-taller-than-page.html",
         title: "Floats taller than the page (Issue #2500)",
       },
