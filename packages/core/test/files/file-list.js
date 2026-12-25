@@ -1718,6 +1718,16 @@ module.exports = [
           "::first-letter after punctuation in another inline element (Issue #1578, Issue #2698)",
       },
       {
+        file: "first-letter-nested.html",
+        title:
+          "::first-letter inside a nested block or ruby (Issue #2431, Issue #2623)",
+      },
+      {
+        file: "first-line-nested.html",
+        title:
+          "::first-line inside a nested block or starting with ruby (Issue #2432, Issue #2486)",
+      },
+      {
         file: "env-doc-title.html",
         title: "env(doc-title) function (PR #1841)",
       },
