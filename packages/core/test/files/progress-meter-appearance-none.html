@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>progress and meter with appearance: none</title>
+    <style>
+      @page {
+        size: 500px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      progress,
+      meter {
+        appearance: none;
+      }
+      .size {
+        width: 120px;
+        height: 10px;
+        border: 2px solid navy;
+      }
+      .vertical {
+        writing-mode: vertical-rl;
+        height: 60px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Each bar is in the line, between the words.</p>
+    <p>Done: <progress value="7" max="10">70%</progress> 70%</p>
+    <p>Score: <meter value="0.7">70%</meter> 70%</p>
+    <p>
+      Done: <progress class="size" value="7" max="10">70%</progress> 70%, score:
+      <meter class="size" value="0.7">70%</meter> 70%
+    </p>
+    <p>
+      Done: <progress class="vertical" value="7" max="10">70%</progress> 70%,
+      score: <meter class="vertical" value="0.7">70%</meter> 70%
+    </p>
+  </body>
+</html>

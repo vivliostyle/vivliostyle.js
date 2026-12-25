@@ -36,6 +36,10 @@ module.exports = [
         title: "Default border width of a button and line wrapping (PR #2286)",
       },
       {
+        file: "progress-meter-appearance-none.html",
+        title: "progress and meter with appearance: none (Issue #2675)",
+      },
+      {
         file: "all-shorthand.html",
         title: "all shorthand property (PR #1697)",
       },
