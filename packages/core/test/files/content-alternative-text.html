@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Alternative text in the content property</title>
+    <style>
+      @page {
+        size: 400px 510px;
+        margin: 40px 30px;
+        @top-center {
+          content: "Page " counter(page) / "FAIL";
+        }
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      .string::before {
+        content: "A " / "FAIL";
+      }
+      .empty::after {
+        content: " B" / "";
+      }
+      .image::before {
+        content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20' fill='green'/%3E%3C/svg%3E") / "FAIL";
+      }
+      .image-size::before {
+        content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20' fill='green'/%3E%3C/svg%3E") / "FAIL";
+        width: 60px;
+        height: 20px;
+      }
+      .image-text::before {
+        content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20' fill='green'/%3E%3C/svg%3E") " C " / "FAIL" "FAIL";
+      }
+      .counter::before {
+        counter-increment: c;
+        content: counter(c) ". " / "FAIL " counter(c);
+      }
+      .attr::before {
+        content: "D " / attr(title);
+      }
+      .attr-text::before {
+        content: attr(title) " " / "FAIL";
+      }
+      li::marker {
+        content: "E " / "FAIL";
+      }
+      .ref::after {
+        content: target-text(attr(href), before);
+      }
+    </style>
+  </head>
+  <body>
+    <p>There should be no “FAIL” in the page.</p>
+    <p class="string" id="s">A before the text</p>
+    <p class="empty">B after the text:</p>
+    <p class="image">Image before the text</p>
+    <p class="image-size">Image of 60 × 20px before the text</p>
+    <p class="image-text">Image and C before the text</p>
+    <p class="counter">1 before the text</p>
+    <p class="attr" title="FAIL">D before the text</p>
+    <p class="attr-text" title="Title">Title before the text</p>
+    <ul>
+      <li>E as the marker</li>
+    </ul>
+    <p>A after the colon: <a class="ref" href="#s"></a></p>
+  </body>
+</html>
