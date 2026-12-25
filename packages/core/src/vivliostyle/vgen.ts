@@ -7115,7 +7115,7 @@ export class ViewFactory
               image.setAttribute("src", rootSrc);
               span.appendChild(image);
             }
-            const fetcher = Net.loadElement(image, rootSrc);
+            const fetcher = Net.loadElement(image, rootSrc, "");
             fetchers.push(fetcher);
             this.page.fetchers.push(fetcher);
           }
