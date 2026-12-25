@@ -1000,6 +1000,27 @@ describe("css-validator", function () {
       });
     }
 
+    it("takes the longhands that only the browser knows (Issue #2446)", function (done) {
+      parseCascade(
+        `p { columns: 4; columns: 2 / 100px }
+        q { columns: auto 100px }
+        s { columns: 4; columns: 2 / 100px 50px }`,
+        done,
+        (cascade) => {
+          const get = (tag, name) =>
+            cascade.tags.get(tag).style[name]?.value.toString();
+          const supported = CSS.supports("column-height", "100px");
+          expect(get("p", "column-count")).toBe(supported ? "2" : "4");
+          expect(get("p", "column-height")).toBe(
+            supported ? "100px" : undefined,
+          );
+          expect(get("q", "column-width")).toBe("100px");
+          expect(get("q", "column-count")).toBe("auto");
+          expect(get("s", "column-count")).toBe("4");
+        },
+      );
+    });
+
     it("takes a calc() number in columns for the count", function (done) {
       parseCascade("p { columns: calc(1 + 1) }", done, (cascade) => {
         const style = cascade.tags.get("p").style;
