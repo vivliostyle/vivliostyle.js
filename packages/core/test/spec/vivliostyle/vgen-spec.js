@@ -158,7 +158,7 @@ describe("vgen", function () {
   });
 
   describe("canTruncateStartMargin", function () {
-    let factory, root, box;
+    let factory, root, box, style;
 
     function start(startBreakType) {
       factory.context = {
@@ -172,6 +172,8 @@ describe("vgen", function () {
       factory = Object.create(Vgen.ViewFactory.prototype);
       factory.flowName = "body";
       factory.viewport = { window };
+      style = {};
+      factory.styler = { getStyle: () => style };
       root = new Vtree.NodeContext(document.documentElement, null, 0, null);
       root.viewNode = view;
       box = Vtree.NodeContext.childOf(document.body, root, 1);
@@ -195,6 +197,12 @@ describe("vgen", function () {
       expect(factory.getBreakTypeAt(box)).toBe("auto");
       start("auto");
       expect(factory.getBreakTypeAt(box)).toBe("page");
+    });
+
+    it("is false with margin-break: keep", function () {
+      start("page");
+      style["margin-break"] = new CssCascade.CascadeValue(Css.ident.keep, 0);
+      expect(factory.canTruncateStartMargin(box)).toBe(false);
     });
 
     it("is false for a box after other content", function () {

@@ -4284,7 +4284,13 @@ export class ViewFactory
       nodeContext = nodeContext.copy().modify();
       nodeContext.after = false;
     }
+    const styler = nodeContext.shadowContext?.styler ?? this.styler;
+    const marginBreak = styler.getStyle(
+      nodeContext.sourceNode as Element,
+      false,
+    )?.["margin-break"] as CssCascade.CascadeValue;
     return (
+      marginBreak?.value !== Css.ident.keep &&
       this.getStartBreakType() !== Break.START_MARGIN_BREAK &&
       this.getBreakTypeAt(nodeContext) !== null
     );
