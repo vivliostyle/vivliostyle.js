@@ -1234,6 +1234,10 @@ select {
   display: inline-block;
   text-transform: none;
 }
+meter,
+progress {
+  display: inline-block;
+}
 big {
   font-size: 1.17em;
 }
