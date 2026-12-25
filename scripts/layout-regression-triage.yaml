@@ -204,6 +204,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-size-in-footnote.html&zoom=1&spread=false
   diffPages:
     - 2
+- id: "0098"
+  category: Fonts and relative units
+  title: "calc()/clamp()/unitless font size in a footnote (PR #2176)"
+  file: font-size-calc-values.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2739: calc() with clamp() is evaluated by the engine; only the antialiasing of one line changes"
+  approvedViewer: https://vivliostyle-git-fix-issue-2736-math-function-a8c748-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-size-calc-values.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-size-calc-values.html&zoom=1&spread=false
+  diffPages:
+    - 2
 - id: "0100"
   category: Fonts and relative units
   title: "Invalid font sizes from a var() substitution (PR #2176)"
@@ -367,6 +383,24 @@
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/viewport_unit.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+- id: "0128"
+  category: CSS lengths and math functions
+  title: "min(), max() and clamp() in shorthands and page margins (Issue #2736, #2738)"
+  file: math-functions-in-shorthands.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2739 (Issue #2736, #2738)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2736-math-function-a8c748-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/math-functions-in-shorthands.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/math-functions-in-shorthands.html&zoom=1&spread=false
   diffPages:
     - 1
     - 2
