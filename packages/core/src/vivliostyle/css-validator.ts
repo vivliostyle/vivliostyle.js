@@ -2964,7 +2964,15 @@ export class ValidatorSet {
     // decide whether the declaration is valid, nor how a shorthand expands.
     // Probe the property with `unset` instead, which every browser accepts
     // wherever a CSS-wide keyword is allowed.
-    const probeText = Css.isRollbackValue(value) ? "unset" : value.toString();
+    // A number such as `2.0` is not an integer, so do not pass it as `2`.
+    // (Issue #2625)
+    const probeText = Css.isRollbackValue(value)
+      ? "unset"
+      : value instanceof Css.Num &&
+          !(value instanceof Css.Int) &&
+          Number.isSafeInteger(value.num)
+        ? value.num.toFixed(1)
+        : value.toString();
     if (!px || !px.has(prefix)) {
       if (CSS.supports(origName, probeText)) {
         const shorthand = this.getShorthand(lowerCaseName, probeText);
@@ -3013,7 +3021,7 @@ export class ValidatorSet {
         }
       } else if (
         !prefix &&
-        CSS.supports(name, Css.withoutPageViewportUnits(value.toString()))
+        CSS.supports(name, Css.withoutPageViewportUnits(probeText))
       ) {
         // Browser supports this property value, possibly with an internal page
         // viewport unit of this engine, which this engine resolves itself.
