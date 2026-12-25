@@ -638,6 +638,26 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/marker-text-spacing.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0231"
+  category: Counter style and list-style
+  title: "list-style-image without a natural size (Issue #2696, Issue #2697)"
+  file: counter-style/marker-image-size.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2760 (Issue #2696, Issue #2697)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2696-svg-marker-image-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-image-size.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-image-size.html&zoom=1&spread=false
+  pageCountActual: 3
+  pageCountBaseline: 4
+  diffPages:
+    - 1
+    - 2
+    - 3
 - id: "0247"
   category: Text spacing
   title: "Text split for text spacing at the start of a page laid out again (PR #2439)"
