@@ -966,6 +966,9 @@ export function hasPercentageBlockSize(
   );
 }
 
+/** Set to the blocks whose `::first-line` is left to the browser */
+const FIRST_LINE_ATTR = "data-viv-first-line";
+
 /** The element of the template for table cells, around their contents */
 export const TABLE_CELL_CONTAINER = ".-vivliostyle-table-cell-container";
 
@@ -994,6 +997,14 @@ export function setTableCellContainerBoxes(
   if (parent && parent.style.display !== "table-cell") {
     // The element of the pseudo-column for the contents
     Base.setCSSProperty(parent, "display", hasBoxes ? "" : "contents");
+  }
+  // The browser finds the first line only in an element with a box
+  const cell = container.closest("[style*='display: table-cell']");
+  const [from, to] = hasBoxes ? [cell, container] : [container, cell];
+  const firstLine = from?.getAttribute(FIRST_LINE_ATTR);
+  if (firstLine && to) {
+    to.setAttribute(FIRST_LINE_ATTR, firstLine);
+    from.removeAttribute(FIRST_LINE_ATTR);
   }
 }
 
@@ -1448,8 +1459,6 @@ export function isInUndividedBox(nodeContext: Vtree.NodeContext): boolean {
   }
   return false;
 }
-
-const FIRST_LINE_ATTR = "data-viv-first-line";
 
 const nativeFirstLineStyles = new WeakMap<Document, string[]>();
 
