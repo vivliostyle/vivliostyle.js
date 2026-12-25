@@ -407,6 +407,23 @@ describe("css-page", function () {
       expect(value("margin-left")).toBe("32px");
     });
 
+    it("leaves a font size in lh, ex and so on to the browser", function () {
+      const value = resolve(
+        { "font-size": "40px", "line-height": "80px" },
+        { "font-size": "1lh", width: "1em" },
+      );
+      expect(value("font-size")).toBe("1lh");
+      expect(value("width")).toBe("1em");
+    });
+
+    it("ignores a negative font size", function () {
+      const value = resolve(
+        { "font-size": "40px" },
+        { "font-size": "-10px", width: "1em" },
+      );
+      expect(value("width")).toBe("40px");
+    });
+
     it("does not change the page size and custom properties", function () {
       const value = resolve({
         "font-size": "20px",

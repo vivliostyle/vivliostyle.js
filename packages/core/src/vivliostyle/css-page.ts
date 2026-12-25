@@ -2820,7 +2820,15 @@ export function resolveEmInPageStyle(
   const specified = CssCascade.getProp(style, "font-size");
   if (specified?.value === Css.ident.initial) {
     fontSize = context.initialFontSize;
-  } else if (specified && !Css.isDefaultingValue(specified.value)) {
+  } else if (
+    specified &&
+    !Css.isDefaultingValue(specified.value) &&
+    !CssCascade.isNegativeLiteralFontSize(specified.value)
+  ) {
+    if (/\d(lh|ex|cap|ch|ic)\b/i.test(specified.value.toString())) {
+      // Not supported: needs the inherited line height and font metrics
+      return;
+    }
     const inherited = new Css.Numeric(inheritedFontSize, "px");
     const visitor = new CssCascade.InheritanceVisitor(
       { "font-size": new CssCascade.CascadeValue(inherited, 0) },
