@@ -1113,6 +1113,23 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/display-contents-kerning.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0261"
+  category: Counter style and list-style
+  title: "Reversed lists and explicit resets of the list-item counter (Issue #2468, Issue #2526)"
+  file: counter-style/reversed-list.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2794 (Issue #2468, Issue #2526)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2468-list-item-counter-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/reversed-list.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/reversed-list.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0265"
   category: Named pages
   title: "Named page propagation (Issue #1998)"
@@ -1840,6 +1857,26 @@
     - 8
     - 9
     - 10
+- id: "0469"
+  category: Positioning and fragmentation
+  title: "Clipped content that is longer than the page (Issue #2441)"
+  file: clipped-content.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2808 (Issue #2441)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2441-clipped-content-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clipped-content.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clipped-content.html&zoom=1&spread=false
+  pageCountActual: 3
+  pageCountBaseline: 9
+  diffPages:
+    - 1
+    - 2
+    - 3
 - id: "0470"
   category: Table
   title: "Percentage heights in table cells (Issue #2453)"
