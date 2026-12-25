@@ -898,6 +898,10 @@ module.exports = [
         file: "target-counter-blank-page-typeerror.html",
         title: "target-counter after spread blank page (Issue #2013)",
       },
+      {
+        file: ["document-listed-twice.html", "document-listed-twice.html"],
+        title: "Document listed twice in a publication (Issue #2455)",
+      },
     ],
   },
   {

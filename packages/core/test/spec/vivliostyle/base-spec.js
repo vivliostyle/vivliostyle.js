@@ -132,6 +132,15 @@ describe("base", function () {
   });
 
   describe("resolveURL", function () {
+    it("keeps the query of the base URL of a fragment", function () {
+      expect(module.resolveURL("#a", "https://example.com/doc?id=1#b")).toBe(
+        "https://example.com/doc?id=1#a",
+      );
+      expect(
+        module.resolveURL("#a", module.toTocBoxURL("https://example.com/doc")),
+      ).toBe("https://example.com/doc#a");
+    });
+
     it("keeps the path of the base URL for a query-only URL", function () {
       expect(
         module.resolveURL("?script=a.js", "https://example.com/book/index.php"),
