@@ -6951,13 +6951,21 @@ export class CascadeInstance {
               ] as CascadeValue;
               const initialLetterVal = initialLetter.evaluate(this.context);
               if (
-                initialLetterVal !== Css.ident.normal &&
-                !Css.isDefaultingValue(initialLetterVal)
+                !hasKeywordName(initialLetterVal, "normal") &&
+                !Css.isDefaultingValue(initialLetterVal) &&
+                // A value substituted for var() has not been validated
+                ["initial-letter", "-webkit-initial-letter"].some((name) =>
+                  CSS.supports(name, initialLetterVal.toString()),
+                )
               ) {
                 baseStyle["--viv-initialLetter"] = new CascadeValue(
                   initialLetterVal,
                   0,
                 );
+                // They do not apply to an initial letter, but would make the
+                // line that contains the element of the pseudo-element taller.
+                delete pseudoProps["font-size"];
+                delete pseudoProps["line-height"];
               }
               delete pseudoProps["initial-letter"];
             }

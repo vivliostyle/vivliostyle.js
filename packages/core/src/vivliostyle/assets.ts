@@ -1920,7 +1920,7 @@ span[data-viv-leader] {
 }
 
 /* initial-letter */
-[data-viv-style~="--viv-initialLetter"]:has(>[data-adapt-pseudo="first-letter"])::first-letter {
+[data-viv-style~="--viv-initialLetter"]:has(>[data-adapt-pseudo="first-letter"], >[data-adapt-pseudo="first-line"]>[data-adapt-pseudo="first-letter"])::first-letter {
   -webkit-initial-letter: var(--viv-initialLetter);
   initial-letter: var(--viv-initialLetter);
 }

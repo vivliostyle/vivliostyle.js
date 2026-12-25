@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>initial-letter with font-size and line-height</title>
+    <style>
+      @page {
+        size: 400px 480px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px serif;
+      }
+      p {
+        margin: 0 0 20px;
+        border: 1px solid green;
+      }
+      p::first-letter {
+        color: red;
+        initial-letter: 3;
+      }
+      .large::first-letter {
+        font-size: 100px;
+        line-height: 50px;
+      }
+      .font::first-letter {
+        font: bold 3em/1 sans-serif;
+      }
+      .line::first-line {
+        color: blue;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+      tempor incididunt ut labore et dolore magna aliqua.
+    </p>
+    <p class="large">
+      Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+      tempor incididunt ut labore et dolore magna aliqua.
+    </p>
+    <p class="large line">
+      Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+      tempor incididunt ut labore et dolore magna aliqua.
+    </p>
+    <p class="font">
+      Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+      tempor incididunt ut labore et dolore magna aliqua.
+    </p>
+  </body>
+</html>
