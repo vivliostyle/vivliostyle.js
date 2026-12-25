@@ -55,6 +55,22 @@
   pageCountBaseline: 2
   diffPages:
     - 1
+- id: "0012"
+  category: General
+  title: "Shorthand values that only the browser knows (Issue #2773, Issue #2740)"
+  file: shorthand-browser-values.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2774 (Issue #2773, Issue #2740)"
+  approvedViewer: https://vivliostyle-git-fix-shorthand-browser-fallback-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/shorthand-browser-values.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/shorthand-browser-values.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0018"
   category: Document and media
   title: "Relative lengths, calc() and ranges in media queries (Issue #2669, Issue #2488, Issue #2591)"
@@ -153,6 +169,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-emphasis-start-border-vertical.html&zoom=1&spread=false
   diffPages:
     - 7
+- id: "0028"
+  category: Document and media
+  title: "Relative URLs in the srcdoc of an iframe (Issue #2686)"
+  file: iframe-srcdoc-relative-url.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2775 (Issue #2686)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2686-srcdoc-base-url-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/iframe-srcdoc-relative-url.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/iframe-srcdoc-relative-url.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0033"
   category: Ruby and text emphasis
   title: "Ruby annotations are not counted as lines (Issue #2440)"
@@ -622,6 +654,40 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-vs-named-strings-4.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0210"
+  category: Leader
+  title: "leader() in ::before of a block (Issue #2691)"
+  file: leader/block-before.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2779 (Issue #2691)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2691-leader-block-start-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/leader/block-before.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/leader/block-before.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0211"
+  category: Leader
+  title: "leader() in ::before of a block (Vertical, Issue #2691)"
+  file: leader/block-before-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2779 (Issue #2691)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2691-leader-block-start-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/leader/block-before-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/leader/block-before-vertical.html&zoom=1&spread=false
+  pageCountActual: 1
+  pageCountBaseline: 2
+  diffPages:
+    - 1
 - id: "0217"
   category: Counter style and list-style
   title: "::marker of ::before/::after with display: list-item (PR #2413)"
@@ -804,6 +870,22 @@
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-letter-spacing.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0244"
+  category: Counter style and list-style
+  title: "The :open pseudo-class (Issue #2505)"
+  file: open-pseudo-class.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2780 (Issue #2505)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2505-open-pseudo-class-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/open-pseudo-class.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/open-pseudo-class.html&zoom=1&spread=false
   diffPages:
     - 1
 - id: "0247"
@@ -1080,6 +1162,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-float-whitespace.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0337"
+  category: Page properties and margin boxes
+  title: "em units in @page and page-margin boxes (Issue #2689)"
+  file: page-em-units.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2776 (Issue #2689)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2689-page-em-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page-em-units.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page-em-units.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0353"
   category: Generated content and pseudo-elements
   title: "::first-letter after punctuation in another inline element (Issue #1578, Issue #2698)"
@@ -1118,6 +1216,22 @@
     - 2
     - 3
     - 4
+- id: "0369"
+  category: Running elements
+  title: "Running Elements - running() and element() functions (PR #680)"
+  file: running-elements/running-elements.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "font-size in em/% of margin boxes is exact (PR #2776)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2689-page-em-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/running-elements.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/running-elements.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0380"
   category: Positioning and fragmentation
   title: "Absolute positioned boxes not moved to next page (Issue #1869)"
