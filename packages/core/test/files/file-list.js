@@ -934,6 +934,14 @@ module.exports = [
           "leader() with ::before and ::after pseudo-elements (Vertical, PR #1582)",
       },
       {
+        file: "leader/block-before.html",
+        title: "leader() in ::before of a block (Issue #2691)",
+      },
+      {
+        file: "leader/block-before-vertical.html",
+        title: "leader() in ::before of a block (Vertical, Issue #2691)",
+      },
+      {
         file: "leader/long-content.html",
         title: "leader() with long content (PR #1582)",
       },

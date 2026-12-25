@@ -5287,8 +5287,10 @@ const postLayoutBlockLeader: Plugin.PostLayoutBlockHook = (
     // Calculate width of following inline siblings (Issue #1563)
     const inlineNodes: (Element | Text)[] = [];
 
-    // Find the topmost inline ancestor (child of block ancestor) that contains pseudoElement
-    let topmostInlineAncestor: Element = pseudoParent;
+    // Find the topmost inline ancestor (child of block ancestor) that contains
+    // pseudoElement, or pseudoElement itself if it belongs to the block
+    // (Issue #2691)
+    let topmostInlineAncestor: Element = pseudoElem;
     while (
       topmostInlineAncestor.parentElement &&
       topmostInlineAncestor.parentElement !== container.viewNode
