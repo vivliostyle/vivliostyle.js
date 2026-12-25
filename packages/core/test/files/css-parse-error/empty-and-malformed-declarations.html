@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Empty and malformed declarations (Issue #2653)</title>
+    <style>
+      /* prettier-ignore */
+      @page {
+        size: 500px 420px;;
+        margin: 60px 40px;
+        *zoom: 1;
+        background: #efe;
+        @top-left {
+          content: "Green page header";;
+          color: green;
+        };
+        @bottom-left {
+          :red;
+          content: "Green page footer";
+          color: green;
+        }
+      }
+      body {
+        margin: 0;
+      }
+      p {
+        margin: 0 0 8px;
+        color: red;
+      }
+      /* prettier-ignore */
+      #r1 { *zoom: 1; color: green }
+      /* prettier-ignore */
+      #r2 { :red; color: green }
+      /* prettier-ignore */
+      div {
+        #n1 { ; color: green };
+        #n2 { color: green; [a]; font-weight: bold }
+        border: 2px solid green;
+        padding: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <p style="color: black">
+      All other text should be green, in the page margins too, on a light green
+      page.
+    </p>
+    <!-- prettier-ignore -->
+    <p style="; color: green">Semicolon first</p>
+    <!-- prettier-ignore -->
+    <p style="color: green;; font-weight: bold">Two semicolons, bold</p>
+    <!-- prettier-ignore -->
+    <p style="color: green; color: red }; font-weight: bold">Extra brace, bold</p>
+    <!-- prettier-ignore -->
+    <p style="{color: red; color: red} color: red; color: green">Block</p>
+    <p id="r1">Asterisk before a property name</p>
+    <p id="r2">No property name</p>
+    <div>
+      <p id="n1">Nested rule in a green border</p>
+      <p id="n2">Nested rule, bold</p>
+    </div>
+  </body>
+</html>

@@ -240,6 +240,10 @@ module.exports = [
         file: "css-parse-error/any-link-pseudo-class.html",
         title: ":any-link pseudo-class (PR #2093)",
       },
+      {
+        file: "css-parse-error/empty-and-malformed-declarations.html",
+        title: "Empty and malformed declarations (Issue #2653)",
+      },
     ],
   },
   {
@@ -284,6 +288,10 @@ module.exports = [
           "svg-fragment-references/second.html",
         ],
         title: "References to elements in inline SVG (Issue #2445)",
+      },
+      {
+        file: "svg-in-hidden-elements.html",
+        title: "SVG definitions in elements with display: none (Issue #2640)",
       },
       { file: "compositing.html", title: "Compositing and Blending (PR #313)" },
       { file: "content-url-element.html", title: "Content URL (PR #213)" },
@@ -1158,6 +1166,10 @@ module.exports = [
         file: "text-spacing/split-text-on-layout-retry.html",
         title:
           "Text split for text spacing at the start of a page laid out again (PR #2439)",
+      },
+      {
+        file: "text-spacing/display-contents-kerning.html",
+        title: "Kerning in elements with display: contents (Issue #2608)",
       },
     ],
   },
@@ -2442,6 +2454,11 @@ module.exports = [
       {
         file: "float-in-relative-bug.html",
         title: "Float in position:relative bug (PR #388)",
+      },
+      {
+        file: "float-in-line-at-page-end.html",
+        title:
+          "Floats in the middle of a line at the end of the page (Issue #2743)",
       },
       {
         file: "float-after-space.html",

@@ -791,6 +791,7 @@ export class ViewFactory
   isFootnote: boolean = false;
   sourceNode: Node | null = null;
   offsetInNode: number = 0;
+  private creatingHiddenSVG: boolean = false;
 
   // computed
   // TODO: only set it on NodeContext
@@ -951,8 +952,15 @@ export class ViewFactory
     return null;
   }
 
-  /** Look past comments and inline wrappers, stopping at atomic boxes and breaks. */
-  hasFollowingInlineText(position: Vtree.NodeContext): boolean {
+  /**
+   * Look past comments and inline wrappers, stopping at atomic boxes and breaks.
+   * @param anyContent whether an atomic inline box counts as text, and
+   *     ignorable white space does not
+   */
+  hasFollowingInlineText(
+    position: Vtree.NodeContext,
+    anyContent: boolean = false,
+  ): boolean {
     // Follow the same shadow:content slots as layout, without building views
     // or advancing the live position.
     const afterStyles = new Map<Node, CssCascade.ElementStyle>();
@@ -967,6 +975,9 @@ export class ViewFactory
       }
       cursor = next;
       if (cursor.after) {
+        if (anyContent && !cursor.inline) {
+          return false; // the end of the containing block
+        }
         const after = this.generatedFirstLetterText(
           afterStyles.get(cursor.sourceNode),
           cursor.writingMode,
@@ -976,6 +987,17 @@ export class ViewFactory
       }
       const node = cursor.sourceNode;
       if (node.nodeType === Node.TEXT_NODE) {
+        if (anyContent) {
+          if (Vtree.canIgnore(node, cursor.whitespace)) {
+            continue;
+          }
+          if (
+            cursor.lineBreaksPreserved &&
+            /^[ \t]*\n/.test(node.textContent)
+          ) {
+            return false; // the line ends before the text
+          }
+        }
         return true;
       }
       if (node.nodeType !== Node.ELEMENT_NODE) {
@@ -997,10 +1019,15 @@ export class ViewFactory
         cursor = cursor.modify();
         cursor.after = true;
       } else if (
-        atomicInlineTags.has(element.localName) ||
+        (atomicInlineTags.has(element.localName) &&
+          !(anyContent && element.localName === "wbr")) ||
         !isInlineWrapper(display)
       ) {
-        return false;
+        return (
+          anyContent &&
+          element.localName !== "br" &&
+          Display.isInlineLevel(display)
+        );
       } else if (cursor.shadowContext && PseudoElement.getPseudoName(element)) {
         // The slot can resume at an existing ::after whose content has
         // not yet been materialized (e.g. after a whitespace-only child).
@@ -2503,6 +2530,9 @@ export class ViewFactory
     id: string,
     firstLetterOptions: FirstLetterOptions,
   ): void {
+    if (this.creatingHiddenSVG) {
+      return; // no target of links and cross-references
+    }
     const uniqueId = this.documentURLTransformer.transformFragment(
       id,
       this.xmldoc.url,
@@ -2875,8 +2905,12 @@ export class ViewFactory
       frame.finish(false);
       return frame.result();
     }
+    if (!Scripts.allowScripts && element.localName === "script") {
+      // An SVG script would run in the view.
+      frame.finish(false);
+      return frame.result();
+    }
     if (
-      Scripts.allowScripts &&
       element.localName === "script" &&
       element.namespaceURI === Base.NS.XHTML
     ) {
@@ -2894,7 +2928,9 @@ export class ViewFactory
       !isSemanticFootnoteInRootedShadow &&
       element.hasAttribute(SemanticFootnote.SEMANTIC_FOOTNOTE_REFERENCED_ATTR)
     ) {
-      display = computedStyle["display"] = Css.ident.none;
+      // displayed as the footnote
+      frame.finish(false);
+      return frame.result();
     }
 
     if (Css.isDefaultingValue(display)) {
@@ -2908,9 +2944,11 @@ export class ViewFactory
         display = null;
       }
     }
-    if (display === Css.ident.none) {
+    if (display === Css.ident.none && !this.creatingHiddenSVG) {
       // no content
-      frame.finish(false);
+      this.createHiddenSVG(nodeContext).then(() => {
+        frame.finish(false);
+      });
       return frame.result();
     }
     if (display?.toString() === "contents") {
@@ -3504,7 +3542,10 @@ export class ViewFactory
             // style attributes (see Base.STYLE_KEYS_ATTR).
             Base.updateStyleKeysFromStyleAttributes(result);
           }
-        } else if (computedStyle["display"] === Css.ident.none) {
+        } else if (
+          computedStyle["display"] === Css.ident.none &&
+          !this.creatingHiddenSVG
+        ) {
           // No element should be created if display:none is set.
           // (Fix issue #924)
           frame.finish(false);
@@ -4854,6 +4895,94 @@ export class ViewFactory
     return (nodeContext?.viewNode as Element | null)?.localName === "img"
       ? null
       : sourceNode.firstChild;
+  }
+
+  /**
+   * Create the SVG elements with ids in an element with `display: none`. Other
+   * elements can refer to them, e.g., to a symbol by a `use` element. They are
+   * hidden at the end of the page and unknown to the layout. (Issue #2640)
+   */
+  private createHiddenSVG(nodeContext: Vtree.NodeContext): Task.Result<void> {
+    const source = nodeContext.sourceNode as Element;
+    const { page } = this;
+    const elements = (
+      source.namespaceURI === Base.NS.SVG
+        ? [source]
+        : Array.from(source.getElementsByTagNameNS(Base.NS.SVG, "svg")).filter(
+            // not in another one of these elements
+            (svg) => !source.contains(svg.parentElement.closest("svg")),
+          )
+    ).filter(
+      (element) =>
+        (element.hasAttribute("id") || element.querySelector("[id]")) &&
+        !page.hiddenSVGs.has(element),
+    );
+    if (!elements.length || !nodeContext.parent) {
+      return Task.newResult(undefined);
+    }
+    const frame: Task.Frame<void> = Task.newFrame("createHiddenSVG");
+    const container = this.createElement(Base.NS.SVG, "svg") as SVGElement;
+    container.style.display = "none";
+    const parent = nodeContext.parent.clone();
+    parent.viewNode = container;
+    // It must not change the current page name.
+    parent.pageType = undefined;
+    const isHTML =
+      source.ownerDocument.documentElement.namespaceURI === Base.NS.XHTML;
+    const nodes: [Node, Vtree.NodeContext][] = elements.map((element) => [
+      element,
+      parent,
+    ]);
+    this.creatingHiddenSVG = true;
+    frame
+      .loop(() => {
+        const next = nodes.shift();
+        if (!next) {
+          return Task.newResult(false);
+        }
+        if (isHTML && (next[0] as Element).localName === "style") {
+          // The cascade has the rules (see OPSDocStore.loadStyleForDoc()). As
+          // a style element, they would also apply to the viewer and other
+          // documents.
+          return Task.newResult(true);
+        }
+        const context = Vtree.NodeContext.childOf(
+          next[0],
+          next[1],
+          nodeContext.boxOffset,
+        );
+        context.shadowContext = nodeContext.shadowContext;
+        return this.setCurrent(context, true).thenAsync((processChildren) => {
+          if (context.viewNode && processChildren) {
+            nodes.push(
+              ...Array.from(
+                next[0].childNodes,
+                (child): [Node, Vtree.NodeContext] => [child, context],
+              ),
+            );
+          }
+          return Task.newResult(true);
+        });
+      })
+      .then(() => {
+        this.creatingHiddenSVG = false;
+        this.nodeContext = nodeContext;
+        this.sourceNode = source;
+        this.offsetInNode = nodeContext.offsetInNode;
+        this.viewNode = null;
+        for (const element of container.querySelectorAll(
+          `[${Base.ELEMENT_OFFSET_ATTR}]`,
+        )) {
+          // It does not tell which part of the document is on the page.
+          element.removeAttribute(Base.ELEMENT_OFFSET_ATTR);
+        }
+        for (const element of elements) {
+          page.hiddenSVGs.add(element);
+        }
+        page.container.appendChild(container);
+        frame.finish();
+      });
+    return frame.result();
   }
 
   processShadowContent(pos: Vtree.ChildNodeContext): Vtree.NodeContext {

@@ -361,6 +361,9 @@ export class BoxBreakPosition
   private alreadyEvaluated: boolean = false;
   breakNodeContext: Vtree.NodeContext | null = null;
 
+  /** The float after which the last line continues. (Issue #2743) */
+  floatInLastLine: HTMLElement | null = null;
+
   constructor(
     public readonly checkPoints: Vtree.RenderedNodeContext[],
     public readonly penalty: number,
@@ -4914,13 +4917,24 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       skippedPositioned ||= nextNode.nodeType === 1;
       nextNode = nextNode.nextSibling;
     }
-    const blockChildAfter = skippedPositioned
-      ? nextNode?.nodeType === 1 &&
-        !Display.isInlineLevel(
-          this.clientLayout.getElementComputedStyle(nextNode as Element)
-            ?.display,
-        )
-      : !!lastNode.nextSibling;
+    // The last line does not end at floats in the middle of it. A float that
+    // does not fit on the next page either is not worth moving the line.
+    // (Issue #2743)
+    let float: Element | null = bp.floatInLastLine;
+    while (LayoutHelper.isCssFloat(float) && !this.isTallerThanColumn(float)) {
+      float = float.nextElementSibling;
+    }
+    const lastLineContinues =
+      bp.floatInLastLine && !LayoutHelper.isCssFloat(float);
+    const blockChildAfter = lastLineContinues
+      ? false
+      : skippedPositioned
+        ? nextNode?.nodeType === 1 &&
+          !Display.isInlineLevel(
+            this.clientLayout.getElementComputedStyle(nextNode as Element)
+              ?.display,
+          )
+        : !!lastNode.nextSibling;
     if (
       (lineIndex === linePositions.length && blockChildAfter) ||
       (lineIndex >= linePositions.length - 1 &&
@@ -5427,6 +5441,42 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       }
     }
     return sawFloat;
+  }
+
+  /**
+   * Check if a CSS float is in the middle of a line, i.e., between inline
+   * contents, and record it in the break position of the content before it.
+   * (Issue #2743)
+   */
+  private checkFloatInLine(nodeContext: Vtree.NodeContext): boolean {
+    const bp = this.breakPositions.at(-1);
+    if (!this.isCssFloat(nodeContext) || !(bp instanceof BoxBreakPosition)) {
+      return false;
+    }
+    // The last text, atomic inline box or line break, not an inline wrapper
+    const lastContent = bp.checkPoints
+      .filter(
+        ({ viewNode, whitespace, display }) =>
+          !VtreeImpl.canIgnore(viewNode, whitespace) &&
+          (display !== "inline" ||
+            (viewNode as Element).localName === "br" ||
+            LayoutHelper.REPLACED_OR_CONTROL.test(
+              (viewNode as Element).localName,
+            )),
+      )
+      .at(-1);
+    if (
+      !lastContent ||
+      (lastContent.viewNode as Element).localName === "br" ||
+      (lastContent.viewNode.nodeType === 3 &&
+        lastContent.lineBreaksPreserved &&
+        /\n[ \t]*$/.test(lastContent.viewNode.textContent)) ||
+      !this.layoutContext.hasFollowingInlineText(nodeContext, true)
+    ) {
+      return false;
+    }
+    bp.floatInLastLine = nodeContext.viewNode as HTMLElement;
+    return true;
   }
 
   /**
@@ -6703,14 +6753,19 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                         : leadingEdgeContexts.length === 0) &&
                       this.startsLineAfterOutOfFlow(nodeContext, floatsBefore)))
               ) {
+                // A break before a float in the middle of a line would divide
+                // the line, so it is the last resort. (Issue #2743)
+                const breakBefore = this.checkFloatInLine(nodeContext)
+                  ? "avoid"
+                  : nodeContext.breakBefore;
                 this.saveEdgeBreakPosition(
                   nodeContext.copy(),
                   // Include `break-before: avoid*` of the box, which is
                   // merged into breakAtTheEdge only below. (Issue #2296)
-                  Break.isAvoidBreakValue(nodeContext.breakBefore)
+                  Break.isAvoidBreakValue(breakBefore)
                     ? Break.resolveEffectiveBreakValue(
                         breakAtTheEdge,
-                        nodeContext.breakBefore,
+                        breakBefore,
                       )
                     : breakAtTheEdge,
                   false,

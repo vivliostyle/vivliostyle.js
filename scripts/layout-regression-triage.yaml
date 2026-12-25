@@ -647,6 +647,22 @@
     - 3
     - 4
     - 6
+- id: "0259"
+  category: Text spacing
+  title: "Kerning in elements with display: contents (Issue #2608)"
+  file: text-spacing/display-contents-kerning.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2751 (Issue #2608)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2608-kerning-displ-891ea3-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/display-contents-kerning.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/display-contents-kerning.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0265"
   category: Named pages
   title: "Named page propagation (Issue #1998)"
@@ -1959,6 +1975,29 @@
     - 6
     - 7
     - 8
+- id: "0527"
+  category: Float and clear
+  title: "Floats in the middle of a line at the end of the page (Issue #2743)"
+  file: float-in-line-at-page-end.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2750 (Issue #2743)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2743-float-in-line-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-in-line-at-page-end.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-in-line-at-page-end.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
 - id: "0546"
   category: Footnotes
   title: "Footnote numbers restart on each page (Issue #2273)"

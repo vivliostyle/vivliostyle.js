@@ -803,10 +803,11 @@ export const OP_MEDIA_NOT: number = TokenType.LAST + 3;
   actionsExprOp[TokenType.SEMICOL] = Action.EXPR_SEMICOL;
   actionsError[TokenType.EOF] = Action.DONE;
   actionsError[TokenType.O_BRC] = Action.ERROR_PUSH;
-  actionsError[TokenType.C_BRC] = Action.ERROR_POP;
+  actionsError[TokenType.C_BRC] = Action.ERROR_POP_DECL;
   actionsError[TokenType.O_BRK] = Action.ERROR_PUSH;
   actionsError[TokenType.C_BRK] = Action.ERROR_POP;
   actionsError[TokenType.O_PAR] = Action.ERROR_PUSH;
+  actionsError[TokenType.FUNC] = Action.ERROR_PUSH;
   actionsError[TokenType.C_PAR] = Action.ERROR_POP;
   actionsError[TokenType.SEMICOL] = Action.ERROR_SEMICOL;
   actionsErrorDecl[TokenType.EOF] = Action.DONE;
@@ -815,6 +816,7 @@ export const OP_MEDIA_NOT: number = TokenType.LAST + 3;
   actionsErrorDecl[TokenType.O_BRK] = Action.ERROR_PUSH;
   actionsErrorDecl[TokenType.C_BRK] = Action.ERROR_POP;
   actionsErrorDecl[TokenType.O_PAR] = Action.ERROR_PUSH;
+  actionsErrorDecl[TokenType.FUNC] = Action.ERROR_PUSH;
   actionsErrorDecl[TokenType.C_PAR] = Action.ERROR_POP;
   actionsErrorDecl[TokenType.SEMICOL] = Action.ERROR_SEMICOL;
   actionsErrorSelector[TokenType.EOF] = Action.DONE;
@@ -1467,21 +1469,6 @@ export class Parser {
     return null;
   }
 
-  isInsidePropertyOnlyRule(): boolean {
-    switch (this.ruleStack.at(-1)) {
-      case "[selector]":
-      case "font-face":
-      case "counter-style":
-      case "-epubx-flow":
-      case "-epubx-viewport":
-      case "-epubx-define":
-      case "-adapt-footnote-area":
-      case "footnote":
-        return true;
-    }
-    return false;
-  }
-
   runParser(
     count: number,
     parsingValue: boolean,
@@ -1503,6 +1490,8 @@ export class Parser {
     let funcPosition = 0;
     let selectorStartPosition: number | null = null;
 
+    // Actions at the start of a declaration, also after a malformed one
+    const actionsDecl = parsingStyleAttr ? actionsStyleAttribute : actionsBase;
     if (parsingStyleAttr) {
       this.inStyleDeclaration = true;
     }
@@ -1555,7 +1544,7 @@ export class Parser {
             tokenizer.nthToken(1).type != TokenType.COLON
           ) {
             // cannot be property assignment
-            if (this.isInsidePropertyOnlyRule()) {
+            if (this.inStyleDeclaration) {
               handler.error("E_CSS_COLON_EXPECTED", tokenizer.nthToken(1));
               this.actions = actionsErrorDecl;
             } else {
@@ -1589,6 +1578,12 @@ export class Parser {
           continue;
         case Action.SELECTOR_START:
           // don't consume, process again
+          if (this.inStyleDeclaration) {
+            // Nested rules are already expanded, so this is no selector.
+            handler.error("E_CSS_SYNTAX", token);
+            this.actions = actionsErrorDecl;
+            continue;
+          }
           this.actions = actionsSelectorStart;
           handler.startSelectorRule();
           continue;
@@ -2225,11 +2220,17 @@ export class Parser {
 
         // fall through
         case Action.VAL_BRC:
+          if (parsingStyleAttr && token.type == TokenType.C_BRC) {
+            // There is no block to close, so the declaration is malformed.
+            handler.error("E_CSS_SYNTAX", token);
+            this.actions = actionsErrorDecl;
+            continue;
+          }
           val = this.valStackReduce(";", token);
           if (val && this.propName) {
             handler.property(this.propName as string, val, this.propImportant);
           }
-          this.actions = parsingStyleAttr ? actionsStyleAttribute : actionsBase;
+          this.actions = actionsDecl;
           continue;
         case Action.VAL_FINISH:
           tokenizer.consume();
@@ -2836,14 +2837,16 @@ export class Parser {
           continue;
         case Action.ERROR_PUSH:
           // Open bracket while skipping error syntax
-          this.errorBrackets.push(token.type + 1);
+          this.errorBrackets.push(
+            token.type === TokenType.FUNC ? TokenType.C_PAR : token.type + 1,
+          );
 
           // Expected closing bracket
           tokenizer.consume();
           continue;
         case Action.ERROR_POP_DECL:
           // Close bracket while skipping error syntax in declaration
-          if (this.errorBrackets.length == 0) {
+          if (this.errorBrackets.length == 0 && this.ruleStack.length > 0) {
             this.actions = actionsBase;
 
             // Don't consume closing brace
@@ -2867,9 +2870,17 @@ export class Parser {
             this.errorBrackets.at(-1) == token.type
           ) {
             this.errorBrackets.pop();
+          } else if (parsingStyleAttr) {
+            // A stray bracket ends nothing.
+            tokenizer.consume();
+            continue;
           }
-          if (this.errorBrackets.length == 0 && token.type == TokenType.C_BRC) {
-            this.actions = actionsBase;
+          if (
+            this.errorBrackets.length == 0 &&
+            token.type == TokenType.C_BRC &&
+            !(parsingStyleAttr && this.actions === actionsErrorDecl)
+          ) {
+            this.actions = actionsDecl;
           }
           tokenizer.consume();
           continue;
@@ -2886,7 +2897,7 @@ export class Parser {
             continue;
           }
           if (this.errorBrackets.length == 0) {
-            this.actions = actionsBase;
+            this.actions = actionsDecl;
           }
           tokenizer.consume();
           continue;
@@ -2998,7 +3009,15 @@ export class Parser {
             this.actions !== actionsErrorSelector &&
             this.actions !== actionsErrorDecl
           ) {
-            if (token.type == TokenType.INVALID) {
+            if (
+              token.type == TokenType.SEMICOL &&
+              this.actions === actionsDecl &&
+              this.inStyleDeclaration
+            ) {
+              // Empty declaration
+              tokenizer.consume();
+              continue;
+            } else if (token.type == TokenType.INVALID) {
               handler.error("E_CSS_SYNTAX", token);
             } else if (this.actions === actionsPropVal) {
               // Do not stop parsing on invalid property syntax as long as brackets are balanced.
@@ -3035,7 +3054,9 @@ export class Parser {
             } else {
               handler.error("E_CSS_SYNTAX", token);
             }
-            if (this.isInsidePropertyOnlyRule()) {
+            if (parsingStyleAttr && token.type == TokenType.AT) {
+              this.actions = actionsError;
+            } else if (this.inStyleDeclaration) {
               this.actions = actionsErrorDecl;
             } else {
               this.actions = actionsErrorSelector;
