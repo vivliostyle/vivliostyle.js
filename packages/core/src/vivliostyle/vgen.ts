@@ -3626,6 +3626,26 @@ export class ViewFactory
       ) {
         custom = true;
       }
+      // An image in the `content` property replaces the element. An img element
+      // shows it, unless that would lose a link. (Issue #2470)
+      const replacingImage =
+        ns === Base.NS.XHTML &&
+        !custom &&
+        !/^(html|body)$/.test(originalTag) &&
+        !/^table-/.test(display?.toString())
+          ? Vtree.getReplacingImage(computedStyle["content"])
+          : null;
+      if (
+        replacingImage &&
+        tag !== "a" &&
+        // WebKit does not paint a gradient as the content of an img element
+        !(
+          Base.browserType === "webkit" &&
+          /^[^(]*-gradient\(/i.test(replacingImage.toString())
+        )
+      ) {
+        tag = "img";
+      }
       const parentNode = nodeContext.parent
         ? nodeContext.parent.viewNode
         : null;
@@ -3783,6 +3803,12 @@ export class ViewFactory
             }
             if (attributeName == "style") {
               continue; // we do styling ourselves
+            }
+            if (
+              replacingImage &&
+              /^(src|srcset|sizes|loading)$/.test(attributeName)
+            ) {
+              continue; // the image is replaced
             }
             if (attributeName == Base.STYLE_KEYS_ATTR) {
               continue; // the keys come from the styles that we set
@@ -4031,6 +4057,31 @@ export class ViewFactory
             });
           }
         }
+        if (replacingImage) {
+          result.setAttribute("data-viv-content-image", "");
+        }
+        if (replacingImage instanceof Css.URL && tag === "img") {
+          delayedSrc = Base.resolveWptResourceURL(
+            this.resolveURL(replacingImage.url),
+          );
+          const content = computedStyle["content"];
+          if (content instanceof Css.SpaceList) {
+            // Alternative text after a slash
+            const strings = content.values.filter((v) => v instanceof Css.Str);
+            if (strings.length) {
+              delayedAlt = strings.map((v) => (v as Css.Str).str).join("");
+            }
+          }
+        } else if (replacingImage) {
+          replacingImage.visit(
+            new (class extends Css.FilterVisitor {
+              override visitURL(url: Css.URL): Css.Val {
+                fetchers.push(Net.loadElement(new Image(), url.url));
+                return url;
+              }
+            })(),
+          );
+        }
         if (delayedSrc) {
           const image = tag === "input" ? new Image() : result;
           const imageFetcher = Net.loadElement(image, delayedSrc, delayedAlt);
@@ -4100,7 +4151,9 @@ export class ViewFactory
           // <picture><source srcset="..."><img></picture>).
           this.page.fetchers.push(Net.loadElement(result));
         }
-        delete computedStyle["content"];
+        if (!replacingImage || delayedSrc) {
+          delete computedStyle["content"];
+        }
 
         // Preload marker images referenced via --viv-marker-content or
         // list-style-image so that pagination waits for them, avoiding late
@@ -5224,8 +5277,12 @@ export class ViewFactory
       afterParent.after = true;
       return afterParent;
     } else {
+      const replaced =
+        pos.viewNode?.nodeType === 1 &&
+        (pos.viewNode as Element).hasAttribute("data-viv-content-image");
+
       // any shadow trees?
-      if (pos.nodeShadow) {
+      if (pos.nodeShadow && !replaced) {
         let shadowNode: Node | null = pos.nodeShadow.root;
         if (pos.nodeShadow.type == Vtree.ShadowType.ROOTLESS) {
           shadowNode = shadowNode.firstChild;
@@ -5239,7 +5296,7 @@ export class ViewFactory
       }
 
       // any children?
-      const child = this.firstSourceChild(pos, pos.sourceNode);
+      const child = !replaced && this.firstSourceChild(pos, pos.sourceNode);
       if (child) {
         return this.processShadowContent(
           Vtree.NodeContext.childOf(child, pos, boxOffset),

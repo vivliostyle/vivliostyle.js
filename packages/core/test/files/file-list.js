@@ -1091,6 +1091,11 @@ module.exports = [
           "list-style-image without a natural size (Issue #2696, Issue #2697)",
       },
       {
+        file: "content-image.html",
+        title:
+          "Images in the content property (Issue #2470, Issue #2603, Issue #2663)",
+      },
+      {
         file: "details.html",
         title: "details and summary (Issue #2682, Issue #2764)",
       },

@@ -2065,6 +2065,27 @@ export class Container implements Vtree.Container {
 
 export type ExprContentListener = Vtree.ExprContentListener;
 
+/**
+ * Get the image that replaces the whole element or pseudo-element: `content`
+ * is only one image, with or without alternative text.
+ */
+export function getReplacingImage(
+  content: Css.Val | null | undefined,
+): Css.URL | Css.Func | null {
+  const image =
+    content instanceof Css.SpaceList &&
+    (content.values.length === 1 || content.values[1] === Css.slash)
+      ? content.values[0]
+      : content;
+  return image instanceof Css.URL ||
+    (image instanceof Css.Func &&
+      /(-gradient|image-set|cross-fade)$/i.test(image.name) &&
+      // The value of var() is not validated before
+      CSS.supports("content", image.toString()))
+    ? image
+    : null;
+}
+
 export class ContentPropertyHandler extends Css.Visitor {
   constructor(
     public readonly elem: Element,
