@@ -1121,6 +1121,96 @@ export class ViewFactory
     return false;
   }
 
+  /**
+   * Find the block or ruby box inside an element that its first letter is in.
+   * @return null if there is none before the first text or atomic box, or
+   *     undefined if there is no content at all
+   */
+  private findFirstLetterBox(
+    root: Element,
+    styler: CssStyler.AbstractStyler,
+  ): { element: Element; display: Css.Val } | null | undefined {
+    for (let child = root.firstChild; child; child = child.nextSibling) {
+      if (Vtree.canIgnore(child)) {
+        continue;
+      }
+      if (child.nodeType !== Node.ELEMENT_NODE) {
+        return null;
+      }
+      const element = child as Element;
+      const style = CssCascade.flattenCascadedStyle(
+        styler.getStyle(element, false),
+        this.context,
+        this.regionIds,
+        this.isFootnote,
+      );
+      const display = this.getNormalFlowDisplay(style);
+      if (!display) {
+        continue; // not displayed, or out of flow
+      }
+      if (atomicInlineTags.has(element.localName)) {
+        return null;
+      }
+      if (!isInlineWrapper(display)) {
+        return { element, display };
+      }
+      const box = this.findFirstLetterBox(element, styler);
+      if (box !== undefined) {
+        return box;
+      }
+    }
+    return undefined;
+  }
+
+  /**
+   * If the first letter of an element is in a block or ruby box inside it, give
+   * the box the `::first-letter` style, unless it has its own. The box then
+   * generates the pseudo-element. (Issue #2431, Issue #2623)
+   * @return true if the element does not generate the pseudo-element itself
+   */
+  private passFirstLetterToChild(
+    nodeContext: Vtree.NodeContext,
+    element: Element,
+    display: Css.Val,
+    style: CssCascade.ElementStyle,
+    styler: CssStyler.AbstractStyler,
+    pseudoMap: CssCascade.ElementStyleMap,
+  ): boolean {
+    const textBefore = this.generatedFirstLetterText(
+      pseudoMap["before"],
+      nodeContext.writingMode,
+    );
+    const box = textBefore ? null : this.findFirstLetterBox(element, styler);
+    if (!box) {
+      return false;
+    }
+    const boxDisplay = Display.normalizeDisplay(box.display);
+    const isRuby = /^ruby(-base(-container)?)?$/.test(boxDisplay);
+    if (
+      textBefore === null &&
+      // Flex, grid and table boxes have no first letter
+      !/(flex|grid|table)$/.test(Display.normalizeDisplay(display)) &&
+      // "inline" is an inline list item here
+      (isRuby || /^(block|flow-root|list-item|inline)$/.test(boxDisplay))
+    ) {
+      const boxStyle = styler.getStyle(box.element, false);
+      const boxPseudos = CssCascade.getMutableStyleMap(boxStyle, "_pseudos");
+      if (!boxPseudos["first-letter"]) {
+        const letterStyle = {
+          ...CssCascade.getStyleMap(style, "_pseudos")["first-letter"],
+        };
+        if (isRuby) {
+          // Keep the letter with its annotation
+          delete letterStyle["float"];
+        } else if (style["--viv-initialLetter"]) {
+          boxStyle["--viv-initialLetter"] = style["--viv-initialLetter"];
+        }
+        boxPseudos["first-letter"] = letterStyle;
+      }
+    }
+    return true;
+  }
+
   private getFirstInFlowChildElement(root: Element): Element | null {
     let child = root.firstChild;
     while (child) {
@@ -1338,6 +1428,19 @@ export class ViewFactory
           if (!display || display === Css.ident.inline) {
             continue;
           }
+          if (
+            name === "first-letter" &&
+            this.passFirstLetterToChild(
+              nodeContext,
+              element,
+              display,
+              cascStyle,
+              styler,
+              pseudoMap,
+            )
+          ) {
+            continue;
+          }
           let childDisplay: Css.Val | undefined;
           for (
             let child = element.firstChild;
@@ -1364,7 +1467,11 @@ export class ViewFactory
             }
             break;
           }
-          if (childDisplay && !isInlineWrapper(childDisplay)) {
+          if (
+            name !== "first-letter" &&
+            childDisplay &&
+            !isInlineWrapper(childDisplay)
+          ) {
             continue;
           }
         }
