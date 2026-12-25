@@ -2817,8 +2817,9 @@ describe("css-cascade", function () {
         const elementStyle = listItemStyle(adapt_css.getName("decimal"));
         const image = new adapt_css.URL("list-style-image.svg");
         elementStyle["list-style-image"] = value(image);
+        // `content` of ::marker, even with the same image
         const content = new adapt_css.SpaceList([
-          new adapt_css.URL("content.svg"),
+          new adapt_css.URL("list-style-image.svg"),
           new adapt_css.Str(" "),
         ]);
         newCascadeInstance().processMarkerPseudoelementProps(
@@ -2831,14 +2832,7 @@ describe("css-cascade", function () {
         expect(
           adapt_csscasc.getMarkerListStyleImage(markerContent, image),
         ).toBeNull();
-        for (const other of [
-          undefined,
-          new adapt_css.Str("1. "),
-          image,
-          new adapt_css.SpaceList([image, new adapt_css.Str(" 1. ")]),
-          new adapt_css.SpaceList([image, image]),
-          new adapt_css.SpaceList([image, new adapt_css.Str(" "), image]),
-        ]) {
+        for (const other of [undefined, new adapt_css.Str("1. "), image]) {
           expect(adapt_csscasc.getMarkerListStyleImage(other, image))
             .withContext(String(other))
             .toBeNull();

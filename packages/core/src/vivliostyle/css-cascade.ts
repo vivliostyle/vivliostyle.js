@@ -1005,14 +1005,9 @@ export function getMarkerListStyleImage(
   content: Css.Val | undefined,
   listStyleImage: Css.Val | undefined,
 ): Css.Val | null {
-  if (!(content instanceof Css.SpaceList) || !listStyleImage) {
-    return null;
-  }
-  const [image, space, ...rest] = content.values;
-  return image.toString() === listStyleImage.toString() &&
-    space instanceof Css.Str &&
-    !space.str.trim() &&
-    !rest.length
+  // The same object, unlike `content` of ::marker with the same image
+  return content instanceof Css.SpaceList &&
+    content.values[0] === listStyleImage
     ? listStyleImage
     : null;
 }
