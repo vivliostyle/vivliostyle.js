@@ -998,26 +998,17 @@ export function setTableCellContainerBoxes(
 }
 
 /**
- * Whether the node has no contents that make a table cell non-empty for
- * `empty-cells`
- */
-export function isEmptyTableCell(node: Node): boolean {
-  return (
-    !(node as Element).firstElementChild &&
-    !/[^ \t\r\n\f]/.test(node.textContent)
-  );
-}
-
-/**
- * Remove the boxes generated around the contents of the table cells that have
- * no contents and `empty-cells: hide`. With them, the browser would not take
- * the cells for empty. It is done when the page has been laid out.
- * (Issue #2581)
+ * Remove the boxes generated around the contents of the table cells with
+ * `empty-cells: hide` whose contents take no space. With them, the browser
+ * would not take any cell for empty. It is done when the page has been laid
+ * out. (Issue #2581)
  */
 export function hideEmptyTableCells(root: Element): void {
-  for (const container of root.querySelectorAll(TABLE_CELL_CONTAINER)) {
+  for (const container of root.querySelectorAll<HTMLElement>(
+    TABLE_CELL_CONTAINER,
+  )) {
     if (
-      isEmptyTableCell(container) &&
+      (!container.offsetHeight || !container.offsetWidth) &&
       getComputedStyle(container).emptyCells === "hide"
     ) {
       setTableCellContainerBoxes(container, false);

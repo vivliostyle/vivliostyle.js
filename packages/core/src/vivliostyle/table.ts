@@ -1201,7 +1201,11 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     ) {
       // Contents of the cell have ended in the previous fragment
       cellFragment.empty = true;
-      if (LayoutHelper.isEmptyTableCell(cellNodeContext.sourceNode)) {
+      const cellElement = cellNodeContext.sourceNode as Element;
+      if (
+        !cellElement.firstElementChild &&
+        !/[^ \t\r\n\f]/.test(cellElement.textContent)
+      ) {
         // The template for table cells is not used here. Let
         // `hideEmptyTableCells()` find the cell. (Issue #2581)
         pseudoColumnContainer.className =
