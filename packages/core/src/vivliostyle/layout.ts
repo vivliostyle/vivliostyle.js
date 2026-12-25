@@ -5282,7 +5282,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             ? margin.right
             : margin.left;
         negativeMargin = Math.min(negativeMargin, start);
-        if (!largeMargin && start > 0 && start >= blockSize) {
+        if (start >= blockSize && start > largeMargin) {
           largeMargin = start;
           // The block-start margin of a box with another writing mode is on
           // another side.
