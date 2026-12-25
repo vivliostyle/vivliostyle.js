@@ -6951,8 +6951,12 @@ export class CascadeInstance {
               ] as CascadeValue;
               const initialLetterVal = initialLetter.evaluate(this.context);
               if (
-                initialLetterVal !== Css.ident.normal &&
-                !Css.isDefaultingValue(initialLetterVal)
+                !hasKeywordName(initialLetterVal, "normal") &&
+                !Css.isDefaultingValue(initialLetterVal) &&
+                // A value substituted for var() has not been validated
+                ["initial-letter", "-webkit-initial-letter"].some((name) =>
+                  CSS.supports(name, initialLetterVal.toString()),
+                )
               ) {
                 baseStyle["--viv-initialLetter"] = new CascadeValue(
                   initialLetterVal,
