@@ -646,6 +646,11 @@ module.exports = [
         // Older viewers cannot render NaN page geometry; use the local reftest.
         skipLayoutRegression: true,
       },
+      {
+        file: "integer-property-calc.html",
+        title:
+          "calc() with a fractional result in integer properties (Issue #2474)",
+      },
     ],
   },
   {

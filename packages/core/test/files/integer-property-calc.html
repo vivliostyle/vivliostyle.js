@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>calc() with a fractional result in integer properties</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      div {
+        width: 100px;
+        height: 100px;
+      }
+      .back {
+        position: absolute;
+        z-index: 2;
+        background: red;
+      }
+      .front {
+        position: relative;
+        z-index: calc(3 / 2);
+        background: lightgreen;
+      }
+      .flex {
+        display: flex;
+        width: auto;
+        height: auto;
+      }
+      .last {
+        order: calc(5 / 2);
+      }
+      .columns {
+        column-count: calc(5 / 2);
+        width: auto;
+        height: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="back"></div>
+    <div class="front">No red</div>
+    <div class="flex">
+      <p class="last">, second.</p>
+      <p style="order: 2">First</p>
+    </div>
+    <div class="columns">
+      This text is in three columns, because the number of the columns is
+      rounded up.
+    </div>
+  </body>
+</html>
