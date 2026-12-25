@@ -714,21 +714,30 @@ export class Styler implements AbstractStyler {
     elemStyle: CssCascade.ElementStyle,
     isBody: boolean,
   ): void {
-    const isSpecified = (name: string, initial: Css.Val): boolean => {
+    const isSpecified = (name: string, initial: string): boolean => {
       const val = (elemStyle[name] as CssCascade.CascadeValue)?.evaluate(
         this.context,
         name,
       );
-      return !!val && val !== initial && !Css.isDefaultingValue(val);
+      // A value from var() can have other than lowercase keywords.
+      return (
+        !!val &&
+        !Css.isDefaultingValue(val) &&
+        val
+          .toString()
+          .toLowerCase()
+          .split(" ")
+          .some((keyword) => keyword !== initial)
+      );
     };
     const hasContainment =
-      isSpecified("contain", Css.ident.none) ||
-      isSpecified("container-type", Css.ident.normal) ||
-      isSpecified("content-visibility", Css.ident.visible);
+      isSpecified("contain", "none") ||
+      isSpecified("container-type", "normal") ||
+      isSpecified("content-visibility", "visible");
     if (!isBody) {
       this.bodyOverflowPropagates =
         !hasContainment &&
-        !overflowProps.some((name) => isSpecified(name, Css.ident.visible));
+        !overflowProps.some((name) => isSpecified(name, "visible"));
     } else if (!this.bodyOverflowPropagates || hasContainment) {
       return;
     }

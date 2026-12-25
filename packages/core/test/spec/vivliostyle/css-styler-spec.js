@@ -95,7 +95,11 @@ describe("css-styler", function () {
       return [html, body].map((declarations, index) => {
         const style = {};
         for (const [name, value] of Object.entries(declarations)) {
-          style[name] = new CssCascade.CascadeValue(Css.getName(value), 0);
+          const idents = value.split(" ").map((ident) => Css.getName(ident));
+          style[name] = new CssCascade.CascadeValue(
+            idents.length > 1 ? new Css.SpaceList(idents) : idents[0],
+            0,
+          );
         }
         styler.postprocessTopStyle(style, index === 1);
         return Object.keys(style).filter((name) => name.startsWith("overflow"));
@@ -111,7 +115,13 @@ describe("css-styler", function () {
           ]);
         }
       }
-      for (const value of ["visible", "initial", "revert"]) {
+      for (const value of [
+        "visible",
+        "VISIBLE",
+        "visible visible",
+        "initial",
+        "revert",
+      ]) {
         expect(
           overflowAfterPropagation({ overflow: value }, { overflow: "hidden" }),
         ).toEqual([[], []]);
@@ -127,6 +137,12 @@ describe("css-styler", function () {
           ),
         ).toEqual([[], ["overflow"]]);
       }
+      expect(
+        overflowAfterPropagation(
+          { overflow: "visible hidden" },
+          { overflow: "hidden" },
+        ),
+      ).toEqual([[], ["overflow"]]);
     });
 
     it("keeps the overflow of the body element with containment", function () {
@@ -147,6 +163,9 @@ describe("css-styler", function () {
           { overflow: "hidden", contain: "paint" },
           { contain: "none" },
         ),
+      ).toEqual([[], []]);
+      expect(
+        overflowAfterPropagation({}, { overflow: "hidden", contain: "NONE" }),
       ).toEqual([[], []]);
     });
 
