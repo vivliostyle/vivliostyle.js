@@ -4219,6 +4219,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 contentOverflown = true;
               }
             }
+            edge = this.getClippedEdge(edge, checkPoints[0].viewNode);
             if (
               !resNodeContext ||
               !LayoutHelper.isOrphan(resNodeContext.viewNode)
@@ -5945,6 +5946,43 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * The content that a box with a specified block size clips does not overflow
+   * the page if the box ends before the end of the page. A box that fills the
+   * page, e.g. `height: 100vh`, continues on the next page. (Issue #2441)
+   * @return the after edge of the clipping box, otherwise the given edge
+   */
+  private getClippedEdge(edge: number, node: Node): number {
+    if (!this.isOverflown(edge)) {
+      return edge;
+    }
+    for (
+      let element = node.parentElement;
+      element && element !== this.element;
+      element = element.parentElement
+    ) {
+      if (
+        LayoutHelper.hasSpecifiedBlockSize(element, this.vertical) &&
+        LayoutHelper.clipsBlockOverflow(
+          this.clientLayout.getElementComputedStyle(element),
+          this.vertical,
+        )
+      ) {
+        const afterEdge = this.getAfterEdge(
+          LayoutHelper.getElementClientRectAdjusted(
+            this.clientLayout,
+            element,
+            this.writingMode,
+          ),
+        );
+        if (!this.isOverflown(afterEdge + this.getBoxDir() * 2)) {
+          return afterEdge;
+        }
+      }
+    }
+    return edge;
+  }
+
+  /**
    * @return true if overflows
    */
   checkOverflowAndSaveEdge(
@@ -5971,6 +6009,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         this.writingMode,
       ),
     );
+    edge = this.getClippedEdge(edge, nodeContext.viewNode);
     this.lastCheckedEdge = { nodeContext, edge };
     const offsets = BreakPosition.calculateOffset(
       nodeContext,
