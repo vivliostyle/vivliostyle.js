@@ -4229,7 +4229,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
 
   /**
    * @return true if the node in this table cell is in a box that has a
-   *     specified block size and ends within the page, and is not clipped by it
+   *     specified block size and ends within the page, and no box clips it
+   *     before the end of the page
    */
   private isInTableCellBoxWithinPage(node: Node): boolean {
     // This disables the browser's column breaking if the browser has moved the
@@ -4239,35 +4240,40 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       this.tableCell,
       this.writingMode,
     );
-    let element = node.parentElement;
-    while (element && element !== this.element) {
-      if (LayoutHelper.hasSpecifiedBlockSize(element, this.vertical)) {
-        if (
-          this.clientLayout.getElementComputedStyle(element).overflow !==
-          "visible"
-        ) {
+    const offsets = BreakPosition.calculateOffset(
+      null,
+      this.collectElementsOffset(),
+    );
+    let found = false;
+    for (
+      let element = node.parentElement;
+      element && element !== this.element;
+      element = element.parentElement
+    ) {
+      const { display, overflow } =
+        this.clientLayout.getElementComputedStyle(element);
+      const clips = overflow !== "visible" && display !== "inline";
+      if (
+        !clips &&
+        !LayoutHelper.hasSpecifiedBlockSize(element, this.vertical)
+      ) {
+        continue;
+      }
+      const rect = LayoutHelper.getElementClientRectAdjusted(
+        this.clientLayout,
+        element,
+        this.writingMode,
+      );
+      const afterEdge =
+        this.getAfterEdge(rect) + this.getBoxDir() * offsets.current;
+      if (!this.isOverflown(afterEdge)) {
+        if (clips) {
           return false;
         }
-        const rect = LayoutHelper.getElementClientRectAdjusted(
-          this.clientLayout,
-          element,
-          this.writingMode,
-        );
-        const offsets = BreakPosition.calculateOffset(
-          null,
-          this.collectElementsOffset(),
-        );
-        if (
-          !this.isOverflown(
-            this.getAfterEdge(rect) + this.getBoxDir() * offsets.current,
-          )
-        ) {
-          return true;
-        }
+        found = true;
       }
-      element = element.parentElement;
     }
-    return false;
+    return found;
   }
 
   /**
