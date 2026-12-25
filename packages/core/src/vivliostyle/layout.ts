@@ -5332,14 +5332,23 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (!this.isCssFloat(nodeContext) || !(bp instanceof BoxBreakPosition)) {
       return false;
     }
+    // The last text, atomic inline box or line break, not an inline wrapper
     const lastContent = bp.checkPoints
-      .filter((cp) => !VtreeImpl.canIgnore(cp.viewNode, cp.whitespace))
+      .filter(
+        ({ viewNode, whitespace, display }) =>
+          !VtreeImpl.canIgnore(viewNode, whitespace) &&
+          (display !== "inline" ||
+            (viewNode as Element).localName === "br" ||
+            LayoutHelper.REPLACED_OR_CONTROL.test(
+              (viewNode as Element).localName,
+            )),
+      )
       .at(-1);
     if (
       !lastContent ||
       (lastContent.viewNode as Element).localName === "br" ||
       (lastContent.lineBreaksPreserved &&
-        /\n$/.test(lastContent.viewNode.textContent)) ||
+        /\n[ \t]*$/.test(lastContent.viewNode.textContent)) ||
       !this.layoutContext.hasFollowingInlineText(nodeContext, true)
     ) {
       return false;

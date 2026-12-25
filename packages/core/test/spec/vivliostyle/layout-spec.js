@@ -135,10 +135,21 @@ describe("layout", function () {
       expect(follows("<span>Text</span>")).toBe(true);
       expect(follows("<img>")).toBe(true);
       expect(follows('<span style="display: inline-block"></span>')).toBe(true);
+      expect(follows("<wbr>Text")).toBe(true);
+      expect(follows("<wbr>")).toBe(false);
       expect(follows("<br>Text")).toBe(false);
       expect(follows('<div style="display: block">Text</div>')).toBe(false);
       expect(follows("<!----> <!---->\n")).toBe(false);
       expect(follows("<span> </span>")).toBe(false);
+
+      // A preserved newline ends the line.
+      const text = document.createTextNode(" \nText");
+      paragraph.replaceChildren(" ", document.createComment(""), text);
+      for (const preserved of [true, false]) {
+        const position = firstLetterPosition(paragraph.firstChild, preserved);
+        position.parent.lineBreaksPreserved = preserved;
+        expect(factory.hasFollowingInlineText(position, true)).toBe(!preserved);
+      }
 
       // Text after the containing block is not on the same line.
       paragraph.innerHTML = "<b> </b>";

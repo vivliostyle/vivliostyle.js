@@ -986,8 +986,16 @@ export class ViewFactory
       }
       const node = cursor.sourceNode;
       if (node.nodeType === Node.TEXT_NODE) {
-        if (anyContent && Vtree.canIgnore(node, cursor.whitespace)) {
-          continue;
+        if (anyContent) {
+          if (Vtree.canIgnore(node, cursor.whitespace)) {
+            continue;
+          }
+          if (
+            cursor.lineBreaksPreserved &&
+            /^[ \t]*\n/.test(node.textContent)
+          ) {
+            return false; // the line ends before the text
+          }
         }
         return true;
       }
@@ -1010,7 +1018,8 @@ export class ViewFactory
         cursor = cursor.modify();
         cursor.after = true;
       } else if (
-        atomicInlineTags.has(element.localName) ||
+        (atomicInlineTags.has(element.localName) &&
+          !(anyContent && element.localName === "wbr")) ||
         !isInlineWrapper(display)
       ) {
         return (
