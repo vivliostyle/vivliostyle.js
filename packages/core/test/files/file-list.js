@@ -1611,6 +1611,10 @@ module.exports = [
     category: "Page properties and margin boxes",
     files: [
       {
+        file: "margin-boxes-position.html",
+        title: "position property on page-margin boxes (Issue #2503)",
+      },
+      {
         file: "page-em-units.html",
         title: "em units in @page and page-margin boxes (Issue #2689)",
       },
