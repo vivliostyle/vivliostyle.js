@@ -18,6 +18,7 @@
 import * as adapt_base from "../../../src/vivliostyle/base";
 import * as adapt_net from "../../../src/vivliostyle/net";
 import * as adapt_task from "../../../src/vivliostyle/task";
+import * as adapt_taskutil from "../../../src/vivliostyle/task-util";
 import * as adapt_xmldoc from "../../../src/vivliostyle/xml-doc";
 
 describe("net", function () {
@@ -43,6 +44,26 @@ describe("net", function () {
                 done();
               });
           });
+        return adapt_task.newResult(true);
+      });
+    });
+  });
+
+  describe("loadElement", function () {
+    it("sets the alt attribute also when it is empty (Issue #2786)", function (done) {
+      const src = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+      const expected = { "": "", text: "text", none: null };
+      const elems = Object.keys(expected).map(() => new Image());
+      adapt_task.start(function () {
+        const fetchers = Object.keys(expected).map((alt, i) =>
+          adapt_net.loadElement(elems[i], src, expected[alt]),
+        );
+        adapt_taskutil.waitForFetchers(fetchers).then(function () {
+          expect(elems.map((elem) => elem.getAttribute("alt"))).toEqual(
+            Object.values(expected),
+          );
+          done();
+        });
         return adapt_task.newResult(true);
       });
     });
