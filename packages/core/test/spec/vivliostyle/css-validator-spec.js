@@ -1426,6 +1426,7 @@ describe("css-validator", function () {
           width: max(attr(data-w type(<length>)));
           height: min(attr(data-h px), 100px);
           line-height: max(attr(data-n type(<number>)), 1.5);
+          flex-grow: max(sign(attr(data-a type(<angle>))), 1);
           margin-left: max(foo-attr(1px));
         }`,
         done,
@@ -1434,6 +1435,7 @@ describe("css-validator", function () {
           expect(style["width"]).toBeDefined();
           expect(style["height"]).toBeDefined();
           expect(style["line-height"]).toBeDefined();
+          expect(style["flex-grow"]).toBeDefined();
           expect(style["margin-left"]).toBeUndefined();
         },
       );

@@ -877,7 +877,7 @@ function validatorSupportsAttrType(
 }
 
 /**
- * Replaces attr() with a number, length or percentage of its type, to check
+ * Replaces attr() with a number or dimension of its type, to check
  * math functions in which it is used before its value is known. Not all
  * browsers support attr() with a type. (Issue #2489)
  */
@@ -897,6 +897,10 @@ class AttrSampleVisitor extends Css.FilterVisitor {
           return new Css.Numeric(1, "px");
         case "<percentage>":
           return new Css.Numeric(1, "%");
+        case "<angle>":
+          return new Css.Numeric(1, "deg");
+        case "<time>":
+          return new Css.Numeric(1, "s");
       }
     }
     return super.visitFunc(func);
