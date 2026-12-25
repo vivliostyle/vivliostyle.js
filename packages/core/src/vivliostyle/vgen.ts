@@ -828,12 +828,16 @@ function giveWayToFirstLetter(
     !isUnset("background-color", "transparent") ||
     !isUnset("background-image", "none");
   for (const name of Object.keys(computedStyle)) {
+    if (name.startsWith("background-")) {
+      if (hasBackground) {
+        computedStyle[name] = Css.ident.initial;
+      }
+      continue;
+    }
     const letterValue = letterStyle[name];
     if (
       !letterValue ||
-      !(name.startsWith("background-")
-        ? hasBackground
-        : isOverriddenByFirstLetter(name)) ||
+      !isOverriddenByFirstLetter(name) ||
       CssCascade.isInheritingValue(name, letterValue) ||
       (Css.isDefaultingValue(letterValue) &&
         !CssCascade.hasKeywordName(letterValue, "initial"))
@@ -845,7 +849,9 @@ function giveWayToFirstLetter(
       const isRelative = (val: Css.Val) =>
         val instanceof Css.Numeric
           ? /^(%|em|ex|cap|ch|ic|lh)$/.test(val.unit)
-          : !(val instanceof Css.Ident) || /^(larger|smaller)$/i.test(val.name);
+          : val instanceof Css.Ident
+            ? /^(larger|smaller)$/i.test(val.name)
+            : !(val instanceof Css.Num); // not `0`
       if (isRelative(letterValue)) {
         if (
           letterValue instanceof Css.Numeric &&
@@ -861,9 +867,7 @@ function giveWayToFirstLetter(
       }
     }
     // Set the value: a link or <b> has a style of the browser to override
-    computedStyle[name] = name.startsWith("background-")
-      ? Css.ident.initial
-      : Css.ident.inherit;
+    computedStyle[name] = Css.ident.inherit;
   }
 }
 
@@ -2846,9 +2850,12 @@ export class ViewFactory
       );
       // Restore the properties that ::first-letter overrides in the original
       for (const name of Object.keys(letter.firstPseudo.style)) {
-        const value =
+        let value =
           isOverriddenByFirstLetter(name) &&
           style[name]?.evaluate(this.context, name);
+        if (value && name === "font-family") {
+          value = this.docFaces.filterFontFamily(value);
+        }
         if (value) wrapper.style.setProperty(name, value.toString());
       }
       if (p.containingBlockForAbsolute) {
