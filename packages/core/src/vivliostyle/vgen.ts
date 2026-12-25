@@ -791,6 +791,7 @@ export class ViewFactory
   isFootnote: boolean = false;
   sourceNode: Node | null = null;
   offsetInNode: number = 0;
+  private creatingHiddenSVG: boolean = false;
 
   // computed
   // TODO: only set it on NodeContext
@@ -2503,6 +2504,9 @@ export class ViewFactory
     id: string,
     firstLetterOptions: FirstLetterOptions,
   ): void {
+    if (this.creatingHiddenSVG) {
+      return; // no target of links and cross-references
+    }
     const uniqueId = this.documentURLTransformer.transformFragment(
       id,
       this.xmldoc.url,
@@ -2894,7 +2898,9 @@ export class ViewFactory
       !isSemanticFootnoteInRootedShadow &&
       element.hasAttribute(SemanticFootnote.SEMANTIC_FOOTNOTE_REFERENCED_ATTR)
     ) {
-      display = computedStyle["display"] = Css.ident.none;
+      // displayed as the footnote
+      frame.finish(false);
+      return frame.result();
     }
 
     if (Css.isDefaultingValue(display)) {
@@ -2908,9 +2914,11 @@ export class ViewFactory
         display = null;
       }
     }
-    if (display === Css.ident.none) {
+    if (display === Css.ident.none && !this.creatingHiddenSVG) {
       // no content
-      frame.finish(false);
+      this.createHiddenSVG(nodeContext).then(() => {
+        frame.finish(false);
+      });
       return frame.result();
     }
     if (display?.toString() === "contents") {
@@ -3497,7 +3505,10 @@ export class ViewFactory
             // style attributes (see Base.STYLE_KEYS_ATTR).
             Base.updateStyleKeysFromStyleAttributes(result);
           }
-        } else if (computedStyle["display"] === Css.ident.none) {
+        } else if (
+          computedStyle["display"] === Css.ident.none &&
+          !this.creatingHiddenSVG
+        ) {
           // No element should be created if display:none is set.
           // (Fix issue #924)
           frame.finish(false);
@@ -4829,6 +4840,83 @@ export class ViewFactory
     return (nodeContext?.viewNode as Element | null)?.localName === "img"
       ? null
       : sourceNode.firstChild;
+  }
+
+  /**
+   * Create the SVG elements with ids in an element with `display: none`. Other
+   * elements can refer to them, e.g., to a symbol by a `use` element. They are
+   * hidden at the end of the page and unknown to the layout. (Issue #2640)
+   */
+  private createHiddenSVG(nodeContext: Vtree.NodeContext): Task.Result<void> {
+    const source = nodeContext.sourceNode as Element;
+    const { page } = this;
+    const elements = (
+      source.namespaceURI === Base.NS.SVG
+        ? [source]
+        : Array.from(source.getElementsByTagNameNS(Base.NS.SVG, "svg")).filter(
+            (svg) => !svg.parentElement.closest("svg"),
+          )
+    ).filter(
+      (element) =>
+        (element.hasAttribute("id") || element.querySelector("[id]")) &&
+        !page.hiddenSVGs.has(element),
+    );
+    if (!elements.length || !nodeContext.parent) {
+      return Task.newResult(undefined);
+    }
+    const frame: Task.Frame<void> = Task.newFrame("createHiddenSVG");
+    const container = this.createElement(Base.NS.SVG, "svg") as SVGElement;
+    container.style.display = "none";
+    const parent = nodeContext.parent.clone();
+    parent.viewNode = container;
+    const nodes: [Node, Vtree.NodeContext][] = elements.map((element) => [
+      element,
+      parent,
+    ]);
+    this.creatingHiddenSVG = true;
+    frame
+      .loop(() => {
+        const next = nodes.shift();
+        if (!next) {
+          return Task.newResult(false);
+        }
+        const context = Vtree.NodeContext.childOf(
+          next[0],
+          next[1],
+          nodeContext.boxOffset,
+        );
+        context.shadowContext = nodeContext.shadowContext;
+        return this.setCurrent(context, true).thenAsync((processChildren) => {
+          if (context.viewNode && processChildren) {
+            nodes.push(
+              ...Array.from(
+                next[0].childNodes,
+                (child): [Node, Vtree.NodeContext] => [child, context],
+              ),
+            );
+          }
+          return Task.newResult(true);
+        });
+      })
+      .then(() => {
+        this.creatingHiddenSVG = false;
+        this.nodeContext = nodeContext;
+        this.sourceNode = source;
+        this.offsetInNode = nodeContext.offsetInNode;
+        this.viewNode = null;
+        for (const element of container.querySelectorAll(
+          `[${Base.ELEMENT_OFFSET_ATTR}]`,
+        )) {
+          // It does not tell which part of the document is on the page.
+          element.removeAttribute(Base.ELEMENT_OFFSET_ATTR);
+        }
+        for (const element of elements) {
+          page.hiddenSVGs.add(element);
+        }
+        page.container.appendChild(container);
+        frame.finish();
+      });
+    return frame.result();
   }
 
   processShadowContent(pos: Vtree.ChildNodeContext): Vtree.NodeContext {

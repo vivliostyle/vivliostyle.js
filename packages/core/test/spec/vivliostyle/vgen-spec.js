@@ -24,7 +24,9 @@ import * as CssValidator from "../../../src/vivliostyle/css-validator";
 import * as Display from "../../../src/vivliostyle/display";
 import * as Exprs from "../../../src/vivliostyle/exprs";
 import { FontMetrics } from "../../../src/vivliostyle/font-metrics";
+import * as Task from "../../../src/vivliostyle/task";
 import * as Vgen from "../../../src/vivliostyle/vgen";
+import * as Vtree from "../../../src/vivliostyle/vtree";
 
 // Firefox can quantize both independently measured values by one layout unit.
 // Allow two 1/60px units, plus CSSOM decimal serialization, when comparing them.
@@ -153,6 +155,89 @@ describe("vgen", function () {
       expect(factory.transformIdReferences("a\u00a0b title")).toBe(
         `${transform("a\u00a0b")} ${transform("title")}`,
       );
+    });
+  });
+
+  describe("createHiddenSVG", function () {
+    function create(html, factory) {
+      const source = document.createElement("div");
+      source.innerHTML = html;
+      const parent = new Vtree.NodeContext(source, null, 0, null);
+      parent.viewNode = document.createElement("div");
+      const nodeContext = Vtree.NodeContext.childOf(
+        source.firstElementChild,
+        parent,
+        1,
+      );
+      // Create view elements without styles
+      factory.setCurrent = function (context, firstTime) {
+        expect(firstTime).toBe(true);
+        expect(this.creatingHiddenSVG).toBe(true);
+        this.nodeContext = context;
+        this.sourceNode = context.sourceNode;
+        this.viewNode = context.sourceNode.cloneNode(false);
+        context.viewNode = this.viewNode;
+        context.parent.viewNode.appendChild(this.viewNode);
+        return Task.newResult(true);
+      };
+      factory.createHiddenSVG(nodeContext);
+      // The layout does not see the hidden elements.
+      expect(parent.viewNode.childNodes.length).toBe(0);
+      expect(nodeContext.viewNode).toBeNull();
+      expect(factory.viewNode).toBeFalsy();
+      expect(factory.creatingHiddenSVG).toBeFalsy();
+      return nodeContext;
+    }
+
+    let factory;
+
+    beforeEach(function () {
+      factory = Object.create(Vgen.ViewFactory.prototype);
+      factory.document = document;
+      const container = document.createElement("div");
+      factory.page = new Vtree.Page(container, container);
+    });
+
+    it("puts SVG elements with ids at the end of the page", function (done) {
+      Task.start(function () {
+        const { container } = factory.page;
+        const svg =
+          '<svg><symbol id="s" data-adapt-eloff="3"><g><path></path></g></symbol></svg>';
+        const nodeContext = create(
+          `<p>Text ${svg}<svg></svg><i id="i">Text<svg id="t"><svg id="u"></svg></svg></i></p>`,
+          factory,
+        );
+        expect(factory.nodeContext).toBe(nodeContext);
+        expect(factory.sourceNode).toBe(nodeContext.sourceNode);
+        expect(container.childNodes.length).toBe(1);
+        expect(container.firstChild.style.display).toBe("none");
+        // The offsets would tell that the elements are on the page.
+        expect(container.firstChild.innerHTML).toBe(
+          svg.replace(' data-adapt-eloff="3"', "") +
+            '<svg id="t"><svg id="u"></svg></svg>',
+        );
+
+        // The layout may visit the element again.
+        factory.createHiddenSVG(nodeContext);
+        expect(container.childNodes.length).toBe(1);
+        done();
+        return Task.newResult(true);
+      });
+    });
+
+    it("ignores elements without SVG to refer to", function (done) {
+      Task.start(function () {
+        for (const html of [
+          '<p id="p">Text</p>',
+          "<svg><path></path></svg>",
+          '<p id="p"><svg></svg></p>',
+        ]) {
+          create(html, factory);
+        }
+        expect(factory.page.container.childNodes.length).toBe(0);
+        done();
+        return Task.newResult(true);
+      });
     });
   });
 

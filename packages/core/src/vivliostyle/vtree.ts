@@ -186,6 +186,9 @@ export class Page extends Base.SimpleEventTarget {
   pageFloatLayoutContext: PageFloats.AttachedPageFloatLayoutContext | null =
     null;
   pageType: string | null = null;
+  // Source elements of the SVG in elements with `display: none` on this page
+  // (see ViewFactory.createHiddenSVG())
+  hiddenSVGs = new Set<Element>();
 
   constructor(
     public readonly container: HTMLElement,

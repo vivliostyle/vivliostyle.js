@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SVG definitions in elements with display: none (Issue #2640)</title>
+    <style>
+      @page {
+        size: 400px 420px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      table {
+        break-before: page;
+      }
+      th {
+        width: 260px;
+        text-align: left;
+        font-weight: normal;
+      }
+      td {
+        outline: 1px solid silver;
+      }
+      td svg,
+      .filter {
+        display: block;
+        width: 40px;
+        height: 40px;
+      }
+      .hidden {
+        display: none;
+      }
+      .green {
+        fill: green;
+      }
+      .filter {
+        background: red;
+        filter: url(#red-to-green);
+      }
+    </style>
+  </head>
+  <body>
+    <svg style="display: none">
+      <symbol id="circle" viewBox="0 0 10 10">
+        <circle cx="5" cy="5" r="5" fill="green" />
+      </symbol>
+      <symbol id="styled" viewBox="0 0 10 10">
+        <circle class="green" cx="5" cy="5" r="5" />
+        <rect class="hidden" width="10" height="10" fill="red" />
+      </symbol>
+      <filter id="red-to-green">
+        <feColorMatrix values="0 0 0 0 0  .5 0 0 0 0  0 0 0 0 0  0 0 0 1 0" />
+      </filter>
+    </svg>
+    <p>
+      The table on the next page should have a green circle in every row, and in
+      the last row, except in Firefox, a green square.
+    </p>
+    <table>
+      <tr>
+        <th>Symbol</th>
+        <td>
+          <svg><use href="#circle" /></svg>
+        </td>
+      </tr>
+      <tr>
+        <th>Symbol, xlink:href</th>
+        <td>
+          <svg><use xlink:href="#circle" /></svg>
+        </td>
+      </tr>
+      <tr>
+        <th>Symbol with class names</th>
+        <td>
+          <svg><use href="#styled" /></svg>
+        </td>
+      </tr>
+      <tr>
+        <th>Symbol in a hidden HTML element after the table</th>
+        <td>
+          <svg><use href="#in-div" /></svg>
+        </td>
+      </tr>
+      <tr>
+        <th>Circle in a hidden group</th>
+        <td>
+          <svg>
+            <g style="display: none">
+              <circle id="in-group" cx="20" cy="20" r="20" fill="green" />
+            </g>
+            <use href="#in-group" />
+          </svg>
+        </td>
+      </tr>
+      <tr>
+        <th>Filter</th>
+        <td><div class="filter"></div></td>
+      </tr>
+    </table>
+    <div class="hidden">
+      This text is hidden.
+      <svg>
+        <symbol id="in-div" viewBox="0 0 10 10">
+          <circle cx="5" cy="5" r="5" fill="green" />
+        </symbol>
+      </svg>
+    </div>
+  </body>
+</html>
