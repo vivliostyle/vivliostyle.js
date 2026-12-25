@@ -812,6 +812,45 @@ describe("css-validator", function () {
         },
       );
     });
+
+    function expectBackground(background, expected, done) {
+      parseCascade(`p { background: ${background} }`, done, (cascade) => {
+        const style = cascade.tags.get("p").style;
+        for (const name in expected) {
+          expect(style[name].value.toString()).toBe(expected[name]);
+        }
+      });
+    }
+
+    it("accepts space and round, and two keywords (Issue #2655)", function (done) {
+      expectBackground(
+        "url(a.png) 0 0 / 30px space, url(b.png) round no-repeat, repeat-x red",
+        {
+          "background-repeat": "space,round no-repeat,repeat-x",
+          "background-color": "red",
+        },
+        done,
+      );
+    });
+
+    it("uses a single box keyword for origin and clip (Issue #2636)", function (done) {
+      expectBackground(
+        "url(a.png) content-box, url(b.png), padding-box red border-box",
+        {
+          "background-origin": "content-box,padding-box,padding-box",
+          "background-clip": "content-box,border-box,border-box",
+        },
+        done,
+      );
+    });
+
+    it("uses the text keyword only for background-clip", function (done) {
+      expectBackground(
+        "text red",
+        { "background-origin": "padding-box", "background-clip": "text" },
+        done,
+      );
+    });
   });
 
   describe("browser shorthand expansion", function () {

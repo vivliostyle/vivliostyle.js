@@ -1821,7 +1821,7 @@ export class PageBoxInstance<P extends PageBox = PageBox<any>> {
     }
     if (this.pageBox.pseudoName == userAgentPageMasterPseudo) {
       for (const name in docElementStyle) {
-        if (name.startsWith("background-") || name == "writing-mode") {
+        if (isCanvasBackgroundProp(name) || name == "writing-mode") {
           style[name] = docElementStyle[name];
         }
       }
@@ -2071,6 +2071,14 @@ export const passSingleUriContentProperties = [
 export const delayedProperties = ["transform", "transform-origin"];
 
 export const userAgentPageMasterPseudo = "background-host";
+
+/**
+ * Whether the property of the root element's background applies to the page.
+ * The canvas background is not clipped. (Issue #2610)
+ */
+export function isCanvasBackgroundProp(name: string): boolean {
+  return name.startsWith("background-") && name !== "background-clip";
+}
 
 /**
  * What the cascade sorts a page box by. Only page masters carry an origin and

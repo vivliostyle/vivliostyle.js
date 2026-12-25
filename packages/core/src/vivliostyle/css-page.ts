@@ -1925,7 +1925,7 @@ export class PageRulePartitionInstance
   ) {
     super(parentInstance, pageRulePartition);
     for (const name in docElementStyle) {
-      if (name.startsWith("background-")) {
+      if (PageMaster.isCanvasBackgroundProp(name)) {
         this.cascaded[name] = docElementStyle[name];
       }
     }
