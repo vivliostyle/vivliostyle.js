@@ -604,6 +604,10 @@ describe("layout", function () {
       expect(isInRow(float, `${float} width: 201px`)).toBe(false);
       expect(isInRow(float, `${float} margin-left: 101px`)).toBe(false);
       expect(isInRow(float, `${float} clear: left`)).toBe(false);
+      const relative = `${float} position: relative; top: 10px`;
+      expect(isInRow(relative, relative)).toBe(true);
+      expect(isInRow(relative, float)).toBe(true);
+      expect(isInRow(float, `${relative}; clear: left`)).toBe(false);
     });
 
     it("works in vertical-rl", function () {

@@ -2025,22 +2025,29 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       );
       // Handle clear property on inline floats (Issue #1803)
       const clearLR = this.resolveFloatClearSide(nodeContext, floatSide);
-      // Try the block-start edge of the preceding float with a thin box,
-      // because a float that does not fit in the column gets no position.
       const previousTop = this.bottommostFloatTop * this.getBoxDir();
-      const thinHorBox = new GeometryUtil.Rect(
-        floatHorBox.x1,
-        previousTop,
-        floatHorBox.x2,
-        previousTop + 1,
+      let rowHorBox = floatHorBox;
+      let placed = this.placeFloatHorBox(
+        floatHorBox,
+        x1,
+        x2,
+        floatSide,
+        clearLR,
       );
-      if (
-        this.placeFloatHorBox(thinHorBox, x1, x2, floatSide, clearLR) &&
-        thinHorBox.y1 - previousTop < 1
-      ) {
+      if (!placed) {
+        // A float that does not fit in the column gets no position. Try a thin
+        // box at the block-start edge of the preceding float instead.
+        rowHorBox = new GeometryUtil.Rect(
+          floatHorBox.x1,
+          previousTop,
+          floatHorBox.x2,
+          previousTop + 1,
+        );
+        placed = this.placeFloatHorBox(rowHorBox, x1, x2, floatSide, clearLR);
+      }
+      if (placed && rowHorBox.y1 - previousTop < 1) {
         this.cssFloatsBesidePrevious.add(element);
       }
-      this.placeFloatHorBox(floatHorBox, x1, x2, floatSide, clearLR);
       if (this.vertical) {
         floatBox = GeometryUtil.unrotateBox(floatHorBox, this.getBoxDir());
       }
@@ -2473,14 +2480,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     }
     const distance =
       this.measureFloatBeforeEdge(float) -
-      this.getMarginBoxBeforeEdge(previousFloat);
+      this.measureFloatBeforeEdge(previousFloat as HTMLElement);
     return Math.abs(distance) < 1;
   }
 
   /**
    * Block-start edge of the margin box of a CSS float placed by the browser if
    * it fitted in the column. The float itself can be in a later column of the
-   * browser, so a thin float with the same inline size is measured instead.
+   * browser, or moved by `position: relative`, so a thin float with the same
+   * inline size is measured instead.
    */
   private measureFloatBeforeEdge(float: HTMLElement): number {
     const { float: floatSide, clear } =
@@ -2501,27 +2509,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       this.vertical ? `${rect.height + top + bottom}px` : "1px",
     );
     float.before(probe);
-    const edge = this.getMarginBoxBeforeEdge(probe);
+    const edge = this.getBeforeEdge(
+      LayoutHelper.getElementClientRectAdjusted(
+        this.clientLayout,
+        probe,
+        this.writingMode,
+      ),
+    );
     probe.remove();
     return edge;
-  }
-
-  /**
-   * Block-start edge of the margin box of an element in the client coordinates.
-   */
-  private getMarginBoxBeforeEdge(element: Element): number {
-    const { left, right, top } = this.getComputedMargin(element);
-    const margin = this.vertical ? (this.getBoxDir() < 0 ? right : left) : top;
-    return (
-      this.getBeforeEdge(
-        LayoutHelper.getElementClientRectAdjusted(
-          this.clientLayout,
-          element,
-          this.writingMode,
-        ),
-      ) -
-      this.getBoxDir() * margin
-    );
   }
 
   /**
