@@ -239,14 +239,22 @@ describe("vgen", function () {
         .createSpy()
         .and.callFake((event) => event.preventDefault()),
     };
-    const letter = {};
+    const letter = {
+      firstPseudo: { count: 0, style: { color: Css.getName("red") } },
+    };
     const anchor = document.createElement("a");
+    anchor.style.color = "inherit"; // overridden by ::first-letter
     anchor.id = "original";
     anchor.lang = "fr";
     anchor.dir = "ltr";
     anchor.href = "#resolved";
     factory.viewport = { window };
     factory.xmldoc = { url: document.URL };
+    factory.styler = {
+      getStyle: () => ({
+        color: new CssCascade.CascadeValue(Css.getName("green"), 0),
+      }),
+    };
     factory.nodeContext = { parent: { firstPseudo: { count: 0 } } };
     factory.getParentComputedMetrics = () => ({ fontSize: 32, lineHeight: 40 });
     factory.applyComputedStyles(anchor, {
@@ -266,6 +274,7 @@ describe("vgen", function () {
     expect(wrapper.dir).toBe("ltr");
     expect(wrapper.style.fontSize).toBe("1.5em");
     expect(wrapper.style.lineHeight).toBe("1.2lh");
+    expect(wrapper.style.color).toBe("green");
     note.click();
     expect(factory.page.hrefHandler).toHaveBeenCalledTimes(1);
   });

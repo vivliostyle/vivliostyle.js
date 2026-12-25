@@ -1754,6 +1754,11 @@ module.exports = [
           "::first-letter inside a nested block or ruby (Issue #2431, Issue #2623)",
       },
       {
+        file: "first-letter-in-inline.html",
+        title:
+          "::first-letter in inline elements with their own style (Issue #2514)",
+      },
+      {
         file: "first-line-nested.html",
         title:
           "::first-line inside a nested block or starting with ruby (Issue #2432, Issue #2486)",
