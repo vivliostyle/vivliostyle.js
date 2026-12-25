@@ -889,6 +889,34 @@ describe("css-validator", function () {
     }
   });
 
+  describe("numbers with a decimal point (Issue #2625)", function () {
+    it("does not accept 2.0 as an integer", function (done) {
+      parseCascade(
+        "p { z-index: 1; z-index: 2.0; order: 1; order: -2.0; grid-row-start: 1; grid-row-start: 2.0 }",
+        done,
+        (cascade) => {
+          const style = cascade.tags.get("p").style;
+          expect(style["z-index"].value.toString()).toBe("1");
+          expect(style["order"].value.toString()).toBe("1");
+          expect(style["grid-row-start"].value.toString()).toBe("1");
+        },
+      );
+    });
+
+    it("accepts it as a number", function (done) {
+      parseCascade(
+        "p { font-weight: 400; font-weight: 700.0; line-height: 2.0; tab-size: 4.0 }",
+        done,
+        (cascade) => {
+          const style = cascade.tags.get("p").style;
+          expect(style["font-weight"].value.toString()).toBe("700");
+          expect(style["line-height"].value.toString()).toBe("2");
+          expect(style["tab-size"].value.toString()).toBe("4");
+        },
+      );
+    });
+  });
+
   describe("browser shorthand expansion", function () {
     it("expands place-items into longhands", function (done) {
       parseCascade(
