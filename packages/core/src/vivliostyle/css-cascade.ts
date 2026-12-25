@@ -4623,7 +4623,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
 
   visitFuncCounter(values: Css.Val[]): Css.Val {
     const counterName = values[0].toString();
-    const type = values.length > 1 ? values[1].stringValue() : "decimal";
+    const type = this.cascade.counterStyleStore.getStyleName(values[1]);
     const cascadeDocCounters = (
       this.cascade.counters[counterName] || []
     ).slice();
@@ -4684,7 +4684,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
   visitFuncCounters(values: Css.Val[]): Css.Val {
     const counterName = values[0].toString();
     const separator = values[1].stringValue();
-    const type = values.length > 2 ? values[2].stringValue() : "decimal";
+    const type = this.cascade.counterStyleStore.getStyleName(values[2]);
     const cascadeDocCounters = (
       this.cascade.counters[counterName] || []
     ).slice();
@@ -4768,7 +4768,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
       targetUrlStr = targetUrl.stringValue();
     }
     const counterName = values[1].toString();
-    const type = values.length > 2 ? values[2].stringValue() : "decimal";
+    const type = this.cascade.counterStyleStore.getStyleName(values[2]);
     const c = new Css.Expr(
       this.counterResolver.getTargetCounterVal(
         targetUrlStr,
@@ -4789,7 +4789,7 @@ export class ContentPropVisitor extends Css.FilterVisitor {
     }
     const counterName = values[1].toString();
     const separator = values[2].stringValue();
-    const type = values.length > 3 ? values[3].stringValue() : "decimal";
+    const type = this.cascade.counterStyleStore.getStyleName(values[3]);
     const c = new Css.Expr(
       this.counterResolver.getTargetCountersVal(
         targetUrlStr,

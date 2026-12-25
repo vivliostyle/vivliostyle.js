@@ -206,6 +206,8 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 
 - [@counter-style](https://www.w3.org/TR/css-counter-styles-3/#the-counter-style-rule)
 - [`list-style-type`・`counter()`・`counters()` の拡張](https://www.w3.org/TR/css-counter-styles-3/#extending-css2)
+- [無名カウンタスタイル: `symbols()`](https://www.w3.org/TR/css-counter-styles-3/#symbols-function)
+  - `counter()` などのカウンタ関数では、`symbols()` 内の画像はサポートしていません。
 - [定義済みカウンタスタイル](https://www.w3.org/TR/css-counter-styles-3/#predefined-counters)
   - [編集者草案](https://drafts.csswg.org/css-counter-styles-3/#complex-cjk)の新しい名前 `japanese`・`korean-hangul`・`korean-hanja`・`simp-chinese`・`trad-chinese` も、旧名（`japanese-informal`・`korean-hangul-formal`・`korean-hanja-informal`・`simp-chinese-informal`・`trad-chinese-informal`・`cjk-ideographic`）とともにサポートしています。
 
