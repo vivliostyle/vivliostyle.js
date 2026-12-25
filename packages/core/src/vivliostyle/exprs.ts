@@ -129,6 +129,8 @@ export class LexicalScope {
     if (!parent) {
       // root scope
       const builtIns = this.builtIns;
+      builtIns["calc"] = (...args) =>
+        args.length === 1 && typeof args[0] === "number" ? args[0] : NaN;
       builtIns["floor"] = Math.floor;
       builtIns["ceil"] = Math.ceil;
       builtIns["round"] = round;
@@ -524,6 +526,14 @@ export function exp(...args: unknown[]): number {
 
 export type ScopeContext = Map<string, Result>;
 
+const calculationConstants = new Map([
+  ["infinity", Infinity],
+  ["-infinity", -Infinity],
+  ["nan", NaN],
+  ["pi", Math.PI],
+  ["e", Math.E],
+]);
+
 /**
  * Run-time instance of a scope and its children.
  */
@@ -538,6 +548,7 @@ export class Context {
   rootFontMetricsReady = false;
   fontLanguage: string | null = null;
   resolvingRootFontSize = false;
+  resolvingMediaQuery = false;
   rootFontSize: number | null = null;
   isRelativeRootFontSize: boolean | null = null;
   fontSize: () => number;
@@ -712,15 +723,9 @@ export class Context {
     // `pi` or `e`, e.g. `line-height: calc(pi * 10px)`, resolves in the
     // inheritance walk as well (the calculation keyword guard lets those two
     // names through). (Review)
-    switch (qualifiedName.toLowerCase()) {
-      case "infinity":
-        return new Const(scope, Number.POSITIVE_INFINITY);
-      case "nan":
-        return new Const(scope, Number.NaN);
-      case "pi":
-        return new Const(scope, Math.PI);
-      case "e":
-        return new Const(scope, Math.E);
+    const constant = calculationConstants.get(qualifiedName.toLowerCase());
+    if (constant !== undefined) {
+      return new Const(scope, constant);
     }
     throw new Error(`Name '${qualifiedName}' is undefined`);
   }
@@ -746,7 +751,8 @@ export class Context {
           return body;
         }
       }
-      const fn = s.builtIns[qualifiedName];
+      const fn =
+        s.builtIns[qualifiedName] ?? s.builtIns[qualifiedName.toLowerCase()];
       if (fn) {
         if (noBuiltInEval) {
           return s.zero;
@@ -781,7 +787,7 @@ export class Context {
     return { feature, prefix };
   }
 
-  private actualMediaFeatureValue(feature: string): number | null {
+  actualMediaFeatureValue(feature: string): number | null {
     switch (feature) {
       case "width":
         return this.pageWidth();
@@ -804,13 +810,29 @@ export class Context {
     return actual != null && actual !== 0;
   }
 
+  /**
+   * Evaluate the requested value in a media query. Relative lengths are based
+   * on the initial font, not on the font of the root element. (Issue #2669)
+   */
+  evalMediaValue(value: Val): Result {
+    if (value.isMediaName()) {
+      return NaN; // a name alone is not a valid value
+    }
+    this.resolvingMediaQuery = true;
+    try {
+      return value.evaluate(this);
+    } finally {
+      this.resolvingMediaQuery = false;
+    }
+  }
+
   evalMediaTest(feature: string, value: Val): boolean {
     const parsedFeature = this.parseMediaFeature(feature);
     const actual = this.actualMediaFeatureValue(parsedFeature.feature);
     if (actual == null) {
       return false;
     }
-    const req = value.evaluate(this);
+    const req = this.evalMediaValue(value);
     if (req == null) {
       return false;
     }
@@ -1037,6 +1059,33 @@ export abstract class Logical extends Infix {
 export abstract class Comparison extends EagerInfix {
   constructor(scope: LexicalScope, lhs: Val, rhs: Val) {
     super(scope, lhs, rhs);
+  }
+
+  override evaluateCore(context: Context): Result {
+    let lhs = this.lhs;
+    if (lhs instanceof Comparison && lhs.rhs.isMediaName()) {
+      // `(40em <= width <= 60em)` is parsed as `(40em <= width) <= 60em`.
+      // Both operators must have the same direction.
+      const direction = this.getOp().charAt(0);
+      if (
+        !/[<>]/.test(direction) ||
+        lhs.getOp().charAt(0) !== direction ||
+        !lhs.evaluate(context)
+      ) {
+        return false;
+      }
+      lhs = lhs.rhs;
+    }
+    const feature = [lhs, this.rhs].find((val) => val.isMediaName());
+    if (feature) {
+      // Media feature range, e.g. `(width >= 40em)` (Issue #2591)
+      const evaluate = (val: Val) =>
+        val === feature
+          ? (context.actualMediaFeatureValue((val as MediaName).name) ?? NaN)
+          : context.evalMediaValue(val);
+      return this.evalInfix(evaluate(lhs), evaluate(this.rhs));
+    }
+    return super.evaluateCore(context);
   }
 
   override getPriority(): number {
@@ -1345,7 +1394,9 @@ export class Numeric extends Val {
   }
 
   override evaluateCore(context: Context): Result {
-    return this.num * context.queryUnitSize(this.unit, false);
+    return (
+      this.num * context.queryUnitSize(this.unit, context.resolvingMediaQuery)
+    );
   }
 }
 
@@ -1403,6 +1454,10 @@ export class MediaName extends Val {
   }
 
   override evaluateCore(context: Context): Result {
+    if (context.resolvingMediaQuery) {
+      // Name in a calculation, e.g. `(min-width: calc(pi * 100px))`
+      return calculationConstants.get(this.name.toLowerCase()) ?? NaN;
+    }
     return context.evalMediaName(this.name, this.not);
   }
 
@@ -1630,6 +1685,10 @@ export class MediaBooleanTest extends Val {
   }
 
   override evaluateCore(context: Context): Result {
+    if (context.resolvingMediaQuery) {
+      // Name in parentheses in a calculation, e.g. `calc((pi) * 100px)`
+      return this.name.evaluate(context);
+    }
     return context.evalMediaBooleanTest(this.name.name);
   }
 }

@@ -117,6 +117,62 @@ describe("css-parser", function () {
 
         expect(expression.evaluate(context)).toBe(true);
       });
+
+      it("evaluates media feature ranges (Issue #2591)", function () {
+        Object.entries({
+          "(width > 799px)": true,
+          "(width > 800px)": false,
+          "(width >= 800px)": true,
+          "(width < 800px)": false,
+          "(width <= 800px)": true,
+          "(width = 800px)": true,
+          "(801px > width)": true,
+          "(800px > width)": false,
+          "(700px <= width <= 900px)": true,
+          "(700px <= width < 800px)": false,
+          "(800px < width <= 900px)": false,
+          "(900px > width > 700px)": true,
+          "(width >= 50em) and (height < calc(40em))": true,
+          "(width >= 51em)": false,
+          "(foo >= 0)": false,
+          "(foo <= 0)": false,
+          // Invalid ranges
+          "(1px < width > 1px)": false,
+          "(900px > width < 900px)": false,
+          "(800px = width = 800px)": false,
+          "(1px < width = 800px)": false,
+          "(width > height)": false,
+          "(height < width)": false,
+          "(width = width)": false,
+          "(1px < width > height)": false,
+          "(1px < width < height)": false,
+          // A name is not a value
+          "(width: width)": false,
+          "(min-width: height)": false,
+          "(max-width: infinity)": false,
+          // Calculations
+          "(min-width: calc(pi * 200px))": true,
+          "(min-width: calc(PI * 400px))": false,
+          "(width < calc(infinity * 1px))": true,
+          "(min-width: calc(NaN * 1px))": false,
+          "(min-width: calc(foo * 1px))": false,
+          "(min-width: calc(constructor))": false,
+          "(min-width: calc(100px, 1000px))": false,
+          '(min-width: calc("100"))': false,
+          "(min-width: calc((pi) * 200px))": true,
+          "(min-width: calc((pi) * 400px))": false,
+          "(min-width: calc(-infinity * 1px))": true,
+          "(max-width: calc(-infinity * 1px))": false,
+          "(min-width: CALC(800px))": true,
+          "(min-width: Calc(801px))": false,
+          "(min-width: MAX(100px, 801px))": false,
+        }).forEach(([text, expected]) => {
+          const { expression, mediaScope } = parseMediaQuery(text);
+          const context = new adapt_exprs.Context(mediaScope, 800, 600, 16, 20);
+          context.rootFontSize = 10;
+          expect(expression.evaluate(context)).withContext(text).toBe(expected);
+        });
+      });
     });
 
     describe("css nesting", function () {

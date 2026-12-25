@@ -67,6 +67,11 @@ module.exports = [
         title: "'vivliostyle' vs 'screen' media (PR #500)",
       },
       {
+        file: "media-query-units.html",
+        title:
+          "Relative lengths, calc() and ranges in media queries (Issue #2669, Issue #2488, Issue #2591)",
+      },
+      {
         file: "lowercase-doctype",
         title: "Lowercase doctype must not cause parser error (Issue #2101)",
       },

@@ -219,6 +219,41 @@ describe("exprs", function () {
       });
     });
 
+    it("uses the initial font size for relative lengths (Issue #2669)", function () {
+      const fontContext = new Exprs.Context(scope, 800, 600, 16, 20);
+      fontContext.rootFontSize = 10;
+      ["em", "rem"].forEach((unit) => {
+        const evaluate = (name, num) =>
+          new Exprs.MediaTest(
+            scope,
+            mediaName(name),
+            new Exprs.Numeric(scope, num, unit),
+          ).evaluate(fontContext);
+        expect(evaluate("min-width", 50)).toBe(true);
+        expect(evaluate("min-width", 51)).toBe(false);
+        expect(evaluate("max-width", 49)).toBe(false);
+        // Other expressions still use the font size of the root element
+        expect(new Exprs.Numeric(scope, 2, unit).evaluate(fontContext)).toBe(
+          20,
+        );
+      });
+    });
+
+    it("evaluates calc() (Issue #2488)", function () {
+      const calc = (num) =>
+        new Exprs.Call(scope, "calc", [new Exprs.Numeric(scope, num, "px")]);
+      expect(
+        new Exprs.MediaTest(scope, mediaName("min-width"), calc(799)).evaluate(
+          context,
+        ),
+      ).toBe(true);
+      expect(
+        new Exprs.MediaTest(scope, mediaName("min-width"), calc(801)).evaluate(
+          context,
+        ),
+      ).toBe(false);
+    });
+
     it("does not evaluate the requested value of an unknown feature", function () {
       const evaluateValue = jasmine.createSpy("evaluateValue");
       const value = new Exprs.Native(scope, evaluateValue, "value");
