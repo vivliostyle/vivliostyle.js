@@ -324,6 +324,10 @@ module.exports = [
       { file: "image-resolution.html", title: "image-resolution (PR #260)" },
       { file: "svg_properties.html", title: "SVG properties (PR #296)" },
       {
+        file: "svg-document.svg",
+        title: "SVG document without white space between the elements",
+      },
+      {
         file: [
           "svg-fragment-references/first.html",
           "svg-fragment-references/second.html",
