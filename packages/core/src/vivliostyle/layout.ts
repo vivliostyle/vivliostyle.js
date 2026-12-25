@@ -2077,7 +2077,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         floatBox = GeometryUtil.unrotateBox(floatHorBox, this.getBoxDir());
       }
       const insets = this.getComputedInsets(element);
-      // Keep an auto block size, because percentages in the content must not be
       // Keep an auto or fixed block size. Percentages in the content must not be
       // resolved against the measured size (Issue #2713), and the block size of
       // a table does not include its caption.
