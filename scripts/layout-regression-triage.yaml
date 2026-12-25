@@ -55,6 +55,22 @@
   pageCountBaseline: 2
   diffPages:
     - 1
+- id: "0018"
+  category: Document and media
+  title: "Relative lengths, calc() and ranges in media queries (Issue #2669, Issue #2488, Issue #2591)"
+  file: media-query-units.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2768 (Issue #2669, Issue #2488, Issue #2591)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2669-media-query-units-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/media-query-units.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/media-query-units.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0024"
   category: Document and media
   title: "Images in object and embed elements (Issue #2712)"
