@@ -717,14 +717,15 @@ function shareSpacingWithParentBox(
   }
   const properties = ["text-autospace", "text-spacing-trim"];
   const parentElement = box?.viewNode as HTMLElement | undefined;
+  const spacingOf = ({ inheritedProps }: Vtree.NodeContext) =>
+    autospaceToCSS(autospaceFromPropertyValue(inheritedProps[properties[0]])) +
+    spacingTrimToNativeCSS(
+      spacingTrimFromPropertyValue(inheritedProps[properties[1]]),
+    );
   if (
     !parentElement?.style ||
-    properties.some(
-      (name) =>
-        parentElement.style.getPropertyValue(name) ||
-        box.inheritedProps[name]?.toString() !==
-          textP.inheritedProps[name]?.toString(),
-    )
+    properties.some((name) => parentElement.style.getPropertyValue(name)) ||
+    spacingOf(box) !== spacingOf(textP)
   ) {
     return;
   }

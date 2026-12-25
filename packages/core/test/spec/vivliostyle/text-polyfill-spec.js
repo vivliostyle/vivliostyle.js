@@ -185,6 +185,16 @@ describe("text-polyfill", function () {
       layout(contents(contents("Text")), normal);
       expect(values()[0]).toBe(childStyle.getPropertyValue("text-autospace"));
 
+      // The same values written in another way, or the initial values
+      for (const value of ["NORMAL", undefined]) {
+        reset();
+        layout(contents("Text", { "text-autospace": value ?? "normal" }), {
+          ...normal,
+          "text-autospace": value === undefined ? value : "normal",
+        });
+        expect(values()[0]).toBe(childStyle.getPropertyValue("text-autospace"));
+      }
+
       // The parent has other text spacing
       reset();
       layout(contents("Text", normal));
