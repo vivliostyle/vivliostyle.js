@@ -1123,8 +1123,8 @@ export class ViewFactory
 
   /**
    * Find the first box inside an element that is not a plain inline box.
-   * @return null if there is text or an atomic inline before it, or undefined
-   *     if there is no content at all
+   * @return null if there is text before it, or undefined if there is no
+   *     content at all
    */
   private findFirstBox(
     root: Element,
@@ -1150,16 +1150,16 @@ export class ViewFactory
       if (!display) {
         continue; // not displayed, or out of flow
       }
-      if (!isInlineWrapper(display)) {
+      if (
+        !isInlineWrapper(display) ||
+        atomicInlineTags.has(element.localName)
+      ) {
         return { element, display };
       }
       const pseudoMap = CssCascade.getStyleMap(elementStyle, "_pseudos");
       const hasGeneratedText = (name: string) =>
         this.generatedFirstLetterText(pseudoMap?.[name], writingMode) !== null;
-      if (
-        atomicInlineTags.has(element.localName) ||
-        hasGeneratedText("before")
-      ) {
+      if (hasGeneratedText("before")) {
         return null;
       }
       const box = this.findFirstBox(element, styler, writingMode);
@@ -1403,7 +1403,12 @@ export class ViewFactory
       nodeContext,
       context,
     );
-    if (!pseudoMap) {
+    if (
+      !pseudoMap ||
+      // The value would be lost if its text were in a pseudo-element
+      // (Issue #2513)
+      element.localName === "textarea"
+    ) {
       return subShadow;
     }
     const addedNames: string[] = [];
