@@ -1004,16 +1004,13 @@ export function setTableCellContainerBoxes(
  * out. (Issue #2581)
  */
 export function hideEmptyTableCells(root: Element): void {
-  for (const container of root.querySelectorAll<HTMLElement>(
-    TABLE_CELL_CONTAINER,
-  )) {
-    if (
-      (!container.offsetHeight || !container.offsetWidth) &&
-      getComputedStyle(container).emptyCells === "hide"
-    ) {
-      setTableCellContainerBoxes(container, false);
-    }
-  }
+  [...root.querySelectorAll<HTMLElement>(TABLE_CELL_CONTAINER)]
+    .filter(
+      (container) =>
+        (!container.offsetHeight || !container.offsetWidth) &&
+        getComputedStyle(container).emptyCells === "hide",
+    )
+    .forEach((container) => setTableCellContainerBoxes(container, false));
 }
 
 /**
