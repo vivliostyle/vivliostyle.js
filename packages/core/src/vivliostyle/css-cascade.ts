@@ -4317,6 +4317,9 @@ function buildDeferredStringSetVal(
   return val;
 }
 
+/** Elements that own list items */
+const LIST_SELECTOR = "ol, ul, menu";
+
 /** Whether the HTML attribute has a valid integer value */
 function hasIntegerAttribute(element: Element | null, name: string): boolean {
   return /^\s*[-+]?\d/.test(element?.getAttribute(name) ?? "");
@@ -4327,7 +4330,7 @@ function isReversedList(list: HTMLElement): boolean {
 }
 
 /**
- * Get the value that an `ol` or `ul` element resets the list-item counter to:
+ * Get the value that a list element resets the list-item counter to:
  * the number of the first item before its increment. A reversed list without a
  * start value starts at the number of its items. (Issue #2468)
  * https://html.spec.whatwg.org/multipage/grouping-content.html#concept-ol-start
@@ -4339,7 +4342,7 @@ function getInitialListItemCount(list: HTMLOListElement): number {
   const start = hasIntegerAttribute(list, "start")
     ? list.start
     : Array.from(list.querySelectorAll("li:not([hidden])")).filter(
-        (item) => item.parentElement.closest("ol, ul") === list,
+        (item) => item.parentElement.closest(LIST_SELECTOR) === list,
       ).length;
   return start + 1;
 }
@@ -6252,8 +6255,8 @@ export class CascadeInstance {
     }
     if (
       !isPseudoElement &&
-      (this.currentLocalName == "ol" || this.currentLocalName == "ul") &&
-      this.currentNamespace == Base.NS.XHTML
+      this.currentNamespace == Base.NS.XHTML &&
+      this.currentElement?.matches(LIST_SELECTOR)
     ) {
       if (!resetMap) {
         resetMap = Object.create(null) as { [key: string]: number };
@@ -6273,7 +6276,7 @@ export class CascadeInstance {
       }
       const parent = isPseudoElement ? element : element?.parentElement;
       incrementMap["list-item"] ??= this.reversedLists.has(
-        parent?.closest("ol, ul"),
+        parent?.closest(LIST_SELECTOR),
       )
         ? -1
         : 1;

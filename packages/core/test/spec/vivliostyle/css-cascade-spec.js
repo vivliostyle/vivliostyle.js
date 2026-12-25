@@ -6758,6 +6758,9 @@ describe("counter properties on elements", function () {
         "<ol reversed><li><ol><li><li></ol><li><ul><li></ul></ol>",
       ),
     ).toBe("2 2.1 2.2 1 1.1");
+    expect(
+      getListItemTexts("<ol reversed><li><menu><li><li></menu><li></ol>"),
+    ).toBe("2 2.1 2.2 1");
     expect(getListItemTexts("<ol reversed><div><li><li></div><li></ol>")).toBe(
       "3 2 1",
     );
