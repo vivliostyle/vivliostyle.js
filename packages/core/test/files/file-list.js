@@ -109,6 +109,10 @@ module.exports = [
         title: "Images in object and embed elements (Issue #2712)",
       },
       {
+        file: "iframe-srcdoc-relative-url.html",
+        title: "Relative URLs in the srcdoc of an iframe (Issue #2686)",
+      },
+      {
         file: "iframe-page-break.html",
         title: "Embedded documents moved to the next page (Issue #2725)",
       },
