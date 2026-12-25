@@ -4250,6 +4250,8 @@ export class ViewFactory
             Break.setBoxBreakFlag(result, "block-start");
             if (Break.isCloneBoxDecorationBreak(result)) {
               Break.setBoxBreakFlag(result, "clone");
+            } else {
+              Break.removeTextBoxTrim(result, "start");
             }
             Break.setMarginDiscardFlag(result, "block-start");
           } else if (
@@ -7314,6 +7316,8 @@ export class ViewFactory
           // Set before measuring the box in adjustFragmentedBlockSize(), as
           // the cloned block-end padding and border stay.
           Break.setBoxBreakFlag(elem, "clone");
+        } else {
+          Break.removeTextBoxTrim(elem, "end");
         }
         this.adjustFragmentedBlockSize(elem, nc, column);
         if (!blockNestCount++) {

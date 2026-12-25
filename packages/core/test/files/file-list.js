@@ -2056,6 +2056,10 @@ module.exports = [
         title: "box-decoration-break (PR #250)",
       },
       {
+        file: "text-box-trim-page-break.html",
+        title: "text-box-trim in blocks divided by page breaks (Issue #2430)",
+      },
+      {
         file: "forced-break-box-decoration.html",
         title:
           "Box decorations of a box fragment before a forced break (Issue #2392)",

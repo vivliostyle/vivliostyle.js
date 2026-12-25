@@ -78,6 +78,23 @@ export function setBoxBreakFlag(
 }
 
 /**
+ * Keep the lines at a break untrimmed: without `box-decoration-break: clone`,
+ * `text-box-trim` only applies at the start and the end of the whole box.
+ */
+export function removeTextBoxTrim(
+  element: Element,
+  side: "start" | "end",
+): void {
+  const { style } = element as HTMLElement;
+  const trim = style?.["text-box-trim"];
+  if (trim === `trim-${side}`) {
+    style["text-box-trim"] = "none";
+  } else if (trim === "trim-both") {
+    style["text-box-trim"] = side === "start" ? "trim-end" : "trim-start";
+  }
+}
+
+/**
  * data-viv-margin-discard attribute
  *
  * Value: block-start || block-end || inline-start || inline-end
