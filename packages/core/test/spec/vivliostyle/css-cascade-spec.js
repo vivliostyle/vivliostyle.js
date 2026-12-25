@@ -6554,7 +6554,8 @@ describe("counter properties on elements", function () {
 
   /**
    * Process the counters of the elements in tree order, with the declarations
-   * of their data-css attributes, and of data-before-css for ::before.
+   * of their data-css attributes, and of data-before-css for ::before and
+   * data-after-css for ::after.
    * @returns the values of the counter on each element that has data-css, in
    *     the form of `counters(name, ".")`
    */
@@ -6597,6 +6598,12 @@ describe("counter properties on elements", function () {
       }
       for (const child of element.children) {
         visit(child);
+      }
+      const afterCss = element.getAttribute("data-after-css");
+      if (afterCss !== null) {
+        // currentElement is the last descendant here
+        cascade.pushCounters(parseProps(afterCss), props, false, element);
+        cascade.popCounters();
       }
       cascade.popCounters();
     };
@@ -6786,6 +6793,27 @@ describe("counter properties on elements", function () {
     expect(getTexts('<ol reversed data-css="counter-reset: list-item">')).toBe(
       "0 1 2",
     );
+  });
+
+  it("does not reset list-item for the pseudo-elements of a list (Issue #2526)", function () {
+    expect(
+      getListItemTexts(
+        `<ol reversed data-css="counter-reset: list-item"
+            data-before-css="display: block"><li><li></ol>`,
+      ),
+    ).toBe("0 1 2");
+  });
+
+  it("counts ::after of an item in the direction of the list of the item (Issue #2468)", function () {
+    expect(
+      getListItemTexts(
+        `<ol>
+          <li data-after-css="display: list-item">
+            <div><ol reversed><li><li></ol></div>
+          <li>
+        </ol>`,
+      ),
+    ).toBe("1 1.2 1.1 3");
   });
 
   it("gives an explicit counter-set: list-item priority over the value attribute", function () {

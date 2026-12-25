@@ -6187,9 +6187,10 @@ export class CascadeInstance {
       this.lastCounterChangeTypes = Object.create(null);
     }
     const counterChangeTypes = this.lastCounterChangeTypes;
+    const isPseudoElement = props !== elementStyle;
     // The root element itself, not its pseudo-elements
     const isRoot =
-      props === elementStyle &&
+      !isPseudoElement &&
       this.currentElement?.parentNode?.nodeType === Node.DOCUMENT_NODE;
     // For ::marker, only its counter-* properties apply: display and float do
     // not, nor the implicit counter changes of the element (marker = true)
@@ -6250,7 +6251,7 @@ export class CascadeInstance {
       }
     }
     if (
-      !marker &&
+      !isPseudoElement &&
       (this.currentLocalName == "ol" || this.currentLocalName == "ul") &&
       this.currentNamespace == Base.NS.XHTML
     ) {
@@ -6270,10 +6271,7 @@ export class CascadeInstance {
       if (!incrementMap) {
         incrementMap = Object.create(null) as { [key: string]: number };
       }
-      const parent =
-        props === elementStyle
-          ? this.currentElement?.parentElement
-          : this.currentElement;
+      const parent = isPseudoElement ? element : element?.parentElement;
       incrementMap["list-item"] ??= this.reversedLists.has(
         parent?.closest("ol, ul"),
       )
@@ -6282,7 +6280,7 @@ export class CascadeInstance {
       // The HTML value attribute applies to the element itself, not to its
       // ::before or ::after (props of a pseudo-element)
       if (
-        props === elementStyle &&
+        !isPseudoElement &&
         hasIntegerAttribute(this.currentElement, "value")
       ) {
         if (!setMap) {
