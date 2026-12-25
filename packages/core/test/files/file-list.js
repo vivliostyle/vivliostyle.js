@@ -325,7 +325,8 @@ module.exports = [
       { file: "svg_properties.html", title: "SVG properties (PR #296)" },
       {
         file: "svg-document.svg",
-        title: "SVG document without white space between the elements",
+        title:
+          "SVG document without white space between the elements (PR #2798)",
       },
       {
         file: [
