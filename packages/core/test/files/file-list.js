@@ -98,6 +98,10 @@ module.exports = [
         file: "iframe-page-break.html",
         title: "Embedded documents moved to the next page (Issue #2725)",
       },
+      {
+        file: "transition.html",
+        title: "Content with transitions (Issue #2744)",
+      },
     ],
   },
   {
