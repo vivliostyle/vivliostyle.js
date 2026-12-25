@@ -1708,6 +1708,36 @@ describe("css-parser", function () {
       });
     });
 
+    describe("@font-feature-values and @font-palette-values parsing", function () {
+      beforeEach(function () {
+        spyOn(handler, "fontValuesRule");
+        spyOn(handler, "startFontFaceRule");
+      });
+
+      it("passes the text of the rules", function (done) {
+        parse(
+          done,
+          '@font-feature-values "A B", C { @styleset { x: 1; } } @font-palette-values --p { font-family: "}"; } @font-face { }',
+          function () {
+            expect(handler.fontValuesRule.calls.allArgs()).toEqual([
+              ['@font-feature-values "A B", C { @styleset { x: 1; } }'],
+              ['@font-palette-values --p { font-family: "}"; }'],
+            ]);
+            expect(handler.startFontFaceRule).toHaveBeenCalled();
+            expect(handler.error).not.toHaveBeenCalled();
+          },
+        );
+      });
+
+      it("rejects a rule without a block", function (done) {
+        parse(done, "@font-palette-values --p; @font-face { }", function () {
+          expect(handler.fontValuesRule).not.toHaveBeenCalled();
+          expect(handler.startFontFaceRule).toHaveBeenCalled();
+          expect(handler.error).toHaveBeenCalled();
+        });
+      });
+    });
+
     describe("@layer parsing", function () {
       beforeEach(function () {
         spyOn(handler, "startLayerRule");

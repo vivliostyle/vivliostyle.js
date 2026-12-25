@@ -116,7 +116,8 @@ export class Face {
  */
 export class DocumentFaces {
   /**
-   * Maps source font family names to the family names used in the HTML view.
+   * Maps source font family names, in lower case, to the family names used in
+   * the HTML view.
    */
   familyMap = {} as { [key: string]: string };
 
@@ -126,7 +127,7 @@ export class DocumentFaces {
   ) {}
 
   registerFamily(srcFace: Face, viewFace: Face): void {
-    const srcFamily = srcFace.family as string;
+    const srcFamily = (srcFace.family as string).toLowerCase();
     const viewFamilyFromSrc = this.familyMap[srcFamily];
     const viewFamilyFromView = viewFace.family;
     if (viewFamilyFromSrc) {
@@ -138,12 +139,32 @@ export class DocumentFaces {
     }
   }
 
+  /**
+   * Add the family names used in the HTML view to the text of a
+   * `@font-feature-values` or `@font-palette-values` rule
+   */
+  filterFontValuesRule(rule: string): string {
+    return rule.replace(
+      /^(@font-feature-values\s|@font-palette-values.*?\bfont-family\s*:)([^;{}]*)/is,
+      (_, start: string, families: string) =>
+        start +
+        families
+          .split(",")
+          .map((family) => {
+            const name = family.trim().replace(/^(["'])(.*)\1$/, "$2");
+            const viewFamily = this.familyMap[name.toLowerCase()];
+            return viewFamily ? `${viewFamily}, ${family}` : family;
+          })
+          .join(","),
+    );
+  }
+
   filterFontFamily(val: Css.Val): Css.Val {
     if (val instanceof Css.CommaList) {
       const list = (val as Css.CommaList).values;
       const newValues = [] as Css.Val[];
       for (const v of list) {
-        const r = this.familyMap[v.stringValue()];
+        const r = this.familyMap[v.stringValue().toLowerCase()];
         if (r) {
           newValues.push(Css.getName(r));
         }
@@ -151,7 +172,7 @@ export class DocumentFaces {
       }
       return new Css.CommaList(newValues);
     } else {
-      const rf = this.familyMap[val.stringValue()];
+      const rf = this.familyMap[val.stringValue().toLowerCase()];
       if (rf) {
         return new Css.CommaList([Css.getName(rf), val]);
       }
@@ -171,6 +192,7 @@ export class Mapper {
    * Maps Face.src to an entry for an already-loaded font.
    */
   srcURLMap: { [key: string]: TaskUtil.Fetcher<Face | null> } = {};
+  private readonly fontValuesRules = new Set<string>();
   familyPrefix: string;
   familyCounter: number = 0;
 
@@ -183,7 +205,7 @@ export class Mapper {
   }
 
   getViewFontFamily(srcFace: Face, documentFaces: DocumentFaces): string {
-    const srcFamily = srcFace.family as string;
+    const srcFamily = (srcFace.family as string).toLowerCase();
     let viewFamily = documentFaces.familyMap[srcFamily];
     if (viewFamily) {
       return viewFamily;
@@ -278,6 +300,23 @@ export class Mapper {
       this.reorderFontFaceRules(fetchers);
       return this.waitFontLoading();
     });
+  }
+
+  /**
+   * Add `@font-feature-values` and `@font-palette-values` rules to the view
+   * document. The fonts of the document must have been loaded, because the
+   * rules refer to their family names.
+   */
+  addFontValuesRules(rules: string[], documentFaces: DocumentFaces): void {
+    for (const rule of rules) {
+      const viewRule = documentFaces.filterFontValuesRule(rule);
+      if (!this.fontValuesRules.has(viewRule)) {
+        this.fontValuesRules.add(viewRule);
+        const style = this.head.ownerDocument.createElement("style");
+        style.textContent = viewRule;
+        this.head.appendChild(style);
+      }
+    }
   }
 
   /**

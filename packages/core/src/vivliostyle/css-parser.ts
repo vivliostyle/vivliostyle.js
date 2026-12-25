@@ -135,6 +135,12 @@ export class ParserHandler implements CssTokenizer.TokenizerHandler {
 
   startFontFaceRule(): void {}
 
+  /**
+   * `@font-feature-values` or `@font-palette-values`
+   * @param text the text of the whole rule
+   */
+  fontValuesRule(text: string): void {}
+
   startCounterStyleRule(name: string): void {}
 
   startFootnoteRule(pseudoelem: string | null): void {}
@@ -359,6 +365,10 @@ export class DispatchParserHandler<
 
   override startFontFaceRule(): void {
     this.slave.startFontFaceRule();
+  }
+
+  override fontValuesRule(text: string): void {
+    this.slave.fontValuesRule(text);
   }
 
   override startCounterStyleRule(name: string): void {
@@ -1280,6 +1290,30 @@ export class Parser {
       isFunc,
     );
     return supportsTest;
+  }
+
+  /**
+   * Read the text of the at-rule at the current token, which must have a block
+   */
+  private readRuleText(): string | null {
+    const tokenizer = this.tokenizer;
+    const startPosition = tokenizer.token().position; // after "@"
+    for (let depth = 0; ;) {
+      tokenizer.consume();
+      const { type, position } = tokenizer.token();
+      if (type == TokenType.EOF) {
+        return null;
+      } else if (type == TokenType.O_BRC) {
+        depth++;
+      } else if (depth == 0) {
+        if (type == TokenType.SEMICOL || type == TokenType.C_BRC) {
+          return null;
+        }
+      } else if (type == TokenType.C_BRC && --depth == 0) {
+        tokenizer.consume();
+        return "@" + tokenizer.input.substring(startPosition, position + 1);
+      }
+    }
   }
 
   readPseudoParams(): (number | string)[] {
@@ -2594,6 +2628,15 @@ export class Parser {
                 continue;
               }
               break;
+            case "font-feature-values":
+            case "font-palette-values": {
+              const ruleText = this.readRuleText();
+              if (ruleText) {
+                handler.fontValuesRule(ruleText);
+                continue;
+              }
+              break;
+            }
             case "-epubx-region":
               tokenizer.consume();
               handler.startRegionRule();

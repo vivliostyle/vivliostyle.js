@@ -447,6 +447,11 @@ module.exports = [
         file: "font-variation-settings.html",
         title: "font-variation-settings in @font-face (PR #1694)",
       },
+      {
+        file: "font-values-rules.html",
+        title:
+          "@font-feature-values and @font-palette-values (Issue #2469, Issue #2480)",
+      },
       { file: "font_property.html", title: "Font property (PR #301)" },
       {
         file: "relative-font-keywords-root.html",
