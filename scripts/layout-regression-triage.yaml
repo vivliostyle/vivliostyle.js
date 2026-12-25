@@ -269,6 +269,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/case_sensitivity/attribute-values.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0058"
+  category: CSS parsing
+  title: "@import with supports() (Issue #2477)"
+  file: import-supports.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2804 (Issue #2477)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2477-import-supports-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/import-supports.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/import-supports.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0059"
   category: CSS parsing
   title: "Empty and malformed declarations (Issue #2653)"
@@ -654,6 +670,22 @@
     - 2
     - 3
     - 4
+- id: "0150"
+  category: CSS lengths and math functions
+  title: "calc() with a fractional result in integer properties (Issue #2474)"
+  file: integer-property-calc.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2805 (Issue #2474)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2474-integer-calc-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/integer-property-calc.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/integer-property-calc.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0168"
   category: Cross-references
   title: "target-text() with first-letter of a document in another language (PR #2412)"
@@ -721,6 +753,25 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/target-text-vs-named-strings-4.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0207"
+  category: Cross-references
+  title: "Document listed twice in a publication (Issue #2455)"
+  file:
+    - document-listed-twice.html
+    - document-listed-twice.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2811 (Issue #2455)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2455-document-list-e4e054-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/document-listed-twice.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/document-listed-twice.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/document-listed-twice.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/document-listed-twice.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: TimeoutError
+  errorMessage: "Timeout (30000ms): waiting for viewer ready"
 - id: "0210"
   category: Leader
   title: "leader() in ::before of a block (Issue #2691)"
@@ -1312,6 +1363,22 @@
   diffPages:
     - 1
     - 2
+- id: "0360"
+  category: Page properties and margin boxes
+  title: "visibility: hidden in the page context (Issue #2471)"
+  file: page-visibility.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2806 (Issue #2471)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2471-page-visibility-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page-visibility.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page-visibility.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0362"
   category: Page breaks
   title: "page-break-* in style attributes (Issue #2475)"
@@ -1389,6 +1456,24 @@
     - 2
     - 3
     - 4
+- id: "0373"
+  category: Generated content and pseudo-elements
+  title: "initial-letter with font-size and line-height (Issue #2451)"
+  file: initial-letter-font-size.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2803 (Issue #2451)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2451-initial-lette-21f538-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/initial-letter-font-size.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/initial-letter-font-size.html&zoom=1&spread=false
+  pageCountActual: 1
+  pageCountBaseline: 2
+  diffPages:
+    - 1
 - id: "0380"
   category: Positioning and fragmentation
   title: "Absolute positioned boxes not moved to next page (Issue #1869)"
@@ -1403,6 +1488,22 @@
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/abspos-page-break-test.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0382"
+  category: Generated content and pseudo-elements
+  title: "quotes on pseudo-elements (Issue #2476)"
+  file: pseudo-element-quotes.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2807 (Issue #2476)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2476-marker-quotes-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/pseudo-element-quotes.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/pseudo-element-quotes.html&zoom=1&spread=false
   diffPages:
     - 1
 - id: "0385"
@@ -1675,6 +1776,25 @@
   errorSide: stable
   errorName: TimeoutError
   errorMessage: "Timeout (30000ms): waiting for viewer ready"
+- id: "0450"
+  category: Positioning and fragmentation
+  title: "text-box-trim in blocks divided by page breaks (Issue #2430)"
+  file: text-box-trim-page-break.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2801 (Issue #2430)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2430-text-box-trim-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-box-trim-page-break.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-box-trim-page-break.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
 - id: "0459"
   category: Float and clear
   title: "Floats in multi-keyword display values with flow-root (PR #2416)"
@@ -2648,6 +2768,40 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-counter-per-page.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0547"
+  category: Float and clear
+  title: "Clearance after text wrapped beside a float (Issue #2800)"
+  file: clear-after-wrapped-text.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2802 (Issue #2800)"
+  approvedViewer: https://vivliostyle-git-fix-float-spacer-in-empty-parent-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-after-wrapped-text.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-after-wrapped-text.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0548"
+  category: Float and clear
+  title: "Clearance after text wrapped beside a float in vertical writing mode (Issue #2800)"
+  file: clear-after-wrapped-text-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2802 (Issue #2800)"
+  approvedViewer: https://vivliostyle-git-fix-float-spacer-in-empty-parent-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-after-wrapped-text-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-after-wrapped-text-vertical.html&zoom=1&spread=false
+  pageCountActual: 1
+  pageCountBaseline: 2
+  diffPages:
+    - 1
 - id: "0554"
   category: Footnotes
   title: "Default white-space-trim and wrap-before on footnote calls (Issue #2396, #2397)"
@@ -2665,6 +2819,38 @@
   diffPages:
     - 1
     - 2
+- id: "0555"
+  category: Float and clear
+  title: "Size of floated tables, flex and grid containers (Issue #2646, Issue #2648)"
+  file: float-table-flex-grid.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2799 (Issue #2646, Issue #2648)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2646-floated-table-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-table-flex-grid.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-table-flex-grid.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0556"
+  category: Float and clear
+  title: "Size of floated tables, flex and grid containers in vertical writing mode (Issue #2646, Issue #2648)"
+  file: float-table-flex-grid-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2799 (Issue #2646, Issue #2648)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2646-floated-table-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-table-flex-grid-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-table-flex-grid-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0591"
   category: nth-fragment selectors
   title: "matching multiple elements in the hierarchy (PR #342)"
