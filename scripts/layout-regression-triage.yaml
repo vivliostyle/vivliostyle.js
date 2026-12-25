@@ -87,6 +87,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-emphasis-start-border-horizontal.html&zoom=1&spread=false
   diffPages:
     - 7
+- id: "0027"
+  category: Document and media
+  title: "Elements hidden by default (Issue #2681)"
+  file: hidden-elements.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2763 (Issue #2681)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2681-ua-hidden-elements-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/hidden-elements.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/hidden-elements.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0028"
   category: Ruby and text emphasis
   title: "Ruby and emphasis start borders (vertical, Issue #1604)"
@@ -638,14 +654,14 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/marker-text-spacing.html&zoom=1&spread=false
   diffPages:
     - 1
-- id: "0231"
+- id: "0232"
   category: Counter style and list-style
   title: "list-style-image without a natural size (Issue #2696, Issue #2697)"
   file: counter-style/marker-image-size.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2760 (Issue #2696, Issue #2697)"
-  approvedViewer: https://vivliostyle-git-fix-issue-2696-svg-marker-image-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2760 and changed by PR #2761 (Issue #2696, Issue #2697)"
+  approvedViewer: https://vivliostyle-git-fix-list-style-image-functio-9c397d-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/marker-image-size.html&zoom=1&spread=false
