@@ -999,6 +999,10 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     this.postLayoutBlockContents(state);
     this.checkLayoutConstraint(nodeContext);
     if (nodeContext.sourceNode === formattingContext.tableSourceNode) {
+      // A table that is divided is laid out again, except for its repeated rows
+      LayoutHelper.useNativeFirstLinesIn(
+        formattingContext.getRootViewNode(nodeContext) as Element,
+      );
       resolvePercentagesInTableCells(
         [formattingContext.getRootViewNode(nodeContext) as Element],
         nodeContext,

@@ -3543,7 +3543,11 @@ export class ViewFactory
           ? footnotePolicy
           : null;
       const firstPseudo = computedStyle["x-first-pseudo"] as Css.Int;
-      if (firstPseudo) {
+      if (
+        firstPseudo &&
+        // The browser finds the first line in such a box (Issue #2499)
+        !(firstPseudo.num > 0 && LayoutHelper.isInUndividedBox(nodeContext))
+      ) {
         const outerPseudo = nodeContext.parent
           ? nodeContext.parent.firstPseudo
           : null;
@@ -5152,6 +5156,9 @@ export class ViewFactory
               this.viewNode as HTMLElement,
               parent as HTMLElement,
             );
+            if (LayoutHelper.isInUndividedBox(nodeContext)) {
+              LayoutHelper.useNativeFirstLine(this.viewNode as HTMLElement);
+            }
           }
 
           // Fix overflow caused by forced column breaks

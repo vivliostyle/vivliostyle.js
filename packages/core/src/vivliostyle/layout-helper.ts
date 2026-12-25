@@ -1437,6 +1437,61 @@ export function findAncestorSpecialInlineNodeContext(
 }
 
 /**
+ * Whether the browser can find the first line of the block: it is in an atomic
+ * inline or out-of-flow box, which is not divided between pages.
+ */
+export function isInUndividedBox(nodeContext: Vtree.NodeContext): boolean {
+  for (let p = nodeContext.parent; p; p = p.parent) {
+    if (isSpecialInlineNodeContext(p) || isOutOfPagedFlow(p.viewNode)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+const FIRST_LINE_ATTR = "data-viv-first-line";
+
+const nativeFirstLineStyles = new WeakMap<Document, string[]>();
+
+/**
+ * Leave the first line to the browser in a box that is not divided between
+ * pages: move the style of the `::first-line` view element to the real
+ * `::first-line` of its block. (Issue #2499)
+ */
+export function useNativeFirstLine(firstLine: HTMLElement): void {
+  const block = firstLine.parentElement;
+  const cssText = firstLine.style?.cssText;
+  if (!block || !cssText) {
+    return;
+  }
+  const document = firstLine.ownerDocument;
+  const styles = nativeFirstLineStyles.get(document) ?? [];
+  nativeFirstLineStyles.set(document, styles);
+  let index = styles.indexOf(cssText);
+  if (index < 0) {
+    index = styles.push(cssText) - 1;
+    const id = "vivliostyle-first-line-css";
+    let styleElement = document.getElementById(id);
+    if (!styleElement) {
+      styleElement = document.createElement("style");
+      styleElement.id = id;
+      document.head.appendChild(styleElement);
+    }
+    styleElement.append(
+      `[${FIRST_LINE_ATTR}="${index}"]::first-line { ${cssText} }\n`,
+    );
+  }
+  block.setAttribute(FIRST_LINE_ATTR, String(index));
+  firstLine.removeAttribute("style");
+}
+
+export function useNativeFirstLinesIn(root: Element): void {
+  root
+    .querySelectorAll<HTMLElement>('[data-adapt-pseudo="first-line"]')
+    .forEach(useNativeFirstLine);
+}
+
+/**
  * Returns the outermost ruby with an annotation that contains the node context.
  * A ruby whose annotation has `display: none` or `display: inline` is laid out
  * as plain text.

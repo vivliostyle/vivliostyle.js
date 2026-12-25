@@ -1754,6 +1754,11 @@ module.exports = [
           "::first-letter inside a nested block or ruby (Issue #2431, Issue #2623)",
       },
       {
+        file: "first-line-in-undivided-boxes.html",
+        title:
+          "::first-line in inline-block, float, flex, grid and table (Issue #2499)",
+      },
+      {
         file: "first-line-nested.html",
         title:
           "::first-line inside a nested block or starting with ruby (Issue #2432, Issue #2486)",
