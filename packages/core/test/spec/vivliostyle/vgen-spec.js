@@ -159,13 +159,13 @@ describe("vgen", function () {
   });
 
   describe("createHiddenSVG", function () {
-    function create(html, factory) {
+    function create(html, factory, hidden = ":scope > *") {
       const source = document.createElement("div");
       source.innerHTML = html;
       const parent = new Vtree.NodeContext(source, null, 0, null);
       parent.viewNode = document.createElement("div");
       const nodeContext = Vtree.NodeContext.childOf(
-        source.firstElementChild,
+        source.querySelector(hidden),
         parent,
         1,
       );
@@ -220,6 +220,21 @@ describe("vgen", function () {
         // The layout may visit the element again.
         factory.createHiddenSVG(nodeContext);
         expect(container.childNodes.length).toBe(1);
+        done();
+        return Task.newResult(true);
+      });
+    });
+
+    it("finds SVG elements in a hidden element in a foreignObject", function (done) {
+      Task.start(function () {
+        create(
+          '<svg><foreignObject><p><svg id="s"></svg></p></foreignObject></svg>',
+          factory,
+          "p",
+        );
+        expect(factory.page.container.firstChild.innerHTML).toBe(
+          '<svg id="s"></svg>',
+        );
         done();
         return Task.newResult(true);
       });

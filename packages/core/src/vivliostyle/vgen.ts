@@ -4858,7 +4858,8 @@ export class ViewFactory
       source.namespaceURI === Base.NS.SVG
         ? [source]
         : Array.from(source.getElementsByTagNameNS(Base.NS.SVG, "svg")).filter(
-            (svg) => !svg.parentElement.closest("svg"),
+            // not in another one of these elements
+            (svg) => !source.contains(svg.parentElement.closest("svg")),
           )
     ).filter(
       (element) =>
