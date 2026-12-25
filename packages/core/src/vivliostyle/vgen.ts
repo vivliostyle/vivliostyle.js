@@ -466,7 +466,6 @@ function markerImageMethod(computedStyle: {
 }): "content" | "native" | "element" | null {
   const image = CssCascade.getMarkerListStyleImage(
     computedStyle["--viv-marker-content"],
-    computedStyle["list-style-image"],
   );
   if (!image) {
     return null;

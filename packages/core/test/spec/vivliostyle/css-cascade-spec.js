@@ -2807,9 +2807,7 @@ describe("css-cascade", function () {
           expect(content.toString()).toBe(`${image} " "`);
           const listStyleImage = elementStyle["list-style-image"].value;
           expect(listStyleImage).toBe(image);
-          expect(
-            adapt_csscasc.getMarkerListStyleImage(content, listStyleImage),
-          ).toBe(image);
+          expect(adapt_csscasc.getMarkerListStyleImage(content)).toBe(image);
         }
       });
 
@@ -2817,9 +2815,10 @@ describe("css-cascade", function () {
         const elementStyle = listItemStyle(adapt_css.getName("decimal"));
         const image = new adapt_css.URL("list-style-image.svg");
         elementStyle["list-style-image"] = value(image);
-        // `content` of ::marker, even with the same image
+        // `content` of ::marker, even with the same image object, which both
+        // properties get from the same custom property
         const content = new adapt_css.SpaceList([
-          new adapt_css.URL("list-style-image.svg"),
+          image,
           new adapt_css.Str(" "),
         ]);
         newCascadeInstance().processMarkerPseudoelementProps(
@@ -2829,11 +2828,9 @@ describe("css-cascade", function () {
         );
         const markerContent = elementStyle["--viv-marker-content"].value;
         expect(markerContent.toString()).toBe(content.toString());
-        expect(
-          adapt_csscasc.getMarkerListStyleImage(markerContent, image),
-        ).toBeNull();
+        expect(adapt_csscasc.getMarkerListStyleImage(markerContent)).toBeNull();
         for (const other of [undefined, new adapt_css.Str("1. "), image]) {
-          expect(adapt_csscasc.getMarkerListStyleImage(other, image))
+          expect(adapt_csscasc.getMarkerListStyleImage(other))
             .withContext(String(other))
             .toBeNull();
         }

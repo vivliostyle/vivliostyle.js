@@ -998,17 +998,22 @@ export function getStyleMap(
 }
 
 /**
+ * The space after the image in the content of ::marker made of
+ * `list-style-image`. This object tells it from `content` specified for
+ * ::marker, which can have the same image.
+ */
+const MARKER_IMAGE_SPACE = new Css.Str(" ");
+
+/**
  * The image of `list-style-image`, if the content of ::marker is made of it
  * (see CascadeInstance.resolveMarkerContent()).
  */
 export function getMarkerListStyleImage(
   content: Css.Val | undefined,
-  listStyleImage: Css.Val | undefined,
 ): Css.Val | null {
-  // The same object, unlike `content` of ::marker with the same image
   return content instanceof Css.SpaceList &&
-    content.values[0] === listStyleImage
-    ? listStyleImage
+    content.values[1] === MARKER_IMAGE_SPACE
+    ? content.values[0]
     : null;
 }
 
@@ -7054,12 +7059,7 @@ export class CascadeInstance {
       return false;
     }
     const image =
-      Base.browserType === "chromium"
-        ? getMarkerListStyleImage(
-            content,
-            (elementStyle["list-style-image"] as CascadeValue)?.value,
-          )
-        : null;
+      Base.browserType === "chromium" ? getMarkerListStyleImage(content) : null;
     const digits =
       TextCombineUpright.isVerticalTypographicMode(
         this.getInheritedPropertyValue(
@@ -7204,7 +7204,7 @@ export class CascadeInstance {
       ) {
         // list-style-image: <image> -> content: <image> " "
         pseudoProps["content"] = new CascadeValue(
-          new Css.SpaceList([listStyleImage, new Css.Str(" ")]),
+          new Css.SpaceList([listStyleImage, MARKER_IMAGE_SPACE]),
           0,
         );
         // The view of the list item may use the list-style-image instead (see
