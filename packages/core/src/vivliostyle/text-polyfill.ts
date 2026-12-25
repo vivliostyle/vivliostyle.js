@@ -699,6 +699,42 @@ function setNativeTrim(
 }
 
 /**
+ * Set the native text spacing of an element with `display: contents` on the
+ * parent box too, unless that has other text spacing. Chromium does not apply
+ * kerning at the start and the end of an inline element next to text directly
+ * in the element if the inherited properties differ. (Issue #2608)
+ */
+function shareSpacingWithParentBox(
+  element: HTMLElement,
+  textP: Vtree.TextNodeContext,
+): void {
+  if (textP.parent?.display !== "contents") {
+    return;
+  }
+  let box = textP.parent;
+  while (box?.display === "contents") {
+    box = box.parent;
+  }
+  const properties = ["text-autospace", "text-spacing-trim"];
+  const parentElement = box?.viewNode as HTMLElement | undefined;
+  const spacingOf = ({ inheritedProps }: Vtree.NodeContext) =>
+    autospaceToCSS(autospaceFromPropertyValue(inheritedProps[properties[0]])) +
+    spacingTrimToNativeCSS(
+      spacingTrimFromPropertyValue(inheritedProps[properties[1]]),
+    );
+  if (
+    !parentElement?.style ||
+    properties.some((name) => parentElement.style.getPropertyValue(name)) ||
+    spacingOf(box) !== spacingOf(textP)
+  ) {
+    return;
+  }
+  for (const name of properties) {
+    parentElement.style.setProperty(name, element.style.getPropertyValue(name));
+  }
+}
+
+/**
  * Check if the native text-autospace on the element inserts the spacing of
  * the type (`ideograph-alpha` or `ideograph-numeric`).
  */
@@ -2621,6 +2657,9 @@ export class TextSpacingPolyfill {
         spacing.nativeTrim &&
           !fallbackBlockContainers.has(blockContainers.get(element)),
       );
+    }
+    for (const [element, textP] of textCheckPoints) {
+      shareSpacingWithParentBox(element, textP);
     }
 
     const reshapeTargets = new Set<HTMLElement>();

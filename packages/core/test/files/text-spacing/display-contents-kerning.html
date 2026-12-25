@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Kerning in elements with display: contents (Issue #2608)</title>
+    <style>
+      @page {
+        size: 400px 640px;
+        margin: 20px;
+      }
+      :root {
+        font: 40px/50px "Times New Roman", Times, serif;
+      }
+      body,
+      div,
+      p,
+      ol {
+        margin: 0;
+      }
+      .note {
+        font: 14px/20px sans-serif;
+      }
+      .contents,
+      .contents p {
+        display: contents;
+      }
+      .none {
+        text-spacing: none;
+      }
+      span {
+        color: blue;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="note">All the lines must have the same width.</div>
+    <div class="note">1. Without display: contents</div>
+    <div>VAVA<span>VAVA</span>VAVA</div>
+    <div class="note">2. display: contents</div>
+    <div>
+      <p class="contents">VAVA<span>VAVA</span>VAVA</p>
+    </div>
+    <div class="note">3. Nested</div>
+    <div>
+      <div class="contents"><p>VAVA<span>VAVA</span>VAVA</p></div>
+    </div>
+    <div class="note">4. position: absolute, without effect</div>
+    <div>
+      <p class="contents" style="position: absolute">
+        VAVA<span>VAVA</span>VAVA
+      </p>
+    </div>
+    <div class="note">5. text-spacing: none</div>
+    <div class="none">
+      <p class="contents">VAVA<span>VAVA</span>VAVA</p>
+    </div>
+    <div class="note">6. In a list item</div>
+    <ol style="list-style-position: inside; list-style-type: none">
+      <li><p class="contents">VAVA<span>VAVA</span>VAVA</p></li>
+    </ol>
+  </body>
+</html>
