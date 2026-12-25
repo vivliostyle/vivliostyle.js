@@ -38,6 +38,15 @@
       .content > summary::marker {
         content: "+ ";
       }
+      .content-none > summary::marker {
+        content: none;
+      }
+      .footnote {
+        float: footnote;
+      }
+      ::footnote-marker {
+        list-style-position: outside;
+      }
       .outside > summary {
         list-style-position: outside;
         margin-inline-start: 24px;
@@ -63,7 +72,7 @@
     </details>
     <details style="color: red">
       <summary style="color: black">Closed, with text in details</summary>
-      HIDDEN
+      HIDDEN <span class="footnote">HIDDEN</span>
     </details>
     <details open>
       <summary>Open: triangle down</summary>
@@ -74,6 +83,9 @@
     </details>
     <details class="block" open>
       <summary>No triangle (display: block)</summary>
+    </details>
+    <details class="content-none" open>
+      <summary>No triangle (::marker with content: none)</summary>
     </details>
     <details class="marker">
       <summary>Blue triangle</summary>

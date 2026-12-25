@@ -6828,7 +6828,14 @@ export class CascadeInstance {
                   element,
                   baseStyle,
                 );
-              if (fnMarkerListStylePos === Css.ident.outside) {
+              if (
+                fnMarkerListStylePos === Css.ident.outside &&
+                // A semantic footnote is hidden only at its original place
+                !(
+                  isFootnoteFloat &&
+                  getProp(baseStyle, "display")?.value === Css.ident.none
+                )
+              ) {
                 // Use native ::marker with CSS custom properties
                 this.processMarkerPseudoelementProps(
                   pseudoProps,

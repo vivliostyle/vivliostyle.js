@@ -3580,6 +3580,7 @@ export class ViewFactory
               computedStyle["list-style-image"] = Css.ident.none;
             }
           } else if (
+            !markerNone &&
             Base.browserType === "chromium" &&
             computedStyle["list-style-position"] === Css.ident.inside &&
             /^disclosure-/.test(computedStyle["list-style-type"]?.toString())
