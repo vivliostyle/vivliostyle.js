@@ -129,7 +129,7 @@ export class LexicalScope {
     if (!parent) {
       // root scope
       const builtIns = this.builtIns;
-      builtIns["calc"] = (x) => x;
+      builtIns["calc"] = (...args) => (args.length === 1 ? args[0] : NaN);
       builtIns["floor"] = Math.floor;
       builtIns["ceil"] = Math.ceil;
       builtIns["round"] = round;
@@ -525,6 +525,13 @@ export function exp(...args: unknown[]): number {
 
 export type ScopeContext = Map<string, Result>;
 
+const calculationConstants = new Map([
+  ["infinity", Infinity],
+  ["nan", NaN],
+  ["pi", Math.PI],
+  ["e", Math.E],
+]);
+
 /**
  * Run-time instance of a scope and its children.
  */
@@ -714,15 +721,9 @@ export class Context {
     // `pi` or `e`, e.g. `line-height: calc(pi * 10px)`, resolves in the
     // inheritance walk as well (the calculation keyword guard lets those two
     // names through). (Review)
-    switch (qualifiedName.toLowerCase()) {
-      case "infinity":
-        return new Const(scope, Number.POSITIVE_INFINITY);
-      case "nan":
-        return new Const(scope, Number.NaN);
-      case "pi":
-        return new Const(scope, Math.PI);
-      case "e":
-        return new Const(scope, Math.E);
+    const constant = calculationConstants.get(qualifiedName.toLowerCase());
+    if (constant !== undefined) {
+      return new Const(scope, constant);
     }
     throw new Error(`Name '${qualifiedName}' is undefined`);
   }
@@ -1061,8 +1062,14 @@ export abstract class Comparison extends EagerInfix {
   override evaluateCore(context: Context): Result {
     let lhs = this.lhs;
     if (lhs instanceof Comparison && lhs.rhs.isMediaName()) {
-      // `(40em <= width <= 60em)` is parsed as `(40em <= width) <= 60em`
-      if (!lhs.evaluate(context)) {
+      // `(40em <= width <= 60em)` is parsed as `(40em <= width) <= 60em`.
+      // Both operators must have the same direction.
+      const direction = this.getOp().charAt(0);
+      if (
+        !/[<>]/.test(direction) ||
+        lhs.getOp().charAt(0) !== direction ||
+        !lhs.evaluate(context)
+      ) {
         return false;
       }
       lhs = lhs.rhs;
@@ -1443,6 +1450,10 @@ export class MediaName extends Val {
   }
 
   override evaluateCore(context: Context): Result {
+    if (context.resolvingMediaQuery) {
+      // Name in a calculation, e.g. `(min-width: calc(pi * 100px))`
+      return calculationConstants.get(this.name.toLowerCase()) ?? NaN;
+    }
     return context.evalMediaName(this.name, this.not);
   }
 
