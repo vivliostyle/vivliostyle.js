@@ -1051,6 +1051,11 @@ module.exports = [
         title: "font-variant on ::marker",
       },
       {
+        file: "counter-style/marker-letter-spacing.html",
+        title:
+          "letter-spacing, word-spacing and font features on ::marker (Issue #2666, Issue #2508)",
+      },
+      {
         file: "counter-style/marker-content-none.html",
         title: "::marker with content: none",
       },

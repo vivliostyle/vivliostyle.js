@@ -6997,7 +6997,12 @@ export class CascadeInstance {
     "font-variant-caps",
     "font-variant-numeric",
     "font-variant-east-asian",
+    "font-feature-settings",
+    "font-kerning",
+    "font-stretch",
+    "font-variation-settings",
     "hyphens",
+    "letter-spacing",
     "line-height",
     "tab-size",
     "text-combine-upright",
@@ -7010,6 +7015,7 @@ export class CascadeInstance {
     "unicode-bidi",
     "direction",
     "white-space",
+    "word-spacing",
   ];
 
   /**

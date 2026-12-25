@@ -5871,7 +5871,13 @@ export class ViewFactory
       );
       if (value instanceof Css.Numeric) {
         if (value.unit === "em") {
-          const emUnitSize = this.getEmUnitSize(propName, fontSize);
+          // In the properties of ::marker, `em` is relative to the font size
+          // of the marker, which the browser resolves.
+          const emUnitSize =
+            propName.startsWith("--viv-marker-") &&
+            propName !== "--viv-marker-font-size"
+              ? null
+              : this.getEmUnitSize(propName, fontSize);
           if (emUnitSize != null) {
             value = new Css.Numeric(value.num * emUnitSize, "px");
           }

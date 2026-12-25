@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>letter-spacing, word-spacing and font features on ::marker</title>
+    <style>
+      @page {
+        size: 500px 740px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p {
+        margin: 8px 0 0;
+      }
+      ol {
+        margin: 0;
+        padding: 0;
+        list-style: inside upper-roman;
+      }
+      .outside {
+        margin-left: 120px;
+        list-style-position: outside;
+      }
+      .ref {
+        list-style: none;
+        color: gray;
+        white-space: pre;
+      }
+      .letter li::marker,
+      .letter .ref span {
+        letter-spacing: 10px;
+      }
+      .word li:not(.ref)::marker {
+        content: "a b c ";
+      }
+      .word li::marker,
+      .word .ref span {
+        word-spacing: 20px;
+      }
+      .em li::marker,
+      .em .ref span {
+        letter-spacing: 0.5em;
+        font-size: 24px;
+        line-height: 1em;
+      }
+      .reset li {
+        letter-spacing: 10px;
+      }
+      .reset li::marker,
+      .reset .ref span {
+        letter-spacing: normal;
+      }
+      .features {
+        font-family: serif;
+      }
+      .features li:not(.ref)::marker {
+        content: "Office AV ";
+      }
+      .features li::marker,
+      .features .ref span {
+        font-feature-settings: "liga" 0;
+        font-kerning: none;
+      }
+      .nested li {
+        list-style: none;
+      }
+      .nested li:not(.ref)::before {
+        content: "Generated list item";
+        display: list-item;
+        list-style: inside upper-roman;
+      }
+      .nested li::before::marker {
+        letter-spacing: 10px;
+      }
+      .footnote {
+        float: footnote;
+      }
+      .footnote::footnote-marker {
+        content: "note 1. ";
+        letter-spacing: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Each marker looks like the gray text below it. Firefox does not support
+      letter-spacing and word-spacing on markers.<span class="footnote"
+        >The marker of this footnote has wide letter spacing.</span
+      >
+    </p>
+    <p>letter-spacing:</p>
+    <ol class="letter" start="3">
+      <li>List item</li>
+      <li class="ref"><span>III. </span>List item</li>
+    </ol>
+    <ol class="letter outside" start="3">
+      <li>List item, outside</li>
+    </ol>
+    <p>word-spacing:</p>
+    <ol class="word">
+      <li>List item</li>
+      <li class="ref"><span>a b c </span>List item</li>
+    </ol>
+    <p>letter-spacing in em, with a larger marker:</p>
+    <ol class="em" start="3">
+      <li>List item</li>
+      <li class="ref"><span>III. </span>List item</li>
+    </ol>
+    <p>letter-spacing: normal, in a list item with wide spacing:</p>
+    <ol class="reset" start="3">
+      <li>List item</li>
+      <li class="ref"><span>III. </span>List item</li>
+    </ol>
+    <p>font-feature-settings and font-kerning, without ligatures and kerning:</p>
+    <ol class="features">
+      <li>List item</li>
+      <li class="ref"><span>Office AV </span>List item</li>
+    </ol>
+    <p>::before::marker:</p>
+    <ol class="nested letter">
+      <li></li>
+      <li class="ref"><span>II. </span>Generated list item</li>
+    </ol>
+  </body>
+</html>
