@@ -153,6 +153,22 @@
   diffPages:
     - 1
     - 4
+- id: "0059"
+  category: CSS parsing
+  title: "Empty and malformed declarations (Issue #2653)"
+  file: css-parse-error/empty-and-malformed-declarations.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2752 (Issue #2653)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2653-style-attribu-2d75e4-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/css-parse-error/empty-and-malformed-declarations.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/css-parse-error/empty-and-malformed-declarations.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0064"
   category: Backgrounds, images, and effects
   title: "SVG properties (PR #296)"
@@ -187,6 +203,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-fragment-references/first.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-fragment-references/second.html&zoom=1&spread=false
   diffPages:
     - 1
+    - 2
+- id: "0070"
+  category: Backgrounds, images, and effects
+  title: "SVG definitions in elements with display: none (Issue #2640)"
+  file: svg-in-hidden-elements.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2753 (Issue #2640)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2640-hidden-svg-re-ea5c60-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-in-hidden-elements.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-in-hidden-elements.html&zoom=1&spread=false
+  diffPages:
     - 2
 - id: "0093"
   category: Fonts and relative units
