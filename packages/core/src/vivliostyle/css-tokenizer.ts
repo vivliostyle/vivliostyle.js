@@ -1923,7 +1923,7 @@ export class Tokenizer {
             if (
               input
                 .substring(backslashPos + 1, position + 1)
-                .match(/^[0-9a-fA-F]{0,6}(\r\n|[\n\r])|[ \t]$/)
+                .match(/^[0-9a-fA-F]{0,6}(\r\n|[\n\r\t ])$/)
             ) {
               // valid, keep going
               position++;
