@@ -289,6 +289,10 @@ module.exports = [
         ],
         title: "References to elements in inline SVG (Issue #2445)",
       },
+      {
+        file: "svg-in-hidden-elements.html",
+        title: "SVG definitions in elements with display: none (Issue #2640)",
+      },
       { file: "compositing.html", title: "Compositing and Blending (PR #313)" },
       { file: "content-url-element.html", title: "Content URL (PR #213)" },
       {

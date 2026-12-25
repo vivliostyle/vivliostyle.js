@@ -4611,10 +4611,15 @@ export class OPSDocStore extends Net.ResourceStore<XmlDoc.XMLDocHolder> {
       // alternate style sheets
       const linkedStyleSheetURLs = new Set<string>();
       const elemList = xmldoc.document.querySelectorAll("style, link, meta");
+      const isHTML = xmldoc.root.namespaceURI == Base.NS.XHTML;
       for (const elem of elemList) {
         const ns = elem.namespaceURI;
         const localName = elem.localName;
-        if (ns == Base.NS.XHTML) {
+        if (
+          ns == Base.NS.XHTML ||
+          // Not in an SVG document, whose style the browser applies.
+          (ns == Base.NS.SVG && localName == "style" && isHTML)
+        ) {
           if (localName == "style") {
             const media = elem.getAttribute("media");
             docSources.push({
