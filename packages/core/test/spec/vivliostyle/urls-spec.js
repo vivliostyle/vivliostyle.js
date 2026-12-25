@@ -62,6 +62,10 @@ describe("urls", function () {
             url.startsWith("#") ? url : "https://example.com/base/" + url,
         ),
       ).toEqual('url("aaa|#f|") url("aaa|https://example.com/base/a.svg#f|")');
+      // Only ASCII spaces: an id can end with a no-break space
+      expect(
+        module.transformURIs('url(" #f\u00a0 ")', "aaa", transformer),
+      ).toEqual('url("aaa|#f\u00a0|")');
     });
     it("transform all urls with url-modifier.", function () {
       expect(
