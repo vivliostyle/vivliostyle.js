@@ -100,19 +100,21 @@ describe("layout", function () {
       expect(letterView.parentNode).not.toBeNull();
     });
 
-    it("ignores a collapsible line break before text with preserved ones", function () {
-      const paragraph = document.createElement("p");
-      paragraph.innerHTML = "\n<!---->Test";
-      const letterView = document.createElement("span");
-      letterView.append("\n");
-      const position = firstLetterPosition(paragraph.lastChild, true);
-      position.parent.viewNode = letterView;
-      letterView.append(position.viewNode);
-      const column = Object.create(adapt_layout.Column.prototype);
-      const peelOff = jasmine.createSpy("peelOff");
-      column.layoutContext = { peelOff };
-      column.maybePeelOff(position, 0);
-      expect(peelOff).toHaveBeenCalledOnceWith(position, 1);
+    ["\n", "\f"].forEach(function (lineBreak) {
+      it(`ignores a collapsible ${JSON.stringify(lineBreak)} before text with preserved line breaks`, function () {
+        const paragraph = document.createElement("p");
+        paragraph.append(lineBreak, "Test");
+        const letterView = document.createElement("span");
+        letterView.append(lineBreak);
+        const position = firstLetterPosition(paragraph.lastChild, true);
+        position.parent.viewNode = letterView;
+        letterView.append(position.viewNode);
+        const column = Object.create(adapt_layout.Column.prototype);
+        const peelOff = jasmine.createSpy("peelOff");
+        column.layoutContext = { peelOff };
+        column.maybePeelOff(position, 0);
+        expect(peelOff).toHaveBeenCalledOnceWith(position, 1);
+      });
     });
 
     it("removes the first-letter box if punctuation is not followed by a letter", function () {

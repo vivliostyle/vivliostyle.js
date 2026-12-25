@@ -837,7 +837,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         const leadingText =
           firstLetterView?.textContent
             .slice(0, firstLetterView.textContent.length - text.length)
-            .replace(/[\n\r]/g, " ") ?? "";
+            .replace(/[\n\r\f]/g, " ") ?? "";
         let containingBlock = position.parent;
         while (containingBlock?.inline && !containingBlock.establishesBFC) {
           containingBlock = containingBlock.parent;
