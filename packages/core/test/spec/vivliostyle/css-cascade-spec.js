@@ -1640,6 +1640,36 @@ describe("css-cascade", function () {
       });
     });
 
+    describe("form control states", function () {
+      it("compiles to a check of the initial state (Issue #2522)", function (done) {
+        parseCascade(
+          "input:REQUIRED { color: red } select:optional { color: red }",
+          done,
+          function (cascade) {
+            const action = cascade.tags.get("input");
+            expect(action.condition).toEqual(
+              jasmine.any(adapt_csscasc.MatchesNativeSelectorAction),
+            );
+            expect(action.condition.selector).toBe(":required");
+            expect(action.chained.specificity).toBe(257);
+            expect(cascade.tags.get("select").condition.selector).toBe(
+              ":optional",
+            );
+          },
+        );
+      });
+
+      it("voids the rule for the functional form", function (done) {
+        parseCascade(
+          ":required(x) { color: red } q { color: blue }",
+          done,
+          function (cascade) {
+            expect(Array.from(cascade.tags.keys())).toEqual(["q"]);
+          },
+        );
+      });
+    });
+
     describe(":dir()", function () {
       it("compiles to a directionality check", function (done) {
         parseCascade("p:dir(rtl) { color: red }", done, function (cascade) {
