@@ -327,7 +327,7 @@ export function loadElement(
             imgElem.loading = "eager";
           }
           imgElem.src = src;
-          if (alt) {
+          if (alt != null) {
             imgElem.alt = alt;
           }
           // Handle already cached images
@@ -340,7 +340,7 @@ export function loadElement(
           }
         } else {
           (elem as any).src = src;
-          if (alt) {
+          if (alt != null) {
             (elem as any).alt = alt;
           }
         }

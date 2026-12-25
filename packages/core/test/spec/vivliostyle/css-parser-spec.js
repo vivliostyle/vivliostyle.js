@@ -466,6 +466,23 @@ describe("css-parser", function () {
     });
 
     describe("tokenizer recovery", function () {
+      it("parses escaped characters in url() (Issue #2785)", function () {
+        const { URL, IDENT } = adapt_csstok.TokenType;
+        for (const [text, url] of [
+          [String.raw`url("a\"b\\") x`, 'a"b\\'],
+          [String.raw`url('a\'b(c)') x`, "a'b(c)"],
+          [String.raw`url(a\)b\(\"\ c) x`, 'a)b(" c'],
+          [String.raw`url("a\22 b\62") x`, 'a"bb'],
+          [String.raw`url(\\) x`, "\\"],
+          [String.raw`url( \)a ) x`, ")a"],
+        ]) {
+          const tokens = tokenize(text);
+          expect(tokens[0].type).withContext(text).toBe(URL);
+          expect(tokens[0].text).withContext(text).toBe(url);
+          expect(tokens[1].type).withContext(text).toBe(IDENT);
+        }
+      });
+
       it("advances past standalone invalid delimiter characters after previous tokens", function () {
         var tokens = tokenize("a `");
 

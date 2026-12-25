@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Escaped quotation marks in url()</title>
+    <style>
+      @page {
+        size: 400px 260px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p {
+        padding: 8px;
+        background: red;
+      }
+      .double {
+        background: url("data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"100%\" height=\"100%\" fill=\"lime\"/></svg>");
+      }
+      .single {
+        background: url('data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\'><rect width=\'100%\' height=\'100%\' fill=\'lime\'/></svg>');
+      }
+      .after {
+        background: lime;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="double">Green background (escaped double quotes)</p>
+    <p class="single">Green background (escaped single quotes)</p>
+    <p class="after">Green background (rule after them)</p>
+  </body>
+</html>

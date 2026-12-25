@@ -1889,7 +1889,7 @@ export class Tokenizer {
           position -= 2;
           break;
         case Action.URL:
-          tokenPosition = position++;
+          tokenPosition = position;
           actions = actionsURLInside;
           continue;
         case Action.URL1:
@@ -1923,7 +1923,7 @@ export class Tokenizer {
             if (
               input
                 .substring(backslashPos + 1, position + 1)
-                .match(/^[0-9a-fA-F]{0,6}(\r\n|[\n\r])|[ \t]$/)
+                .match(/^[0-9a-fA-F]{0,6}(\r\n|[\n\r\t ])$/)
             ) {
               // valid, keep going
               position++;
@@ -1982,6 +1982,10 @@ export class Tokenizer {
           break;
         case Action.URLESC:
           backslashPos = position++;
+          if (/^[^0-9a-fA-F\s]/.test(input.charAt(position))) {
+            // An escaped quote or parenthesis does not end the URL
+            position++;
+          }
           continue;
         case Action.IDESCH:
           position++;
