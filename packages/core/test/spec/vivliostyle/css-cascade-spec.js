@@ -1985,6 +1985,30 @@ describe("css-cascade", function () {
       expect(matches(element, ":dir(ltr)")).toBe(false);
     });
 
+    it("matches the initial states of form controls (Issue #2522)", function () {
+      const doc = new DOMParser().parseFromString(
+        `<input id="a" required placeholder="x" />
+        <input id="b" placeholder="x" value="y" readonly />
+        <input id="c" type="radio" name="n" />
+        <input id="d" type="radio" name="m" checked />
+        <p id="e" contenteditable="true"></p>
+        <p id="f"></p>`,
+        "text/html",
+      );
+      const matching = (selector) =>
+        [...doc.querySelectorAll("[id]")]
+          .filter((element) => matches(element, selector))
+          .map((element) => element.id)
+          .join("");
+      expect(matching(":required")).toBe("a");
+      expect(matching(":optional")).toBe("bcd");
+      expect(matching(":placeholder-shown")).toBe("a");
+      expect(matching(":indeterminate")).toBe("c");
+      expect(matching(":default")).toBe("d");
+      expect(matching(":read-write")).toBe("ae");
+      expect(matching(":read-only")).toBe("bcdf");
+    });
+
     it("hands the selector to the matcher for every element it answers for", function () {
       var first = {
         matches: jasmine.createSpy("matches").and.returnValue(true),
