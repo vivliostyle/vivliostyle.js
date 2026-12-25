@@ -926,6 +926,20 @@ describe("css-validator", function () {
       );
     });
 
+    it("stores properties validated by the browser under the lowercased name (Issue #2633)", function (done) {
+      parseCascade(
+        "div { OVERFLOW-X: hidden; -WEBKIT-Line-Clamp: 2; --Custom: 1 }",
+        done,
+        function (cascade) {
+          expect(Object.keys(cascade.tags.get("div").style).sort()).toEqual([
+            "--Custom",
+            "-webkit-line-clamp",
+            "overflow-x",
+          ]);
+        },
+      );
+    });
+
     it("does not cache a browser shorthand miss for unresolved var values", function () {
       var validatorSet = adapt_cssvalid.baseValidatorSet();
       spyOn(validatorSet, "expandBrowserShorthand").and.callFake(

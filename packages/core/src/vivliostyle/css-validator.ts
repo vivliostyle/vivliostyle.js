@@ -2853,12 +2853,12 @@ export class ValidatorSet {
     let prefix = "";
     const origName = name;
     name = name.toLowerCase();
+    const lowerCaseName = name;
     const r = name.match(/^-([a-z]+)-([-a-z0-9]+)$/);
     if (r) {
       prefix = r[1];
       name = r[2];
     }
-    const shorthandName = prefix ? origName : name;
     if (containsVar(value)) {
       if (name === "white-space-trim") {
         // A var() value can resolve to a trim keyword after the cascade has
@@ -2874,12 +2874,12 @@ export class ValidatorSet {
       }
       // Register browser-supported shorthands before var() resolution so the
       // later cascade pass can still expand mixed shorthand/longhand usage.
-      this.getShorthand(shorthandName, value);
+      this.getShorthand(lowerCaseName, value);
       // Store the declaration under the name the rest of the engine looks up.
-      // The non-var path below stores the lowercased name for properties
-      // Vivliostyle validates itself, and consumers such as passPostProperties
-      // and transferPropsToRoot() look them up that way.
-      receiver.simpleProperty(shorthandName, value, important);
+      // The non-var path below stores the lowercased name too, and consumers
+      // such as passPostProperties and transferPropsToRoot() look them up that
+      // way.
+      receiver.simpleProperty(lowerCaseName, value, important);
       return;
     }
     if (
@@ -2902,7 +2902,7 @@ export class ValidatorSet {
     const probeText = Css.isRollbackValue(value) ? "unset" : value.toString();
     if (!px || !px.has(prefix)) {
       if (CSS.supports(origName, probeText)) {
-        const shorthand = this.getShorthand(shorthandName, probeText)?.clone(
+        const shorthand = this.getShorthand(lowerCaseName, probeText)?.clone(
           scope,
         );
         if (shorthand) {
@@ -2916,7 +2916,7 @@ export class ValidatorSet {
           }
         } else {
           // Browser supports this property
-          receiver.simpleProperty(origName, value, important);
+          receiver.simpleProperty(lowerCaseName, value, important);
         }
       } else if (prefix && !Base.knownPrefixes.includes(`-${prefix}-`)) {
         // Ignore properties with unknown prefix to avoid unnecessary warnings
