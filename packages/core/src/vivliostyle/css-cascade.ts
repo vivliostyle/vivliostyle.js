@@ -8540,7 +8540,7 @@ export class CascadeParserHandler
             ns,
             name,
             createAttributeValueRegExp(
-              `(^|\\s)${escapeRegExpForAttributeValue(value, modifier)}(\$|\\s)`,
+              `(^|\\s)${escapeRegExpForAttributeValue(value, modifier)}($|\\s)`,
             ),
             modifier,
           );
@@ -8550,7 +8550,7 @@ export class CascadeParserHandler
           ns,
           name,
           createAttributeValueRegExp(
-            `^${escapeRegExpForAttributeValue(value, modifier)}(\$|-)`,
+            `^${escapeRegExpForAttributeValue(value, modifier)}($|-)`,
           ),
           modifier,
         );
@@ -8575,7 +8575,7 @@ export class CascadeParserHandler
             ns,
             name,
             createAttributeValueRegExp(
-              `${escapeRegExpForAttributeValue(value, modifier)}\$`,
+              `${escapeRegExpForAttributeValue(value, modifier)}$`,
             ),
             modifier,
           );
