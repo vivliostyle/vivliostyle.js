@@ -477,6 +477,15 @@ function markerImageMethod(computedStyle: {
   return sized ? "content" : sized === null ? "native" : "element";
 }
 
+/**
+ * Whether the marker is left to the `list-style-image` of the list item, if it
+ * is not generated as an element (see markerImageMethod())
+ */
+function usesListStyleImage(computedStyle: { [key: string]: Css.Val }) {
+  const method = markerImageMethod(computedStyle);
+  return method === "native" || method === "element";
+}
+
 function applyWebKitMarkerFallback(computedStyle: {
   [key: string]: Css.Val;
 }): boolean {
@@ -3159,7 +3168,11 @@ export class ViewFactory
       // is resolved when the marker properties are extracted.
       const markerTransform = computedStyle["--viv-marker-text-transform"];
       const marker = computedStyle["--viv-marker-content"];
-      if (marker && TextTransform.isFullWidth(markerTransform)) {
+      if (
+        marker &&
+        TextTransform.isFullWidth(markerTransform) &&
+        !usesListStyleImage(computedStyle)
+      ) {
         computedStyle["--viv-marker-source"] = marker;
         computedStyle["--viv-marker-content"] = TextTransform.transformMarker(
           marker,
@@ -3552,8 +3565,7 @@ export class ViewFactory
         // Keep display: list-item so the browser's native ::marker is used.
         if (firstTime && !(markerNone && Base.browserType === "webkit")) {
           tag = "li";
-          const imageMethod = markerImageMethod(computedStyle);
-          if (imageMethod && imageMethod !== "content") {
+          if (usesListStyleImage(computedStyle)) {
             // Leave the image to list-style-image
             delete computedStyle["--viv-marker-content"];
           } else if (markerContent && !markerNone) {

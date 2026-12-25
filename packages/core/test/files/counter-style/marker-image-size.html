@@ -50,6 +50,9 @@
       .large-marker li::marker {
         font-size: 2em;
       }
+      .full-width-marker li::marker {
+        text-transform: full-width;
+      }
       .before::before {
         content: "Generated: ";
       }
@@ -130,6 +133,10 @@
     </ul>
     <ul class="ratio" dir="rtl">
       <li>Marker on the right</li>
+    </ul>
+    <p>With text-transform: full-width, the space can be wider:</p>
+    <ul class="ratio full-width-marker">
+      <li>::marker with text-transform: full-width</li>
     </ul>
     <p class="page">In list items that start with other content:</p>
     <ul class="ratio">
