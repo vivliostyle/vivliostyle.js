@@ -1138,6 +1138,11 @@ module.exports = [
         file: "counter-style/cjk-names.html",
         title: "New names of the CJK counter styles (Issue #2459)",
       },
+      {
+        file: "counter-style/reversed-list.html",
+        title:
+          "Reversed lists and explicit resets of the list-item counter (Issue #2468, Issue #2526)",
+      },
     ],
   },
   {

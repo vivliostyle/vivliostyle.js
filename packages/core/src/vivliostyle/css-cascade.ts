@@ -4317,6 +4317,33 @@ function buildDeferredStringSetVal(
   return val;
 }
 
+/** Whether the HTML attribute has a valid integer value */
+function hasIntegerAttribute(element: Element | null, name: string): boolean {
+  return /^\s*[-+]?\d/.test(element?.getAttribute(name) ?? "");
+}
+
+function isReversedList(list: HTMLElement): boolean {
+  return list.localName === "ol" && list.hasAttribute("reversed");
+}
+
+/**
+ * Get the value that an `ol` or `ul` element resets the list-item counter to:
+ * the number of the first item before its increment. A reversed list without a
+ * start value starts at the number of its items. (Issue #2468)
+ * https://html.spec.whatwg.org/multipage/grouping-content.html#concept-ol-start
+ */
+function getInitialListItemCount(list: HTMLOListElement): number {
+  if (!isReversedList(list)) {
+    return (list.start ?? 1) - 1;
+  }
+  const start = hasIntegerAttribute(list, "start")
+    ? list.start
+    : Array.from(list.querySelectorAll("li:not([hidden])")).filter(
+        (item) => item.parentElement.closest("ol, ul") === list,
+      ).length;
+  return start + 1;
+}
+
 export class ContentPropVisitor extends Css.FilterVisitor {
   /** Whether content(first-letter) is being evaluated */
   private inFirstLetter = false;
@@ -5807,6 +5834,8 @@ export class CascadeInstance {
   isFirst: boolean = true;
   isRoot: boolean = true;
   counters: CounterValues = Object.create(null);
+  /** The `ol` elements whose list-item counter counts down (Issue #2468) */
+  private readonly reversedLists = new WeakSet<Element>();
   lastCounterChanges: string[] = [];
   lastCounterChangeTypes: {
     [key: string]: "reset" | "set" | "increment";
@@ -6228,18 +6257,33 @@ export class CascadeInstance {
       if (!resetMap) {
         resetMap = Object.create(null) as { [key: string]: number };
       }
-      resetMap["list-item"] = ((this.currentElement as any)?.start ?? 1) - 1;
+      // An explicit `counter-reset: list-item` has priority (Issue #2526)
+      if (resetMap["list-item"] === undefined) {
+        const list = this.currentElement as HTMLOListElement;
+        resetMap["list-item"] = getInitialListItemCount(list);
+        if (isReversedList(list)) {
+          this.reversedLists.add(list);
+        }
+      }
     }
     if (Display.isListItem(displayVal)) {
       if (!incrementMap) {
         incrementMap = Object.create(null) as { [key: string]: number };
       }
-      incrementMap["list-item"] = incrementMap["list-item"] ?? 1;
+      const parent =
+        props === elementStyle
+          ? this.currentElement?.parentElement
+          : this.currentElement;
+      incrementMap["list-item"] ??= this.reversedLists.has(
+        parent?.closest("ol, ul"),
+      )
+        ? -1
+        : 1;
       // The HTML value attribute applies to the element itself, not to its
       // ::before or ::after (props of a pseudo-element)
       if (
         props === elementStyle &&
-        /^\s*[-+]?\d/.test(this.currentElement?.getAttribute("value") ?? "")
+        hasIntegerAttribute(this.currentElement, "value")
       ) {
         if (!setMap) {
           setMap = Object.create(null) as { [key: string]: number };

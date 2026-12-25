@@ -6563,6 +6563,7 @@ describe("counter properties on elements", function () {
       context: {},
       counters: Object.create(null),
       counterScoping: [Object.create(null)],
+      reversedLists: new WeakSet(),
       lastCounterChanges: [],
       lastCounterChangeTypes: Object.create(null),
       isDocumentCascade: false,
@@ -6724,6 +6725,67 @@ describe("counter properties on elements", function () {
         "footnote",
       ),
     ).toEqual(["1", "2"]);
+  });
+
+  /** Get the list-item values of the items of lists, given by their HTML */
+  function getListItemTexts(html) {
+    return getCounterTexts(
+      html.replace(/<li\b/g, '<li data-css="display: list-item"'),
+      "list-item",
+    ).join(" ");
+  }
+
+  it("counts down in reversed lists (Issue #2468)", function () {
+    expect(getListItemTexts("<ol reversed><li><li><li></ol>")).toBe("3 2 1");
+    expect(getListItemTexts("<ol reversed start=3><li><li></ol>")).toBe("3 2");
+    expect(getListItemTexts("<ol reversed start=a><li><li></ol>")).toBe("2 1");
+    expect(getListItemTexts("<ol reversed><li><li value=10><li></ol>")).toBe(
+      "3 10 9",
+    );
+    expect(getListItemTexts("<ul reversed><li><li></ul>")).toBe("1 2");
+  });
+
+  it("counts only the items of the reversed list itself (Issue #2468)", function () {
+    expect(
+      getListItemTexts(
+        "<ol reversed><li><ol><li><li></ol><li><ul><li></ul></ol>",
+      ),
+    ).toBe("2 2.1 2.2 1 1.1");
+    expect(getListItemTexts("<ol reversed><div><li><li></div><li></ol>")).toBe(
+      "3 2 1",
+    );
+  });
+
+  it("uses an explicit counter-increment in reversed lists (Issue #2468)", function () {
+    expect(
+      getCounterTexts(
+        `<ol reversed start="5">
+          <li data-css="display: list-item; counter-increment: list-item -3"></li>
+          <li data-css="display: list-item"></li>
+          <li data-css="display: list-item; counter-increment: n"></li>
+        </ol>`,
+        "list-item",
+      ),
+    ).toEqual(["3", "2", "1"]);
+  });
+
+  it("gives an explicit counter-reset: list-item priority over the list (Issue #2526)", function () {
+    const getTexts = (list) =>
+      getCounterTexts(
+        `${list}
+          <li data-css="display: list-item"></li>
+          <li data-css="display: list-item"></li>`,
+        "list-item",
+      ).join(" ");
+    expect(getTexts('<ol data-css="counter-reset: list-item -4">')).toBe(
+      "-4 -3 -2",
+    );
+    expect(getTexts('<ol start="5" data-css="counter-reset: n">')).toBe(
+      "4 5 6",
+    );
+    expect(getTexts('<ol reversed data-css="counter-reset: list-item">')).toBe(
+      "0 1 2",
+    );
   });
 
   it("gives an explicit counter-set: list-item priority over the value attribute", function () {
