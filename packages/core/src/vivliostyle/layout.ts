@@ -1903,7 +1903,14 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // like `position: absolute` elements. (Issue #2285)
     element.setAttribute("data-viv-float", floatSide);
     Base.setCSSProperty(element, "float", "none");
-    Base.setCSSProperty(element, "display", "inline-block");
+    // Keep the layout of a table, flex or grid container (Issue #2646)
+    Base.setCSSProperty(
+      element,
+      "display",
+      /^(table|flex|grid)$/.test(nodeContext.display)
+        ? `inline-${nodeContext.display}`
+        : "inline-block",
+    );
     Base.setCSSProperty(element, "vertical-align", "top");
     this.buildDeepElementView(nodeContext).then((nodeContextAfter) => {
       // maybePeelOff can remove an empty ::first-letter box while building it.
@@ -2071,12 +2078,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       }
       const insets = this.getComputedInsets(element);
       // Keep an auto block size, because percentages in the content must not be
-      // resolved against the measured size. (Issue #2713)
-      // The size of a table, flex or grid container is kept as measured above
-      // with `display: inline-block`.
-      const autoSizeProp =
+      // Keep an auto or fixed block size. Percentages in the content must not be
+      // resolved against the measured size (Issue #2713), and the block size of
+      // a table does not include its caption.
+      const blockSizeProp =
         nodeContext.vertical !== this.vertical ||
-        /table|flex|grid/.test(nodeContext.display) ||
         LayoutHelper.REPLACED_OR_CONTROL.test(element.localName)
           ? null
           : this.vertical
@@ -2084,8 +2090,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             : "height";
       const setSize = (prop: string, size: number) => {
         if (
-          prop !== autoSizeProp ||
-          !/^(auto)?$/.test(Base.getCSSProperty(element, prop))
+          prop !== blockSizeProp ||
+          Base.getCSSProperty(element, prop).includes("%")
         ) {
           Base.setCSSProperty(element, prop, `${size}px`);
         }
