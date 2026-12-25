@@ -3789,6 +3789,8 @@ export class StyleInstance
       this.styler.cascade.applyVarFilter([cascadedPageStyle], null);
     }
 
+    CssPage.resolveEmInPageStyle(cascadedPageStyle, this);
+
     // Calculate calc()
     this.styler.cascade.applyCalcFilter(cascadedPageStyle, this.styler.context);
 

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>em units in the page context and its margin boxes</title>
+    <style>
+      @page {
+        size: 480px 320px;
+        font: 40px/1 sans-serif;
+        /* 60px, 80px */
+        margin: 1.5em 2em;
+        /* 20px */
+        padding: 0.5em;
+        /* 4px */
+        border: 0.1em solid blue;
+
+        @top-left {
+          content: "20px";
+          font-size: 0.5em;
+          /* 80px */
+          width: 4em;
+          background: lime;
+        }
+        @bottom-left {
+          content: "40px";
+          /* 160px */
+          width: 4em;
+          background: lime;
+        }
+      }
+      html {
+        font: 16px/20px sans-serif;
+      }
+      body {
+        margin: 0;
+      }
+      div {
+        height: 152px;
+        background: silver;
+      }
+    </style>
+  </head>
+  <body>
+    <div>
+      The blue border is 80px from the left and right edges of the page, and
+      60px from the top and bottom edges. The gray box fills it with 20px of
+      padding. The lower green box is twice as wide as the upper one.
+    </div>
+  </body>
+</html>

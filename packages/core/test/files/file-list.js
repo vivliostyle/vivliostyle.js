@@ -36,6 +36,11 @@ module.exports = [
         title: "Default border width of a button and line wrapping (PR #2286)",
       },
       {
+        file: "shorthand-browser-values.html",
+        title:
+          "Shorthand values that only the browser knows (Issue #2773, Issue #2740)",
+      },
+      {
         file: "progress-meter-appearance-none.html",
         title: "progress and meter with appearance: none (Issue #2675)",
       },
@@ -102,6 +107,10 @@ module.exports = [
       {
         file: "object-embed-image.html",
         title: "Images in object and embed elements (Issue #2712)",
+      },
+      {
+        file: "iframe-srcdoc-relative-url.html",
+        title: "Relative URLs in the srcdoc of an iframe (Issue #2686)",
       },
       {
         file: "iframe-page-break.html",
@@ -925,6 +934,14 @@ module.exports = [
           "leader() with ::before and ::after pseudo-elements (Vertical, PR #1582)",
       },
       {
+        file: "leader/block-before.html",
+        title: "leader() in ::before of a block (Issue #2691)",
+      },
+      {
+        file: "leader/block-before-vertical.html",
+        title: "leader() in ::before of a block (Vertical, Issue #2691)",
+      },
+      {
         file: "leader/long-content.html",
         title: "leader() with long content (PR #1582)",
       },
@@ -1076,6 +1093,10 @@ module.exports = [
       {
         file: "content-alternative-text.html",
         title: "Alternative text in the content property (Issue #2781)",
+      },
+      {
+        file: "open-pseudo-class.html",
+        title: "The :open pseudo-class (Issue #2505)",
       },
       {
         file: "counter-style/list-style-position.html",
@@ -1548,6 +1569,10 @@ module.exports = [
   {
     category: "Page properties and margin boxes",
     files: [
+      {
+        file: "page-em-units.html",
+        title: "em units in @page and page-margin boxes (Issue #2689)",
+      },
       {
         file: "outline-offset-at-page.html",
         title: "outline-offset on @page (Issue #2000)",

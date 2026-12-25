@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Shorthand values that only the browser knows</title>
+    <style>
+      @page {
+        size: 500px 440px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+        --color: red;
+        --width: 50px;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+      .emphasis {
+        line-height: 32px;
+      }
+      .emphasis span:first-child {
+        text-emphasis: "x" red;
+      }
+      .emphasis span:last-child {
+        text-emphasis: "x" var(--color);
+      }
+      .outline span:first-child {
+        outline: auto red;
+      }
+      .outline span:last-child {
+        outline: auto var(--color);
+      }
+      .columns {
+        margin-bottom: 16px;
+        background: #eee;
+      }
+      ul {
+        margin: 0;
+        padding: 0 0 0 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="emphasis">
+      Red x marks: <span>without var()</span>, <span>with var()</span>
+    </p>
+    <p class="outline">
+      Outlines (red in Chromium): <span>without var()</span>, <span>with var()</span>
+    </p>
+    <div class="columns" style="columns: calc(1 + 1)">
+      Two columns, without var(). Two columns, without var(). Two columns,
+      without var().
+    </div>
+    <div class="columns" style="columns: calc(1 + 1) var(--width)">
+      Two columns, with var(). Two columns, with var(). Two columns, with var().
+    </div>
+    <ul>
+      <li style="list-style: symbols(cyclic '*') outside">
+        The marker is an asterisk.
+      </li>
+    </ul>
+  </body>
+</html>
