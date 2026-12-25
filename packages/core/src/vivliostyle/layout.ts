@@ -579,6 +579,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * float element, it is not affected by the browser's column breaking.
    */
   private readonly cssFloatAfterEdges = new WeakMap<Element, number>();
+  /**
+   * The CSS floats processed by layoutFloat() that belong beside the preceding
+   * float, also when they do not fit there in the block direction.
+   */
+  private readonly cssFloatsBesidePrevious = new WeakSet<Element>();
 
   readonly pageFloatLayoutContext: PageFloats.AttachedPageFloatLayoutContext;
 
@@ -2020,7 +2025,29 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       );
       // Handle clear property on inline floats (Issue #1803)
       const clearLR = this.resolveFloatClearSide(nodeContext, floatSide);
-      this.placeFloatHorBox(floatHorBox, x1, x2, floatSide, clearLR);
+      const previousTop = this.bottommostFloatTop * this.getBoxDir();
+      let rowHorBox = floatHorBox;
+      let placed = this.placeFloatHorBox(
+        floatHorBox,
+        x1,
+        x2,
+        floatSide,
+        clearLR,
+      );
+      if (!placed) {
+        // A float that does not fit in the column gets no position. Try a thin
+        // box at the block-start edge of the preceding float instead.
+        rowHorBox = new GeometryUtil.Rect(
+          floatHorBox.x1,
+          previousTop,
+          floatHorBox.x2,
+          previousTop + 1,
+        );
+        placed = this.placeFloatHorBox(rowHorBox, x1, x2, floatSide, clearLR);
+      }
+      if (placed && rowHorBox.y1 - previousTop < 1) {
+        this.cssFloatsBesidePrevious.add(element);
+      }
       if (this.vertical) {
         floatBox = GeometryUtil.unrotateBox(floatHorBox, this.getBoxDir());
       }
@@ -2429,6 +2456,68 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         ),
       )
     );
+  }
+
+  /**
+   * Whether the break is between two CSS floats side by side, i.e. whose
+   * block-start edges are the same. Such a break leaves only a part of a row
+   * of floats on the page, so a break before the row is better. (Issue #2742)
+   */
+  isBreakInFloatRow(bp: Layout.EdgeBreakPosition): boolean {
+    // The floats before the break are in the reverse order.
+    const previousFloat = this.floatsBeforeBreakPositions.get(bp)?.[0];
+    const { viewNode, after } = bp.position;
+    if (!previousFloat || after || !LayoutHelper.isCssFloat(viewNode)) {
+      return false;
+    }
+    const float = viewNode as HTMLElement;
+    if (LayoutHelper.isDividedFloat(float) || this.isTallerThanColumn(float)) {
+      // The row does not fit on the next page either.
+      return false;
+    }
+    if (float.hasAttribute("data-viv-float")) {
+      return this.cssFloatsBesidePrevious.has(float);
+    }
+    const distance =
+      this.measureFloatBeforeEdge(float) -
+      this.measureFloatBeforeEdge(previousFloat as HTMLElement);
+    return Math.abs(distance) < 1;
+  }
+
+  /**
+   * Block-start edge of the margin box of a CSS float placed by the browser if
+   * it fitted in the column. The float itself can be in a later column of the
+   * browser, or moved by `position: relative`, so a thin float with the same
+   * inline size is measured instead.
+   */
+  private measureFloatBeforeEdge(float: HTMLElement): number {
+    const { float: floatSide, clear } =
+      this.clientLayout.getElementComputedStyle(float);
+    const [rect] = this.clientLayout.getElementClientRects(float);
+    const { left, right, top, bottom } = this.getComputedMargin(float);
+    const probe = float.ownerDocument.createElement("div");
+    Base.setCSSProperty(probe, "float", floatSide);
+    Base.setCSSProperty(probe, "clear", clear);
+    Base.setCSSProperty(
+      probe,
+      "width",
+      this.vertical ? "1px" : `${rect.width + left + right}px`,
+    );
+    Base.setCSSProperty(
+      probe,
+      "height",
+      this.vertical ? `${rect.height + top + bottom}px` : "1px",
+    );
+    float.before(probe);
+    const edge = this.getBeforeEdge(
+      LayoutHelper.getElementClientRectAdjusted(
+        this.clientLayout,
+        probe,
+        this.writingMode,
+      ),
+    );
+    probe.remove();
+    return edge;
   }
 
   /**

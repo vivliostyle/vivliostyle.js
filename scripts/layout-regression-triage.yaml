@@ -1539,6 +1539,27 @@
     - 17
     - 18
     - 19
+- id: "0492"
+  category: Float and clear
+  title: "Floats side by side at the end of the page (Issue #2742)"
+  file: float-row-at-page-end.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2747 (Issue #2742)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2742-side-by-side-floats-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-row-at-page-end.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-row-at-page-end.html&zoom=1&spread=false
+  pageCountActual: 9
+  pageCountBaseline: 7
+  diffPages:
+    - 4
+    - 5
+    - 6
+    - 7
 - id: "0493"
   category: Float and clear
   title: "Clearance and margins, vertical-rl (Issue #2618)"
