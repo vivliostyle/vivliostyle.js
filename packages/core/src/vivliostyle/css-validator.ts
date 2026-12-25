@@ -613,11 +613,10 @@ export class PrimitiveValidator extends PropertyValidator {
     } else if (this.units["%"]) {
       properties.push("font-stretch");
     }
-    const text = Css.withoutPageViewportUnits(func.toString());
-    // The result is checked after attr() is replaced. Not all browsers support
-    // attr() with a type. (Issue #2489)
-    const hasAttr = /\battr\(/i.test(text);
-    return properties.some((name) => hasAttr || CSS.supports(name, text));
+    const text = Css.withoutPageViewportUnits(
+      func.visit(new AttrSampleVisitor()).toString(),
+    );
+    return properties.some((name) => CSS.supports(name, text));
   }
 
   override visitExpr(expr: Css.Expr): Css.Val | null {
@@ -875,6 +874,33 @@ function validatorSupportsAttrType(
       }
   }
   return false;
+}
+
+/**
+ * Replaces attr() with a number, length or percentage of its type, to check
+ * math functions in which it is used before its value is known. Not all
+ * browsers support attr() with a type. (Issue #2489)
+ */
+class AttrSampleVisitor extends Css.FilterVisitor {
+  override visitFunc(func: Css.Func): Css.Val {
+    const type = parseAttrFunction(func)?.type;
+    if (type?.kind === "unit") {
+      return new Css.Numeric(1, canonicalAttrUnit(type.unit));
+    }
+    if (type?.kind === "syntax") {
+      switch (type.syntax) {
+        case "<integer>":
+        case "<number>":
+          return new Css.Num(1);
+        case "<length>":
+        case "<length-percentage>":
+          return new Css.Numeric(1, "px");
+        case "<percentage>":
+          return new Css.Numeric(1, "%");
+      }
+    }
+    return super.visitFunc(func);
+  }
 }
 
 function createAttrPrimitiveValidator(

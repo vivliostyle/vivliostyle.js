@@ -1425,14 +1425,16 @@ describe("css-validator", function () {
         `div {
           width: max(attr(data-w type(<length>)));
           height: min(attr(data-h px), 100px);
-          color: max(attr(data-w type(<length>)));
+          line-height: max(attr(data-n type(<number>)), 1.5);
+          margin-left: max(foo-attr(1px));
         }`,
         done,
         function (cascade) {
           const style = cascade.tags.get("div").style;
           expect(style["width"]).toBeDefined();
           expect(style["height"]).toBeDefined();
-          expect(style["color"]).toBeUndefined();
+          expect(style["line-height"]).toBeDefined();
+          expect(style["margin-left"]).toBeUndefined();
         },
       );
     });
