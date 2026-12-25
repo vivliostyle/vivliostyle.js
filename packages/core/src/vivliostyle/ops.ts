@@ -1788,7 +1788,11 @@ export class StyleInstance
   updateStartSide(layoutPosition: Vtree.LayoutPosition) {
     for (const name in layoutPosition.flowPositions) {
       const flowPos = layoutPosition.flowPositions[name];
-      if (flowPos && flowPos.positions.length > 0) {
+      if (
+        flowPos &&
+        flowPos.positions.length > 0 &&
+        flowPos.startBreakType !== Break.START_MARGIN_BREAK
+      ) {
         const flowChunk = flowPos.positions[0].flowChunk;
         if (this.getConsumedOffset(flowPos) === flowChunk.startOffset) {
           const flowChunkBreakBefore =
@@ -2328,8 +2332,9 @@ export class StyleInstance
                       repeatedIndices.push(index);
                     }
                     // forced break or "auto"
-                    flowPosition.startBreakType =
-                      Break.breakValueToStartBreakType(column.pageBreakType);
+                    flowPosition.startBreakType = column.pushedOutByStartMargin
+                      ? Break.START_MARGIN_BREAK
+                      : Break.breakValueToStartBreakType(column.pageBreakType);
                   }
                   if (endOfColumn) {
                     loopFrame.breakLoop();

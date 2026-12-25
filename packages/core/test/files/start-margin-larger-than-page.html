@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Block-start margins larger than the page (Issue #2688)</title>
+    <style>
+      @page {
+        size: 300px 200px;
+        margin: 20px;
+      }
+      @page named {
+        background: lightcyan;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .large {
+        margin-top: 250px;
+        background: gold;
+      }
+      .page {
+        break-before: page;
+      }
+      .tall {
+        margin-top: -210px;
+        height: 140px;
+        background: lightpink;
+      }
+      .box {
+        border: 1px solid;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="large">
+      1. This text must be at the top of the second page, after an empty page.
+    </p>
+    <p>Text</p>
+    <p class="page large">
+      2. This text must be at the top of the fourth page, after an empty page.
+    </p>
+    <div class="page">
+      <div class="large">
+        <p class="large box">
+          3. This box must be at the top of the sixth page, after an empty page.
+        </p>
+      </div>
+    </div>
+    <p>Text</p>
+    <p class="large">
+      4. This text must be at the top of the seventh page. No page is empty
+      before it.
+    </p>
+    <p class="large" style="page: named">
+      5. This text must be at the top of the ninth page. The eighth page must be
+      empty. Both pages have a background color.
+    </p>
+    <div class="page large">
+      <p class="tall">6. Tenth page, 40px below the top</p>
+    </div>
+  </body>
+</html>

@@ -979,6 +979,7 @@ export class NodeContext implements Vtree.NodeContext {
   containingBlockForAbsolute: boolean = false;
   breakBefore: string | null = null;
   breakAfter: string | null = null;
+  startMarginTruncatable: boolean = false;
   viewNode: Element | Text | null = null;
   clearSpacer: Element | null = null;
   inheritedProps: { [key: string]: number | string | Css.Val | undefined };
@@ -1091,6 +1092,7 @@ export class NodeContext implements Vtree.NodeContext {
     this.breakWord = this.parent ? this.parent.breakWord : false;
     this.breakBefore = null;
     this.breakAfter = null;
+    this.startMarginTruncatable = false;
     this.nodeShadow = null;
     this.establishesBFC = false;
     this.containingBlockForAbsolute = false;
@@ -1158,6 +1160,7 @@ export class NodeContext implements Vtree.NodeContext {
     np.afterIfContinues = this.afterIfContinues;
     np.footnotePolicy = this.footnotePolicy;
     np.pageType = this.pageType;
+    np.startMarginTruncatable = this.startMarginTruncatable;
     np.blockContainer = this.blockContainer;
     return np;
   }

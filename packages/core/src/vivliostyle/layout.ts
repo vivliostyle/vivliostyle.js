@@ -517,6 +517,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   breakPositions: BreakPosition.BreakPosition[] = [];
   pageBreakType: string | null = null;
   forceNonfitting: boolean = true;
+  pushedOutByStartMargin: boolean = false;
   leftFloatEdge: number = 0; // bottom of the bottommost left float
   rightFloatEdge: number = 0; // bottom of the bottommost right float
   bottommostFloatTop: number = 0; // Top of the bottommost float
@@ -5259,6 +5260,42 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     return found;
   }
 
+  /**
+   * Whether the first content of the column is out of the column because of a
+   * block-start margin that an unforced break before it would truncate.
+   * (Issue #2688)
+   */
+  private isPushedOutByStartMargin(nodeContext: Vtree.NodeContext): boolean {
+    if (this.pseudoParent || this instanceof PageFloatArea) {
+      return false;
+    }
+    const blockSize = this.getBoxDir() * (this.footnoteEdge - this.beforeEdge);
+    let largeMargin = 0;
+    let negativeMargin = 0;
+    let truncatable = false;
+    for (let nc = nodeContext; nc; nc = nc.parent) {
+      if (nc.viewNode?.nodeType === 1) {
+        const margin = this.getComputedMargin(nc.viewNode as Element);
+        const start = !this.vertical
+          ? margin.top
+          : this.getBoxDir() < 0
+            ? margin.right
+            : margin.left;
+        negativeMargin = Math.min(negativeMargin, start);
+        if (start >= blockSize && start > largeMargin) {
+          largeMargin = start;
+          // The block-start margin of a box with another writing mode is on
+          // another side.
+          truncatable =
+            nc.startMarginTruncatable && nc.vertical === this.vertical;
+        }
+      }
+    }
+    // The content can start within the column if the margin collapses with a
+    // negative one.
+    return truncatable && largeMargin + negativeMargin >= blockSize;
+  }
+
   doFinishBreak(
     nodeContext: Vtree.NodeContext | null,
     overflownNodeContext: Vtree.NodeContext | null,
@@ -5277,7 +5314,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     let forceRemoveSelf = false;
     if (!nodeContext) {
       // Last resort
-      if (this.forceNonfitting && (!this.isFootnote || this.forceFootnote)) {
+      if (
+        this.forceNonfitting &&
+        (!this.isFootnote || this.forceFootnote) &&
+        !(this.pushedOutByStartMargin =
+          this.isPushedOutByStartMargin(overflownNodeContext))
+      ) {
         Logging.logger.warn("Could not find any page breaks?!!");
         this.skipTailEdges(overflownNodeContext).then((nodeContext) => {
           if (nodeContext) {
@@ -7418,6 +7460,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     this.computedBlockSize = 0;
     this.overflown = false;
     this.pageBreakType = null;
+    this.pushedOutByStartMargin = false;
     this.lastAfterPosition = null;
     this.lastLineStride = 0;
   }

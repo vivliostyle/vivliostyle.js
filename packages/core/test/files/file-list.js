@@ -1839,6 +1839,10 @@ module.exports = [
         title:
           "Line fitting with line-height smaller than font ascent + descent, vertical writing-mode (Issue #2163)",
       },
+      {
+        file: "start-margin-larger-than-page.html",
+        title: "Block-start margins larger than the page (Issue #2688)",
+      },
     ],
   },
   {

@@ -158,6 +158,39 @@ describe("vgen", function () {
     });
   });
 
+  describe("getBreakTypeAt", function () {
+    let factory, box;
+
+    function breakTypeAfter(startBreakType) {
+      factory.context = {
+        currentLayoutPosition: { flowPositions: { body: { startBreakType } } },
+      };
+      return factory.getBreakTypeAt(box);
+    }
+
+    beforeEach(function () {
+      const view = document.createElement("div");
+      view.innerHTML = "<p></p>";
+      factory = Object.create(Vgen.ViewFactory.prototype);
+      factory.flowName = "body";
+      factory.viewport = { window };
+      const { documentElement, body } = document;
+      const root = new Vtree.NodeContext(documentElement, null, 0, null);
+      root.viewNode = view;
+      box = Vtree.NodeContext.childOf(body, root, 1);
+      box.viewNode = view.firstChild;
+    });
+
+    it("is a forced break at the beginning of the document", function () {
+      expect(breakTypeAfter(null)).toBe("page");
+      expect(breakTypeAfter("auto")).toBe("page");
+    });
+
+    it("is an unforced break if a margin moved the box from an empty column", function () {
+      expect(breakTypeAfter("start-margin")).toBe("auto");
+    });
+  });
+
   describe("createHiddenSVG", function () {
     function create(
       html,
