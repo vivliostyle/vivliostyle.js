@@ -1855,6 +1855,24 @@ span[data-viv-leader] {
 [data-viv-style~="--viv-marker-font-variant-east-asian"]::marker {
   font-variant-east-asian: var(--viv-marker-font-variant-east-asian);
 }
+[data-viv-style~="--viv-marker-font-feature-settings"]::marker {
+  font-feature-settings: var(--viv-marker-font-feature-settings);
+}
+[data-viv-style~="--viv-marker-font-kerning"]::marker {
+  font-kerning: var(--viv-marker-font-kerning);
+}
+[data-viv-style~="--viv-marker-font-stretch"]::marker {
+  font-stretch: var(--viv-marker-font-stretch);
+}
+[data-viv-style~="--viv-marker-font-variation-settings"]::marker {
+  font-variation-settings: var(--viv-marker-font-variation-settings);
+}
+[data-viv-style~="--viv-marker-letter-spacing"]::marker {
+  letter-spacing: var(--viv-marker-letter-spacing);
+}
+[data-viv-style~="--viv-marker-word-spacing"]::marker {
+  word-spacing: var(--viv-marker-word-spacing);
+}
 [data-viv-style~="--viv-marker-unicode-bidi"]::marker {
   unicode-bidi: var(--viv-marker-unicode-bidi);
 }

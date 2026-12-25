@@ -16,6 +16,8 @@
  * along with Vivliostyle.js.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import * as adapt_base from "../../../src/vivliostyle/base";
+import { VivliostylePolyfillCss } from "../../../src/vivliostyle/assets";
 import * as adapt_css from "../../../src/vivliostyle/css";
 // Registers the hook that converts page-break-* properties
 import "../../../src/vivliostyle/break";
@@ -2841,6 +2843,36 @@ describe("css-cascade", function () {
         expect(elementStyle["--viv-marker-content"].value.toString()).toBe(
           '"1. "',
         );
+      });
+
+      it("passes each allowed property to the native marker (Issue #2666, Issue #2508)", function () {
+        const names = adapt_csscasc.CascadeInstance.markerAllowedProps;
+        expect(names).toContain("letter-spacing");
+        expect(names).toContain("word-spacing");
+        for (const name of names) {
+          // white-space is taken from its longhands
+          if (name === "white-space") continue;
+          const elementStyle = listItemStyle(adapt_css.getName("decimal"));
+          newCascadeInstance().processMarkerPseudoelementProps(
+            { [name]: value(adapt_css.getName("test")) },
+            document.createElement("li"),
+            elementStyle,
+          );
+          const custom = `--viv-marker-${name}`;
+          expect(elementStyle[custom]?.value.toString())
+            .withContext(name)
+            .toBe("test");
+          const element = document.createElement("li");
+          adapt_base.setCSSProperty(element, custom, "test");
+          expect(element.getAttribute(adapt_base.STYLE_KEYS_ATTR))
+            .withContext(name)
+            .toContain(custom);
+          expect(VivliostylePolyfillCss)
+            .withContext(name)
+            .toContain(
+              `[data-viv-style~="${custom}"]::marker {\n  ${name}: var(${custom});\n}`,
+            );
+        }
       });
 
       it("resolves the marker content from list-style-image", function () {
