@@ -455,7 +455,10 @@ export class PrimitiveValidator extends PropertyValidator {
       return val;
     }
     if (this.allowed & ALLOW_IDENT) {
-      return ident;
+      // A CSS-wide keyword cannot be a name (Issue #2699)
+      return Css.isDefaultingValue(ident) || /^default$/i.test(ident.name)
+        ? null
+        : ident;
     }
     if (this.allowed & ALLOW_COLOR) {
       if (CSS.supports("color", ident.name)) {
@@ -2233,7 +2236,9 @@ export class ValidatorSet {
    * Parse the value of a shorthand into its longhands. The browser expands a
    * value that it accepts but the grammar of the shorthand does not cover, e.g.
    * `outline: auto red`, or `columns: calc(1 + 1)`, where the grammar takes the
-   * number for a width. (Issue #2773, Issue #2740)
+   * number for a width. (Issue #2773, Issue #2740) Longhands that only the
+   * browser knows are included, e.g. `column-height` in `columns: 2 / 100px`.
+   * (Issue #2446)
    */
   parseShorthand(
     shorthand: ShorthandValidator,
@@ -2263,7 +2268,15 @@ export class ValidatorSet {
       return result;
     }
     const values: ValueMap = {};
-    for (const prop of result.propList) {
+    const propList = [
+      ...result.propList,
+      ...Array.from(style).filter(
+        (prop) =>
+          // `background-position-x` is a part of `background-position`
+          !result.propList.some((name) => `${prop}-`.startsWith(`${name}-`)),
+      ),
+    ];
+    for (const prop of propList) {
       const text = style.getPropertyValue(prop);
       const parsed =
         text &&
@@ -2275,6 +2288,7 @@ export class ValidatorSet {
       values[prop] = parsed;
     }
     result.values = values;
+    result.propList = propList;
     result.error = false;
     return result;
   }

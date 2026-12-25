@@ -46,12 +46,12 @@ describe("css-validator", function () {
     return dispatchHandler.initialSlave;
   }
 
-  function parseCascade(cssText, done, callback) {
+  function parseCascade(cssText, done, callback, baseURL = null) {
     var handler = cascadeParserHandler(adapt_cssvalid.baseValidatorSet());
     handler.owner.startStylesheet(adapt_cssparse.StylesheetFlavor.AUTHOR);
     adapt_task.start(function () {
       adapt_cssparse
-        .parseStylesheetFromText(cssText, handler.owner, null, null)
+        .parseStylesheetFromText(cssText, handler.owner, baseURL, null)
         .then(function (result) {
           expect(result).toBe(true);
           callback(handler.finish(), handler);
@@ -889,6 +889,112 @@ describe("css-validator", function () {
     }
   });
 
+  describe("strings in image-set() (Issue #2602)", function () {
+    const base = "https://example.com/css/style.css";
+    const cases = {
+      'image-set("a.png" 1x, "/b.png" 2x)':
+        'image-set(url("https://example.com/css/a.png") 1x,url("https://example.com/b.png") 2x)',
+      'image-set("a.png")': 'image-set(url("https://example.com/css/a.png"))',
+      '-webkit-image-set("../a.png" 1x)':
+        '-webkit-image-set(url("https://example.com/a.png") 1x)',
+      'image-set("a.png" type("image/png") 1x)':
+        'image-set(url("https://example.com/css/a.png") type("image/png") 1x)',
+      'image-set("#a" 1x)': `image-set(url("${base}#a") 1x)`,
+      'image-set(url("a.png") 1x)':
+        'image-set(url("https://example.com/css/a.png") 1x)',
+    };
+    for (const value in cases) {
+      it(`resolves the URLs of ${value}`, function (done) {
+        parseCascade(
+          `p { background-image: ${value} }`,
+          done,
+          (cascade) => {
+            const style = cascade.tags.get("p").style;
+            expect(style["background-image"].value.toString()).toBe(
+              cases[value],
+            );
+          },
+          base,
+        );
+      });
+    }
+  });
+
+  describe("CSS-wide keywords as names (Issue #2699)", function () {
+    const cases = {
+      content: [
+        "counter(inherit)",
+        "counter(UNSET)",
+        "counter(default)",
+        'counters(revert, ".")',
+        '"a" counter(initial)',
+        "counter(c, inherit)",
+        "target-counter(url(#a), inherit)",
+        "string(inherit)",
+      ],
+      "counter-increment": ["inherit 2", "c inherit"],
+      "counter-reset": ["a initial"],
+      "counter-set": ["default 1"],
+      "font-family": ["inherit, serif", "serif, unset"],
+      "string-set": ['inherit "x"'],
+    };
+    for (const name in cases) {
+      for (const value of cases[name]) {
+        it(`rejects "${name}: ${value}"`, function (done) {
+          parseCascade(`p { ${name}: ${value} }`, done, (cascade) => {
+            expect(cascade.tags.get("p")?.style[name]).toBeUndefined();
+          });
+        });
+      }
+    }
+
+    it("accepts them alone, and other names", function (done) {
+      const valid = {
+        content: "counter(none)",
+        "counter-increment": "inherit",
+        "font-family": "unset",
+        "flow-into": "inherit",
+        page: "initial",
+        position: "inherit",
+        "string-set": "initial",
+        "list-style-type": "revert",
+      };
+      const css = Object.keys(valid).map((name) => `${name}: ${valid[name]}`);
+      parseCascade(`p { ${css.join("; ")} }`, done, (cascade) => {
+        const style = cascade.tags.get("p").style;
+        for (const name in valid) {
+          expect(style[name]?.value.toString())
+            .withContext(name)
+            .toBe(valid[name]);
+        }
+      });
+    });
+  });
+
+  describe("symbols() in counter functions (Issue #2662)", function () {
+    const cases = {
+      'counter(c, symbols("*" "†"))': true,
+      'counter(c, symbols(cyclic "*"))': true,
+      'counters(c, ".", symbols(numeric "0" "1")) leader(".")': true,
+      'target-counter(url(#a), c, symbols(fixed "a"))': true,
+      'target-counters(url(#a), c, ".", symbols(alphabetic "a" "b"))': true,
+      "counter(c, symbols())": false,
+      "counter(c, symbols(cyclic))": false,
+      "counter(c, symbols(a b))": false,
+      'counter(c, symbols(numeric "0"))': false,
+      'counter(c, symbols(alphabetic "a"))': false,
+      'counter(c, symbols(additive "a" "b"))': false,
+      'target-counter(url(#a), c, symbols(numeric "0"))': false,
+    };
+    for (const value in cases) {
+      it(`${cases[value] ? "accepts" : "rejects"} ${value}`, function (done) {
+        parseCascade(`p { content: ${value} }`, done, (cascade) => {
+          expect(!!cascade.tags.get("p")?.style["content"]).toBe(cases[value]);
+        });
+      });
+    }
+  });
+
   describe("numbers with a decimal point (Issue #2625)", function () {
     it("does not accept 2.0 as an integer", function (done) {
       parseCascade(
@@ -948,6 +1054,27 @@ describe("css-validator", function () {
         );
       });
     }
+
+    it("takes the longhands that only the browser knows (Issue #2446)", function (done) {
+      parseCascade(
+        `p { columns: 4; columns: 2 / 100px }
+        q { columns: auto 100px }
+        s { columns: 4; columns: 2 / 100px 50px }`,
+        done,
+        (cascade) => {
+          const get = (tag, name) =>
+            cascade.tags.get(tag).style[name]?.value.toString();
+          const supported = CSS.supports("column-height", "100px");
+          expect(get("p", "column-count")).toBe(supported ? "2" : "4");
+          expect(get("p", "column-height")).toBe(
+            supported ? "100px" : undefined,
+          );
+          expect(get("q", "column-width")).toBe("100px");
+          expect(get("q", "column-count")).toBe("auto");
+          expect(get("s", "column-count")).toBe("4");
+        },
+      );
+    });
 
     it("takes a calc() number in columns for the count", function (done) {
       parseCascade("p { columns: calc(1 + 1) }", done, (cascade) => {

@@ -26,9 +26,8 @@
  *   CounterStyle.format may require the writing mode as an argument.
  *   It may be necessary to extend it so that the caller can obtain the writing mode.
  *
- * - Implement symbols() for defining anonymous counter styles
+ * - Support using <image> in symbols()
  *     https://drafts.csswg.org/css-counter-styles/#symbols-function
- *   Extending CounterStyle.defineAnonymous( ... ) should work.
  */
 
 import * as Css from "./css";
@@ -1824,6 +1823,42 @@ export class CounterStyleStore {
     }
     this.#store.set(name, counterStyle);
     return counterStyle;
+  }
+
+  /**
+   * Get the name to format a counter with from the last argument of counter()
+   * and similar functions. The anonymous counter style of symbols() is defined
+   * under its serialization, which no identifier in a style sheet equals in
+   * practice. (Issue #2662)
+   * @see https://drafts.csswg.org/css-counter-styles/#symbols-function
+   */
+  getStyleName(value: Css.Val | undefined): string {
+    if (!value) {
+      return "decimal";
+    }
+    if (!(value instanceof Css.Func) || !/^symbols$/i.test(value.name)) {
+      return value.stringValue();
+    }
+    const name = value.toString();
+    if (!this.#store.has(name)) {
+      const symbols = value.values.flatMap((val) =>
+        val instanceof Css.SpaceList ? val.values : [val],
+      );
+      const system =
+        symbols[0] instanceof Css.Ident
+          ? Css.getName((symbols.shift() as Css.Ident).name.toLowerCase())
+          : Css.getName("symbolic");
+      const descriptors = {
+        system: new CssCascade.CascadeValue(system, 0),
+        symbols: new CssCascade.CascadeValue(new Css.SpaceList(symbols), 0),
+        suffix: new CssCascade.CascadeValue(new Css.Str(" "), 0),
+      };
+      if (!hasRequiredSymbols(descriptors)) {
+        return "decimal";
+      }
+      this.#store.set(name, CounterStyle.create(this.#store, descriptors));
+    }
+    return name;
   }
 
   getStyle(name: string): CounterStyle | null {

@@ -343,6 +343,17 @@ export function adjustTextRectsForLineHeight(
 }
 
 /**
+ * Whether the view element is a replaced element, including one replaced by an
+ * image in the `content` property (e.g. a link).
+ */
+export function isMediaElement(element: Element): boolean {
+  return (
+    !!Base.mediaTags[element.localName] ||
+    element.hasAttribute("data-viv-content-image")
+  );
+}
+
+/**
  * Ordinary inline elements also expose font-sized client rects, even without
  * padding or borders. Normalize those just like text, but retain decorated
  * border boxes and atomic/replaced elements, whose extents must still fit.
@@ -359,10 +370,7 @@ export function adjustInlineRectsForLineHeight(
       : CssLogicalUtil.isVertical(writingMode);
 
   RubyEmphasis.adjustRubyEndRects(rects, element, writingMode);
-  if (
-    Base.mediaTags[element.localName] ||
-    /^r(uby|[bt]c?)$/.test(element.localName)
-  ) {
+  if (isMediaElement(element) || /^r(uby|[bt]c?)$/.test(element.localName)) {
     return;
   }
   const style = clientLayout.getElementComputedStyle(element);

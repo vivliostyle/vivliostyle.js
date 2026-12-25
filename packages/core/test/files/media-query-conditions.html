@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Conditions and media features in media queries</title>
+    <style>
+      @page {
+        size: 400px 600px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      li {
+        background: red;
+      }
+      .false {
+        background: lime;
+      }
+      @media (min-width: 99999px) or (min-width: 0) {
+        .or {
+          background: lime;
+        }
+      }
+      @media not (max-width: 1px) {
+        .not {
+          background: lime;
+        }
+      }
+      @media print and (not (max-width: 1px)) {
+        .not2 {
+          background: lime;
+        }
+      }
+      @media (min-width: 0px), not (min-width: 0px) {
+        .list {
+          background: lime;
+        }
+      }
+      @media not screen and (min-width: 0px) {
+        .type {
+          background: lime;
+        }
+      }
+      @media not print and (max-width: 1px) {
+        .type2 {
+          background: lime;
+        }
+      }
+      @media aLL AND (Min-Width: 0px) {
+        .case {
+          background: lime;
+        }
+      }
+      @media (orientation: portrait), (orientation: landscape) {
+        .orientation {
+          background: lime;
+        }
+      }
+      @media (max-aspect-ratio: 1000/1) {
+        .ratio {
+          background: lime;
+        }
+      }
+      @media (min-monochrome: 0) and (min-color-index: 0) {
+        .mono {
+          background: lime;
+        }
+      }
+      @media (min-resolution: 1dpi) {
+        .resolution {
+          background: lime;
+        }
+      }
+      @media (grid: 0) {
+        .grid {
+          background: lime;
+        }
+      }
+      @media not and {
+        .false1 {
+          background: red;
+        }
+      }
+      @media not (min-width: 0px) {
+        .false2 {
+          background: red;
+        }
+      }
+      @media not (unknown: 1) {
+        .false3 {
+          background: red;
+        }
+      }
+      @media (min-aspect-ratio: 1000/1) {
+        .false4 {
+          background: red;
+        }
+      }
+      @media not print {
+        .false5 {
+          background: red;
+        }
+      }
+      @media not (monochrome) and (min-width: 0px) {
+        .false6 {
+          background: red;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <p>All items have a green background.</p>
+    <ul>
+      <li class="or">(min-width: 99999px) or (min-width: 0)</li>
+      <li class="not">not (max-width: 1px)</li>
+      <li class="not2">print and (not (max-width: 1px))</li>
+      <li class="list">(min-width: 0px), not (min-width: 0px)</li>
+      <li class="type">not screen and (min-width: 0px)</li>
+      <li class="type2">not print and (max-width: 1px)</li>
+      <li class="case">aLL AND (Min-Width: 0px)</li>
+      <li class="orientation">(orientation: portrait), (orientation: landscape)</li>
+      <li class="ratio">(max-aspect-ratio: 1000/1)</li>
+      <li class="mono">(min-monochrome: 0) and (min-color-index: 0)</li>
+      <li class="resolution">(min-resolution: 1dpi)</li>
+      <li class="grid">(grid: 0)</li>
+      <li class="false false1">false: not and</li>
+      <li class="false false2">false: not (min-width: 0px)</li>
+      <li class="false false3">false: not (unknown: 1)</li>
+      <li class="false false4">false: (min-aspect-ratio: 1000/1)</li>
+      <li class="false false5">false: not print</li>
+      <li class="false false6">
+        false: not (monochrome) and (min-width: 0px)
+      </li>
+    </ul>
+  </body>
+</html>

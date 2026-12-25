@@ -206,6 +206,8 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 
 - [@counter-style](https://www.w3.org/TR/css-counter-styles-3/#the-counter-style-rule)
 - [`list-style-type`・`counter()`・`counters()` の拡張](https://www.w3.org/TR/css-counter-styles-3/#extending-css2)
+- [無名カウンタスタイル: `symbols()`](https://www.w3.org/TR/css-counter-styles-3/#symbols-function)
+  - `counter()` などのカウンタ関数では、`symbols()` 内の画像はサポートしていません。
 - [定義済みカウンタスタイル](https://www.w3.org/TR/css-counter-styles-3/#predefined-counters)
   - [編集者草案](https://drafts.csswg.org/css-counter-styles-3/#complex-cjk)の新しい名前 `japanese`・`korean-hangul`・`korean-hanja`・`simp-chinese`・`trad-chinese` も、旧名（`japanese-informal`・`korean-hangul-formal`・`korean-hanja-informal`・`simp-chinese-informal`・`trad-chinese-informal`・`cjk-ideographic`）とともにサポートしています。
 
@@ -214,11 +216,15 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - Vivliostyle は [`print` メディア](https://www.w3.org/TR/CSS2/media.html#media-types)（および `all`）向けに指定されたスタイルを使用します。
   - `print` メディアに加えて、Vivliostyle 固有のメディアタイプ `vivliostyle` が有効化されます。
 - サポートされるメディア機能
+  - `width`・`height`・`orientation`・`aspect-ratio` で使われるページ寸法は、`@page` 規則の `size` で指定した寸法ではなく、デフォルトのページ寸法です
   - [`(min-|max-)width`](https://www.w3.org/TR/css3-mediaqueries/#width)
   - [`(min-|max-)height`](https://www.w3.org/TR/css3-mediaqueries/#height)
   - [`(min-|max-)device-width`](https://www.w3.org/TR/css3-mediaqueries/#device-width)
   - [`(min-|max-)device-height`](https://www.w3.org/TR/css3-mediaqueries/#device-height)
   - [`(min-|max-)color`](https://www.w3.org/TR/css3-mediaqueries/#color)
+  - [`orientation`](https://www.w3.org/TR/css3-mediaqueries/#orientation) と [`(min-|max-)aspect-ratio`](https://www.w3.org/TR/css3-mediaqueries/#aspect-ratio)
+  - `overflow-block`・`prefers-color-scheme`・`update` は、印刷ページの値 `paged`・`light`・`none` になります
+  - [`(min-|max-)resolution`](https://www.w3.org/TR/css3-mediaqueries/#resolution) など、その他のメディア機能はブラウザが判定します
 
 ## プロパティ
 

@@ -77,6 +77,11 @@ module.exports = [
           "Relative lengths, calc() and ranges in media queries (Issue #2669, Issue #2488, Issue #2591)",
       },
       {
+        file: "media-query-conditions.html",
+        title:
+          "Conditions and media features in media queries (Issue #2557, Issue #2558, Issue #2559, Issue #2561, Issue #2592, Issue #2593, Issue #2642, Issue #2643, Issue #2644)",
+      },
+      {
         file: "lowercase-doctype",
         title: "Lowercase doctype must not cause parser error (Issue #2101)",
       },
@@ -1091,6 +1096,11 @@ module.exports = [
           "list-style-image without a natural size (Issue #2696, Issue #2697)",
       },
       {
+        file: "content-image.html",
+        title:
+          "Images in the content property (Issue #2470, Issue #2603, Issue #2663)",
+      },
+      {
         file: "details.html",
         title: "details and summary (Issue #2682, Issue #2764)",
       },
@@ -1142,6 +1152,10 @@ module.exports = [
         file: "counter-style/reversed-list.html",
         title:
           "Reversed lists and explicit resets of the list-item counter (Issue #2468, Issue #2526)",
+      },
+      {
+        file: "counter-style/symbols-function.html",
+        title: "symbols() in counter functions (Issue #2662)",
       },
     ],
   },
@@ -2215,6 +2229,10 @@ module.exports = [
   {
     category: "Table",
     files: [
+      {
+        file: "table/cellspacing.html",
+        title: "The cellspacing attribute of tables (Issue #2444)",
+      },
       {
         file: "table/table_at_flow_root.html",
         title: "Table at flow root (PR #319)",

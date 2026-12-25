@@ -113,7 +113,11 @@ export class PseudoelementStyler implements PseudoElement.PseudoelementStyler {
         target = processMarker(element, styles);
       }
       const contentVal = styles["content"];
-      if (Vtree.nonTrivialContent(contentVal)) {
+      if (
+        Vtree.nonTrivialContent(contentVal) &&
+        // The view element shows it (see ViewFactory.createElementView())
+        !(Vtree.getReplacingImage(contentVal) instanceof Css.Func)
+      ) {
         contentVal.visit(
           new Vtree.ContentPropertyHandler(
             target,
