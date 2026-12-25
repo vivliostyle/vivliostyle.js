@@ -8,6 +8,9 @@
         size: 300px 200px;
         margin: 20px;
       }
+      @page named {
+        background: lightcyan;
+      }
       body {
         margin: 0;
         font: 14px/20px sans-serif;
@@ -46,6 +49,10 @@
     <p class="large">
       4. This text must be at the top of the seventh page. No page is empty
       before it.
+    </p>
+    <p class="large" style="page: named">
+      5. This text must be at the top of the ninth page. The eighth page must be
+      empty. Both pages have a background color.
     </p>
   </body>
 </html>

@@ -1145,11 +1145,6 @@ export namespace Vtree {
       atUnforcedBreak?: boolean,
     ): Task.Result<NodeContext | null>;
     /**
-     * Whether the element would start without its block-start margin if it was
-     * moved to the next column (see Break.START_MARGIN_BREAK).
-     */
-    canTruncateStartMargin(nodeContext: NodeContext): boolean;
-    /**
      * Apply pseudo-element styles (if any).
      * @param target element to apply styles to
      */
@@ -1431,6 +1426,12 @@ export namespace Vtree {
     containingBlockForAbsolute: boolean;
     breakBefore: string | null;
     breakAfter: string | null;
+    /**
+     * Whether the box is at a forced break and would start without its
+     * block-start margin if it was moved to the next column (see
+     * Break.START_MARGIN_BREAK).
+     */
+    startMarginTruncatable: boolean;
     viewNode: Element | Text | null;
     clearSpacer: Element | null;
     inheritedProps: { [key: string]: number | string | Css.Val | undefined };

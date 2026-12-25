@@ -3231,10 +3231,6 @@ export class ViewFactory
           if (Break.forcedBreakValues[nodeContext.breakBefore]) {
             if (this.isAtStartOfPage()) {
               delete computedStyle["break-before"];
-              if (this.getStartBreakType() === Break.START_MARGIN_BREAK) {
-                // The break was before the empty column.
-                nodeContext.breakBefore = null;
-              }
             } else {
               // Set to "column" so that the browser can handle it.
               computedStyle["break-before"] = Css.ident.column;
@@ -3246,6 +3242,13 @@ export class ViewFactory
         }
         if (nodeContext.pageType !== undefined) {
           this.applyPageType(nodeContext, element, computedStyle);
+        }
+        if (
+          this.getStartBreakType() === Break.START_MARGIN_BREAK &&
+          this.isAtStartOfPage()
+        ) {
+          // The forced break was before the empty column.
+          nodeContext.breakBefore = null;
         }
       }
       nodeContext.captionSide =
@@ -4083,13 +4086,19 @@ export class ViewFactory
             const breakType = this.getBreakTypeAt(nodeContext);
             const anyBreak = breakType !== null;
             const unforcedBreak = breakType === "auto";
+            const truncatable =
+              marginBreak !== Css.ident.keep &&
+              anyBreak &&
+              !nodeContext.floatSide;
             if (
               (marginBreak === Css.ident.discard && anyBreak) ||
-              (marginBreak !== Css.ident.keep &&
-                unforcedBreak &&
-                !nodeContext.floatSide)
+              (truncatable && unforcedBreak)
             ) {
               Break.setMarginDiscardFlag(result, "block-start");
+            } else {
+              nodeContext.startMarginTruncatable =
+                truncatable &&
+                this.getStartBreakType() !== Break.START_MARGIN_BREAK;
             }
           }
         }
@@ -4275,24 +4284,6 @@ export class ViewFactory
         }
       )?.currentLayoutPosition?.flowPositions[this.flowName]?.startBreakType ??
       null
-    );
-  }
-
-  /** @override */
-  canTruncateStartMargin(nodeContext: Vtree.NodeContext): boolean {
-    if (nodeContext.after) {
-      nodeContext = nodeContext.copy().modify();
-      nodeContext.after = false;
-    }
-    const styler = nodeContext.shadowContext?.styler ?? this.styler;
-    const marginBreak = styler.getStyle(
-      nodeContext.sourceNode as Element,
-      false,
-    )?.["margin-break"] as CssCascade.CascadeValue;
-    return (
-      marginBreak?.value !== Css.ident.keep &&
-      this.getStartBreakType() !== Break.START_MARGIN_BREAK &&
-      this.getBreakTypeAt(nodeContext) !== null
     );
   }
 

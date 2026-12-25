@@ -5265,7 +5265,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             ? margin.right
             : margin.left;
         if (start > 0 && start >= blockSize) {
-          return this.layoutContext.canTruncateStartMargin(nc);
+          return nc.startMarginTruncatable;
         }
       }
     }

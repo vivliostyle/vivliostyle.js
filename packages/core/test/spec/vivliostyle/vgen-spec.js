@@ -157,13 +157,14 @@ describe("vgen", function () {
     });
   });
 
-  describe("canTruncateStartMargin", function () {
-    let factory, root, box, style;
+  describe("getBreakTypeAt", function () {
+    let factory, box;
 
-    function start(startBreakType) {
+    function breakTypeAfter(startBreakType) {
       factory.context = {
         currentLayoutPosition: { flowPositions: { body: { startBreakType } } },
       };
+      return factory.getBreakTypeAt(box);
     }
 
     beforeEach(function () {
@@ -172,43 +173,20 @@ describe("vgen", function () {
       factory = Object.create(Vgen.ViewFactory.prototype);
       factory.flowName = "body";
       factory.viewport = { window };
-      style = {};
-      factory.styler = { getStyle: () => style };
-      root = new Vtree.NodeContext(document.documentElement, null, 0, null);
+      const { documentElement, body } = document;
+      const root = new Vtree.NodeContext(documentElement, null, 0, null);
       root.viewNode = view;
-      box = Vtree.NodeContext.childOf(document.body, root, 1);
+      box = Vtree.NodeContext.childOf(body, root, 1);
       box.viewNode = view.firstChild;
     });
 
-    it("is true for the first box after any break", function () {
-      for (const startBreakType of [null, "auto", "page", "right"]) {
-        start(startBreakType);
-        expect(factory.canTruncateStartMargin(box)).toBe(true);
-      }
-      box.after = true;
-      expect(factory.canTruncateStartMargin(box)).toBe(true);
-      expect(box.after).toBe(true);
+    it("is a forced break at the beginning of the document", function () {
+      expect(breakTypeAfter(null)).toBe("page");
+      expect(breakTypeAfter("auto")).toBe("page");
     });
 
-    it("is false if the box was already moved because of its margin", function () {
-      start("start-margin");
-      expect(factory.canTruncateStartMargin(box)).toBe(false);
-      // The margin is truncated then, also at the start of the document.
-      expect(factory.getBreakTypeAt(box)).toBe("auto");
-      start("auto");
-      expect(factory.getBreakTypeAt(box)).toBe("page");
-    });
-
-    it("is false with margin-break: keep", function () {
-      start("page");
-      style["margin-break"] = new CssCascade.CascadeValue(Css.ident.keep, 0);
-      expect(factory.canTruncateStartMargin(box)).toBe(false);
-    });
-
-    it("is false for a box after other content", function () {
-      start("page");
-      root.viewNode.prepend("Text");
-      expect(factory.canTruncateStartMargin(box)).toBe(false);
+    it("is an unforced break if a margin moved the box from an empty column", function () {
+      expect(breakTypeAfter("start-margin")).toBe("auto");
     });
   });
 
