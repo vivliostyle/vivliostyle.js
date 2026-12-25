@@ -1840,5 +1840,80 @@ describe("css-parser", function () {
         });
       });
     });
+
+    describe("@import with a supports() condition", function () {
+      var emptySheet = '"data:text/css,"';
+
+      function conditionsOf(text, fn) {
+        return function (done) {
+          spyOn(handler, "startMediaRule");
+          spyOn(handler, "startLayerRule");
+          spyOn(handler, "endRule");
+          parse(done, text.replace(/SHEET/g, emptySheet), function () {
+            fn(
+              handler.startMediaRule.calls
+                .allArgs()
+                .map(([expr]) => expr.expr.toString()),
+            );
+          });
+        };
+      }
+
+      it(
+        "takes a declaration without parentheses",
+        conditionsOf(
+          "@import SHEET supports(display: block);",
+          (conditions) => {
+            expect(conditions).toEqual(["(display:block)"]);
+            expect(handler.endRule).toHaveBeenCalledTimes(1);
+            expect(handler.error).not.toHaveBeenCalled();
+          },
+        ),
+      );
+
+      it(
+        "takes the conditions of @supports",
+        conditionsOf(
+          "@import SHEET supports(not (display: foo));" +
+            "@import SHEET supports((a: b) and (c: d));" +
+            "@import SHEET supports(selector(a:is(b, c)));",
+          (conditions) => {
+            expect(conditions).toEqual([
+              "not (display:foo)",
+              "(a:b) and (c:d)",
+              "selector(a:is(b, c))",
+            ]);
+            expect(handler.error).not.toHaveBeenCalled();
+          },
+        ),
+      );
+
+      it(
+        "can be used with a layer and a media query",
+        conditionsOf(
+          "@import SHEET layer(A) supports(display: block) print;" +
+            "@import SHEET print;",
+          (conditions) => {
+            expect(handler.startLayerRule.calls.allArgs()).toEqual([[["A"]]]);
+            expect(conditions).toEqual(["(display:block)", "print", "print"]);
+            expect(handler.endRule).toHaveBeenCalledTimes(4);
+            expect(handler.error).not.toHaveBeenCalled();
+          },
+        ),
+      );
+
+      it(
+        "ignores the @import if the condition is invalid",
+        conditionsOf(
+          "@import SHEET layer(A) supports((a: b) and);" +
+            "@import SHEET screen;",
+          (conditions) => {
+            expect(conditions).toEqual(["screen"]);
+            expect(handler.startLayerRule).not.toHaveBeenCalled();
+            expect(handler.error).toHaveBeenCalled();
+          },
+        ),
+      );
+    });
   });
 });

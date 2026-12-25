@@ -236,6 +236,10 @@ module.exports = [
         title: "Gradient background-image (PR #142)",
       },
       {
+        file: "import-supports.html",
+        title: "@import with supports() (Issue #2477)",
+      },
+      {
         file: "css-parse-error/forgiving-selector-list.html",
         title: "Syntax error in a forgiving selector list (PR #2083)",
       },

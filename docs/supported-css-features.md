@@ -140,6 +140,7 @@ See [PR #1889](https://github.com/vivliostyle/vivliostyle.js/pull/1889).
 - [@charset](https://www.w3.org/TR/CSS2/syndata.html#charset)
 - [@import](https://www.w3.org/TR/CSS2/cascade.html#at-import)
   - [Also in CSS Cascading and Inheritance 3](https://www.w3.org/TR/css-cascade-3/#at-import)
+  - [`supports(…)` conditions](https://www.w3.org/TR/css-cascade-4/#conditional-import) are supported.
 
 ### [CSS Cascading and Inheritance 5](https://www.w3.org/TR/css-cascade-5/)
 

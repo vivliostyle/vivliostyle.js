@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>@import with supports()</title>
+    <style>
+      @import "import-supports/green.css" supports(display: block);
+      @import "import-supports/red.css" supports(display: foo);
+      @import "import-supports/red.css" supports(not (display: block));
+      @import "import-supports/red.css" supports(display: block) (width < 1px);
+      @import "import-supports/red.css" layer(low) supports(display: block);
+      @page {
+        size: 300px 200px;
+        margin: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="test">This text should be green.</p>
+  </body>
+</html>
