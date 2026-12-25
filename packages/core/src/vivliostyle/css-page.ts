@@ -2793,6 +2793,72 @@ export class PageMarginBoxPartitionInstance extends PageMaster.PartitionInstance
   }
 }
 
+class EmToPxVisitor extends Css.FilterVisitor {
+  constructor(private readonly fontSize: number) {
+    super();
+  }
+
+  override visitNumeric(numeric: Css.Numeric): Css.Val {
+    return numeric.unit === "em"
+      ? new Css.Numeric(numeric.num * this.fontSize, "px")
+      : numeric;
+  }
+}
+
+/**
+ * Convert the em unit in the cascaded style of a page context and its margin
+ * boxes to px. It refers to the font size of the page context or the margin
+ * box, but the page layout would resolve it against the root element.
+ * (Issue #2689)
+ */
+export function resolveEmInPageStyle(
+  style: CssCascade.ElementStyle,
+  context: Exprs.Context,
+  inheritedFontSize = context.fontSize(),
+): void {
+  let fontSize: number | null = inheritedFontSize;
+  const specified = CssCascade.getProp(style, "font-size");
+  if (specified?.value === Css.ident.initial) {
+    fontSize = context.initialFontSize;
+  } else if (specified && !Css.isDefaultingValue(specified.value)) {
+    const inherited = new Css.Numeric(inheritedFontSize, "px");
+    const visitor = new CssCascade.InheritanceVisitor(
+      { "font-size": new CssCascade.CascadeValue(inherited, 0) },
+      context,
+    );
+    visitor.setPropName("font-size");
+    const value = specified.value.visit(visitor);
+    if (CssCascade.resolveAbsoluteFontSizeKeyword(specified.value, 1) == null) {
+      // The browser resolves the absolute keywords for the font family
+      CssCascade.setProp(style, "font-size", specified.withValue(value));
+    }
+    fontSize = CssCascade.resolveFontSizeValueToPx(context, value);
+  }
+  if (fontSize == null) {
+    return;
+  }
+  const emToPx = new EmToPxVisitor(fontSize);
+  for (const name in style) {
+    if (name === marginBoxesKey) {
+      const marginBoxes = CssCascade.getStyleMap(style, name);
+      for (const boxName in marginBoxes) {
+        resolveEmInPageStyle(marginBoxes[boxName], context, fontSize);
+      }
+    } else if (
+      CssCascade.isPropName(name) &&
+      !Css.isCustomPropName(name) &&
+      // The sheet size for printing is determined without the font size
+      name !== "size"
+    ) {
+      const cascVal = CssCascade.getProp(style, name);
+      const value = cascVal.value.visit(emToPx);
+      if (value !== cascVal.value) {
+        CssCascade.setProp(style, name, cascVal.withValue(value));
+      }
+    }
+  }
+}
+
 /**
  * Dynamically generate and manage page masters corresponding to page at-rules.
  */

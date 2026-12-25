@@ -1545,6 +1545,10 @@ module.exports = [
     category: "Page properties and margin boxes",
     files: [
       {
+        file: "page-em-units.html",
+        title: "em units in @page and page-margin boxes (Issue #2689)",
+      },
+      {
         file: "outline-offset-at-page.html",
         title: "outline-offset on @page (Issue #2000)",
       },

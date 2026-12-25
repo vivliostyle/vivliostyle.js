@@ -351,6 +351,85 @@ describe("css-page", function () {
     });
   });
 
+  describe("resolveEmInPageStyle", function () {
+    function resolve(props, marginBox) {
+      const toStyle = (props) =>
+        Object.fromEntries(
+          Object.entries(props).map(([name, text]) => [
+            name,
+            new adapt_csscasc.CascadeValue(
+              adapt_cssparse.parseValue(
+                null,
+                new adapt_csstok.Tokenizer(text, null),
+                "",
+              ),
+              0,
+            ),
+          ]),
+        );
+      const style = toStyle(props);
+      if (marginBox) {
+        style[module.marginBoxesKey] = { "top-left": toStyle(marginBox) };
+      }
+      module.resolveEmInPageStyle(
+        style,
+        new adapt_exprs.Context(null, 800, 600, 16),
+      );
+      const box = style[module.marginBoxesKey]?.["top-left"];
+      return (name) => (marginBox ? box : style)[name].value.toString();
+    }
+
+    it("uses the font size of the page context", function () {
+      const value = resolve({
+        "margin-left": "2em",
+        "margin-top": "calc(1em + 10px)",
+        "margin-right": "2rem",
+        "font-size": "200%",
+      });
+      expect(value("font-size")).toBe("32px");
+      expect(value("margin-left")).toBe("64px");
+      expect(value("margin-top")).toBe("calc(32px + 10px)");
+      expect(value("margin-right")).toBe("2rem");
+    });
+
+    it("uses the root font size if none is specified", function () {
+      expect(resolve({ "margin-left": "2em" })("margin-left")).toBe("32px");
+      expect(
+        resolve({ "font-size": "inherit", "margin-left": "2em" })(
+          "margin-left",
+        ),
+      ).toBe("32px");
+    });
+
+    it("keeps an absolute font size keyword", function () {
+      const value = resolve({ "font-size": "xx-large", "margin-left": "1em" });
+      expect(value("font-size")).toBe("xx-large");
+      expect(value("margin-left")).toBe("32px");
+    });
+
+    it("does not change the page size and custom properties", function () {
+      const value = resolve({
+        "font-size": "20px",
+        size: "10em 20em",
+        "--x": "1em",
+      });
+      expect(value("size")).toBe("10em 20em");
+      expect(value("--x")).toBe("1em");
+    });
+
+    it("uses the font size of a margin box", function () {
+      const value = resolve(
+        { "font-size": "20px" },
+        { "font-size": "2em", width: "3em" },
+      );
+      expect(value("font-size")).toBe("40px");
+      expect(value("width")).toBe("120px");
+      expect(resolve({ "font-size": "20px" }, { width: "3em" })("width")).toBe(
+        "60px",
+      );
+    });
+  });
+
   describe("resolvePageOrientation", function () {
     function style(value) {
       return value
