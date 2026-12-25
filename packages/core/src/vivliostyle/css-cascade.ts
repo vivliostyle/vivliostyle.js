@@ -4276,6 +4276,9 @@ function buildDeferredStringSetVal(
 }
 
 export class ContentPropVisitor extends Css.FilterVisitor {
+  /** Whether content(first-letter) is being evaluated */
+  private inFirstLetter = false;
+
   constructor(
     public cascade: CascadeInstance,
     public element: Element | null,
@@ -4849,7 +4852,8 @@ export class ContentPropVisitor extends Css.FilterVisitor {
         }
         break;
       case "first-letter":
-        {
+        // Not in the ::before or ::after that the text is taken from
+        if (!this.inFirstLetter) {
           // Respect ::before/after pseudo-elements (Issue #1174)
           const pseudos = getStyleMap(this.elementStyle, "_pseudos");
           const beforeVal = (pseudos?.["before"]?.["content"] as CascadeValue)
@@ -4870,15 +4874,16 @@ export class ContentPropVisitor extends Css.FilterVisitor {
                 ?.toString() ?? "",
             ),
           };
+          this.inFirstLetter = true;
           const text =
             this.evaluateAndGetString(beforeVal) + this.element.textContent;
-          // ::after can have content(first-letter) itself
           stringValue =
             FirstLetter.firstLetterText(text, options) ||
             FirstLetter.firstLetterText(
               text + this.evaluateAndGetString(afterVal),
               options,
             );
+          this.inFirstLetter = false;
         }
         break;
     }

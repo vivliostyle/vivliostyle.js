@@ -156,6 +156,14 @@ function getSourceTextContent(node: Node): string {
 }
 
 /**
+ * Whether the element is ::first-letter or ::first-line, which has a part of
+ * the content of an element, unlike the other pseudo-elements.
+ */
+function isFirstLetterOrLine(element: Element): boolean {
+  return !!element.getAttribute("data-adapt-pseudo")?.startsWith("first-");
+}
+
+/**
  * Extract text content from an element for a specific pseudo-element.
  * @param element The DOM element to extract text from
  * @param pseudoElement The pseudo-element type: "content", "before", "after" or "marker"
@@ -212,12 +220,20 @@ function extractPseudoElementText(
     if (!pseudoElem) {
       return "";
     }
-    // The rest of it is in another box if ::first-letter ends in it
-    const offset = pseudoElem.getAttribute(Base.ELEMENT_OFFSET_ATTR);
+    // The rest of it is in another box, outside ::first-letter, if
+    // ::first-letter ends in it
+    const getOriginatingElement = (pseudo: Element) => {
+      let parent = pseudo.parentElement;
+      while (isFirstLetterOrLine(parent)) {
+        parent = parent.parentElement;
+      }
+      return parent;
+    };
+    const originatingElement = getOriginatingElement(pseudoElem);
     const rest = others.filter(
       (other) =>
-        other.getAttribute(Base.ELEMENT_OFFSET_ATTR) === offset &&
-        isBoxBrokenAt(other, "start"),
+        isBoxBrokenAt(other, "start") &&
+        getOriginatingElement(other) === originatingElement,
     );
     return [pseudoElem, ...rest].map(getSourceTextContent).join("");
   }
@@ -261,9 +277,10 @@ function extractFragmentsContentText(
         }
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         const elem = child as Element;
-        // ::first-letter and ::first-line have a part of the content
-        const pseudoName = elem.getAttribute("data-adapt-pseudo");
-        if (pseudoName && !pseudoName.startsWith("first-")) {
+        if (
+          elem.hasAttribute("data-adapt-pseudo") &&
+          !isFirstLetterOrLine(elem)
+        ) {
           continue;
         }
         const repeated =

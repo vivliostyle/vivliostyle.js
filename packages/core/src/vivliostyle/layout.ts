@@ -832,12 +832,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         }
         const firstLetterView = firstLetterContext?.viewNode as Element;
         // The text left in the pseudo-element before this text: white space
-        // and punctuation
+        // and punctuation. Its line breaks are not preserved ones, even if
+        // those of this text are.
         const leadingText =
-          firstLetterView?.textContent.slice(
-            0,
-            firstLetterView.textContent.length - text.length,
-          ) ?? "";
+          firstLetterView?.textContent
+            .slice(0, firstLetterView.textContent.length - text.length)
+            .replace(/[\n\r]/g, " ") ?? "";
         let containingBlock = position.parent;
         while (containingBlock?.inline && !containingBlock.establishesBFC) {
           containingBlock = containingBlock.parent;

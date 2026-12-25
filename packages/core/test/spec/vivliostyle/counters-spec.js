@@ -1034,7 +1034,8 @@ describe("target-text() of a target with ::first-letter (Issue #1578)", function
   const letter = (html) =>
     `<span data-adapt-pseudo="first-letter">${html}</span>`;
   const pseudo = (name, text, flag = "") =>
-    `<span data-adapt-pseudo="${name}" data-adapt-eloff="1" ${flag}>${text}</span>`;
+    `<span data-adapt-pseudo="${name}" ${flag}>${text}</span>`;
+  const rest = 'data-viv-box-break="inline-start"';
 
   it("takes the first letter as content", function () {
     expect(targetText(letter("A") + " heading")).toEqual({
@@ -1048,7 +1049,6 @@ describe("target-text() of a target with ::first-letter (Issue #1578)", function
   });
 
   it("takes the whole text of ::before and ::after divided by ::first-letter", function () {
-    const rest = 'data-viv-box-break="inline-start"';
     expect(
       targetText(
         letter(pseudo("before", "C")) + pseudo("before", "hapter ", rest) + "1",
@@ -1062,6 +1062,12 @@ describe("target-text() of a target with ::first-letter (Issue #1578)", function
   it("does not add the pseudo-elements of other elements", function () {
     expect(
       targetText(pseudo("before", "“") + `<q>${pseudo("before", "‘")}Text</q>`),
+    ).toEqual({ before: "“", content: "Text", after: "" });
+    expect(
+      targetText(
+        letter(pseudo("before", "“") + `<q>${pseudo("before", "G")}</q>`) +
+          `<q>${pseudo("before", "enerated", rest)}Text</q>`,
+      ),
     ).toEqual({ before: "“", content: "Text", after: "" });
   });
 });

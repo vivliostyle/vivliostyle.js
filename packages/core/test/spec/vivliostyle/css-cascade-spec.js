@@ -6398,6 +6398,49 @@ describe("counters of the page context in page-margin boxes (Issue #2425)", func
   });
 });
 
+describe("content(first-letter)", function () {
+  const str = (text) => new adapt_css.Str(text);
+  const firstLetter = new adapt_css.Func("content", [
+    adapt_css.getName("first-letter"),
+  ]);
+
+  function firstLetterText(text, { before, after }) {
+    const element = document.createElement("p");
+    element.textContent = text;
+    const pseudos = {};
+    for (const [name, content] of Object.entries({ before, after })) {
+      if (content) {
+        pseudos[name] = {
+          content: new adapt_csscasc.CascadeValue(content, 0),
+        };
+      }
+    }
+    const visitor = new adapt_csscasc.ContentPropVisitor(
+      { lang: "en", quoteDepth: 0, getInheritedPropertyValue: () => null },
+      element,
+      null,
+      { _pseudos: pseudos },
+    );
+    return firstLetter.visit(visitor).stringValue();
+  }
+
+  it("takes the text of ::before, the element and ::after together (Issue #1578)", function () {
+    expect(firstLetterText("Text", { before: str("“") })).toBe("“T");
+    expect(firstLetterText("", { before: str("“"), after: str("A") })).toBe(
+      "“A",
+    );
+    expect(firstLetterText("T", { before: str("“"), after: str("”") })).toBe(
+      "“T",
+    );
+    expect(firstLetterText("“", {})).toBe("");
+  });
+
+  it("is empty in the ::before or ::after that the text is taken from", function () {
+    expect(firstLetterText("“", { after: firstLetter })).toBe("");
+    expect(firstLetterText("Text", { before: firstLetter })).toBe("T");
+  });
+});
+
 describe("counter properties on elements", function () {
   const proto = adapt_csscasc.CascadeInstance.prototype;
 
