@@ -1034,6 +1034,21 @@ export class PageRulePartition extends PageMaster.Partition<PageRulePartitionIns
         this.specified[prop] = style[prop];
       }
     }
+    const visibility = (style["visibility"] as CssCascade.CascadeValue)?.value;
+    if (visibility === Css.ident.hidden) {
+      // The page context is hidden, but not the content of the document,
+      // footnotes and page floats, which are inside this box (Issue #2471)
+      const specify = (prop: string, value: Css.Val): void => {
+        this.specified[prop] = new CssCascade.CascadeValue(value, 0);
+      };
+      specify("visibility", Css.ident.visible);
+      specify("box-shadow", Css.ident.none);
+      for (const prop in propertiesAppliedToPartition) {
+        if (prop.endsWith("-color")) {
+          specify(prop, Css.ident.transparent);
+        }
+      }
+    }
   }
 
   override createInstance(

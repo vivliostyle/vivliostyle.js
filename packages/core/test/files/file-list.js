@@ -1629,6 +1629,10 @@ module.exports = [
         title:
           "z-index on @page and page-margin boxes (bare text after an empty inline element and a float, Issue #2285)",
       },
+      {
+        file: "page-visibility.html",
+        title: "visibility: hidden in the page context (Issue #2471)",
+      },
     ],
   },
   {
