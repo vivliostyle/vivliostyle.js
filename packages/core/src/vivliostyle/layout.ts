@@ -1904,11 +1904,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     element.setAttribute("data-viv-float", floatSide);
     Base.setCSSProperty(element, "float", "none");
     // Keep the layout of a table, flex or grid container (Issue #2646)
+    const display = Display.normalizeDisplay(nodeContext.display);
     Base.setCSSProperty(
       element,
       "display",
-      /^(table|flex|grid)$/.test(nodeContext.display)
-        ? `inline-${nodeContext.display}`
+      /^(table|flex|grid)$/.test(display)
+        ? `inline-${display}`
         : "inline-block",
     );
     Base.setCSSProperty(element, "vertical-align", "top");
@@ -2079,7 +2080,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       const insets = this.getComputedInsets(element);
       // Keep an auto or fixed block size. Percentages in the content must not be
       // resolved against the measured size (Issue #2713), and the block size of
-      // a table does not include its caption.
+      // a table does not include its caption. A percentage of a specified size
+      // or its limits must not be resolved again after the box is positioned.
       const blockSizeProp =
         nodeContext.vertical !== this.vertical ||
         LayoutHelper.REPLACED_OR_CONTROL.test(element.localName)
@@ -2088,9 +2090,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             ? "width"
             : "height";
       const setSize = (prop: string, size: number) => {
+        const specified = Base.getCSSProperty(element, prop);
         if (
           prop !== blockSizeProp ||
-          Base.getCSSProperty(element, prop).includes("%")
+          (!/^(auto)?$/.test(specified) &&
+            [
+              specified,
+              Base.getCSSProperty(element, `min-${prop}`),
+              Base.getCSSProperty(element, `max-${prop}`),
+            ].some((value) => value.includes("%")))
         ) {
           Base.setCSSProperty(element, prop, `${size}px`);
         }
