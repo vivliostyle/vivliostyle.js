@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sizes of empty page-margin boxes (Issue #2502)</title>
+    <style>
+      @page {
+        size: 500px 400px;
+        margin: 50px;
+        @top-left {
+          content: "";
+          background: lightblue;
+        }
+        @top-center {
+          content: "";
+          background: orange;
+        }
+        @top-right {
+          content: "";
+          background: lightgreen;
+        }
+        @left-top {
+          content: "";
+          background: lightblue;
+        }
+        @left-middle {
+          content: "";
+          background: orange;
+        }
+        @left-bottom {
+          content: "";
+          background: lightgreen;
+        }
+        @bottom-left {
+          content: "";
+          background: lightblue;
+        }
+        @bottom-center {
+          content: "";
+          background: orange;
+        }
+      }
+      @page :nth(2) {
+        @top-center {
+          content: none;
+        }
+        @left-middle {
+          content: none;
+        }
+        @bottom-left {
+          content: "Text";
+        }
+      }
+      body {
+        margin: 0;
+        padding: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The three boxes at the top and at the left have the same size. At the
+      bottom, the light blue and the orange box each take a third.
+    </p>
+    <p style="break-before: page">
+      The two boxes at the top and at the left have the same size. At the
+      bottom, the box with text takes half of the width, and the empty box next
+      to it is hidden.
+    </p>
+  </body>
+</html>
