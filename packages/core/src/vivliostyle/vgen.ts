@@ -4055,7 +4055,9 @@ export class ViewFactory
           result.setAttribute("data-viv-content-image", "");
         }
         if (replacingImage instanceof Css.URL && tag === "img") {
-          delayedSrc = replacingImage.url;
+          delayedSrc = Base.resolveWptResourceURL(
+            this.resolveURL(replacingImage.url),
+          );
           const content = computedStyle["content"];
           if (content instanceof Css.SpaceList) {
             // Alternative text after a slash
