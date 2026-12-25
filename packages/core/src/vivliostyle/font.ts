@@ -192,7 +192,7 @@ export class Mapper {
    * Maps Face.src to an entry for an already-loaded font.
    */
   srcURLMap: { [key: string]: TaskUtil.Fetcher<Face | null> } = {};
-  private readonly fontValuesRules = new Set<string>();
+  private readonly fontValuesStyles = new Set<string>();
   familyPrefix: string;
   familyCounter: number = 0;
 
@@ -246,7 +246,8 @@ export class Mapper {
     documentFaces: DocumentFaces,
   ): TaskUtil.Fetcher<Face | null> {
     const src = srcFace.src as string;
-    const faceKey = srcFace.family + ";" + src + ";" + srcFace.fontTraitKey;
+    const family = srcFace.family.toLowerCase();
+    const faceKey = family + ";" + src + ";" + srcFace.fontTraitKey;
     let fetcher = this.srcURLMap[faceKey];
     if (fetcher) {
       fetcher.piggyback((viewFaceParam) => {
@@ -303,19 +304,19 @@ export class Mapper {
   }
 
   /**
-   * Add `@font-feature-values` and `@font-palette-values` rules to the view
-   * document. The fonts of the document must have been loaded, because the
-   * rules refer to their family names.
+   * Add the `@font-feature-values` and `@font-palette-values` rules of a
+   * document, in cascade order, to the view document. The fonts of the document
+   * must have been loaded, because the rules refer to their family names.
    */
   addFontValuesRules(rules: string[], documentFaces: DocumentFaces): void {
-    for (const rule of rules) {
-      const viewRule = documentFaces.filterFontValuesRule(rule);
-      if (!this.fontValuesRules.has(viewRule)) {
-        this.fontValuesRules.add(viewRule);
-        const style = this.head.ownerDocument.createElement("style");
-        style.textContent = viewRule;
-        this.head.appendChild(style);
-      }
+    const text = rules
+      .map((rule) => documentFaces.filterFontValuesRule(rule))
+      .join("\n");
+    if (text && !this.fontValuesStyles.has(text)) {
+      this.fontValuesStyles.add(text);
+      const style = this.head.ownerDocument.createElement("style");
+      style.textContent = text;
+      this.head.appendChild(style);
     }
   }
 

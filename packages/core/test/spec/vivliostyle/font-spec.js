@@ -1,4 +1,6 @@
+import * as Css from "../../../src/vivliostyle/css";
 import * as Font from "../../../src/vivliostyle/font";
+import * as Task from "../../../src/vivliostyle/task";
 
 describe("font", function () {
   describe("DocumentFaces#filterFontValuesRule", function () {
@@ -32,6 +34,41 @@ describe("font", function () {
     it("keeps rules for other fonts", function () {
       const rule = "@font-palette-values --c { font-family: Other }";
       expect(faces.filterFontValuesRule(rule)).toBe(rule);
+    });
+  });
+
+  describe("Mapper", function () {
+    it("keeps the order of repeated font values rules", function () {
+      const head = document.createElement("div");
+      const mapper = new Font.Mapper(head, head);
+      const faces = new Font.DocumentFaces(null);
+      const rules = [0, 1, 0].map(
+        (n) =>
+          `@font-palette-values --p { font-family: A; base-palette: ${n} }`,
+      );
+      mapper.addFontValuesRules(rules, faces);
+      mapper.addFontValuesRules(rules, faces);
+      expect(head.textContent).toBe(rules.join("\n"));
+    });
+
+    it("loads a font once for family names that differ in case", function (done) {
+      const head = document.createElement("div");
+      const mapper = new Font.Mapper(head, head);
+      const [face1, face2] = ["Foo", "foo"].map(
+        (name) =>
+          new Font.Face({
+            "font-family": Css.getName(name),
+            src: new Css.URL("a.woff"),
+          }),
+      );
+      const faces = new Font.DocumentFaces(null);
+      Task.start(() => {
+        expect(mapper.loadFont(face1, faces)).toBe(
+          mapper.loadFont(face2, faces),
+        );
+        done();
+        return Task.newResult(true);
+      });
     });
   });
 });
