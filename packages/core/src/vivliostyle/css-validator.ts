@@ -614,7 +614,10 @@ export class PrimitiveValidator extends PropertyValidator {
       properties.push("font-stretch");
     }
     const text = Css.withoutPageViewportUnits(func.toString());
-    return properties.some((name) => CSS.supports(name, text));
+    // The result is checked after attr() is replaced. Not all browsers support
+    // attr() with a type. (Issue #2489)
+    const hasAttr = /\battr\(/i.test(text);
+    return properties.some((name) => hasAttr || CSS.supports(name, text));
   }
 
   override visitExpr(expr: Css.Expr): Css.Val | null {
