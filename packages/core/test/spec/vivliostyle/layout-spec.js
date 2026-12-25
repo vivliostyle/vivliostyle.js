@@ -114,6 +114,64 @@ describe("layout", function () {
       expect(continues("<span></span>")).toBe(false);
     });
 
+    it("can count an atomic inline box and ignore white space (Issue #2743)", function () {
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const display = (value) => ({
+        display: new adapt_csscasc.CascadeValue(adapt_css.getName(value), 1),
+      });
+      factory.styler = {
+        getStyle: (element) =>
+          element.style.display ? display(element.style.display) : {},
+      };
+      const paragraph = document.createElement("p");
+      const follows = (html) => {
+        paragraph.innerHTML = " " + html;
+        return factory.hasFollowingInlineText(
+          firstLetterPosition(paragraph.firstChild),
+          true,
+        );
+      };
+      expect(follows("<!---->Text")).toBe(true);
+      expect(follows("<span>Text</span>")).toBe(true);
+      expect(follows("<img>")).toBe(true);
+      expect(follows('<span style="display: inline-block"></span>')).toBe(true);
+      expect(follows("<wbr>Text")).toBe(true);
+      expect(follows("<wbr>")).toBe(false);
+      expect(follows("<br>Text")).toBe(false);
+      expect(follows('<div style="display: block">Text</div>')).toBe(false);
+      expect(follows("<!----> <!---->\n")).toBe(false);
+      expect(follows("<span> </span>")).toBe(false);
+
+      // A preserved newline ends the line.
+      const text = document.createTextNode(" \nText");
+      paragraph.replaceChildren(" ", document.createComment(""), text);
+      for (const preserved of [true, false]) {
+        const position = firstLetterPosition(paragraph.firstChild, preserved);
+        position.parent.lineBreaksPreserved = preserved;
+        expect(factory.hasFollowingInlineText(position, true)).toBe(!preserved);
+      }
+
+      // Text after the containing block is not on the same line.
+      paragraph.innerHTML = "<b> </b>";
+      const container = document.createElement("div");
+      container.append(paragraph, "Text");
+      const block = firstLetterPosition(paragraph);
+      const inline = adapt_vtree.NodeContext.childOf(
+        paragraph.firstChild,
+        block,
+        1,
+      );
+      const space = adapt_vtree.NodeContext.childOf(
+        paragraph.firstChild.firstChild,
+        inline,
+        2,
+      );
+      for (const isInline of [true, false]) {
+        block.inline = isInline;
+        expect(factory.hasFollowingInlineText(space, true)).toBe(isInline);
+      }
+    });
+
     it("stops when a writing-mode change makes an inline atomic", function () {
       const factory = Object.create(Vgen.ViewFactory.prototype);
       const paragraph = document.createElement("p");

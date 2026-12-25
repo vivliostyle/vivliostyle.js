@@ -1162,7 +1162,10 @@ export namespace Vtree {
       rtl: boolean,
       target: Element,
     ): Task.Result<string>;
-    hasFollowingInlineText(position: NodeContext): boolean;
+    hasFollowingInlineText(
+      position: NodeContext,
+      anyContent?: boolean,
+    ): boolean;
     /**
      * Peel off innermost first-XXX pseudoelement, create and create view nodes
      * after the end of that pseudoelement.

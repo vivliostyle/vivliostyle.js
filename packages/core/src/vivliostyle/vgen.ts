@@ -951,8 +951,15 @@ export class ViewFactory
     return null;
   }
 
-  /** Look past comments and inline wrappers, stopping at atomic boxes and breaks. */
-  hasFollowingInlineText(position: Vtree.NodeContext): boolean {
+  /**
+   * Look past comments and inline wrappers, stopping at atomic boxes and breaks.
+   * @param anyContent whether an atomic inline box counts as text, and
+   *     ignorable white space does not
+   */
+  hasFollowingInlineText(
+    position: Vtree.NodeContext,
+    anyContent: boolean = false,
+  ): boolean {
     // Follow the same shadow:content slots as layout, without building views
     // or advancing the live position.
     const afterStyles = new Map<Node, CssCascade.ElementStyle>();
@@ -967,6 +974,9 @@ export class ViewFactory
       }
       cursor = next;
       if (cursor.after) {
+        if (anyContent && !cursor.inline) {
+          return false; // the end of the containing block
+        }
         const after = this.generatedFirstLetterText(
           afterStyles.get(cursor.sourceNode),
           cursor.writingMode,
@@ -976,6 +986,17 @@ export class ViewFactory
       }
       const node = cursor.sourceNode;
       if (node.nodeType === Node.TEXT_NODE) {
+        if (anyContent) {
+          if (Vtree.canIgnore(node, cursor.whitespace)) {
+            continue;
+          }
+          if (
+            cursor.lineBreaksPreserved &&
+            /^[ \t]*\n/.test(node.textContent)
+          ) {
+            return false; // the line ends before the text
+          }
+        }
         return true;
       }
       if (node.nodeType !== Node.ELEMENT_NODE) {
@@ -997,10 +1018,15 @@ export class ViewFactory
         cursor = cursor.modify();
         cursor.after = true;
       } else if (
-        atomicInlineTags.has(element.localName) ||
+        (atomicInlineTags.has(element.localName) &&
+          !(anyContent && element.localName === "wbr")) ||
         !isInlineWrapper(display)
       ) {
-        return false;
+        return (
+          anyContent &&
+          element.localName !== "br" &&
+          Display.isInlineLevel(display)
+        );
       } else if (cursor.shadowContext && PseudoElement.getPseudoName(element)) {
         // The slot can resume at an existing ::after whose content has
         // not yet been materialized (e.g. after a whitespace-only child).
