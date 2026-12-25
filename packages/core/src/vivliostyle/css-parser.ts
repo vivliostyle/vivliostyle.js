@@ -921,6 +921,17 @@ export class Parser {
     return arr;
   }
 
+  private makeURL(url: string): Css.URL {
+    return new Css.URL(
+      Base.resolveURL(
+        url,
+        this.documentURL !== null && url.startsWith("#")
+          ? this.documentURL
+          : this.baseURL,
+      ),
+    );
+  }
+
   valStackReduce(sep: string, token: CssTokenizer.Token): Css.Val | null {
     const valStack = this.valStack;
     let index = valStack.length;
@@ -968,6 +979,18 @@ export class Parser {
         valStack[index - 1] as string,
         this.extractVals(",", index + 1),
       );
+      if (/^(-webkit-)?image-set$/i.test(func.name)) {
+        // A string is the URL of an image there (Issue #2602)
+        func.values = func.values.map((value) => {
+          const [image, ...rest] =
+            value instanceof Css.SpaceList ? value.values : [value];
+          if (!(image instanceof Css.Str)) {
+            return value;
+          }
+          const url = this.makeURL(image.str);
+          return rest.length ? new Css.SpaceList([url, ...rest]) : url;
+        });
+      }
       valStack.splice(index - 1, count + 2, func);
 
       // Check invalid var()
@@ -2151,16 +2174,7 @@ export class Parser {
           tokenizer.consume();
           continue;
         case Action.VAL_URL:
-          valStack.push(
-            new Css.URL(
-              Base.resolveURL(
-                token.text,
-                this.documentURL !== null && token.text.startsWith("#")
-                  ? this.documentURL
-                  : this.baseURL,
-              ),
-            ),
-          );
+          valStack.push(this.makeURL(token.text));
           tokenizer.consume();
           continue;
         case Action.VAL_URANGE:
