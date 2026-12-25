@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Case sensitivity of attribute values of HTML elements</title>
+    <style>
+      @page {
+        size: 500px 500px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p {
+        margin: 0 0 4px;
+        background: red;
+      }
+      /* The values of these attributes are case-insensitive in HTML */
+      p[lang="es"],
+      p[lang|="pt"],
+      p[align="right"],
+      p[rel~="next"],
+      p[type^="ab"],
+      p[media$="nt"],
+      p[scope*="o"] {
+        background: lime;
+      }
+      /* Those of other attributes are not */
+      p[data-state],
+      p[class],
+      p[dir] {
+        background: lime;
+      }
+      p[data-state="open"],
+      p[class="note"],
+      p[dir="ltr" s] {
+        background: red;
+      }
+      ol {
+        margin: 8px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <p lang="ES">[lang="es"]</p>
+    <p lang="PT-BR">[lang|="pt"]</p>
+    <p align="RIGHT">[align="right"]</p>
+    <p rel="Prev Next">[rel~="next"]</p>
+    <p type="ABC">[type^="ab"]</p>
+    <p media="PRINT">[media$="nt"]</p>
+    <p scope="ROW">[scope*="o"]</p>
+    <p data-state="OPEN">not [data-state="open"]</p>
+    <p class="NOTE">not [class="note"]</p>
+    <p dir="LTR">not [dir="ltr" s]</p>
+    <ol type="a">
+      <li>lower-alpha</li>
+      <li type="A">upper-alpha</li>
+      <li type="i">lower-roman</li>
+      <li type="I">upper-roman</li>
+    </ol>
+  </body>
+</html>

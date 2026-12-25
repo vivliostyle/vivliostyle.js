@@ -203,6 +203,11 @@ module.exports = [
         file: "case_sensitivity/attribute-selectors.xhtml",
         title: "Attribute selector case sensitivity (Issue #1972)",
       },
+      {
+        file: "case_sensitivity/attribute-values.html",
+        title:
+          "Case sensitivity of attribute values of HTML elements (Issue #2654)",
+      },
     ],
   },
   {

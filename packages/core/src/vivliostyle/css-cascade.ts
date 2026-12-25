@@ -2951,6 +2951,13 @@ export class CheckNamespaceAction extends ChainedAction {
   }
 }
 
+function isHTMLElementInHTMLDocument(element: Element | null): boolean {
+  return (
+    element?.namespaceURI === Base.NS.XHTML &&
+    element.ownerDocument.contentType === "text/html"
+  );
+}
+
 function checkAttribute(
   element: Element,
   ns: string | null,
@@ -2962,11 +2969,9 @@ function checkAttribute(
   }
   // HTML folds the selector name. DOM APIs can preserve uppercase in the
   // attribute's local name, which is compared as stored.
-  const unnamespacedSelectorName =
-    element.namespaceURI === Base.NS.XHTML &&
-    element.ownerDocument.contentType === "text/html"
-      ? asciiLowerCase(name)
-      : name;
+  const unnamespacedSelectorName = isHTMLElementInHTMLDocument(element)
+    ? asciiLowerCase(name)
+    : name;
   if (ns !== null) {
     const attribute = element.getAttributeNodeNS(
       ns || null,
@@ -3123,6 +3128,41 @@ export class CheckAttributeRegExpAction extends ChainedAction {
       this.name,
       (attribute) => !!attribute.value.match(this.regexp),
     );
+  }
+}
+
+/**
+ * Attributes of HTML elements whose values are compared ASCII
+ * case-insensitively in the selectors of HTML documents.
+ * https://html.spec.whatwg.org/multipage/semantics-other.html#case-sensitivity-of-selectors
+ */
+const caseInsensitiveHTMLAttributes = new Set(
+  (
+    "accept accept-charset align alink axis bgcolor charset checked clear " +
+    "codetype color compact declare defer dir direction disabled enctype " +
+    "face frame hreflang http-equiv lang language link media method multiple " +
+    "nohref noresize noshade nowrap readonly rel rev rules scope scrolling " +
+    "selected shape target text type valign valuetype vlink"
+  ).split(" "),
+);
+
+/**
+ * Check for an attribute in `caseInsensitiveHTMLAttributes`, in a selector
+ * without the `i` or `s` modifier.
+ */
+export class CheckHTMLAttributeAction extends ChainedAction {
+  constructor(
+    public readonly caseInsensitiveAction: ChainedAction,
+    public readonly caseSensitiveAction: ChainedAction,
+  ) {
+    super();
+  }
+
+  override matches(cascadeInstance: ElementCascadeInstance): boolean {
+    const action = isHTMLElementInHTMLDocument(cascadeInstance.currentElement)
+      ? this.caseInsensitiveAction
+      : this.caseSensitiveAction;
+    return action.matches(cascadeInstance);
   }
 }
 
@@ -8463,93 +8503,107 @@ export class CascadeParserHandler
     }
     this.specificity += 256;
     value = value || "";
-    let action: ChainedAction;
+    const create = (modifier: CssParser.AttributeSelectorCaseSensitivity) =>
+      this.createAttributeAction(ns, name, op, value, modifier);
+    let action = create(modifier ?? null);
+    if (
+      action &&
+      op !== TokenType.EOF &&
+      !modifier &&
+      !ns &&
+      caseInsensitiveHTMLAttributes.has(asciiLowerCase(name))
+    ) {
+      action = new CheckHTMLAttributeAction(create("i"), action);
+    }
+    if (action) {
+      this.chain.push(action);
+    }
+  }
+
+  private createAttributeAction(
+    ns: string | null,
+    name: string,
+    op: TokenType,
+    value: string,
+    modifier: CssParser.AttributeSelectorCaseSensitivity,
+  ): ChainedAction | null {
     switch (op) {
       case TokenType.EOF:
-        action = new CheckAttributePresentAction(ns, name);
-        break;
+        return new CheckAttributePresentAction(ns, name);
       case TokenType.EQ:
-        action = new CheckAttributeEqAction(ns, name, value, modifier ?? null);
-        break;
+        return new CheckAttributeEqAction(ns, name, value, modifier);
       case TokenType.TILDE_EQ:
         if (!value || value.match(/\s/)) {
-          action = new CheckConditionAction(""); // always fails
+          return new CheckConditionAction(""); // always fails
         } else {
-          action = new CheckAttributeRegExpAction(
+          return new CheckAttributeRegExpAction(
             ns,
             name,
             createAttributeValueRegExp(
-              `(^|\\s)${escapeRegExpForAttributeValue(value, modifier ?? null)}(\$|\\s)`,
+              `(^|\\s)${escapeRegExpForAttributeValue(value, modifier)}(\$|\\s)`,
             ),
-            modifier ?? null,
+            modifier,
           );
         }
-        break;
       case TokenType.BAR_EQ:
-        action = new CheckAttributeRegExpAction(
+        return new CheckAttributeRegExpAction(
           ns,
           name,
           createAttributeValueRegExp(
-            `^${escapeRegExpForAttributeValue(value, modifier ?? null)}(\$|-)`,
+            `^${escapeRegExpForAttributeValue(value, modifier)}(\$|-)`,
           ),
-          modifier ?? null,
+          modifier,
         );
-        break;
       case TokenType.HAT_EQ:
         if (!value) {
-          action = new CheckConditionAction(""); // always fails
+          return new CheckConditionAction(""); // always fails
         } else {
-          action = new CheckAttributeRegExpAction(
+          return new CheckAttributeRegExpAction(
             ns,
             name,
             createAttributeValueRegExp(
-              `^${escapeRegExpForAttributeValue(value, modifier ?? null)}`,
+              `^${escapeRegExpForAttributeValue(value, modifier)}`,
             ),
-            modifier ?? null,
+            modifier,
           );
         }
-        break;
       case TokenType.DOLLAR_EQ:
         if (!value) {
-          action = new CheckConditionAction(""); // always fails
+          return new CheckConditionAction(""); // always fails
         } else {
-          action = new CheckAttributeRegExpAction(
+          return new CheckAttributeRegExpAction(
             ns,
             name,
             createAttributeValueRegExp(
-              `${escapeRegExpForAttributeValue(value, modifier ?? null)}\$`,
+              `${escapeRegExpForAttributeValue(value, modifier)}\$`,
             ),
-            modifier ?? null,
+            modifier,
           );
         }
-        break;
       case TokenType.STAR_EQ:
         if (!value) {
-          action = new CheckConditionAction(""); // always fails
+          return new CheckConditionAction(""); // always fails
         } else {
-          action = new CheckAttributeRegExpAction(
+          return new CheckAttributeRegExpAction(
             ns,
             name,
             createAttributeValueRegExp(
-              escapeRegExpForAttributeValue(value, modifier ?? null),
+              escapeRegExpForAttributeValue(value, modifier),
             ),
-            modifier ?? null,
+            modifier,
           );
         }
-        break;
       case TokenType.COL_COL:
         if (value == "supported") {
-          action = new CheckNamespaceSupportedAction(ns, name);
+          return new CheckNamespaceSupportedAction(ns, name);
         } else {
           this.invalidSelector(`Unsupported :: attr selector op: ${value}`);
-          return;
+          return null;
         }
-        break;
       default:
         this.invalidSelector(`Unsupported attr selector: ${op}`);
-        return;
+        return null;
     }
-    this.chain.push(action);
   }
 
   override descendantSelector(): void {
