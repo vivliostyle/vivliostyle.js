@@ -32,29 +32,40 @@ const escapeUrlForCssString = (url) =>
 
 const serializeUrlForCssString = (url) => `"${escapeUrlForCssString(url)}"`;
 
-const transformUrlForCss = (url, baseUrl, documentURLTransformer) =>
+const transformUrlForCss = (url, baseUrl, documentURLTransformer, resolveUrl) =>
   serializeUrlForCssString(
-    documentURLTransformer.transformHref(escapeParse(String(url)), baseUrl),
+    documentURLTransformer.transformHref(
+      // The URL parser of browsers ignores ASCII spaces and control characters
+      // around the URL
+      resolveUrl(
+        escapeParse(String(url)).replace(
+          /^[\u0000-\u0020]+|[\u0000-\u0020]+$/g,
+          "",
+        ),
+      ),
+      baseUrl,
+    ),
   );
 
 export const transformURIs = (
   attributeValue,
   baseUrl,
   documentURLTransformer,
+  resolveUrl = (url: string): string => url,
 ) =>
   attributeValue
     .replace(
       /[uU][rR][lL]\(\s*"((\\([^0-9a-fA-F]+|[0-9a-fA-F]+\s*)|[^"\r\n])+)"/gm,
       (match, m1) =>
-        `url(${transformUrlForCss(m1, baseUrl, documentURLTransformer)}`,
+        `url(${transformUrlForCss(m1, baseUrl, documentURLTransformer, resolveUrl)}`,
     )
     .replace(
       /[uU][rR][lL]\(\s*'((\\([^0-9a-fA-F]+|[0-9a-fA-F]+\s*)|[^'\r\n])+)'/gm,
       (match, m1) =>
-        `url(${transformUrlForCss(m1, baseUrl, documentURLTransformer)}`,
+        `url(${transformUrlForCss(m1, baseUrl, documentURLTransformer, resolveUrl)}`,
     )
     .replace(
       /[uU][rR][lL]\(\s*((\\([^0-9a-fA-F]+|[0-9a-fA-F]+\s*)|[^"'\r\n\)\s])+)/gm,
       (match, m1) =>
-        `url(${transformUrlForCss(m1, baseUrl, documentURLTransformer)}`,
+        `url(${transformUrlForCss(m1, baseUrl, documentURLTransformer, resolveUrl)}`,
     );
