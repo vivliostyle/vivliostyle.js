@@ -814,17 +814,18 @@ function makeScrollContainerDivisible(
     nodeContext.inline ||
     nodeContext.floatSide ||
     atomicInlineTags.has((nodeContext.sourceNode as Element).localName) ||
-    !["overflow", "overflow-x", "overflow-y"].some((name) =>
-      /\b(hidden|auto|scroll)\b/.test(String(computedStyle[name])),
+    !["overflow-x", "overflow-y"].some((name) =>
+      /\b(hidden|auto|scroll)\b/i.test(
+        String(computedStyle[name] ?? computedStyle["overflow"]),
+      ),
     ) ||
+    Display.isListItem(nodeContext.display) ||
     !/^(block|flow-root)$/.test(
       Display.normalizeDisplay(computedStyle["display"]),
     ) ||
     Display.isAbsolutelyPositioned(computedStyle["position"] as Css.Ident) ||
-    /(flex|grid)$/.test(
-      Display.normalizeDisplay(nodeContext.parent?.display),
-    ) ||
-    [blockSize, "max-" + blockSize, "aspect-ratio"].some(isSpecified)
+    isFlexOrGridItem(nodeContext) ||
+    ["float", blockSize, "max-" + blockSize, "aspect-ratio"].some(isSpecified)
   ) {
     return;
   }
