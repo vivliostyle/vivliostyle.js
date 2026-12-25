@@ -5,7 +5,7 @@
     <title>SVG definitions in elements with display: none (Issue #2640)</title>
     <style>
       @page {
-        size: 400px 420px;
+        size: 400px 460px;
         margin: 20px;
       }
       body {
@@ -98,10 +98,26 @@
         </td>
       </tr>
       <tr>
+        <th>Symbol with a style sheet in the SVG</th>
+        <td>
+          <svg><use href="#style-element" /></svg>
+        </td>
+      </tr>
+      <tr>
         <th>Filter</th>
         <td><div class="filter"></div></td>
       </tr>
     </table>
+    <svg style="display: none">
+      <style>
+        g > .in-style {
+          fill: green;
+        }
+      </style>
+      <symbol id="style-element" viewBox="0 0 10 10">
+        <g><circle class="in-style" cx="5" cy="5" r="5" fill="red" /></g>
+      </symbol>
+    </svg>
     <div class="hidden">
       This text is hidden.
       <svg>

@@ -225,6 +225,33 @@ describe("vgen", function () {
       });
     });
 
+    it("does not create style elements", function (done) {
+      Task.start(function () {
+        create("<svg id='s'><style>a { fill: red }</style></svg>", factory);
+        expect(factory.page.container.innerHTML).toContain('id="s"');
+        expect(factory.page.container.querySelector("style")).toBeNull();
+        done();
+        return Task.newResult(true);
+      });
+    });
+
+    it("does not change the page name", function (done) {
+      Task.start(function () {
+        const nodeContext = create("<svg id='s'></svg>", factory);
+        nodeContext.parent.pageType = "a";
+        factory.page.hiddenSVGs.clear();
+        const { setCurrent } = factory;
+        factory.setCurrent = function (context, firstTime) {
+          expect(context.pageType).toBeUndefined();
+          return setCurrent.call(this, context, firstTime);
+        };
+        factory.createHiddenSVG(nodeContext);
+        expect(nodeContext.parent.pageType).toBe("a");
+        done();
+        return Task.newResult(true);
+      });
+    });
+
     it("finds SVG elements in a hidden element in a foreignObject", function (done) {
       Task.start(function () {
         create(

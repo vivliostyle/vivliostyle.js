@@ -4874,6 +4874,8 @@ export class ViewFactory
     container.style.display = "none";
     const parent = nodeContext.parent.clone();
     parent.viewNode = container;
+    // It must not change the current page name.
+    parent.pageType = undefined;
     const nodes: [Node, Vtree.NodeContext][] = elements.map((element) => [
       element,
       parent,
@@ -4884,6 +4886,11 @@ export class ViewFactory
         const next = nodes.shift();
         if (!next) {
           return Task.newResult(false);
+        }
+        if ((next[0] as Element).localName === "style") {
+          // The cascade has the rules. As a style element, they would also
+          // apply to the viewer and other documents.
+          return Task.newResult(true);
         }
         const context = Vtree.NodeContext.childOf(
           next[0],
