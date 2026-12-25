@@ -2079,7 +2079,9 @@ export function getReplacingImage(
       : content;
   return image instanceof Css.URL ||
     (image instanceof Css.Func &&
-      /(-gradient|image-set|cross-fade)$/i.test(image.name))
+      /(-gradient|image-set|cross-fade)$/i.test(image.name) &&
+      // The value of var() is not validated before
+      CSS.supports("content", image.toString()))
     ? image
     : null;
 }
