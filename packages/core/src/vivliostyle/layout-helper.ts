@@ -1499,6 +1499,14 @@ export function useNativeFirstLine(firstLine: HTMLElement): void {
   firstLine.removeAttribute("style");
 }
 
+/** Whether the node is in a block changed by `useNativeFirstLine()` */
+export function hasNativeFirstLine(viewNode: Node | null | undefined): boolean {
+  return (
+    viewNode?.nodeType === 1 &&
+    !!(viewNode as Element).closest(`[${FIRST_LINE_ATTR}]`)
+  );
+}
+
 export function useNativeFirstLinesIn(root: Element): void {
   root
     .querySelectorAll<HTMLElement>('[data-adapt-pseudo="first-line"]')

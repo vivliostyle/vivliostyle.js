@@ -6795,6 +6795,10 @@ export class ViewFactory
     // Inline ancestors can be reused outside ::first-letter. Keep the
     // relative unit so each fragment resolves it against its own parent.
     if (this.nodeContext?.parent?.firstPseudo?.count === 0) return null;
+    // The font size may differ between the first line and the others.
+    if (LayoutHelper.hasNativeFirstLine(this.nodeContext?.parent?.viewNode)) {
+      return null;
+    }
     const parentStyle = this.getParentViewStyle();
     const parentFontSize = this.getParentComputedMetrics(parentStyle).fontSize;
 

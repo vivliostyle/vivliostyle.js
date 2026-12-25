@@ -5,7 +5,7 @@
     <title>::first-line in inline-block, float, flex, grid and table (Issue #2499)</title>
     <style>
       @page {
-        size: 480px 640px;
+        size: 480px 720px;
         margin: 20px;
       }
       body {
@@ -61,6 +61,12 @@
     <p>
       <span class="inline-block narrow line letter">first words in an inline block</span>
       text
+    </p>
+    <p>
+      <span class="inline-block line">
+        first <span style="font-size: 1.5em">1.5em</span><br />
+        second <span style="font-size: 1.5em">1.5em</span>
+      </span>
     </p>
     <div class="float line">first<br />second</div>
     <div class="float narrow lines">
