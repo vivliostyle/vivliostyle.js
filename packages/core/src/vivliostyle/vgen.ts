@@ -1150,10 +1150,13 @@ export class ViewFactory
       if (!display) {
         continue; // not displayed, or out of flow
       }
-      if (
-        !isInlineWrapper(display) ||
-        atomicInlineTags.has(element.localName)
-      ) {
+      const isAtomic =
+        atomicInlineTags.has(element.localName) &&
+        element.localName !== "picture"; // its image is the box
+      if (isAtomic && Display.normalizeDisplay(display) === "contents") {
+        continue; // not displayed
+      }
+      if (isAtomic || !isInlineWrapper(display)) {
         return { element, display };
       }
       const pseudoMap = CssCascade.getStyleMap(elementStyle, "_pseudos");
