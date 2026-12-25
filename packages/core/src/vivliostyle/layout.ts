@@ -2070,10 +2070,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           previousTop + 1,
         );
         placed = this.placeFloatHorBox(rowHorBox, x1, x2, floatSide, clearLR);
-        if (placed) {
-          floatHorBox.x1 = rowHorBox.x1;
-          floatHorBox.x2 = rowHorBox.x2;
-        }
+        // The part of the float within the column determines its left or right
+        // position. (Issue #2758)
+        const { y1, y2 } = floatHorBox;
+        floatHorBox.y2 = Math.min(y2, this.getBoxDir() * this.afterEdge);
+        this.placeFloatHorBox(floatHorBox, x1, x2, floatSide, clearLR);
+        floatHorBox.y1 = y1;
+        floatHorBox.y2 = y2;
       }
       if (placed && rowHorBox.y1 - previousTop < 1) {
         this.cssFloatsBesidePrevious.add(element);
