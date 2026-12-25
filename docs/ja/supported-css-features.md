@@ -140,6 +140,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [@charset](https://www.w3.org/TR/CSS2/syndata.html#charset)
 - [@import](https://www.w3.org/TR/CSS2/cascade.html#at-import)
   - [CSS Cascading and Inheritance 3 にも含まれます](https://www.w3.org/TR/css-cascade-3/#at-import)
+  - [`supports(…)` による条件](https://www.w3.org/TR/css-cascade-4/#conditional-import)をサポートします。
 
 ### [CSS Cascading and Inheritance 5](https://www.w3.org/TR/css-cascade-5/)
 
