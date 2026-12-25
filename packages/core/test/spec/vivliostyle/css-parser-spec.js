@@ -117,6 +117,32 @@ describe("css-parser", function () {
 
         expect(expression.evaluate(context)).toBe(true);
       });
+
+      it("evaluates media feature ranges (Issue #2591)", function () {
+        Object.entries({
+          "(width > 799px)": true,
+          "(width > 800px)": false,
+          "(width >= 800px)": true,
+          "(width < 800px)": false,
+          "(width <= 800px)": true,
+          "(width = 800px)": true,
+          "(801px > width)": true,
+          "(800px > width)": false,
+          "(700px <= width <= 900px)": true,
+          "(700px <= width < 800px)": false,
+          "(800px < width <= 900px)": false,
+          "(900px > width > 700px)": true,
+          "(width >= 50em) and (height < calc(40em))": true,
+          "(width >= 51em)": false,
+          "(foo >= 0)": false,
+          "(foo <= 0)": false,
+        }).forEach(([text, expected]) => {
+          const { expression, mediaScope } = parseMediaQuery(text);
+          const context = new adapt_exprs.Context(mediaScope, 800, 600, 16, 20);
+          context.rootFontSize = 10;
+          expect(expression.evaluate(context)).withContext(text).toBe(expected);
+        });
+      });
     });
 
     describe("css nesting", function () {

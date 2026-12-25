@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Relative lengths, calc() and ranges in media queries</title>
+    <style>
+      @page {
+        size: 400px 400px;
+        margin: 20px;
+      }
+      :root {
+        font-size: 100000px;
+        line-height: 1;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      li {
+        background: red;
+      }
+      /* Relative to the initial font size, not to that of the root element */
+      @media (min-width: 1em) {
+        .em {
+          background: lime;
+        }
+      }
+      @media (min-width: 1rem) {
+        .rem {
+          background: lime;
+        }
+      }
+      @media (min-width: 1ex) and (min-width: 1ch) {
+        .ex {
+          background: lime;
+        }
+      }
+      @media (min-height: 1lh) {
+        .lh {
+          background: lime;
+        }
+      }
+      @media (min-width: calc(100px)) {
+        .calc {
+          background: lime;
+        }
+      }
+      @media (min-width: calc(1em + 2 * 1rem)) {
+        .calc-em {
+          background: lime;
+        }
+      }
+      @media (width > 2em) and (height >= calc(2em)) {
+        .range {
+          background: lime;
+        }
+      }
+      @media (2em < width < 100000px) {
+        .range2 {
+          background: lime;
+        }
+      }
+      .max {
+        background: lime;
+      }
+      @media (max-width: 2em), (max-width: calc(2em)), (width <= 2em) {
+        .max {
+          background: red;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <p>All items have a green background.</p>
+    <ul>
+      <li class="em">min-width: 1em</li>
+      <li class="rem">min-width: 1rem</li>
+      <li class="ex">min-width: 1ex and 1ch</li>
+      <li class="lh">min-height: 1lh</li>
+      <li class="calc">min-width: calc(100px)</li>
+      <li class="calc-em">min-width: calc(1em + 2 * 1rem)</li>
+      <li class="range">width &gt; 2em and height &gt;= calc(2em)</li>
+      <li class="range2">2em &lt; width &lt; 100000px</li>
+      <li class="max">not max-width: 2em</li>
+    </ul>
+  </body>
+</html>

@@ -129,6 +129,7 @@ export class LexicalScope {
     if (!parent) {
       // root scope
       const builtIns = this.builtIns;
+      builtIns["calc"] = (x) => x;
       builtIns["floor"] = Math.floor;
       builtIns["ceil"] = Math.ceil;
       builtIns["round"] = round;
@@ -538,6 +539,7 @@ export class Context {
   rootFontMetricsReady = false;
   fontLanguage: string | null = null;
   resolvingRootFontSize = false;
+  resolvingMediaQuery = false;
   rootFontSize: number | null = null;
   isRelativeRootFontSize: boolean | null = null;
   fontSize: () => number;
@@ -804,13 +806,30 @@ export class Context {
     return actual != null && actual !== 0;
   }
 
+  /**
+   * Evaluate a value in a media query. The name of a media feature stands for
+   * its actual value. Relative lengths are based on the initial font, not on
+   * the font of the root element. (Issue #2669)
+   */
+  evalMediaValue(value: Val): Result {
+    if (value instanceof MediaName) {
+      return this.actualMediaFeatureValue(value.name) ?? NaN;
+    }
+    this.resolvingMediaQuery = true;
+    try {
+      return value.evaluate(this);
+    } finally {
+      this.resolvingMediaQuery = false;
+    }
+  }
+
   evalMediaTest(feature: string, value: Val): boolean {
     const parsedFeature = this.parseMediaFeature(feature);
     const actual = this.actualMediaFeatureValue(parsedFeature.feature);
     if (actual == null) {
       return false;
     }
-    const req = value.evaluate(this);
+    const req = this.evalMediaValue(value);
     if (req == null) {
       return false;
     }
@@ -1037,6 +1056,25 @@ export abstract class Logical extends Infix {
 export abstract class Comparison extends EagerInfix {
   constructor(scope: LexicalScope, lhs: Val, rhs: Val) {
     super(scope, lhs, rhs);
+  }
+
+  override evaluateCore(context: Context): Result {
+    let lhs = this.lhs;
+    if (lhs instanceof Comparison && lhs.rhs.isMediaName()) {
+      // `(40em <= width <= 60em)` is parsed as `(40em <= width) <= 60em`
+      if (!lhs.evaluate(context)) {
+        return false;
+      }
+      lhs = lhs.rhs;
+    }
+    if (lhs.isMediaName() || this.rhs.isMediaName()) {
+      // Media feature range, e.g. `(width >= 40em)` (Issue #2591)
+      return this.evalInfix(
+        context.evalMediaValue(lhs),
+        context.evalMediaValue(this.rhs),
+      );
+    }
+    return super.evaluateCore(context);
   }
 
   override getPriority(): number {
@@ -1345,7 +1383,9 @@ export class Numeric extends Val {
   }
 
   override evaluateCore(context: Context): Result {
-    return this.num * context.queryUnitSize(this.unit, false);
+    return (
+      this.num * context.queryUnitSize(this.unit, context.resolvingMediaQuery)
+    );
   }
 }
 
