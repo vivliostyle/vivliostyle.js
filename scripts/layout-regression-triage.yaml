@@ -37,6 +37,24 @@
     - 5
     - 6
     - 7
+- id: "0012"
+  category: General
+  title: "progress and meter with appearance: none (Issue #2675)"
+  file: progress-meter-appearance-none.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2770 (Issue #2675)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2675-progress-mete-80a9ec-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/progress-meter-appearance-none.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/progress-meter-appearance-none.html&zoom=1&spread=false
+  pageCountActual: 1
+  pageCountBaseline: 2
+  diffPages:
+    - 1
 - id: "0024"
   category: Document and media
   title: "Images in object and embed elements (Issue #2712)"
