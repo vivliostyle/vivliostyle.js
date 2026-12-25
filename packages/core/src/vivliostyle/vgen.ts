@@ -5291,6 +5291,9 @@ export class ViewFactory
       ) {
         WhiteSpaceTrim.trimAfterElement(nextPosition.viewNode as Element);
       }
+      if (nextPosition?.after) {
+        this.fitFloatToLines(nextPosition);
+      }
       return Task.newResult<Vtree.NodeContext | null>(nextPosition);
     }
     this.syncTextNodePageTypeBoundary(nextPosition);
@@ -5349,6 +5352,54 @@ export class ViewFactory
       },
     );
     return frame.result();
+  }
+
+  /**
+   * Lines are slightly shorter than specified (--viv-layoutUnitAdj, and the
+   * rounding to the layout unit). If a float placed by the browser is as tall
+   * as a whole number of lines, reduce its block-end margin by the difference.
+   * Otherwise it narrows the line after the lines beside it. For other floats,
+   * see Column.fitHeightToLines() in layout.ts. (Issue #2723)
+   */
+  private fitFloatToLines({
+    floatSide,
+    parent,
+    viewNode,
+  }: Vtree.NodeContext): void {
+    const { window, layoutUnitAdj, layoutUnitPerPixel } = this.viewport;
+    if (
+      !layoutUnitAdj ||
+      floatSide ||
+      !LayoutHelper.isCssFloat(viewNode) ||
+      LayoutHelper.isDividedFloat(viewNode)
+    ) {
+      return;
+    }
+    const float = viewNode as HTMLElement;
+    const { width, height } = float.getBoundingClientRect();
+    const [size, startMargin, endMargin] = !parent?.vertical
+      ? [height, "margin-top", "margin-bottom"]
+      : parent.writingMode === "vertical-lr"
+        ? [width, "margin-left", "margin-right"]
+        : [width, "margin-right", "margin-left"];
+    const style = window.getComputedStyle(float);
+    const margin = parseFloat(style.getPropertyValue(endMargin));
+    const outerSize =
+      size + parseFloat(style.getPropertyValue(startMargin)) + margin;
+    const lineHeight = parseFloat(
+      window.getComputedStyle(float.parentElement).lineHeight,
+    );
+    const lineCount = Math.round(outerSize / lineHeight);
+    // Add 0.1 because the computed value is rounded to six digits.
+    const usedLineHeight =
+      Math.floor(lineHeight * layoutUnitPerPixel + 0.1) / layoutUnitPerPixel;
+    const excess = outerSize - lineCount * usedLineHeight;
+    if (excess > 0 && excess <= (lineCount * 3 + 1) / layoutUnitPerPixel) {
+      // Chromium can round a line height down by one more unit, and a negative
+      // margin is rounded, too.
+      const adjustment = excess + (lineCount + 1) / layoutUnitPerPixel;
+      Base.setCSSProperty(float, endMargin, `${margin - adjustment}px`);
+    }
   }
 
   addImageFetchers(bg: Css.Val) {
