@@ -1201,6 +1201,12 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     ) {
       // Contents of the cell have ended in the previous fragment
       cellFragment.empty = true;
+      if (LayoutHelper.isEmptyTableCell(cellNodeContext.sourceNode)) {
+        // The template for table cells is not used here. Let
+        // `hideEmptyTableCells()` find the cell. (Issue #2581)
+        pseudoColumnContainer.className =
+          LayoutHelper.TABLE_CELL_CONTAINER.slice(1);
+      }
     }
     return cellFragment.pseudoColumn
       .layout(startChunkPosition, true)

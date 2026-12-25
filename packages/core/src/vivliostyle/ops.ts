@@ -43,6 +43,7 @@ import * as Font from "./font";
 import { FontMetrics } from "./font-metrics";
 import * as GeometryUtil from "./geometry-util";
 import * as Layout from "./layout";
+import * as LayoutHelper from "./layout-helper";
 import * as LayoutProcessor from "./layout-processor";
 import * as Logging from "./logging";
 import * as Net from "./net";
@@ -4009,6 +4010,7 @@ export class StyleInstance
         cp.highestSeenOffset = this.styler.getReachedOffset();
         const triggers = this.style.store.getTriggersForDoc(this.xmldoc);
         page.finish(triggers, this.clientLayout);
+        LayoutHelper.hideEmptyTableCells(page.container);
         if (attachedPageFloatLayoutContext) {
           releaseBreakPositions(attachedPageFloatLayoutContext);
         }
