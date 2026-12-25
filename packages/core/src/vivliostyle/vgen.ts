@@ -1129,6 +1129,7 @@ export class ViewFactory
   private findFirstBox(
     root: Element,
     styler: CssStyler.AbstractStyler,
+    writingMode: string,
   ): { element: Element; display: Css.Val } | null | undefined {
     for (let child = root.firstChild; child; child = child.nextSibling) {
       if (Vtree.canIgnore(child)) {
@@ -1138,25 +1139,35 @@ export class ViewFactory
         return null;
       }
       const element = child as Element;
+      const elementStyle = styler.getStyle(element, false);
       const style = CssCascade.flattenCascadedStyle(
-        styler.getStyle(element, false),
+        elementStyle,
         this.context,
         this.regionIds,
         this.isFootnote,
       );
-      const display = this.getNormalFlowDisplay(style);
+      const display = this.getNormalFlowDisplay(style, writingMode);
       if (!display) {
         continue; // not displayed, or out of flow
       }
       if (!isInlineWrapper(display)) {
         return { element, display };
       }
-      if (atomicInlineTags.has(element.localName)) {
+      const pseudoMap = CssCascade.getStyleMap(elementStyle, "_pseudos");
+      const hasGeneratedText = (name: string) =>
+        this.generatedFirstLetterText(pseudoMap?.[name], writingMode) !== null;
+      if (
+        atomicInlineTags.has(element.localName) ||
+        hasGeneratedText("before")
+      ) {
         return null;
       }
-      const box = this.findFirstBox(element, styler);
+      const box = this.findFirstBox(element, styler, writingMode);
       if (box !== undefined) {
         return box;
+      }
+      if (hasGeneratedText("after")) {
+        return null;
       }
     }
     return undefined;
@@ -1180,14 +1191,19 @@ export class ViewFactory
   ): boolean {
     const isFirstLine = name === "first-line";
     const elementDisplay = Display.normalizeDisplay(display);
-    if (isFirstLine && elementDisplay.startsWith("ruby")) {
+    if (
+      /^contents$|(flex|grid|table)$/.test(elementDisplay) ||
+      (isFirstLine && elementDisplay.startsWith("ruby"))
+    ) {
       return true; // not a block container
     }
     const textBefore = this.generatedFirstLetterText(
       pseudoMap["before"],
       nodeContext.writingMode,
     );
-    const box = textBefore ? null : this.findFirstBox(element, styler);
+    const box = textBefore
+      ? null
+      : this.findFirstBox(element, styler, nodeContext.writingMode);
     if (!box || (isFirstLine && Display.isInlineLevel(box.display))) {
       return false;
     }
@@ -1195,8 +1211,6 @@ export class ViewFactory
     const isRuby = /^ruby(-base(-container)?)?$/.test(boxDisplay);
     if (
       textBefore === null &&
-      // Flex, grid and table boxes have no first letter or line
-      !/(flex|grid|table)$/.test(elementDisplay) &&
       // "inline" is an inline list item here
       (isRuby || /^(block|flow-root|list-item|inline)$/.test(boxDisplay)) &&
       !atomicInlineTags.has(box.element.localName)

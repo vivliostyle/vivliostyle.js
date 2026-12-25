@@ -81,6 +81,12 @@ describe("vgen", function () {
      * @returns whether the div generates the pseudo-element itself, and the ids
      *     of the elements that received its style
      */
+    const generated = (name, { dataset }) => ({
+      [name]: {
+        content: new CssCascade.CascadeValue(new Css.Str(dataset[name]), 0),
+      },
+    });
+
     function getFirstPseudoBoxes(
       name,
       html,
@@ -96,7 +102,12 @@ describe("vgen", function () {
         styles.set(child, {
           display: cascadeValue(display || "inline"),
           float: cascadeValue(float),
-          ...(childPseudos && { _pseudos: childPseudos }),
+          "writing-mode": cascadeValue(child.dataset.writingMode || "inherit"),
+          _pseudos: {
+            ...childPseudos,
+            ...(child.dataset.before && generated("before", child)),
+            ...(child.dataset.after && generated("after", child)),
+          },
         });
       }
       const letter = {
@@ -142,6 +153,10 @@ describe("vgen", function () {
         ["<b class=contents><p id=a class=block>A</p></b>", "a"],
         ["<ruby id=a class=ruby>A<rt>a</rt></ruby>", "a without float"],
         ["<i><b></b><ruby id=a class=ruby>A</ruby></i>", "a without float"],
+        [
+          '<b data-before=" "></b><ruby id=a class=ruby>A</ruby>',
+          "a without float",
+        ],
       ]) {
         expect(getFirstLetterBoxes(html))
           .withContext(html)
@@ -157,18 +172,25 @@ describe("vgen", function () {
         ["<b>text</b><ruby id=a class=ruby>A</ruby>", true],
         ["<img><p id=a class=block>A</p>", true],
         ["<p id=a class=block/left>F</p>text", true],
+        ["<q data-before=x><ruby id=a class=ruby>A</ruby></q>", true],
+        ["<b data-after=x></b><ruby id=a class=ruby>A</ruby>", true],
+        ["<b data-after=x></b><p id=a class=block>A</p>", true],
+        [
+          "<b data-writing-mode=vertical-rl><ruby id=a class=ruby>A</ruby></b>",
+          false,
+        ],
       ]) {
         expect(getFirstLetterBoxes(html)).withContext(html).toEqual([own, []]);
       }
     });
 
-    it("does not pass the style from boxes that are no block containers", function () {
-      for (const display of ["flex", "inline-grid", "table"]) {
-        expect(
-          getFirstLetterBoxes("<p class=block>A</p>", {}, undefined, display),
-        )
-          .withContext(display)
-          .toEqual([false, []]);
+    it("ignores the pseudo-element of boxes that are no block containers", function () {
+      for (const display of ["flex", "inline-grid", "table", "contents"]) {
+        for (const html of ["<p class=block>A</p>", "<b>A</b>"]) {
+          expect(getFirstLetterBoxes(html, {}, undefined, display))
+            .withContext(display + html)
+            .toEqual([false, []]);
+        }
       }
     });
 
@@ -176,9 +198,8 @@ describe("vgen", function () {
       const html = "<p id=a class=block>A</p>";
       const childPseudos = { "first-letter": { color: cascadeValue("blue") } };
       expect(getFirstLetterBoxes(html, {}, childPseudos)).toEqual([false, []]);
-      const before = (text) => ({
-        before: { content: new CssCascade.CascadeValue(new Css.Str(text), 0) },
-      });
+      const before = (text) =>
+        generated("before", { dataset: { before: text } });
       expect(getFirstLetterBoxes(html, before("x"))).toEqual([true, []]);
       expect(getFirstLetterBoxes(html, before(""))).toEqual([false, ["a"]]);
     });
