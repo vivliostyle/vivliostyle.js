@@ -1523,6 +1523,23 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/pseudo-element-quotes.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0383"
+  category: Generated content and pseudo-elements
+  title: "::first-line when the first line is empty (Issue #2429)"
+  file: first-line-newline.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2809 (Issue #2429)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2429-first-line-newline-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-line-newline.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-line-newline.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0385"
   category: Positioning and fragmentation
   title: "EAL zero-height flow partition takes the empty start of a flow (Issue #391)"
