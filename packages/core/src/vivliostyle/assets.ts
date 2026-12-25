@@ -799,7 +799,7 @@ border-width = INSETS border-top-width border-right-width border-bottom-width bo
 border-style = INSETS border-top-style border-right-style border-bottom-style border-left-style;
 border-color = INSETS border-top-color border-right-color border-bottom-color border-left-color;
 border = border-width border-style border-color;
-border-image = border-image-source border-image-slice [ / border-image-width [ / border-image-outset ] ]
+border-image = border-image-source [border-image-slice [ / border-image-width? [ / border-image-outset ] ]]
      border-image-repeat;
 border-radius = INSETS_SLASH border-top-left-radius border-top-right-radius
      border-bottom-right-radius border-bottom-left-radius;

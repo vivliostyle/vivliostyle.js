@@ -1308,6 +1308,9 @@ class AttrFuncValidator extends PropertyValidator {
 //----------------------- Shorthands
 //------------------------------------------------------------
 export class ShorthandSyntaxNode {
+  /** Can be omitted in a compound (`?` in the grammar) */
+  optional: boolean = false;
+
   /**
    * @return new index.
    */
@@ -1400,19 +1403,18 @@ export class ShorthandSyntaxCompound extends ShorthandSyntaxNode {
         return index0;
       }
     }
-    let newIndex = this.nodes[0].tryParse(values, index, shorthandValidator);
-    if (newIndex == index) {
-      return index0;
-    }
-    index = newIndex;
-    for (let i = 1; i < this.nodes.length && index < values.length; i++) {
-      newIndex = this.nodes[i].tryParse(values, index, shorthandValidator);
-      if (newIndex == index) {
+    const startIndex = index;
+    for (const node of this.nodes) {
+      if (index == values.length) {
+        break;
+      }
+      const newIndex = node.tryParse(values, index, shorthandValidator);
+      if (newIndex == index && !node.optional) {
         break;
       }
       index = newIndex;
     }
-    return index;
+    return index == startIndex ? index0 : index;
   }
 }
 
@@ -2770,6 +2772,9 @@ export class ValidatorSet {
                 `'${token.text}' is neither a simple property nor an inset shorthand`,
               );
             }
+            break;
+          case TokenType.QMARK:
+            syntax.at(-1).optional = true;
             break;
           case TokenType.SLASH:
             if (syntax.length > 0 || slash) {

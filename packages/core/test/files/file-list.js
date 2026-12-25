@@ -294,6 +294,11 @@ module.exports = [
           "background shorthand with space, round and box keywords (Issue #2655, Issue #2636)",
       },
       {
+        file: "border-image-outset-without-width.html",
+        title:
+          "border-image shorthand with an outset and no width (Issue #2673)",
+      },
+      {
         file: "background-position-var.html",
         title: "background-position with var() (Issue #2116)",
       },

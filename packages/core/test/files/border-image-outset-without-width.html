@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>border-image shorthand with an outset and no width</title>
+    <style>
+      @page {
+        size: 500px 420px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      .pair {
+        display: flex;
+        gap: 60px;
+        margin: 30px;
+      }
+      .pair > div {
+        --image: linear-gradient(135deg, lime 50%, blue 50%);
+        width: 140px;
+        height: 20px;
+        border: 10px solid red;
+      }
+      .longhands {
+        border-image-source: var(--image) !important;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The left box uses the border-image shorthand, the right box the separate
+      properties. Both look the same, and there is no red.
+    </p>
+    <div class="pair">
+      <div style="border-image: var(--image) 10 / / 10px"></div>
+      <div
+        class="longhands"
+        style="border-image-slice: 10; border-image-outset: 10px"
+      ></div>
+    </div>
+    <div class="pair">
+      <div style="border-image: var(--image) 10 fill / / 0 1 round"></div>
+      <div
+        class="longhands"
+        style="
+          border-image-slice: 10 fill;
+          border-image-outset: 0 1;
+          border-image-repeat: round;
+        "
+      ></div>
+    </div>
+    <div class="pair">
+      <div style="border-image: var(--image) 10 / 5px / 5px"></div>
+      <div
+        class="longhands"
+        style="
+          border-image-slice: 10;
+          border-image-width: 5px;
+          border-image-outset: 5px;
+        "
+      ></div>
+    </div>
+    <div class="pair">
+      <div style="border-image: var(--image) 10 / 5px"></div>
+      <div
+        class="longhands"
+        style="border-image-slice: 10; border-image-width: 5px"
+      ></div>
+    </div>
+  </body>
+</html>
