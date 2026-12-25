@@ -787,7 +787,7 @@ export class Context {
     return { feature, prefix };
   }
 
-  private actualMediaFeatureValue(feature: string): number | null {
+  actualMediaFeatureValue(feature: string): number | null {
     switch (feature) {
       case "width":
         return this.pageWidth();
@@ -811,13 +811,12 @@ export class Context {
   }
 
   /**
-   * Evaluate a value in a media query. The name of a media feature stands for
-   * its actual value. Relative lengths are based on the initial font, not on
-   * the font of the root element. (Issue #2669)
+   * Evaluate the requested value in a media query. Relative lengths are based
+   * on the initial font, not on the font of the root element. (Issue #2669)
    */
   evalMediaValue(value: Val): Result {
-    if (value instanceof MediaName) {
-      return this.actualMediaFeatureValue(value.name) ?? NaN;
+    if (value.isMediaName()) {
+      return NaN; // a name alone is not a valid value
     }
     this.resolvingMediaQuery = true;
     try {
@@ -1077,12 +1076,14 @@ export abstract class Comparison extends EagerInfix {
       }
       lhs = lhs.rhs;
     }
-    if (lhs.isMediaName() || this.rhs.isMediaName()) {
+    const feature = [lhs, this.rhs].find((val) => val.isMediaName());
+    if (feature) {
       // Media feature range, e.g. `(width >= 40em)` (Issue #2591)
-      return this.evalInfix(
-        context.evalMediaValue(lhs),
-        context.evalMediaValue(this.rhs),
-      );
+      const evaluate = (val: Val) =>
+        val === feature
+          ? (context.actualMediaFeatureValue((val as MediaName).name) ?? NaN)
+          : context.evalMediaValue(val);
+      return this.evalInfix(evaluate(lhs), evaluate(this.rhs));
     }
     return super.evaluateCore(context);
   }

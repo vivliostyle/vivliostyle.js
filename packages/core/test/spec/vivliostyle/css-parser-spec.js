@@ -141,6 +141,15 @@ describe("css-parser", function () {
           "(900px > width < 900px)": false,
           "(800px = width = 800px)": false,
           "(1px < width = 800px)": false,
+          "(width > height)": false,
+          "(height < width)": false,
+          "(width = width)": false,
+          "(1px < width > height)": false,
+          "(1px < width < height)": false,
+          // A name is not a value
+          "(width: width)": false,
+          "(min-width: height)": false,
+          "(max-width: infinity)": false,
           // Calculations
           "(min-width: calc(pi * 200px))": true,
           "(min-width: calc(PI * 400px))": false,
