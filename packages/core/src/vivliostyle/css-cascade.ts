@@ -7905,6 +7905,14 @@ export class CascadeInstance {
             value instanceof Css.Numeric
               ? new Css.Numeric(0, value.unit)
               : new Css.Num(0);
+        } else if (
+          value instanceof Css.Num &&
+          !Number.isInteger(value.num) &&
+          value !== cascVal.value &&
+          isIntegerProperty(name)
+        ) {
+          // e.g. `z-index: calc(3 / 2)`
+          value = new Css.Int(Math.round(value.num));
         }
         elementStyle[name] = cascVal.withValue(value);
       }
@@ -10090,6 +10098,10 @@ function hasUnevaluableKeyword(value: Css.Val): boolean {
   const visitor = new KeywordVisitor();
   value.visit(visitor);
   return visitor.found;
+}
+
+function isIntegerProperty(name: string): boolean {
+  return CSS.supports(name, "1") && !CSS.supports(name, "1.5");
 }
 
 /**
