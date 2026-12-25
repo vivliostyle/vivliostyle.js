@@ -3388,6 +3388,23 @@ export class ViewFactory
               !/^(table-.*|contents)$/.test(display.toString()))
           ) {
             nodeContext.clearSide = clearSide.toString();
+          } else if (
+            element.localName === "br" &&
+            !/^(same|column|region|page)$/.test(clearSide.toString())
+          ) {
+            // It also applies to `br`. Leave it to the browser, like the HTML
+            // `clear` attribute. (Issue #2447)
+            computedStyle["clear"] =
+              clearSide === Css.ident.both || clearSide === Css.ident.all
+                ? Css.ident.both
+                : Css.getName(
+                    PageFloats.resolveInlineFloatDirection(
+                      clearSide.toString(),
+                      nodeContext.writingMode,
+                      nodeContext.direction,
+                      this.page.side,
+                    ),
+                  );
           }
         }
       }

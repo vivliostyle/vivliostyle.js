@@ -2565,6 +2565,14 @@ module.exports = [
           "Clearance after text wrapped beside a float in vertical writing mode (Issue #2800)",
       },
       {
+        file: "br-clear.html",
+        title: "clear on br (Issue #2447)",
+      },
+      {
+        file: "br-clear-vertical.html",
+        title: "clear on br in vertical writing mode (Issue #2447)",
+      },
+      {
         file: "clearance-margins.html",
         title: "Clearance and margins (Issue #2618)",
       },
