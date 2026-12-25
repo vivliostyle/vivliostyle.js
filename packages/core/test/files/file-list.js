@@ -2201,6 +2201,15 @@ module.exports = [
         file: "clipped-content.html",
         title: "Clipped content that is longer than the page (Issue #2441)",
       },
+      {
+        file: "overflow-hidden-page-break.html",
+        title: "Page breaks in boxes with overflow: hidden (Issue #2746)",
+      },
+      {
+        file: "overflow-hidden-page-break-vertical.html",
+        title:
+          "Page breaks in boxes with overflow: hidden in vertical writing mode (Issue #2746)",
+      },
     ],
   },
   {

@@ -797,6 +797,43 @@ function isInlineWrapper(display: Css.Val): boolean {
   );
 }
 
+/**
+ * Browsers do not divide a scroll container between columns, but move it to
+ * the next column as a whole. Clip the content of an in-flow block without
+ * making it a scroll container, unless that can change its size, or hide
+ * content that is scrolled in the block direction. (Issue #2746)
+ */
+function makeScrollContainerDivisible(
+  nodeContext: Vtree.NodeContext,
+  computedStyle: { [key: string]: Css.Val },
+): void {
+  const isSpecified = (name: string) =>
+    !!computedStyle[name] && !/^(auto|none)$/.test(String(computedStyle[name]));
+  const blockSize = nodeContext.vertical ? "width" : "height";
+  if (
+    nodeContext.inline ||
+    nodeContext.floatSide ||
+    atomicInlineTags.has((nodeContext.sourceNode as Element).localName) ||
+    !["overflow", "overflow-x", "overflow-y"].some((name) =>
+      /\b(hidden|auto|scroll)\b/.test(String(computedStyle[name])),
+    ) ||
+    !/^(block|flow-root)$/.test(
+      Display.normalizeDisplay(computedStyle["display"]),
+    ) ||
+    Display.isAbsolutelyPositioned(computedStyle["position"] as Css.Ident) ||
+    /(flex|grid)$/.test(
+      Display.normalizeDisplay(nodeContext.parent?.display),
+    ) ||
+    [blockSize, "max-" + blockSize, "aspect-ratio"].some(isSpecified)
+  ) {
+    return;
+  }
+  computedStyle["overflow"] = Css.ident.clip;
+  delete computedStyle["overflow-x"];
+  delete computedStyle["overflow-y"];
+  computedStyle["display"] = Css.ident.flow_root;
+}
+
 function isFloatSide(floatSide: Css.Val | null | undefined): boolean {
   return (
     floatSide instanceof Css.SpaceList ||
@@ -4292,6 +4329,7 @@ export class ViewFactory
           this.page.fetchers.push(fetcher);
         }
 
+        makeScrollContainerDivisible(nodeContext, computedStyle);
         this.preprocessElementStyle(nodeContext, computedStyle);
         // The relative lengths of the moved marker, e.g., `font-size: 0.8em`,
         // are relative to the list item
