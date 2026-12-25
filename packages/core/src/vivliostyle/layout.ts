@@ -4618,7 +4618,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         }
       } else if (
         !element.firstChild ||
-        Base.mediaTags[element.localName] ||
+        LayoutHelper.isMediaElement(element) ||
         /^r(uby|[bt]c?)$/.test(element.localName) ||
         LayoutHelper.isSpecialInlineDisplay(
           this.clientLayout.getElementComputedStyle(element).display,
@@ -7186,8 +7186,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                   nodeContext.overflow = true;
                 }
               }
-              const viewTag = viewElement.localName;
-              if (Base.mediaTags[viewTag]) {
+              if (LayoutHelper.isMediaElement(viewElement)) {
                 // elements that have inherent content
                 // check if a forced break must occur before the block.
                 if (needForcedBreak()) {
@@ -7381,8 +7380,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 breakAtTheEdge,
                 nodeContext.breakBefore,
               );
-              const viewTag = viewElement.localName;
-              if (Base.mediaTags[viewTag]) {
+              if (LayoutHelper.isMediaElement(viewElement)) {
                 // elements that have inherent content
                 // check if a forced break must occur before the block.
                 if (Break.isForcedBreakValue(breakAtTheEdge)) {
