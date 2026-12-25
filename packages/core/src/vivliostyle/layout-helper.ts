@@ -1470,7 +1470,12 @@ const nativeFirstLineStyles = new WeakMap<Document, string[]>();
 export function useNativeFirstLine(firstLine: HTMLElement): void {
   const block = firstLine.parentElement;
   const cssText = firstLine.style?.cssText;
-  if (!block || !cssText) {
+  if (
+    !block ||
+    !cssText ||
+    // In the inline element of `::first-n-lines()`
+    block.hasAttribute("data-adapt-pseudo")
+  ) {
     return;
   }
   const document = firstLine.ownerDocument;
