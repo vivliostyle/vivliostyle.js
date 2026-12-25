@@ -2282,6 +2282,11 @@ module.exports = [
     category: "Table",
     files: [
       {
+        file: "presentational-attributes.html",
+        title:
+          "valign, bgcolor and text attributes (Issue #2556, Issue #2578, Issue #2620)",
+      },
+      {
         file: "table/cellspacing.html",
         title: "The cellspacing attribute of tables (Issue #2444)",
       },

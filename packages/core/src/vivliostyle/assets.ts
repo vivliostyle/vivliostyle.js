@@ -1240,6 +1240,12 @@ meter,
 progress {
   display: inline-block;
 }
+body[bgcolor] {
+  background-color: attr(bgcolor type(<color>), transparent);
+}
+body[text] {
+  color: attr(text type(<color>));
+}
 big {
   font-size: 1.17em;
 }
@@ -1278,6 +1284,18 @@ tr,
 td,
 th {
   vertical-align: inherit;
+}
+:is(thead, tbody, tfoot, tr, td, th)[valign="top" i] {
+  vertical-align: top;
+}
+:is(thead, tbody, tfoot, tr, td, th)[valign="middle" i] {
+  vertical-align: middle;
+}
+:is(thead, tbody, tfoot, tr, td, th)[valign="bottom" i] {
+  vertical-align: bottom;
+}
+:is(thead, tbody, tfoot, tr, td, th)[valign="baseline" i] {
+  vertical-align: baseline;
 }
 s,
 strike,

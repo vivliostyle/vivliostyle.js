@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>valign, bgcolor and text attributes (Issue #2556, Issue #2578, Issue #2620)</title>
+    <style>
+      @page {
+        size: 480px 420px;
+        margin: 20px;
+      }
+      table {
+        height: 80px;
+        margin-bottom: 8px;
+      }
+      td {
+        border: 1px solid;
+      }
+      .css {
+        vertical-align: top;
+      }
+    </style>
+  </head>
+  <body bgcolor="#ffffcc" text="green">
+    <p>The page area is yellow, the text is green, and the text in the cells is at the named position.</p>
+    <table>
+      <tr>
+        <td valign="top">top</td>
+        <td valign="bottom">bottom</td>
+        <td valign="MIDDLE">middle</td>
+        <td>middle</td>
+        <td valign="bottom" class="css">top (CSS)</td>
+      </tr>
+    </table>
+    <table>
+      <tr valign="bottom">
+        <td>bottom</td>
+        <td valign="top">top</td>
+      </tr>
+    </table>
+    <table>
+      <tbody valign="baseline">
+        <tr>
+          <td>baseline</td>
+          <td><big><big><big>baseline</big></big></big></td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>
