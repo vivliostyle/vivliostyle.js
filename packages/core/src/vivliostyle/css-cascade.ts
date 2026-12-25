@@ -8276,6 +8276,11 @@ export class CascadeParserHandler
       case "checked":
         this.chain.push(new IsCheckedAction());
         break;
+      case "open":
+        this.chain.push(
+          new MatchesNativeSelectorAction("details[open], dialog[open]"),
+        );
+        break;
       case "root":
       case "scope":
         this.chain.push(new IsRootAction());

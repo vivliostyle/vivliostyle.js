@@ -1091,6 +1091,10 @@ module.exports = [
         title: "details and summary (Issue #2682, Issue #2764)",
       },
       {
+        file: "open-pseudo-class.html",
+        title: "The :open pseudo-class (Issue #2505)",
+      },
+      {
         file: "counter-style/list-style-position.html",
         title: "list-style-position (PR #1609)",
       },
