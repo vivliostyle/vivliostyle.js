@@ -102,6 +102,10 @@ module.exports = [
         file: "transition.html",
         title: "Content with transitions (Issue #2744)",
       },
+      {
+        file: "hidden-elements.html",
+        title: "Elements hidden by default (Issue #2681)",
+      },
     ],
   },
   {

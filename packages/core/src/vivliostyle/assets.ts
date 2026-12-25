@@ -1063,7 +1063,6 @@ h3,
 h4,
 h5,
 h6,
-noframes,
 ol,
 p,
 ul,
@@ -1134,10 +1133,20 @@ th {
   font-weight: bolder;
   text-align: center;
 }
+/* https://html.spec.whatwg.org/multipage/rendering.html#hidden-elements
+   Not area, which is needed in the view for the links of an image map, nor
+   the other elements that are always empty. */
 *[hidden],
+datalist,
 link,
+noembed,
+noframes,
+script,
 style,
-script {
+template,
+title,
+dialog:not([open]),
+*[popover]:not(dialog[open]) {
   display: none;
 }
 h1 {
