@@ -1903,6 +1903,23 @@
     - 3
     - 4
     - 6
+- id: "0508"
+  category: Float and clear
+  title: "Line after a float as tall as its lines in a block formatting context (Issue #2723)"
+  file: float-as-tall-as-lines-in-bfc.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2756 (Issue #2723)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2723-line-after-fl-dc503b-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-as-tall-as-lines-in-bfc.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-as-tall-as-lines-in-bfc.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0509"
   category: Float and clear
   title: "Content between floats (Issue #1290)"
