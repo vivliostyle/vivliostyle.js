@@ -900,6 +900,8 @@ describe("css-validator", function () {
         { "text-emphasis-style": '"x"', "text-emphasis-color": "red" },
       ],
       ["columns: calc(1px * 60) 3", { "column-count": "3" }],
+      // The longhands have internal names
+      ["inset-inline: calc(10px)", { "inline-start": "calc(10px)" }],
       // Invalid values are ignored
       ["outline: auto auto", { "outline-style": "dotted" }],
       ["outline: red blue", { "outline-style": "dotted" }],

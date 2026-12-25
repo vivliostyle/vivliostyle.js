@@ -2268,11 +2268,11 @@ export class ValidatorSet {
       const parsed =
         text &&
         CssParser.parseValue(scope, new CssTokenizer.Tokenizer(text, null), "");
-      if (parsed) {
-        values[prop] = parsed;
-      } else if (text || CSS.supports(prop, "initial")) {
+      if (!parsed) {
+        // Also a longhand with an internal name, e.g. inline-start
         return result;
       }
+      values[prop] = parsed;
     }
     result.values = values;
     result.error = false;
