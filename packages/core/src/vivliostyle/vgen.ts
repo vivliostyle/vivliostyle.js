@@ -61,6 +61,9 @@ const namespacePrefixMap: { [key: string]: string } = {};
 const xhtmlElementsRenderedAsDiv = new Set([
   "base",
   "body",
+  // The browser would add a default summary to each part of an element divided
+  // across pages (Issue #2764)
+  "details",
   "head",
   "html",
   "link",
@@ -239,7 +242,6 @@ const REPLACED_ELEMENTS = new Set([
   "audio",
   "button",
   "canvas",
-  "details",
   "embed",
   "iframe",
   "img",
@@ -3577,6 +3579,12 @@ export class ViewFactory
               computedStyle["list-style-type"] = Css.ident.none;
               computedStyle["list-style-image"] = Css.ident.none;
             }
+          } else if (
+            Base.browserType === "chromium" &&
+            computedStyle["list-style-position"] === Css.ident.inside &&
+            /^disclosure-/.test(computedStyle["list-style-type"]?.toString())
+          ) {
+            computedStyle["--viv-marker-disclosure"] = Css.ident.inside;
           }
         } else {
           // Subsequent fragments, or no marker in WebKit: no marker, but
@@ -4871,8 +4879,16 @@ export class ViewFactory
     if (nodeContext.sourceNode.nodeType == 1) {
       result = this.createElementView(nodeContext, firstTime);
     } else {
-      if (nodeContext.sourceNode.nodeType == 8) {
-        this.viewNode = null; // comment node
+      const parent = nodeContext.sourceNode.parentElement;
+      if (
+        nodeContext.sourceNode.nodeType == 8 ||
+        (parent?.localName === "details" &&
+          parent.namespaceURI === Base.NS.XHTML &&
+          !parent.hasAttribute("open"))
+      ) {
+        // Comment node, or text hidden in a closed details element, whose
+        // child elements are hidden by the user agent style sheet
+        this.viewNode = null;
         result = Task.newResult(true);
       } else {
         result = this.createTextNodeView(nodeContext);

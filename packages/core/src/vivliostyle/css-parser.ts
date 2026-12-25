@@ -64,6 +64,11 @@ export const SPECIFICITY_AUTHOR_IMPORTANT: number = 0x5000000;
 export const SPECIFICITY_USER_IMPORTANT: number = 0x6000000;
 
 /**
+ * User agent stylesheet base specificity when !important is used.
+ */
+export const SPECIFICITY_USER_AGENT_IMPORTANT: number = 0x7000000;
+
+/**
  * @enum {string}
  */
 export enum StylesheetFlavor {
@@ -207,7 +212,7 @@ export class ParserHandler implements CssTokenizer.TokenizerHandler {
   getImportantSpecificity(): number {
     switch (this.flavor) {
       case StylesheetFlavor.USER_AGENT:
-        return SPECIFICITY_USER_AGENT;
+        return SPECIFICITY_USER_AGENT_IMPORTANT;
       case StylesheetFlavor.USER:
         return SPECIFICITY_USER_IMPORTANT;
       default:

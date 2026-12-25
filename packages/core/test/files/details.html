@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>details and summary</title>
+    <style>
+      @page {
+        size: 400px 520px;
+        margin: 30px;
+      }
+      :root {
+        font: 16px/24px sans-serif;
+      }
+      body {
+        margin: 0;
+      }
+      p,
+      details {
+        margin: 0 0 8px;
+      }
+      ol {
+        margin: 0 0 8px;
+        padding-inline-start: 32px;
+      }
+      .hidden {
+        color: red;
+        display: flex;
+      }
+      .no-marker > summary {
+        list-style: none;
+      }
+      .block > summary {
+        display: block;
+      }
+      .marker > summary::marker {
+        color: blue;
+      }
+      .content > summary::marker {
+        content: "+ ";
+      }
+      .outside > summary {
+        list-style-position: outside;
+        margin-inline-start: 24px;
+      }
+      .vertical {
+        writing-mode: vertical-rl;
+        block-size: 136px;
+        inline-size: 160px;
+        border: 1px solid blue;
+      }
+      .divided {
+        border: 1px solid blue;
+        padding: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>There is no red text in this file.</p>
+    <details>
+      <summary>Closed: triangle to the right</summary>
+      <span class="hidden">HIDDEN</span>
+      <p class="hidden">HIDDEN</p>
+    </details>
+    <details style="color: red">
+      <summary style="color: black">Closed, with text in details</summary>
+      HIDDEN
+    </details>
+    <details open>
+      <summary>Open: triangle down</summary>
+      <p>Content</p>
+    </details>
+    <details class="no-marker" open>
+      <summary>No triangle (list-style: none)</summary>
+    </details>
+    <details class="block" open>
+      <summary>No triangle (display: block)</summary>
+    </details>
+    <details class="marker">
+      <summary>Blue triangle</summary>
+    </details>
+    <details class="content">
+      <summary>Plus sign before the text</summary>
+    </details>
+    <details class="outside">
+      <summary>Triangle outside of the text</summary>
+    </details>
+    <details>
+      <p class="hidden">HIDDEN</p>
+    </details>
+    <p>(“Details” with a triangle above, for no summary)</p>
+    <ol>
+      <li>
+        First list item
+        <details>
+          <summary>Closed</summary>
+        </details>
+      </li>
+      <li>Second list item</li>
+    </ol>
+    <details dir="rtl">
+      <summary>Triangle on the right, to the left</summary>
+    </details>
+    <div class="vertical">
+      <details>
+        <summary>Triangle down</summary>
+      </details>
+      <details open>
+        <summary>Triangle left</summary>
+      </details>
+    </div>
+    <details class="divided" open>
+      <summary>Divided across pages</summary>
+      <p>Paragraph 1</p>
+      <p>Paragraph 2</p>
+      <p>Paragraph 3</p>
+      <p>Paragraph 4</p>
+      <p>Paragraph 5</p>
+      <p>Paragraph 6</p>
+      <p>Paragraph 7</p>
+      <p>Paragraph 8</p>
+      <p>Paragraph 9, the last one, on a page without a triangle</p>
+    </details>
+    <details>
+      <summary>Closed, with a lot of content</summary>
+      <div class="hidden" style="block-size: 1000px">HIDDEN</div>
+    </details>
+    <p>The end, on the same page.</p>
+  </body>
+</html>

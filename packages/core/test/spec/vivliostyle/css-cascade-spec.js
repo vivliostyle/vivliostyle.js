@@ -3917,6 +3917,19 @@ describe("css-cascade", function () {
       expect(resolved(style)).toBe(green);
     });
 
+    it("prefers important user-agent declarations to all others", function () {
+      var style = {};
+      declare(style, green, adapt_cssparse.SPECIFICITY_USER_AGENT_IMPORTANT);
+      declare(style, red, adapt_cssparse.SPECIFICITY_USER_IMPORTANT);
+      declare(
+        style,
+        adapt_css.ident.revert,
+        adapt_cssparse.SPECIFICITY_AUTHOR_IMPORTANT,
+      );
+
+      expect(resolved(style)).toBe(green);
+    });
+
     it("rolls a user declaration back past the author origin", function () {
       var style = {};
       declare(style, green, adapt_cssparse.SPECIFICITY_USER_AGENT);
