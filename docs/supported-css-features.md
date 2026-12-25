@@ -212,11 +212,15 @@ See also: [Properties in CSS Fonts 3](#css-fonts-3-2)
 - Vivliostyle uses styles specified for [`print` media](https://www.w3.org/TR/CSS2/media.html#media-types) (as well as `all`).
   - Vivliostyle specific media type `vivliostyle` is enabled in addition to `print` media.
 - Supported media features
+  - The page size for `width`, `height`, `orientation`, and `aspect-ratio` is the default page size, not the one specified with `size` in `@page` rules
   - [`(min-|max-)width`](https://www.w3.org/TR/css3-mediaqueries/#width)
   - [`(min-|max-)height`](https://www.w3.org/TR/css3-mediaqueries/#height)
   - [`(min-|max-)device-width`](https://www.w3.org/TR/css3-mediaqueries/#device-width)
   - [`(min-|max-)device-height`](https://www.w3.org/TR/css3-mediaqueries/#device-height)
   - [`(min-|max-)color`](https://www.w3.org/TR/css3-mediaqueries/#color)
+  - [`orientation`](https://www.w3.org/TR/css3-mediaqueries/#orientation) and [`(min-|max-)aspect-ratio`](https://www.w3.org/TR/css3-mediaqueries/#aspect-ratio)
+  - `overflow-block`, `prefers-color-scheme`, and `update` have the values for printed pages: `paged`, `light`, and `none`
+  - Other media features, such as [`(min-|max-)resolution`](https://www.w3.org/TR/css3-mediaqueries/#resolution), are evaluated by the browser
 
 ## Properties
 

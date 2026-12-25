@@ -72,6 +72,11 @@ module.exports = [
           "Relative lengths, calc() and ranges in media queries (Issue #2669, Issue #2488, Issue #2591)",
       },
       {
+        file: "media-query-conditions.html",
+        title:
+          "Conditions and media features in media queries (Issue #2557, Issue #2558, Issue #2559, Issue #2561, Issue #2592, Issue #2593, Issue #2642, Issue #2643, Issue #2644)",
+      },
+      {
         file: "lowercase-doctype",
         title: "Lowercase doctype must not cause parser error (Issue #2101)",
       },

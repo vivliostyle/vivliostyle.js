@@ -768,9 +768,9 @@ export class Context {
     throw new Error(`Function '${qualifiedName}' is undefined`);
   }
 
-  evalMediaName(name: string, not: boolean): boolean {
-    const enabled = name === "all" || !!this.pref.enabledMediaTypes[name];
-    return not ? !enabled : enabled;
+  evalMediaName(name: string): boolean {
+    name = name.toLowerCase();
+    return name === "all" || !!this.pref.enabledMediaTypes[name];
   }
 
   private parseMediaFeature(feature: string): {
@@ -778,6 +778,7 @@ export class Context {
     prefix: string;
   } {
     let prefix = "";
+    feature = feature.toLowerCase();
     const r = feature.match(/^(min|max)-(.*)$/);
     if (r) {
       prefix = r[1];
@@ -787,8 +788,12 @@ export class Context {
     return { feature, prefix };
   }
 
-  actualMediaFeatureValue(feature: string): number | null {
-    switch (feature) {
+  /**
+   * Get the value of a media feature for paged output, or null if it is left
+   * to the browser (see matchNativeMedia()).
+   */
+  actualMediaFeatureValue(feature: string): number | string | null {
+    switch (feature.toLowerCase()) {
       case "width":
         return this.pageWidth();
       case "height":
@@ -797,17 +802,39 @@ export class Context {
         return window.screen.availWidth;
       case "device-height":
         return window.screen.availHeight;
-      case "color":
-        return window.screen.pixelDepth;
+      case "aspect-ratio":
+        return this.pageWidth() / this.pageHeight();
+      case "orientation":
+        return this.pageWidth() > this.pageHeight() ? "landscape" : "portrait";
+      case "prefers-color-scheme":
+        return "light";
+      case "update":
+        return "none";
+      case "overflow-block":
+        return "paged";
       default:
         return null;
     }
   }
 
-  evalMediaBooleanTest(feature: string): boolean {
-    const parsedFeature = this.parseMediaFeature(feature);
-    const actual = this.actualMediaFeatureValue(parsedFeature.feature);
-    return actual != null && actual !== 0;
+  /**
+   * Evaluate a media feature that does not depend on the page in the browser.
+   * @returns null if the browser does not know the feature or the value.
+   *     Its negation is not true either.
+   */
+  matchNativeMedia(condition: string): boolean | null {
+    return window.matchMedia(condition).matches
+      ? true
+      : window.matchMedia(`not ${condition}`).matches
+        ? false
+        : null;
+  }
+
+  evalMediaBooleanTest(feature: string): boolean | null {
+    const actual = this.actualMediaFeatureValue(feature);
+    return actual == null
+      ? this.matchNativeMedia(`(${feature})`)
+      : actual !== 0;
   }
 
   /**
@@ -826,15 +853,18 @@ export class Context {
     }
   }
 
-  evalMediaTest(feature: string, value: Val): boolean {
+  evalMediaTest(feature: string, value: Val): boolean | null {
     const parsedFeature = this.parseMediaFeature(feature);
     const actual = this.actualMediaFeatureValue(parsedFeature.feature);
     if (actual == null) {
-      return false;
+      return this.matchNativeMedia(`(${feature}: ${value})`);
+    }
+    if (typeof actual === "string") {
+      return actual === value.toString().toLowerCase();
     }
     const req = this.evalMediaValue(value);
-    if (req == null) {
-      return false;
+    if (req == null || Number.isNaN(req)) {
+      return null;
     }
     switch (parsedFeature.prefix) {
       case "min":
@@ -1077,6 +1107,12 @@ export abstract class Comparison extends EagerInfix {
       lhs = lhs.rhs;
     }
     const feature = [lhs, this.rhs].find((val) => val.isMediaName());
+    if (
+      feature &&
+      context.actualMediaFeatureValue((feature as MediaName).name) == null
+    ) {
+      return context.matchNativeMedia(`(${lhs}${this.getOp()}${this.rhs})`);
+    }
     if (feature) {
       // Media feature range, e.g. `(width >= 40em)` (Issue #2591)
       const evaluate = (val: Val) =>
@@ -1134,6 +1170,11 @@ export class NotMedia extends Not {
 
   override getOp(): string {
     return "not ";
+  }
+
+  override evalPrefix(val: Result): Result {
+    // The negation of an unknown condition is unknown
+    return val == null ? val : !val;
   }
 }
 
@@ -1206,6 +1247,13 @@ export class OrMedia extends Or {
 
   override getOp(): string {
     return " or ";
+  }
+
+  override evaluateCore(context: Context): Result {
+    const lhs = this.lhs.evaluate(context);
+    const rhs = lhs || this.rhs.evaluate(context);
+    // The result is unknown if one is unknown and the other is not true
+    return rhs || (lhs == null ? lhs : rhs);
   }
 }
 
@@ -1440,16 +1488,12 @@ export class Named extends Val {
 export class MediaName extends Val {
   constructor(
     scope: LexicalScope,
-    public not: boolean,
     public name: string,
   ) {
     super(scope);
   }
 
   override appendTo(buf: Base.StringBuffer, priority: number): void {
-    if (this.not) {
-      buf.append("not ");
-    }
     buf.append(Base.escapeCSSIdent(this.name));
   }
 
@@ -1458,7 +1502,7 @@ export class MediaName extends Val {
       // Name in a calculation, e.g. `(min-width: calc(pi * 100px))`
       return calculationConstants.get(this.name.toLowerCase()) ?? NaN;
     }
-    return context.evalMediaName(this.name, this.not);
+    return context.evalMediaName(this.name);
   }
 
   override isMediaName(): boolean {
