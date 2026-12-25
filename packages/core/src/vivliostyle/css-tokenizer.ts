@@ -1982,6 +1982,10 @@ export class Tokenizer {
           break;
         case Action.URLESC:
           backslashPos = position++;
+          if (/^[^0-9a-fA-F\s]/.test(input.charAt(position))) {
+            // An escaped quote or parenthesis does not end the URL
+            position++;
+          }
           continue;
         case Action.IDESCH:
           position++;
