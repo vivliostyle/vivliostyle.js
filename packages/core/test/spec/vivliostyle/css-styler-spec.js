@@ -14,6 +14,9 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with Vivliostyle.js.  If not, see <http://www.gnu.org/licenses/>.
  */
+import * as Base from "../../../src/vivliostyle/base";
+import * as Css from "../../../src/vivliostyle/css";
+import * as CssCascade from "../../../src/vivliostyle/css-cascade";
 import * as CssStyler from "../../../src/vivliostyle/css-styler";
 
 describe("css-styler", function () {
@@ -75,6 +78,101 @@ describe("css-styler", function () {
       styler.recordCounterSnapshot(5, counters, ["chapter"]);
       expect(styler.getCountersBeforeOffset(5)).toEqual({ chapter: [0] });
       expect(styler.getCountersBeforeOffset(6)).toEqual({ chapter: [1] });
+    });
+  });
+
+  describe("overflow of the root and body elements (Issue #2633)", function () {
+    function overflowAfterPropagation(html, body, namespaceURI) {
+      const styler = Object.create(CssStyler.Styler.prototype);
+      styler.root = { namespaceURI: namespaceURI ?? Base.NS.XHTML };
+      styler.context = {};
+      styler.rootStyle = {};
+      styler.bodyPropagatedStyle = {};
+      styler.validatorSet = {
+        backgroundProps: new Map(),
+        layoutProps: new Map(),
+      };
+      return [html, body].map((declarations, index) => {
+        const style = {};
+        for (const [name, value] of Object.entries(declarations)) {
+          const idents = value.split(" ").map((ident) => Css.getName(ident));
+          style[name] = new CssCascade.CascadeValue(
+            idents.length > 1 ? new Css.SpaceList(idents) : idents[0],
+            0,
+          );
+        }
+        styler.postprocessTopStyle(style, index === 1);
+        return Object.keys(style).filter((name) => name.startsWith("overflow"));
+      });
+    }
+
+    it("removes the overflow of the body element", function () {
+      for (const name of ["overflow", "overflow-x", "overflow-y"]) {
+        for (const value of ["hidden", "scroll", "auto", "clip"]) {
+          expect(overflowAfterPropagation({}, { [name]: value })).toEqual([
+            [],
+            [],
+          ]);
+        }
+      }
+      for (const value of [
+        "visible",
+        "VISIBLE",
+        "visible visible",
+        "initial",
+        "revert",
+      ]) {
+        expect(
+          overflowAfterPropagation({ overflow: value }, { overflow: "hidden" }),
+        ).toEqual([[], []]);
+      }
+    });
+
+    it("removes only the overflow of the root element if both have it", function () {
+      for (const name of ["overflow", "overflow-x", "overflow-y"]) {
+        expect(
+          overflowAfterPropagation(
+            { [name]: "hidden" },
+            { overflow: "hidden" },
+          ),
+        ).toEqual([[], ["overflow"]]);
+      }
+      expect(
+        overflowAfterPropagation(
+          { overflow: "visible hidden" },
+          { overflow: "hidden" },
+        ),
+      ).toEqual([[], ["overflow"]]);
+    });
+
+    it("keeps the overflow of the body element with containment", function () {
+      for (const containment of [
+        { contain: "paint" },
+        { "container-type": "inline-size" },
+        { "content-visibility": "auto" },
+      ]) {
+        expect(
+          overflowAfterPropagation(containment, { overflow: "hidden" }),
+        ).toEqual([[], ["overflow"]]);
+        expect(
+          overflowAfterPropagation({}, { overflow: "hidden", ...containment }),
+        ).toEqual([[], ["overflow"]]);
+      }
+      expect(
+        overflowAfterPropagation(
+          { overflow: "hidden", contain: "paint" },
+          { contain: "none" },
+        ),
+      ).toEqual([[], []]);
+      expect(
+        overflowAfterPropagation({}, { overflow: "hidden", contain: "NONE" }),
+      ).toEqual([[], []]);
+    });
+
+    it("keeps the overflow of an SVG root element", function () {
+      expect(
+        overflowAfterPropagation({ overflow: "hidden" }, {}, Base.NS.SVG)[0],
+      ).toEqual(["overflow"]);
     });
   });
 });
