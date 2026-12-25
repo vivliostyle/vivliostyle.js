@@ -888,6 +888,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/open-pseudo-class.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0244"
+  category: Counter style and list-style
+  title: "Alternative text in the content property (Issue #2781)"
+  file: content-alternative-text.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2782 (Issue #2781)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2781-content-alt-text-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/content-alternative-text.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/content-alternative-text.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0247"
   category: Text spacing
   title: "Text split for text spacing at the start of a page laid out again (PR #2439)"
