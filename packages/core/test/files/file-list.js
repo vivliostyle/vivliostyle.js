@@ -36,6 +36,11 @@ module.exports = [
         title: "Default border width of a button and line wrapping (PR #2286)",
       },
       {
+        file: "shorthand-browser-values.html",
+        title:
+          "Shorthand values that only the browser knows (Issue #2773, Issue #2740)",
+      },
+      {
         file: "progress-meter-appearance-none.html",
         title: "progress and meter with appearance: none (Issue #2675)",
       },

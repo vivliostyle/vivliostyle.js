@@ -889,6 +889,45 @@ describe("css-validator", function () {
     }
   });
 
+  describe("shorthand values outside the grammar (Issue #2773, Issue #2740)", function () {
+    const cases = [
+      [
+        "outline: auto red",
+        { "outline-style": "auto", "outline-color": "red" },
+      ],
+      [
+        'text-emphasis: "x" red',
+        { "text-emphasis-style": '"x"', "text-emphasis-color": "red" },
+      ],
+      ["columns: calc(1px * 60) 3", { "column-count": "3" }],
+      // Invalid values are ignored
+      ["outline: auto auto", { "outline-style": "dotted" }],
+      ["outline: red blue", { "outline-style": "dotted" }],
+    ];
+    for (const [declaration, expected] of cases) {
+      it(`parses "${declaration}"`, function (done) {
+        parseCascade(
+          `p { outline: dotted; ${declaration} }`,
+          done,
+          (cascade) => {
+            const style = cascade.tags.get("p").style;
+            for (const name in expected) {
+              expect(style[name].value.toString()).toBe(expected[name]);
+            }
+          },
+        );
+      });
+    }
+
+    it("takes a calc() number in columns for the count", function (done) {
+      parseCascade("p { columns: calc(1 + 1) }", done, (cascade) => {
+        const style = cascade.tags.get("p").style;
+        expect(style["column-width"].value.toString()).toBe("auto");
+        expect(style["column-count"].value.toString()).not.toBe("auto");
+      });
+    });
+  });
+
   describe("browser shorthand expansion", function () {
     it("expands place-items into longhands", function (done) {
       parseCascade(

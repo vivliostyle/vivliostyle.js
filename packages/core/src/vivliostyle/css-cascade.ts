@@ -7656,9 +7656,7 @@ export class CascadeInstance {
         ) {
           value = Css.ident.unset;
         }
-        const shorthand = this.validatorSet
-          .getShorthand(name, value)
-          ?.clone(this.scope);
+        let shorthand = this.validatorSet.getShorthand(name, value);
         if (shorthand) {
           const setLonghands = (
             getLonghandValue: (nameLH: string) => Css.Val,
@@ -7683,7 +7681,12 @@ export class CascadeInstance {
               "",
             );
             if (valueSH) {
-              valueSH.visit(shorthand);
+              shorthand = this.validatorSet.parseShorthand(
+                shorthand,
+                name,
+                valueSH,
+                this.scope,
+              );
             }
             if (valueSH && !shorthand.error) {
               setLonghands(
