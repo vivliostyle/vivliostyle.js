@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Elements hidden by default</title>
+    <style>
+      @page {
+        size: 480px 480px;
+        margin: 30px;
+      }
+      :root {
+        font: 16px/24px sans-serif;
+      }
+      body {
+        margin: 0;
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      dialog {
+        position: static;
+        margin: 0 0 8px;
+        border: 1px solid blue;
+        padding: 4px;
+      }
+      .shown {
+        display: block;
+        position: static;
+        margin: 0;
+        border: 1px solid blue;
+        padding: 4px;
+        inline-size: auto;
+        block-size: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <p>There is no text in capital letters on this page.</p>
+    <title>TITLE</title>
+    <p>
+      Text field:
+      <input list="colors" size="10" />
+      <datalist id="colors">
+        <option>DATALIST</option>
+      </datalist>
+      after the text field
+    </p>
+    <noframes>NOFRAMES</noframes>
+    <noembed>NOEMBED</noembed>
+    <template>TEMPLATE</template>
+    <dialog>CLOSED DIALOG</dialog>
+    <div popover>POPOVER</div>
+    <dialog popover>CLOSED POPOVER DIALOG</dialog>
+    <p hidden>HIDDEN</p>
+    <dialog open>Open dialog, with a blue border</dialog>
+    <p>
+      Image:
+      <svg width="20" height="20" viewBox="0 0 10 10">
+        <title>SVG TITLE</title>
+        <circle cx="5" cy="5" r="5" fill="blue">
+          <title>CIRCLE TITLE</title>
+        </circle>
+      </svg>
+      after the image
+    </p>
+    <div class="shown" popover>
+      Popover with display: block, with a blue border
+    </div>
+    <p>The end.</p>
+  </body>
+</html>
