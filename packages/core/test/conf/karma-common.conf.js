@@ -17,6 +17,9 @@
  */
 /*eslint-env node */
 
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
 const webpack = require("webpack");
 
 // Preserve karma-webpack 4's per-entry module isolation for a simpler migration to Webpack 5.
@@ -37,6 +40,12 @@ var testFiles = [
 ];
 
 module.exports = function (config) {
+  // karma-webpack never removes its output folder (about 160 MB per run)
+  const outputPath = fs.mkdtempSync(path.join(os.tmpdir(), "_karma_webpack_"));
+  process.on("exit", () => {
+    fs.rmSync(outputPath, { recursive: true, force: true });
+  });
+
   return {
     basePath: "../..",
     frameworks: ["jasmine", "webpack"],
@@ -48,6 +57,7 @@ module.exports = function (config) {
       mode:
         process.env.NODE_ENV === "production" ? "production" : "development",
       devtool: "inline-source-map",
+      output: { path: outputPath },
       stats: "errors-warnings",
       resolve: {
         extensions: [".ts", ".js"],
