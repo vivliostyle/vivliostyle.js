@@ -1702,6 +1702,11 @@ module.exports = [
     category: "Generated content and pseudo-elements",
     files: [
       {
+        file: "generated-image-missing.html",
+        title:
+          "Images that cannot be loaded in generated content (Issue #2664)",
+      },
+      {
         file: "eal-generated-text-properties.html",
         title: "EAL generated text properties (Issue #1968)",
       },

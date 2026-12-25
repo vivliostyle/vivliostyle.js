@@ -4171,6 +4171,8 @@ export class ViewFactory
               delayedAlt = strings.map((v) => (v as Css.Str).str).join("");
             }
           }
+          // Without a broken image icon if it cannot be loaded (Issue #2664)
+          delayedAlt ??= "";
         } else if (replacingImage) {
           replacingImage.visit(
             new (class extends Css.FilterVisitor {

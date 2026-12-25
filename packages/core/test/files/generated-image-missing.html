@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Images that cannot be loaded in generated content (Issue #2664)</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 50px;
+        @top-left {
+          content: url("data:image/png,x");
+        }
+        @top-center {
+          content: "[" url("data:image/png,x") "]";
+        }
+      }
+      body {
+        margin: 0;
+        font: 16px / 24px serif;
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      .image::before {
+        content: url("data:image/png,x");
+      }
+      .text::before {
+        content: "[" url("data:image/png,x") "] ";
+      }
+      .element {
+        content: url("data:image/png,x");
+      }
+    </style>
+  </head>
+  <body>
+    <p>There should be no broken image icons, except in WebKit.</p>
+    <p class="image">Text</p>
+    <p class="text">Brackets and text</p>
+    <p>Two <span class="element">hidden</span> words</p>
+  </body>
+</html>
