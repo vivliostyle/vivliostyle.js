@@ -29,6 +29,7 @@ import * as LayoutUtil from "./layout-util";
 import * as PageFloats from "./page-floats";
 import * as Plugin from "./plugin";
 import * as PseudoElement from "./pseudo-element";
+import * as RangeClientRects from "./range-client-rects";
 import * as RepetitiveElementImpl from "./repetitive-element";
 import * as Task from "./task";
 import * as Vgen from "./vgen";
@@ -1663,13 +1664,17 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       const pending = cont && cont.isPending() ? cont : Task.newResult(true);
       return pending.thenAsync(() => {
         if (!state.break) {
-          // The cells that end in this row
+          // A rowspan can be larger than the number of rows in the row group.
+          const nextRow = this.formattingContext.rows[this.currentRowIndex + 1];
+          const isLastRowInGroup =
+            nextRow?.sourceNode?.parentNode !==
+            nodeContext.sourceNode.parentNode;
+          const endsInThisRow = (cell: TableCell) =>
+            isLastRowInGroup ||
+            cell.rowIndex + cell.rowSpan - 1 === this.currentRowIndex;
           const cells = this.formattingContext
             .getCellsFallingOnRow(this.currentRowIndex)
-            .filter(
-              (cell) =>
-                cell.rowIndex + cell.rowSpan - 1 === this.currentRowIndex,
-            )
+            .filter(endsInThisRow)
             .map((cell) => this.formattingContext.getCellFragmentOfCell(cell))
             .filter((fragment) => !!fragment)
             .map((fragment) => fragment.cellNodeContext.viewNode as Element);
@@ -1690,7 +1695,7 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
                 pseudoColumn?.breakPositions.some(
                   (bp) => bp.isContentOverflown,
                 ) &&
-                cell.rowIndex + cell.rowSpan - 1 === this.currentRowIndex
+                endsInThisRow(cell)
               ) {
                 // For the outer cell if this is a nested table
                 this.column.breakPositions.at(-1).isContentOverflown = true;
@@ -2072,9 +2077,10 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       ) {
         return false;
       }
-      const range = box.ownerDocument.createRange();
-      range.selectNodeContents(box);
-      return clientLayout.getRangeClientRects(range).some((rect) => {
+      return RangeClientRects.getLayoutClientRectsOfNodeContents(
+        clientLayout,
+        box,
+      ).some((rect) => {
         LayoutHelper.adjustRectForColumnBreaking(rect, writingMode);
         return column.isOverflown(column.getAfterEdge(rect) + offset);
       });

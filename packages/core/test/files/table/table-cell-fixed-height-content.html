@@ -39,7 +39,7 @@
     </style>
   </head>
   <body>
-    <p>Each line is on the page that it names. There are 12 pages.</p>
+    <p>Each line is on the page that it names. There are 15 pages.</p>
     <table>
       <tr>
         <td>
@@ -121,6 +121,31 @@
       </tr>
       <tr>
         <td>Page 12, next row</td>
+      </tr>
+    </table>
+    <table>
+      <tr>
+        <td rowspan="2">
+          <div class="box">Page 13, rowspan larger than the table<br />Page 13<br />Page 13<br />Page 13<br />Page 13<br />Page 13<br />Page 13<br />Page 13<br />Page 13<br />Page 13<br />Page 14<br />Page 14<br />Page 14</div>
+        </td>
+      </tr>
+    </table>
+    <table>
+      <tr>
+        <td>
+          <div style="height: 100px; overflow: hidden">
+            <table>
+              <tr>
+                <td>
+                  <div class="box" style="height: 50px">Page 15, nested table in a box with overflow: hidden<br />Page 15<br />Page 15<br />Page 15<br />Page 15<br />Clipped<br />Clipped<br />Clipped<br />Clipped<br />Clipped<br />Clipped<br />Clipped<br />Clipped<br />Clipped</div>
+                </td>
+              </tr>
+            </table>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td>Page 15, next row</td>
       </tr>
     </table>
   </body>

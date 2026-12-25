@@ -4154,7 +4154,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               const contentEdge = calculateEdge(null);
               if (
                 this.tableCell
-                  ? this.isOverflownInTableCell(contentEdge, resNodeContext)
+                  ? this.isOverflownInTableCell(
+                      contentEdge,
+                      checkPoints[checkPointIndex],
+                    )
                   : LayoutHelper.isEdgeInLaterColumn(contentEdge, this)
               ) {
                 edge = contentEdge;
@@ -4244,10 +4247,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       null,
       this.collectElementsOffset(),
     );
+    // A nested table can also be in such a box in the outer cell.
+    let pageColumn: Column = this;
+    while (pageColumn.pseudoParent) {
+      pageColumn = pageColumn.pseudoParent;
+    }
     let found = false;
     for (
       let element = node.parentElement;
-      element && element !== this.element;
+      element && element !== pageColumn.element;
       element = element.parentElement
     ) {
       const { display, overflow } =
@@ -4290,8 +4298,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       nodeContext,
       this.collectElementsOffset(),
     );
+    const { viewNode } = nodeContext;
     const { fontSize } = this.clientLayout.getElementComputedStyle(
-      nodeContext.viewNode as Element,
+      viewNode.nodeType === 1 ? (viewNode as Element) : viewNode.parentElement,
     );
     const tolerance = this.parseComputedLength(fontSize) / 4;
     return this.isOverflown(
