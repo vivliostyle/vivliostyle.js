@@ -40,6 +40,18 @@ describe("urls", function () {
         'url("aaa|http://foo.com/test/?x=#bar|" ),url("aaa|#test|" ), url("aaa|#test?x=\\22 |") url other text',
       );
     });
+    it("resolves the urls before the transformation (Issue #2612)", function () {
+      expect(
+        module.transformURIs(
+          "url(a.svg#f) url('b.svg#f') url(\"c.svg#f\")",
+          "aaa",
+          transformer,
+          (url) => "https://example.com/" + url,
+        ),
+      ).toEqual(
+        'url("aaa|https://example.com/a.svg#f|") url("aaa|https://example.com/b.svg#f|") url("aaa|https://example.com/c.svg#f|")',
+      );
+    });
     it("transform all urls with url-modifier.", function () {
       expect(
         module.transformURIs(

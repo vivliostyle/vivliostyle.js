@@ -3961,6 +3961,9 @@ export class ViewFactory
               attributeValue,
               this.xmldoc.url,
               this.documentURLTransformer,
+              // A fragment alone refers to this document, whatever its base
+              // URL is.
+              (url) => (url.startsWith("#") ? url : this.resolveURL(url)),
             );
           }
           if (attributeNS) {
