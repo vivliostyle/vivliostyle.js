@@ -2879,8 +2879,12 @@ export class ViewFactory
       frame.finish(false);
       return frame.result();
     }
+    if (!Scripts.allowScripts && element.localName === "script") {
+      // An SVG script would run in the view.
+      frame.finish(false);
+      return frame.result();
+    }
     if (
-      Scripts.allowScripts &&
       element.localName === "script" &&
       element.namespaceURI === Base.NS.XHTML
     ) {
