@@ -213,7 +213,7 @@ describe("exprs", function () {
           new Exprs.MediaTest(
             scope,
             mediaName(name),
-            new Exprs.Const(scope, value),
+            new Exprs.Numeric(scope, value, "px"),
           ).evaluate(context),
         ).toBe(expected);
       });

@@ -854,15 +854,16 @@ export class Context {
   }
 
   evalMediaTest(feature: string, value: Val): boolean | null {
+    const matches = this.matchNativeMedia(
+      `(${Base.escapeCSSIdent(feature)}: ${value})`,
+    );
     const parsedFeature = this.parseMediaFeature(feature);
     const actual = this.actualMediaFeatureValue(parsedFeature.feature);
-    if (actual == null || typeof actual === "string") {
-      const matches = this.matchNativeMedia(
-        `(${Base.escapeCSSIdent(feature)}: ${value})`,
-      );
-      return actual == null || matches == null
-        ? matches
-        : actual === value.toString().toLowerCase();
+    if (matches == null || actual == null) {
+      return matches;
+    }
+    if (typeof actual === "string") {
+      return actual === value.toString().toLowerCase();
     }
     const req = this.evalMediaValue(value);
     if (req == null || Number.isNaN(req)) {
@@ -1094,35 +1095,28 @@ export abstract class Comparison extends EagerInfix {
   }
 
   override evaluateCore(context: Context): Result {
-    let lhs = this.lhs;
-    if (lhs instanceof Comparison && lhs.rhs.isMediaName()) {
-      // `(40em <= width <= 60em)` is parsed as `(40em <= width) <= 60em`.
-      // Both operators must have the same direction.
-      const direction = this.getOp().charAt(0);
-      if (
-        !/[<>]/.test(direction) ||
-        lhs.getOp().charAt(0) !== direction ||
-        !lhs.evaluate(context)
-      ) {
-        return false;
-      }
-      lhs = lhs.rhs;
-    }
+    // `(40em <= width <= 60em)` is parsed as `(40em <= width) <= 60em`
+    const first = this.lhs instanceof Comparison ? this.lhs : null;
+    const lhs = first ? first.rhs : this.lhs;
     const feature = [lhs, this.rhs].find((val) => val.isMediaName());
-    if (
-      feature &&
-      context.actualMediaFeatureValue((feature as MediaName).name) == null
-    ) {
-      const op = this.getOp().replace("==", "=");
-      return context.matchNativeMedia(`(${lhs}${op}${this.rhs})`);
-    }
     if (feature) {
       // Media feature range, e.g. `(width >= 40em)` (Issue #2591)
+      const start = first ? `${first.lhs}${first.getOp()}` : "";
+      const matches = context.matchNativeMedia(
+        `(${start}${lhs}${this.getOp()}${this.rhs})`.replaceAll("==", "="),
+      );
+      const actual = context.actualMediaFeatureValue(
+        (feature as MediaName).name,
+      );
+      if (matches == null || actual == null) {
+        return matches;
+      }
       const evaluate = (val: Val) =>
-        val === feature
-          ? (context.actualMediaFeatureValue((val as MediaName).name) ?? NaN)
-          : context.evalMediaValue(val);
-      return this.evalInfix(evaluate(lhs), evaluate(this.rhs));
+        val === feature ? actual : context.evalMediaValue(val);
+      return (
+        (!first || !!first.evaluate(context)) &&
+        this.evalInfix(evaluate(lhs), evaluate(this.rhs))
+      );
     }
     return super.evaluateCore(context);
   }
@@ -1368,7 +1362,7 @@ export class Add extends Additive {
   }
 
   override getOp(): string {
-    return "+";
+    return " + ";
   }
 
   override evalInfix(lhs: Result, rhs: Result): Result {
