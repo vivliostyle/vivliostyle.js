@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>symbols() in counter functions</title>
+    <style>
+      @page {
+        size: 400px 500px;
+        margin: 40px;
+        @bottom-center {
+          content: "Page " counter(page, symbols("*" "†")) " of "
+            counter(pages, symbols(alphabetic "a" "b"));
+        }
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p,
+      ol {
+        margin: 0 0 8px;
+      }
+      p {
+        counter-reset: n;
+      }
+      b {
+        counter-increment: n;
+        font-weight: normal;
+      }
+      .symbolic b::before {
+        content: counter(n, symbols("*" "†")) " ";
+      }
+      .cyclic b::before {
+        content: counter(n, symbols(cyclic "*" "†")) " ";
+      }
+      .numeric b::before {
+        content: counter(n, symbols(numeric "0" "1" "2")) " ";
+      }
+      .alphabetic b::before {
+        content: counter(n, symbols(alphabetic "a" "b")) " ";
+      }
+      .fixed b::before {
+        content: counter(n, symbols(fixed "a" "b")) " ";
+      }
+      .var {
+        --style: symbols("+" "-");
+      }
+      .var b::before {
+        content: counter(n, var(--style)) " ";
+      }
+      .invalid b::before {
+        content: "invalid ";
+        content: counter(n, symbols(numeric "0")) " FAIL ";
+      }
+      .counters {
+        list-style: none;
+        counter-reset: m;
+        padding: 0;
+      }
+      .counters li {
+        counter-increment: m;
+      }
+      .counters li::before {
+        content: counters(m, ".", symbols(cyclic "x" "y" "z")) " ";
+      }
+      .target::after {
+        content: target-counter(attr(href), m, symbols("*" "†")) " "
+          target-counters(attr(href), m, "/", symbols(alphabetic "A" "B")) " "
+          target-counter(attr(href), page, symbols("*" "†"));
+      }
+      .list {
+        list-style: inside symbols(cyclic "*" "†");
+        padding: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="symbolic"><b></b><b></b><b></b><b></b>= * † ** ††</p>
+    <p class="cyclic"><b></b><b></b><b></b><b></b>= * † * †</p>
+    <p class="numeric"><b></b><b></b><b></b><b></b>= 1 2 10 11</p>
+    <p class="alphabetic"><b></b><b></b><b></b><b></b>= a b aa ab</p>
+    <p class="fixed"><b></b><b></b><b></b><b></b>= a b 3 4</p>
+    <p class="var"><b></b><b></b><b></b><b></b>= + - ++ --</p>
+    <p class="invalid"><b></b>= invalid</p>
+    <ol class="counters">
+      <li>= x</li>
+      <li>
+        = y
+        <ol class="counters">
+          <li>= y.x</li>
+          <li id="target">= y.y</li>
+        </ol>
+      </li>
+    </ol>
+    <p><a class="target" href="#target"></a> = † B/B *</p>
+    <ol class="list">
+      <li>= *</li>
+      <li>= †</li>
+    </ol>
+    <p style="break-before: page">Page † of b</p>
+  </body>
+</html>

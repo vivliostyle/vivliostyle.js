@@ -3064,6 +3064,22 @@ describe("css-cascade", function () {
         .toString();
     }
 
+    it("rounds a fractional result for a property that takes an integer", function () {
+      [
+        ["z-index", "calc(3 / 2)", "2"],
+        ["z-index", "calc(-5 / 2)", "-2"],
+        ["order", "calc(4 / 3)", "1"],
+        ["column-count", "calc(5 / 2)", "3"],
+        ["flex-grow", "calc(3 / 2)", "1.5"],
+        ["opacity", "calc(1 / 4)", "0.25"],
+        ["width", "calc(1 / 4)", "0.25"], // invalid
+      ].forEach(([property, input, expected]) => {
+        expect(renderCalculatedValue(property, input))
+          .withContext(property)
+          .toBe(expected);
+      });
+    });
+
     it("keeps overflowing flex shorthand calculations usable by the browser", function () {
       ["calc(infinity)", "calc(exp(1000))", "calc(1 / 0)"].forEach(
         (calculation) => {

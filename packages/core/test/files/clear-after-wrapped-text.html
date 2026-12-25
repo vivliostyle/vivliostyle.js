@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Clearance after text wrapped beside a float</title>
+    <style>
+      @page {
+        size: 400px 640px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      h2 {
+        margin: 20px 0 10px;
+        font-size: 20px;
+        line-height: 24px;
+      }
+      .float {
+        float: left;
+        width: 180px;
+        height: 100px;
+        margin-right: 10px;
+        background: silver;
+      }
+      .wide {
+        width: 350px;
+        height: 60px;
+      }
+      section {
+        clear: both;
+        background: lightgreen;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      <span class="float"></span>This text beside the gray box takes four lines,
+      but only two without the box.
+    </p>
+    <section>
+      <h2>Heading</h2>
+      <p>The green area starts directly below the gray box.</p>
+    </section>
+    <p>
+      <span class="float"></span>This text beside the gray box takes four lines,
+      but only two without the box.
+    </p>
+    <section>
+      <span class="float"></span>
+      <p style="margin: 20px 0">
+        The two gray boxes touch each other and this text starts beside the
+        second one.
+      </p>
+    </section>
+    <section>
+      <span class="float wide"></span>
+      <p>This text is below a wide gray box.</p>
+    </section>
+    <section>
+      <span class="float"></span>
+      <p>This text starts beside a gray box.</p>
+    </section>
+  </body>
+</html>

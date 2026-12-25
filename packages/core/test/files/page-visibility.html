@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>visibility in the page context</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 40px;
+        visibility: hidden;
+        border: 5px solid red;
+        background: pink;
+        @top-left {
+          content: "Hidden margin box";
+          color: red;
+        }
+        @top-right {
+          content: "Visible margin box";
+          visibility: visible;
+        }
+      }
+      .hidden {
+        visibility: hidden;
+        color: red;
+      }
+    </style>
+  </head>
+  <body>
+    <p>This text is visible, without a border and a page background.</p>
+    <p class="hidden">This text is hidden.</p>
+    <p>
+      This page has a visible margin box at the top right<span
+        style="float: footnote"
+        >A visible footnote.</span
+      >.
+    </p>
+  </body>
+</html>

@@ -140,6 +140,7 @@ See [PR #1889](https://github.com/vivliostyle/vivliostyle.js/pull/1889).
 - [@charset](https://www.w3.org/TR/CSS2/syndata.html#charset)
 - [@import](https://www.w3.org/TR/CSS2/cascade.html#at-import)
   - [Also in CSS Cascading and Inheritance 3](https://www.w3.org/TR/css-cascade-3/#at-import)
+  - [`supports(…)` conditions](https://www.w3.org/TR/css-cascade-4/#conditional-import) are supported.
 
 ### [CSS Cascading and Inheritance 5](https://www.w3.org/TR/css-cascade-5/)
 
@@ -206,6 +207,8 @@ See also: [Properties in CSS Fonts 3](#css-fonts-3-2)
 
 - [@counter-style](https://www.w3.org/TR/css-counter-styles-3/#the-counter-style-rule)
 - [Extending `list-style-type`, `counter()`, and `counters()`](https://www.w3.org/TR/css-counter-styles-3/#extending-css2)
+- [Anonymous counter styles: `symbols()`](https://www.w3.org/TR/css-counter-styles-3/#symbols-function)
+  - Images in `symbols()` are not supported in `counter()` and other counter functions.
 - [Predefined Counter Styles](https://www.w3.org/TR/css-counter-styles-3/#predefined-counters)
   - The new names in the [editor's draft](https://drafts.csswg.org/css-counter-styles-3/#complex-cjk), `japanese`, `korean-hangul`, `korean-hanja`, `simp-chinese`, and `trad-chinese`, are also supported, as well as the old names (`japanese-informal`, `korean-hangul-formal`, `korean-hanja-informal`, `simp-chinese-informal`, `trad-chinese-informal`, and `cjk-ideographic`).
 
@@ -214,11 +217,15 @@ See also: [Properties in CSS Fonts 3](#css-fonts-3-2)
 - Vivliostyle uses styles specified for [`print` media](https://www.w3.org/TR/CSS2/media.html#media-types) (as well as `all`).
   - Vivliostyle specific media type `vivliostyle` is enabled in addition to `print` media.
 - Supported media features
+  - The page size for `width`, `height`, `orientation`, and `aspect-ratio` is the default page size, not the one specified with `size` in `@page` rules
   - [`(min-|max-)width`](https://www.w3.org/TR/css3-mediaqueries/#width)
   - [`(min-|max-)height`](https://www.w3.org/TR/css3-mediaqueries/#height)
   - [`(min-|max-)device-width`](https://www.w3.org/TR/css3-mediaqueries/#device-width)
   - [`(min-|max-)device-height`](https://www.w3.org/TR/css3-mediaqueries/#device-height)
   - [`(min-|max-)color`](https://www.w3.org/TR/css3-mediaqueries/#color)
+  - [`orientation`](https://www.w3.org/TR/css3-mediaqueries/#orientation) and [`(min-|max-)aspect-ratio`](https://www.w3.org/TR/css3-mediaqueries/#aspect-ratio)
+  - `overflow-block`, `prefers-color-scheme`, and `update` have the values for printed pages: `paged`, `light`, and `none`
+  - Other media features, such as [`(min-|max-)resolution`](https://www.w3.org/TR/css3-mediaqueries/#resolution), are evaluated by the browser
 
 ## Properties
 

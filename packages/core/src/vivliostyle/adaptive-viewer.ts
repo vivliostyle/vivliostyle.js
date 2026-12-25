@@ -445,16 +445,19 @@ export class AdaptiveViewer {
             }),
           );
           this.packageURL = resolvedParams.map((p) => p.url);
-          Epub.OPFDoc.fromChapters(store, "", resolvedParams, doc).then(
-            (opf) => {
-              this.opf = opf;
-              this.loadCmykReserveMap(store).then(() => {
-                this.render(fragment).then(() => {
-                  frame.finish(true);
-                });
+          Epub.OPFDoc.fromChapters(
+            store,
+            "",
+            Epub.distinguishDocumentCopies(resolvedParams),
+            doc,
+          ).then((opf) => {
+            this.opf = opf;
+            this.loadCmykReserveMap(store).then(() => {
+              this.render(fragment).then(() => {
+                frame.finish(true);
               });
-            },
-          );
+            });
+          });
         },
       );
     });

@@ -708,6 +708,9 @@ export const OP_MEDIA_AND: number = TokenType.LAST + 1;
 export const OP_MEDIA_OR: number = TokenType.LAST + 2;
 export const OP_MEDIA_NOT: number = TokenType.LAST + 3;
 
+/** `not` before a media type, which negates the whole media query */
+const OP_MEDIA_NOT_QUERY: number = TokenType.LAST + 4;
+
 (() => {
   actionsBase[TokenType.IDENT] = Action.IDENT;
   actionsBase[TokenType.STAR] = Action.SELECTOR_START;
@@ -875,6 +878,7 @@ export class Parser {
   result: Css.Val | null = null;
   importReady: boolean = false;
   importURL: string | null = null;
+  importSupports: Css.Expr | null = null;
   importCondition: Css.Expr | null = null;
   importHasLayer: boolean = false;
   importLayerNames: string[] | null = null;
@@ -916,6 +920,17 @@ export class Parser {
       }
     }
     return arr;
+  }
+
+  private makeURL(url: string): Css.URL {
+    return new Css.URL(
+      Base.resolveURL(
+        url,
+        this.documentURL !== null && url.startsWith("#")
+          ? this.documentURL
+          : this.baseURL,
+      ),
+    );
   }
 
   valStackReduce(sep: string, token: CssTokenizer.Token): Css.Val | null {
@@ -965,6 +980,18 @@ export class Parser {
         valStack[index - 1] as string,
         this.extractVals(",", index + 1),
       );
+      if (/^(-webkit-)?image-set$/i.test(func.name)) {
+        // A string is the URL of an image there (Issue #2602)
+        func.values = func.values.map((value) => {
+          const [image, ...rest] =
+            value instanceof Css.SpaceList ? value.values : [value];
+          if (!(image instanceof Css.Str)) {
+            return value;
+          }
+          const url = this.makeURL(image.str);
+          return rest.length ? new Css.SpaceList([url, ...rest]) : url;
+        });
+      }
       valStack.splice(index - 1, count + 2, func);
 
       // Check invalid var()
@@ -1063,7 +1090,14 @@ export class Parser {
           val = new Exprs.Not(handler.getScope(), val);
         } else if (tok == -TokenType.MINUS) {
           val = new Exprs.Negate(handler.getScope(), val);
-        } else if (tok == -OP_MEDIA_NOT) {
+        } else if (
+          (tok == -OP_MEDIA_NOT_QUERY && op == OP_MEDIA_AND) ||
+          (tok == -OP_MEDIA_NOT && op == TokenType.EOF)
+        ) {
+          // Not reduced yet, as `and` or `or` may follow
+          valStack.push(tok);
+          break;
+        } else if (tok == -OP_MEDIA_NOT || tok == -OP_MEDIA_NOT_QUERY) {
           // `not` operator in `@media` or `@supports`
           val = new Exprs.NotMedia(handler.getScope(), val);
         } else {
@@ -1239,33 +1273,11 @@ export class Parser {
     } else {
       return null;
     }
-    let parLevel = 0;
-    // the loop runs at least once
-    let tokenN!: CssTokenizer.Token;
-    let commaCount = 0;
-    while (parLevel >= 0) {
-      tokenizer.consume();
-      tokenN = tokenizer.token();
-      switch (tokenN.type) {
-        case TokenType.C_PAR:
-          parLevel--;
-          break;
-        case TokenType.O_PAR:
-        case TokenType.FUNC:
-          parLevel++;
-          break;
-        case TokenType.COMMA:
-          if (parLevel === 0) {
-            commaCount++;
-          }
-          break;
-        case TokenType.EOF:
-          this.exprError("E_CSS_UNEXPECTED_EOF", tokenN);
-          return null;
-      }
+    const closing = this.readToClosingParen();
+    if (!closing) {
+      return null;
     }
-    tokenizer.consume();
-    const endPosition = tokenN.position;
+    const { endPosition, commaCount } = closing;
     const rawValue = tokenizer.input.substring(startPosition, endPosition);
     const value =
       isFunc && name === "selector" && commaCount > 0
@@ -1280,6 +1292,69 @@ export class Parser {
       isFunc,
     );
     return supportsTest;
+  }
+
+  /**
+   * Consume the tokens from the one before the content of the parentheses to
+   * the closing parenthesis.
+   */
+  private readToClosingParen(): {
+    endPosition: number;
+    commaCount: number;
+  } | null {
+    const tokenizer = this.tokenizer;
+    let parLevel = 0;
+    // the loop runs at least once
+    let token!: CssTokenizer.Token;
+    let commaCount = 0;
+    while (parLevel >= 0) {
+      tokenizer.consume();
+      token = tokenizer.token();
+      switch (token.type) {
+        case TokenType.C_PAR:
+          parLevel--;
+          break;
+        case TokenType.O_PAR:
+        case TokenType.FUNC:
+          parLevel++;
+          break;
+        case TokenType.COMMA:
+          if (parLevel === 0) {
+            commaCount++;
+          }
+          break;
+        case TokenType.EOF:
+          this.exprError("E_CSS_UNEXPECTED_EOF", token);
+          return null;
+      }
+    }
+    tokenizer.consume();
+    return { endPosition: token.position, commaCount };
+  }
+
+  /**
+   * Read the condition in `@import ... supports(...)`, which can be a
+   * declaration without the parentheses that `@supports` needs.
+   */
+  private readImportSupports(token: CssTokenizer.Token): Css.Expr | null {
+    const startPosition = token.position + token.text.length + 1;
+    const closing = this.readToClosingParen();
+    if (!closing) {
+      return null;
+    }
+    const condition = this.tokenizer.input.substring(
+      startPosition,
+      closing.endPosition,
+    );
+    const parser = new Parser(
+      actionsExprVal,
+      new CssTokenizer.Tokenizer(`(${condition})`, this.handler),
+      this.handler,
+      this.baseURL,
+    );
+    parser.exprContext = ExprContext.SUPPORTS;
+    parser.runParser(Number.POSITIVE_INFINITY, false, false, true, false);
+    return parser.result as Css.Expr | null;
   }
 
   readPseudoParams(): (number | string)[] {
@@ -1501,7 +1576,6 @@ export class Parser {
       this.inStyleDeclaration = true;
     }
     if (parsingMediaQuery) {
-      this.exprContext = ExprContext.MEDIA;
       this.valStack.push("{");
     }
 
@@ -2141,16 +2215,7 @@ export class Parser {
           tokenizer.consume();
           continue;
         case Action.VAL_URL:
-          valStack.push(
-            new Css.URL(
-              Base.resolveURL(
-                token.text,
-                this.documentURL !== null && token.text.startsWith("#")
-                  ? this.documentURL
-                  : this.baseURL,
-              ),
-            ),
-          );
+          valStack.push(this.makeURL(token.text));
           tokenizer.consume();
           continue;
         case Action.VAL_URANGE:
@@ -2282,8 +2347,27 @@ export class Parser {
             ) {
               if (token.text.toLowerCase() == "not") {
                 tokenizer.consume();
+                if (token1.type === TokenType.O_PAR) {
+                  // `not (...)` or `print and not (...)`,
+                  // but not `(...) and not (...)`
+                  if (
+                    valStack.at(-1) === OP_MEDIA_OR ||
+                    (valStack.at(-1) === OP_MEDIA_AND &&
+                      !(valStack.at(-2) as Exprs.Val).isMediaName())
+                  ) {
+                    this.exprError("E_CSS_SYNTAX", token);
+                  } else {
+                    valStack.push(-OP_MEDIA_NOT);
+                  }
+                  continue;
+                }
+                // `not` before an invalid media type is ignored, as neither
+                // of them matches
+                if (!/^(and|or|not|only|layer)$/i.test(token1.text)) {
+                  valStack.push(-OP_MEDIA_NOT_QUERY);
+                }
                 valStack.push(
-                  new Exprs.MediaName(handler.getScope(), true, token1.text),
+                  new Exprs.MediaName(handler.getScope(), token1.text),
                 );
               } else {
                 if (token.text.toLowerCase() == "only") {
@@ -2291,7 +2375,7 @@ export class Parser {
                   token = token1;
                 }
                 valStack.push(
-                  new Exprs.MediaName(handler.getScope(), false, token.text),
+                  new Exprs.MediaName(handler.getScope(), token.text),
                 );
               }
             } else if (
@@ -2468,6 +2552,9 @@ export class Parser {
               token = tokenizer.token();
               if (token.type == TokenType.STR || token.type == TokenType.URL) {
                 this.importURL = token.text;
+                // They can be left from an invalid @import
+                this.importHasLayer = false;
+                this.importSupports = null;
                 tokenizer.consume();
                 token = tokenizer.token();
                 if (
@@ -2493,6 +2580,18 @@ export class Parser {
                   this.importHasLayer = true;
                   this.importLayerNames = nameList;
                   tokenizer.consume();
+                  token = tokenizer.token();
+                }
+                if (
+                  token.type == TokenType.FUNC &&
+                  token.text.toLowerCase() == "supports"
+                ) {
+                  this.importSupports = this.readImportSupports(token);
+                  if (!this.importSupports) {
+                    handler.error("E_CSS_IMPORT_SYNTAX", token);
+                    this.actions = actionsError;
+                    continue;
+                  }
                   token = tokenizer.token();
                 }
                 if (
@@ -3153,22 +3252,25 @@ function parseStylesheetInternal(
             handler.startLayerRule(parser.importLayerNames);
             handler.startRuleBody();
           }
-          if (parser.importCondition) {
-            handler.startMediaRule(parser.importCondition);
+          const conditions = [
+            parser.importSupports,
+            parser.importCondition,
+          ].filter((condition) => condition !== null);
+          for (const condition of conditions) {
+            handler.startMediaRule(condition);
             handler.startRuleBody();
           }
           const innerFrame: Task.Frame<boolean> = Task.newFrame(
             "parseStylesheet.import",
           );
           parseStylesheetFromURL(resolvedURL, handler, null).then(() => {
-            if (parser.importCondition) {
-              handler.endRule();
-            }
+            conditions.forEach(() => handler.endRule());
             if (parser.importHasLayer) {
               handler.endRule();
             }
             parser.importReady = false;
             parser.importURL = null;
+            parser.importSupports = null;
             parser.importCondition = null;
             parser.importHasLayer = false;
             parser.importLayerNames = null;

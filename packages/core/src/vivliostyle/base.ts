@@ -84,6 +84,23 @@ export function toTocBoxURL(url: string): string {
 }
 
 /**
+ * Make another URL for a document that is listed more than once in the
+ * publication, so that the copies are distinguished (Issue #2455)
+ */
+export function toDocumentCopyURL(url: string, copyNumber: number): string {
+  const documentURL = stripFragment(url);
+  const fragment = url.slice(documentURL.length);
+  return `${documentURL}?viv-copy=${copyNumber}${fragment}`;
+}
+
+/**
+ * Get the suffix that `toTocBoxURL()` and `toDocumentCopyURL()` add to the URL
+ */
+export function getInternalURLSuffix(url: string): string {
+  return url.match(/(\?viv-copy=\d+)?(\?viv-toc-box)?$/)[0];
+}
+
+/**
  * Prefix of the id generated for a source element that has a CSS bookmark
  * but no id. The id is followed by the element offset.
  */
@@ -143,6 +160,22 @@ export function resolveWptResourceURL(url: string): string {
   );
 }
 
+const PAGE_VIEWPORT_UNIT =
+  /-?(?:\d+(?:\.\d+)?|\.\d+)(?:e[-+]?\d+)?pv(?:min|max|[whbi])\b/gi;
+
+/**
+ * The serialized value in the form that a browser can parse: the internal page
+ * viewport units of this engine (`pvw`, `pvh`, `pvi`, `pvb`, `pvmin` and
+ * `pvmax`) are replaced by a length, because a browser does not know those
+ * units although this engine resolves them, e.g. against the size of the page
+ * box. Only the units are replaced, so the rest of the value is checked as
+ * written: a value that mixes types, e.g. `min(2pvw, 1)`, and an unknown
+ * function, e.g. `foo(2pvw)`, stay invalid. (Review)
+ */
+export function withoutPageViewportUnits(text: string): string {
+  return text.replace(PAGE_VIEWPORT_UNIT, "1px");
+}
+
 /**
  * @param relURL relative URL
  * @param baseURL base (absolute) URL
@@ -189,8 +222,11 @@ export function resolveURL(relURL: string, baseURL: string): string {
   if (relURL === "." || relURL.startsWith("./")) {
     relURL = relURL.slice(2); // './foo' => 'foo'
   }
+  if (relURL.startsWith("#")) {
+    return stripTocBoxURL(stripFragment(baseURL)) + relURL;
+  }
   baseURL = stripFragmentAndQuery(baseURL);
-  if (relURL.startsWith("#") || queryOnly) {
+  if (queryOnly) {
     return baseURL + relURL;
   }
   let i = baseURL.lastIndexOf("/");

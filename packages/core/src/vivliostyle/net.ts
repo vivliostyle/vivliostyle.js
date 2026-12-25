@@ -199,10 +199,10 @@ export class ResourceStore<Resource> implements Net.ResourceStore<Resource> {
   ): Task.Result<Resource | null> {
     const frame: Task.Frame<Resource | null> = Task.newFrame("fetch");
 
-    // Hack for TOCView.showTOC()
-    const isTocBox = Base.isTocBoxURL(url);
-    if (isTocBox) {
-      url = Base.stripTocBoxURL(url);
+    // The TOC box and the copies of a document have their own URLs
+    const suffix = Base.getInternalURLSuffix(url);
+    if (suffix) {
+      url = url.slice(0, -suffix.length);
     }
 
     fetchFromURL(url, this.type).then((response) => {
@@ -216,10 +216,9 @@ export class ResourceStore<Resource> implements Net.ResourceStore<Resource> {
           );
         }
       }
-      if (isTocBox) {
-        // Hack for TOCView.showTOC()
-        url = Base.toTocBoxURL(url);
-        response.url = Base.toTocBoxURL(response.url);
+      if (suffix) {
+        url += suffix;
+        response.url = Base.stripFragment(response.url) + suffix;
       }
       response.requestedURL = url;
       this.parser(response, this).then((resource) => {

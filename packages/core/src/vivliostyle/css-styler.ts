@@ -655,7 +655,6 @@ export class Styler implements AbstractStyler {
     const rootOffset = xmldoc.getElementOffset(this.root);
     this.lastOffset = rootOffset;
     this.boxStack = new BoxStack(context);
-    this.offsetMap.addStuckRange(rootOffset);
     const style = this.getAttrStyle(this.root);
     this.elementWindow = this.cascade.pushElement(this.root, style, rootOffset);
     this.recordCounterSnapshot(
@@ -674,6 +673,7 @@ export class Styler implements AbstractStyler {
     this.primaryStack.push(true);
     this.styles.setAt(rootOffset, style);
     this.lastOffset++;
+    this.offsetMap.addStuckRange(this.lastOffset);
     this.replayFlowElementsFromOffset(-1);
   }
 

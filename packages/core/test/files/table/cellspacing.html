@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>The cellspacing attribute of tables</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      table {
+        margin-bottom: 10px;
+        background: silver;
+      }
+      td {
+        width: 40px;
+        height: 20px;
+        background: lightgreen;
+      }
+      .author {
+        border-spacing: 10px 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <table cellspacing="0" cellpadding="0">
+      <tr>
+        <td>0</td>
+        <td>0</td>
+      </tr>
+      <tr>
+        <td rowspan="2">0</td>
+        <td>0</td>
+      </tr>
+      <tr>
+        <td>0</td>
+      </tr>
+    </table>
+    <table cellspacing="8">
+      <tr>
+        <td>8px</td>
+        <td>8px</td>
+      </tr>
+    </table>
+    <table cellspacing="8px">
+      <tr>
+        <td>8px</td>
+        <td>
+          <table>
+            <tr>
+              <td>2px</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+    <table cellspacing="0" class="author">
+      <tr>
+        <td>10px</td>
+        <td>10px</td>
+      </tr>
+    </table>
+    <table cellspacing="0" cellpadding="0" style="height: 100px">
+      <tr>
+        <td>0</td>
+        <td>0</td>
+      </tr>
+      <tr>
+        <td>0</td>
+        <td>0</td>
+      </tr>
+    </table>
+    <table cellspacing="none">
+      <tr>
+        <td>2px</td>
+        <td>2px</td>
+      </tr>
+      <tr>
+        <td>2px</td>
+        <td>2px</td>
+      </tr>
+    </table>
+    <table cellspacing=" -4">
+      <tr>
+        <td>2px</td>
+        <td>2px</td>
+      </tr>
+      <tr>
+        <td colspan="2">2px</td>
+      </tr>
+    </table>
+  </body>
+</html>

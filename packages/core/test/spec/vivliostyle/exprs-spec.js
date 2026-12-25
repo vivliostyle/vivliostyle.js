@@ -44,7 +44,7 @@ describe("exprs", function () {
   }
 
   function mediaName(name) {
-    return new Exprs.MediaName(scope, false, name);
+    return new Exprs.MediaName(scope, name);
   }
 
   describe("math functions of CSS Values 4", function () {
@@ -185,12 +185,12 @@ describe("exprs", function () {
         new Exprs.MediaBooleanTest(scope, mediaName("unknown")).evaluate(
           context,
         ),
-      ).toBe(false);
+      ).toBeNull();
       expect(
         new Exprs.MediaBooleanTest(scope, mediaName("min-width")).evaluate(
           context,
         ),
-      ).toBe(true);
+      ).toBeNull();
 
       const zeroWidthContext = new Exprs.Context(scope, 0, 600, 16, 20);
       expect(
@@ -213,7 +213,7 @@ describe("exprs", function () {
           new Exprs.MediaTest(
             scope,
             mediaName(name),
-            new Exprs.Const(scope, value),
+            new Exprs.Numeric(scope, value, "px"),
           ).evaluate(context),
         ).toBe(expected);
       });
@@ -259,7 +259,7 @@ describe("exprs", function () {
       const value = new Exprs.Native(scope, evaluateValue, "value");
       const test = new Exprs.MediaTest(scope, mediaName("unknown"), value);
 
-      expect(test.evaluate(context)).toBe(false);
+      expect(test.evaluate(context)).toBeNull();
       expect(evaluateValue).not.toHaveBeenCalled();
     });
   });

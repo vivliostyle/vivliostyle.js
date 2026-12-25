@@ -24,6 +24,7 @@ import * as CssValidator from "../../../src/vivliostyle/css-validator";
 import * as Display from "../../../src/vivliostyle/display";
 import * as Exprs from "../../../src/vivliostyle/exprs";
 import { FontMetrics } from "../../../src/vivliostyle/font-metrics";
+import * as PseudoElement from "../../../src/vivliostyle/pseudo-element";
 import * as Task from "../../../src/vivliostyle/task";
 import * as Vgen from "../../../src/vivliostyle/vgen";
 import * as Vtree from "../../../src/vivliostyle/vtree";
@@ -40,7 +41,10 @@ describe("vgen", function () {
     const element = document.createElement("div");
     const styler = {
       getStyle: (element) => ({
-        display: { value: element.hidden ? Css.ident.none : Css.ident.block },
+        display: new CssCascade.CascadeValue(
+          element.hidden ? Css.ident.none : Css.ident.block,
+          0,
+        ),
       }),
     };
     function shadow(name, leading) {
@@ -50,7 +54,7 @@ describe("vgen", function () {
         {},
         element,
         false,
-        {},
+        { _pseudos: { [name]: {} } },
         { display: Css.ident.block },
         styler,
         null,
@@ -64,6 +68,167 @@ describe("vgen", function () {
       expect(shadow(name, " <span hidden>Ignored</span>Text")).not.toBeNull();
       expect(shadow(name, "Text<!----> ")).not.toBeNull();
     }
+  });
+
+  describe("::first-letter and ::first-line in a nested box (Issue #2431, Issue #2432, Issue #2486, Issue #2623)", function () {
+    const cascadeValue = (name) =>
+      new CssCascade.CascadeValue(Css.getName(name), 0);
+
+    /**
+     * Create the shadow tree of a div with a red, floated ::first-letter, or a
+     * red ::first-line.
+     * @param html elements with their display and float in class names
+     * @returns whether the div generates the pseudo-element itself, and the ids
+     *     of the elements that received its style
+     */
+    const generated = (name, { dataset }) => ({
+      [name]: {
+        content: new CssCascade.CascadeValue(new Css.Str(dataset[name]), 0),
+      },
+    });
+
+    function getFirstPseudoBoxes(
+      name,
+      html,
+      pseudos = {},
+      childPseudos,
+      display = "block",
+    ) {
+      const element = document.createElement("div");
+      element.innerHTML = html;
+      const styles = new Map();
+      for (const child of element.querySelectorAll("*")) {
+        const [display, float = "none"] = child.className.split("/");
+        styles.set(child, {
+          display: cascadeValue(display || "inline"),
+          float: cascadeValue(float),
+          "writing-mode": cascadeValue(child.dataset.writingMode || "inherit"),
+          _pseudos: {
+            ...childPseudos,
+            ...(child.dataset.before && generated("before", child)),
+            ...(child.dataset.after && generated("after", child)),
+          },
+        });
+      }
+      const letter = {
+        color: cascadeValue("red"),
+        float: cascadeValue("left"),
+      };
+      const factory = Object.create(Vgen.ViewFactory.prototype);
+      const shadow = factory.createPseudoelementShadow(
+        { writingMode: "horizontal-tb" },
+        element,
+        false,
+        { _pseudos: { [name]: letter, ...pseudos } },
+        { display: Css.getName(display) },
+        { getStyle: (element) => styles.get(element) },
+        null,
+        null,
+        null,
+      );
+      const boxes = [];
+      for (const [child, style] of styles) {
+        const received = style._pseudos?.[name];
+        if (received?.color?.value === Css.getName("red")) {
+          boxes.push(child.id + (received.float ? "" : " without float"));
+        }
+      }
+      return [
+        !!shadow?.root.querySelector(
+          `[${PseudoElement.PSEUDO_ATTR}="${name}"]`,
+        ),
+        boxes,
+      ];
+    }
+
+    const getFirstLetterBoxes = (...args) =>
+      getFirstPseudoBoxes("first-letter", ...args);
+
+    it("passes the style to the first block or ruby box", function () {
+      for (const [html, id] of [
+        ["<p id=a class=block>A</p><p id=b class=block>B</p>", "a"],
+        ["<!-- c --><p id=a class=list-item>A</p>", "a"],
+        ["<p class=none>N</p><p id=a class=flow-root>A</p>", "a"],
+        ["<p class=block/left>F</p><p id=a class=block>A</p>", "a"],
+        ["<b class=contents><p id=a class=block>A</p></b>", "a"],
+        ["<ruby id=a class=ruby>A<rt>a</rt></ruby>", "a without float"],
+        ["<i><b></b><ruby id=a class=ruby>A</ruby></i>", "a without float"],
+        [
+          '<b data-before=" "></b><ruby id=a class=ruby>A</ruby>',
+          "a without float",
+        ],
+      ]) {
+        expect(getFirstLetterBoxes(html))
+          .withContext(html)
+          .toEqual([false, [id]]);
+      }
+    });
+
+    it("does not pass the style to other boxes, or after text", function () {
+      for (const [html, own] of [
+        ["<p id=a class=table>A</p>", false],
+        ["<p id=a class=inline-block>A</p>", false],
+        ["text <p id=a class=block>A</p>", true],
+        ["<b>text</b><ruby id=a class=ruby>A</ruby>", true],
+        ["<img><p id=a class=block>A</p>", true],
+        ["<p id=a class=block/left>F</p>text", true],
+        ["<q data-before=x><ruby id=a class=ruby>A</ruby></q>", true],
+        ["<b data-after=x></b><ruby id=a class=ruby>A</ruby>", true],
+        ["<b data-after=x></b><p id=a class=block>A</p>", true],
+        [
+          "<b data-writing-mode=vertical-rl><ruby id=a class=ruby>A</ruby></b>",
+          false,
+        ],
+      ]) {
+        expect(getFirstLetterBoxes(html)).withContext(html).toEqual([own, []]);
+      }
+    });
+
+    it("ignores the pseudo-element of boxes that are no block containers", function () {
+      for (const display of ["flex", "inline-grid", "table", "contents"]) {
+        for (const html of ["<p class=block>A</p>", "<b>A</b>"]) {
+          expect(getFirstLetterBoxes(html, {}, undefined, display))
+            .withContext(display + html)
+            .toEqual([false, []]);
+        }
+      }
+    });
+
+    it("does not override the style of the box, or pass over ::before", function () {
+      const html = "<p id=a class=block>A</p>";
+      const childPseudos = { "first-letter": { color: cascadeValue("blue") } };
+      expect(getFirstLetterBoxes(html, {}, childPseudos)).toEqual([false, []]);
+      const before = (text) =>
+        generated("before", { dataset: { before: text } });
+      expect(getFirstLetterBoxes(html, before("x"))).toEqual([true, []]);
+      expect(getFirstLetterBoxes(html, before(""))).toEqual([false, ["a"]]);
+    });
+
+    it("passes the style of ::first-line to the first block only", function () {
+      for (const [html, own, boxes] of [
+        ["<p id=a class=block>A</p><p id=b class=block>B</p>", false, ["a"]],
+        [
+          "<p class=block/left>F</p><p id=a class=list-item>A</p>",
+          false,
+          ["a"],
+        ],
+        ["<table id=a class=table></table>", false, []],
+        ["text <p id=a class=block>A</p>", true, []],
+        ["<ruby id=a class=ruby>A<rt>a</rt></ruby>", true, []],
+        ["<b id=a class=inline-block>A</b>", true, []],
+      ]) {
+        expect(getFirstPseudoBoxes("first-line", html))
+          .withContext(html)
+          .toEqual([own, boxes]);
+      }
+      for (const display of ["ruby", "ruby-text"]) {
+        expect(
+          getFirstPseudoBoxes("first-line", "text", {}, undefined, display),
+        )
+          .withContext(display)
+          .toEqual([false, []]);
+      }
+    });
   });
 
   it("preserves the language and resolved link of a descendant moved before the letter", function () {

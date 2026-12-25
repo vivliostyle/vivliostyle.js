@@ -290,7 +290,8 @@ bottom = APLENGTH;
 caption-side = top | bottom;
 clip = rect(ALENGTH{4}) | rect(SPACE(ALENGTH{4})) | auto;
 color = COLOR;
-LIST_STYLE_TYPE = IDENT;
+LIST_STYLE_TYPE = IDENT | symbols( SPACE( [cyclic | fixed | symbolic]? STRING+ ) ) |
+    symbols( SPACE( [alphabetic | numeric] STRING STRING+ ) );
 CONTENT_LIST = [ STRING | URI | counter(IDENT LIST_STYLE_TYPE?) |
     counters(IDENT STRING LIST_STYLE_TYPE?) | ATTR |
     target-counter([ STRING | URI ] IDENT LIST_STYLE_TYPE?) |
@@ -1263,6 +1264,10 @@ table {
   border-collapse: separate;
   text-indent: initial;
 }
+table[cellspacing]:not([cellspacing*="-"]) {
+  /* a number, or a length such as "0px" */
+  border-spacing: attr(cellspacing px, attr(cellspacing type(<length>), 2px));
+}
 thead,
 tbody,
 tfoot,
@@ -1915,7 +1920,7 @@ span[data-viv-leader] {
 }
 
 /* initial-letter */
-[data-viv-style~="--viv-initialLetter"]:has(>[data-adapt-pseudo="first-letter"])::first-letter {
+[data-viv-style~="--viv-initialLetter"]:has(>[data-adapt-pseudo="first-letter"], >[data-adapt-pseudo="first-line"]>[data-adapt-pseudo="first-letter"])::first-letter {
   -webkit-initial-letter: var(--viv-initialLetter);
   initial-letter: var(--viv-initialLetter);
 }

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>text-box-trim in blocks divided by page breaks</title>
+    <style>
+      @page {
+        size: 300px 200px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/40px sans-serif;
+      }
+      div {
+        margin-bottom: 20px;
+        text-box-edge: cap alphabetic;
+        background: lightgreen;
+      }
+      p {
+        margin: 0;
+      }
+      .both {
+        text-box-trim: trim-both;
+      }
+      .start {
+        text-box-trim: trim-start;
+      }
+      .end {
+        text-box-trim: trim-end;
+      }
+      .clone {
+        box-decoration-break: clone;
+        -webkit-box-decoration-break: clone;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="both">One<br />Two<br />Three<br />Four<br />Five<br />Six</div>
+    <div class="both"><p>One</p><p>Two</p><p>Three</p><p>Four</p></div>
+    <div class="start">One<br />Two<br />Three<br />Four</div>
+    <div class="end">One<br />Two<br />Three<br />Four</div>
+    <div class="both clone">One<br />Two<br />Three<br />Four<br />Five</div>
+  </body>
+</html>
