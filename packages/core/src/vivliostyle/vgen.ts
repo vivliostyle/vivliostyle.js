@@ -5291,6 +5291,9 @@ export class ViewFactory
       ) {
         WhiteSpaceTrim.trimAfterElement(nextPosition.viewNode as Element);
       }
+      if (nextPosition?.after) {
+        this.fitFloatToLines(nextPosition);
+      }
       return Task.newResult<Vtree.NodeContext | null>(nextPosition);
     }
     this.syncTextNodePageTypeBoundary(nextPosition);
@@ -5305,6 +5308,7 @@ export class ViewFactory
           if (!nodeContext.viewNode) {
             nodeContext.inline = true;
           }
+          this.fitFloatToLines(nodeContext);
         }
 
         // Issue #868: Insert footnote-call before footnote element
@@ -5349,6 +5353,57 @@ export class ViewFactory
       },
     );
     return frame.result();
+  }
+
+  /**
+   * Lines are slightly shorter than specified (--viv-layoutUnitAdj, and the
+   * rounding to the layout unit). If a float placed by the browser is as tall
+   * as a whole number of lines, reduce its block-end margin by the difference.
+   * Otherwise it narrows the line after the lines beside it. For other floats,
+   * see Column.fitHeightToLines() in layout.ts. (Issue #2723)
+   */
+  private fitFloatToLines(nodeContext: Vtree.NodeContext): void {
+    const { floatSide, parent, viewNode } = nodeContext;
+    const { window, layoutUnitAdj, layoutUnitPerPixel } = this.viewport;
+    if (
+      !layoutUnitAdj ||
+      floatSide ||
+      !LayoutHelper.isCssFloat(viewNode) ||
+      LayoutHelper.isDividedFloat(viewNode) ||
+      isFlexOrGridItem(nodeContext)
+    ) {
+      return;
+    }
+    const float = viewNode as HTMLElement;
+    const { width, height } = float.getBoundingClientRect();
+    const [size, startMargin, endMargin] = !parent?.vertical
+      ? [height, "margin-top", "margin-bottom"]
+      : /-lr$/.test(parent.writingMode)
+        ? [width, "margin-left", "margin-right"]
+        : [width, "margin-right", "margin-left"];
+    const style = window.getComputedStyle(float);
+    const margin = parseFloat(style.getPropertyValue(endMargin));
+    const outerSize =
+      size + parseFloat(style.getPropertyValue(startMargin)) + margin;
+    const lineHeight = parseFloat(
+      window.getComputedStyle(float.parentElement).lineHeight,
+    );
+    const lineCount = Math.round(outerSize / lineHeight);
+    // Add 0.1 because the computed value is rounded to six digits.
+    const usedLineHeight =
+      Math.floor(lineHeight * layoutUnitPerPixel + 0.1) / layoutUnitPerPixel;
+    const excess = outerSize - lineCount * usedLineHeight;
+    // Each line is shorter by one to three layout units. A float beside
+    // many lines that is half a pixel taller is not as tall as the lines.
+    const maxExcess =
+      lineCount / layoutUnitPerPixel +
+      Math.min((lineCount * 2 + 1) / layoutUnitPerPixel, 0.5);
+    if (excess > 0 && excess <= maxExcess) {
+      // Chromium can round a line height down by one more unit, and a negative
+      // margin is rounded, too.
+      const adjustment = excess + (lineCount + 1) / layoutUnitPerPixel;
+      Base.setCSSProperty(float, endMargin, `${margin - adjustment}px`);
+    }
   }
 
   addImageFetchers(bg: Css.Val) {

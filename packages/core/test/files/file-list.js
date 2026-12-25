@@ -2362,6 +2362,11 @@ module.exports = [
         title: "Float with lh/rlh height (Issue #1494, #1738)",
       },
       {
+        file: "float-as-tall-as-lines-in-bfc.html",
+        title:
+          "Line after a float as tall as its lines in a block formatting context (Issue #2723)",
+      },
+      {
         file: "float-margin-at-page-start.html",
         title: "Float margin at page start (Issue #1292)",
       },

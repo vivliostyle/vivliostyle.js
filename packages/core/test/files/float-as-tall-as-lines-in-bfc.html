@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Line after a float as tall as its lines in a block formatting context
+      (Issue #2723)
+    </title>
+    <style>
+      @page {
+        size: 400px 620px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .box {
+        overflow: hidden;
+        margin-top: 10px;
+        background: #eee;
+      }
+      .float {
+        float: left;
+        width: 60px;
+        height: 40px;
+        background: lime;
+      }
+      table {
+        margin-top: 10px;
+        border-spacing: 0;
+      }
+      td {
+        padding: 0;
+        width: 200px;
+        background: #eee;
+      }
+      @page tall {
+        size: 400px 700px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>“After the float” must start at the left edge of the gray box, or at its top edge in vertical text.</p>
+    <div class="box">
+      <div class="float"></div>
+      <p>Beside<br />Beside<br />After the float</p>
+    </div>
+    <div class="box">
+      <p>
+        <img class="float" style="height: 100px" alt="" src="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg'/>" />Beside<br />Beside<br />Beside<br />Beside<br />Beside<br />After the float
+      </p>
+    </div>
+    <div class="box" style="font-size: 14px; line-height: 1.7">
+      <div class="float" style="height: 71.4px"></div>
+      <p>Beside<br />Beside<br />Beside<br />After the float</p>
+    </div>
+    <table>
+      <tr>
+        <td>
+          <div class="float"></div>
+          <p>Beside<br />Beside<br />After the float</p>
+        </td>
+      </tr>
+    </table>
+    <div style="break-before: page; float: left; width: 200px; background: #eee">
+      <div class="float" style="height: 30px; margin-bottom: 10px"></div>
+      <p>Beside<br />Beside<br />After the float</p>
+    </div>
+    <div class="box" style="clear: left; writing-mode: vertical-rl; height: 200px">
+      <div class="float" style="width: 40px; height: 60px"></div>
+      <p>Beside<br />Beside<br />After the float</p>
+    </div>
+    <section style="page: tall; overflow: hidden; line-height: 20px">
+      <div style="float: left; width: 60px; height: 601px; margin-right: 10px; background: lightgreen"></div>
+      <div>
+        Line 31 is also beside the 601px float.
+        <br />Line 2
+        <br />Line 3
+        <br />Line 4
+        <br />Line 5
+        <br />Line 6
+        <br />Line 7
+        <br />Line 8
+        <br />Line 9
+        <br />Line 10
+        <br />Line 11
+        <br />Line 12
+        <br />Line 13
+        <br />Line 14
+        <br />Line 15
+        <br />Line 16
+        <br />Line 17
+        <br />Line 18
+        <br />Line 19
+        <br />Line 20
+        <br />Line 21
+        <br />Line 22
+        <br />Line 23
+        <br />Line 24
+        <br />Line 25
+        <br />Line 26
+        <br />Line 27
+        <br />Line 28
+        <br />Line 29
+        <br />Line 30
+        <br />Line 31
+        <br />Line 32
+      </div>
+    </section>
+  </body>
+</html>
