@@ -17,7 +17,7 @@ describe("font", function () {
           '@font-feature-values "A B", Other, c { @styleset { c: 1 } }',
         ),
       ).toBe(
-        '@font-feature-values Fnt_1, "A B", Other,Fnt_2,  c { @styleset { c: 1 } }',
+        '@font-feature-values Fnt_1, "A B", Other, Fnt_2, c { @styleset { c: 1 } }',
       );
     });
 
@@ -27,7 +27,7 @@ describe("font", function () {
           "@font-palette-values --c { base-palette: 1; font-family: C; }",
         ),
       ).toBe(
-        "@font-palette-values --c { base-palette: 1; font-family:Fnt_2,  C; }",
+        "@font-palette-values --c { base-palette: 1; font-family: Fnt_2, C; }",
       );
     });
 
@@ -36,7 +36,16 @@ describe("font", function () {
         faces.filterFontValuesRule(
           '@font-palette-values --c { /* font-family: C; */ font-family: "A B", "/*"; }',
         ),
-      ).toBe('@font-palette-values --c {  font-family:Fnt_1,  "A B", "/*"; }');
+      ).toBe('@font-palette-values --c {   font-family: Fnt_1, "A B", "/*"; }');
+      expect(faces.filterFontValuesRule("@font-feature-values/**/C { }")).toBe(
+        "@font-feature-values Fnt_2, C { }",
+      );
+    });
+
+    it("takes a quoted name directly after the at-keyword", function () {
+      expect(faces.filterFontValuesRule('@font-feature-values"A B"{}')).toBe(
+        '@font-feature-values Fnt_1,"A B"{}',
+      );
     });
 
     it("keeps rules for other fonts", function () {

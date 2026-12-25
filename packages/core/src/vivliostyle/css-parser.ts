@@ -1314,10 +1314,13 @@ export class Parser {
       tokenizer.consume();
       const { type, position } = tokenizer.token();
       if (type == TokenType.EOF) {
-        // The open blocks end at the end of the style sheet
+        // An open comment and the open blocks end at the end of the style sheet
         return depth == 0
           ? null
-          : "@" + tokenizer.input.substring(startPosition) + "}".repeat(depth);
+          : "@" +
+              tokenizer.input.substring(startPosition) +
+              " /**/" +
+              "}".repeat(depth);
       } else if (type == TokenType.O_BRC) {
         depth++;
       } else if (depth == 0) {

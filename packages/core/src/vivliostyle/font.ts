@@ -144,10 +144,13 @@ export class DocumentFaces {
    * `@font-feature-values` or `@font-palette-values` rule
    */
   filterFontValuesRule(rule: string): string {
-    // Remove comments, but not in strings
-    rule = rule.replace(/("[^"]*"|'[^']*')|\/\*.*?\*\//gs, "$1");
+    // Replace comments with a space, but not in strings
+    rule = rule.replace(
+      /("[^"]*"|'[^']*')|\/\*.*?\*\//gs,
+      (_, string?: string) => string ?? " ",
+    );
     return rule.replace(
-      /^(@font-feature-values\s|@font-palette-values.*?\bfont-family\s*:)([^;{}]*)/is,
+      /^(@font-feature-values(?=[\s"'])|@font-palette-values.*?\bfont-family\s*:)([^;{}]*)/is,
       (_, start: string, families: string) =>
         start +
         families
@@ -155,7 +158,7 @@ export class DocumentFaces {
           .map((family) => {
             const name = family.trim().replace(/^(["'])(.*)\1$/, "$2");
             const viewFamily = this.familyMap[name.toLowerCase()];
-            return viewFamily ? `${viewFamily}, ${family}` : family;
+            return viewFamily ? ` ${viewFamily},${family}` : family;
           })
           .join(","),
     );

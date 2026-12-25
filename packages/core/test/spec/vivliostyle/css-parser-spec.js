@@ -1857,7 +1857,19 @@ describe("css-parser", function () {
           "@font-feature-values A { @styleset { x: 1; }",
           function () {
             expect(handler.fontValuesRule).toHaveBeenCalledWith(
-              "@font-feature-values A { @styleset { x: 1; }}",
+              "@font-feature-values A { @styleset { x: 1; } /**/}",
+            );
+          },
+        );
+      });
+
+      it("closes an open comment at the end of the style sheet", function (done) {
+        parse(
+          done,
+          "@font-palette-values --p { font-family: A; /* open",
+          function () {
+            expect(handler.fontValuesRule).toHaveBeenCalledWith(
+              "@font-palette-values --p { font-family: A; /* open /**/}",
             );
           },
         );
