@@ -2476,6 +2476,15 @@ module.exports = [
           "Float in a parent whose margin collapses, near the column end (Issue #1292)",
       },
       {
+        file: "clear-after-wrapped-text.html",
+        title: "Clearance after text wrapped beside a float (Issue #2800)",
+      },
+      {
+        file: "clear-after-wrapped-text-vertical.html",
+        title:
+          "Clearance after text wrapped beside a float in vertical writing mode (Issue #2800)",
+      },
+      {
         file: "clearance-margins.html",
         title: "Clearance and margins (Issue #2618)",
       },

@@ -1278,7 +1278,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     return this.vertical ? GeometryUtil.rotateBox(box, this.getBoxDir()) : box;
   }
 
-  private isSpacerInPlace({ spacer, floatHorBox }: FloatSpacer): boolean {
+  private isSpacerInPlace(floatSpacer: FloatSpacer): boolean {
+    if (this.pendingFloats.some((f) => f.floatSpacer === floatSpacer)) {
+      // It can move until the content after the float is laid out, because the
+      // margins of the empty parent collapse.
+      return true;
+    }
+    const { spacer, floatHorBox } = floatSpacer;
     const box = this.getHorBox(spacer);
     return (
       Math.abs(box.x1 - floatHorBox.x1) < 1 &&
@@ -3060,25 +3066,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     ) {
       return;
     }
-    const measureDeltas = () =>
-      pendingFloats.map((pendingFloat) =>
-        this.getPendingFloatMove(pendingFloat),
-      );
-    // Usually the parents have not moved, which is checked first without
-    // touching the exclusion floats.
-    let deltas = measureDeltas();
+    const deltas = pendingFloats.map((pendingFloat) =>
+      this.getPendingFloatMove(pendingFloat),
+    );
     if (deltas.every((delta) => delta === 0)) {
       return;
     }
-    // Measure the parents again without the exclusion floats. Otherwise a
-    // parent whose first line does not fit beside the floats can be pushed
-    // below them, which is not a move caused by margin collapsing.
     this.killFloats();
-    deltas = measureDeltas();
-    if (deltas.every((delta) => delta === 0)) {
-      this.createFloats();
-      return;
-    }
 
     const stateAfter = this.getFloatLayoutState();
     this.setFloatLayoutState(stateBefore);
@@ -6251,7 +6245,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    */
   private resolvePendingClearances(): void {
     const { pendingClearances } = this;
-    let hasKilledFloats = false;
     const resolve = (
       clearance: PendingClearance,
       isFirstPass: boolean,
@@ -6266,12 +6259,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         ) < 0.1
       ) {
         return false;
-      }
-      if (!hasKilledFloats) {
-        // Measure without the exclusion floats, below which the browser can
-        // push the element.
-        this.killFloats();
-        hasKilledFloats = true;
       }
       const { cssText } = spacer.style;
       // Remove clearance only in the first pass, or the passes may add and
@@ -6294,9 +6281,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       if (changes.length < 2 || !changes.includes(true)) {
         break;
       }
-    }
-    if (hasKilledFloats) {
-      this.createFloats();
     }
   }
 
@@ -6349,6 +6333,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // margins collapse. Get the positive one with a larger negative margin
     // than any other, and offset it. If a negative margin is left then, not
     // only a rounding error, it is the difference between the two.
+    // Put the spacer below the floats meanwhile. Otherwise the browser can push
+    // the element below them.
+    style.clear = "both";
     const largeMargin = 100000;
     const positiveMargin = setMargin(-largeMargin) + largeMargin;
     if (
@@ -6357,6 +6344,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     ) {
       // The spacer or the element is in the next column, so that the margin
       // cannot be measured.
+      style.clear = "";
       setMargin(0);
       style.setProperty(sizeProp, oldSize);
       return;
@@ -6365,6 +6353,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (rest < -0.1) {
       setMargin(positiveMargin - rest);
     }
+    style.clear = "";
     const spacerEdge = this.getFirstBeforeEdge(spacer);
     const size =
       (this.getClearTarget(element, clearLR, clearEdge) - spacerEdge) * dir;
