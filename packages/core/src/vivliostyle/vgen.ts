@@ -5308,6 +5308,7 @@ export class ViewFactory
           if (!nodeContext.viewNode) {
             nodeContext.inline = true;
           }
+          this.fitFloatToLines(nodeContext);
         }
 
         // Issue #868: Insert footnote-call before footnote element
@@ -5361,17 +5362,15 @@ export class ViewFactory
    * Otherwise it narrows the line after the lines beside it. For other floats,
    * see Column.fitHeightToLines() in layout.ts. (Issue #2723)
    */
-  private fitFloatToLines({
-    floatSide,
-    parent,
-    viewNode,
-  }: Vtree.NodeContext): void {
+  private fitFloatToLines(nodeContext: Vtree.NodeContext): void {
+    const { floatSide, parent, viewNode } = nodeContext;
     const { window, layoutUnitAdj, layoutUnitPerPixel } = this.viewport;
     if (
       !layoutUnitAdj ||
       floatSide ||
       !LayoutHelper.isCssFloat(viewNode) ||
-      LayoutHelper.isDividedFloat(viewNode)
+      LayoutHelper.isDividedFloat(viewNode) ||
+      isFlexOrGridItem(nodeContext)
     ) {
       return;
     }
@@ -5379,7 +5378,7 @@ export class ViewFactory
     const { width, height } = float.getBoundingClientRect();
     const [size, startMargin, endMargin] = !parent?.vertical
       ? [height, "margin-top", "margin-bottom"]
-      : parent.writingMode === "vertical-lr"
+      : /-lr$/.test(parent.writingMode)
         ? [width, "margin-left", "margin-right"]
         : [width, "margin-right", "margin-left"];
     const style = window.getComputedStyle(float);
@@ -5394,7 +5393,12 @@ export class ViewFactory
     const usedLineHeight =
       Math.floor(lineHeight * layoutUnitPerPixel + 0.1) / layoutUnitPerPixel;
     const excess = outerSize - lineCount * usedLineHeight;
-    if (excess > 0 && excess <= (lineCount * 3 + 1) / layoutUnitPerPixel) {
+    // Each line is shorter by one to three layout units. A float beside
+    // many lines that is half a pixel taller is not as tall as the lines.
+    const maxExcess =
+      lineCount / layoutUnitPerPixel +
+      Math.min((lineCount * 2 + 1) / layoutUnitPerPixel, 0.5);
+    if (excess > 0 && excess <= maxExcess) {
       // Chromium can round a line height down by one more unit, and a negative
       // margin is rounded, too.
       const adjustment = excess + (lineCount + 1) / layoutUnitPerPixel;
