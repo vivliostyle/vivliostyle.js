@@ -2054,6 +2054,7 @@ describe("epub", function () {
         instance: {
           viewport: {
             contentContainer: contentContainer,
+            window: window,
             layoutBox: { removeAttribute: function () {} },
           },
           pageSheetWidth: 0,
@@ -2109,7 +2110,7 @@ describe("epub", function () {
         item: { spineIndex: 1 },
         pages: [intermediatePage],
         instance: {
-          viewport: { contentContainer: contentContainer },
+          viewport: { contentContainer: contentContainer, window: window },
           pageSheetWidth: 0,
           pageSheetHeight: 0,
           pageSheetSize: {},
@@ -2138,6 +2139,40 @@ describe("epub", function () {
         newPage,
       );
       expect(view.deferredPageReplacements.size).toBe(0);
+    });
+
+    it("starts no transition when a page is made visible (Issue #2744)", function () {
+      var root = document.createElement("div");
+      root.innerHTML =
+        '<div><div style="visibility: hidden">' +
+        '<p style="transition: all 1s 1000s">Text</p></div></div><div></div>';
+      document.body.appendChild(root);
+      var container = root.querySelector("div > div > div");
+      var text = root.querySelector("p");
+      expect(getComputedStyle(text).visibility).toBe("hidden");
+      var view = Object.create(adapt_epub.OPFView.prototype);
+      view.opf = { epageIsRenderedPage: false };
+      view.pageSheetSizeReporter = function () {};
+      view.deferredPageReplacements = new Map();
+      var viewItem = {
+        item: { spineIndex: 0 },
+        pages: [],
+        instance: {
+          viewport: { contentContainer: root.lastChild, window: window },
+        },
+      };
+      view.spineItems = [viewItem];
+
+      view.finishPageContainer(
+        viewItem,
+        { container: container, side: "right", fetchers: [] },
+        0,
+      );
+      container.style.display = "block";
+
+      expect(container.parentElement).toBe(root.lastChild);
+      expect(getComputedStyle(text).visibility).toBe("visible");
+      root.remove();
     });
 
     it("keeps the earliest following spine queued for relayout", function () {

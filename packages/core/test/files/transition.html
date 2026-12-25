@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Content with transitions (Issue #2744)</title>
+    <style>
+      @page {
+        size: 400px 400px;
+        margin: 20px;
+      }
+      html {
+        font: 16px/20px sans-serif;
+      }
+      body,
+      p {
+        margin: 0;
+      }
+      p,
+      svg {
+        margin-bottom: 10px;
+      }
+      .delay {
+        transition: all 1s 1000s;
+      }
+      .steps {
+        transition: all 1000s step-end;
+      }
+      .prefix {
+        -webkit-transition: all 1s 1000s;
+      }
+      .before::before {
+        content: "Generated content with a transition. ";
+        transition: visibility 1s 1000s;
+      }
+      .next {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      There must be five more paragraphs and two green squares on this page, and
+      a paragraph on the next page.
+    </p>
+    <p class="delay">1. transition: all with a delay</p>
+    <p class="steps">2. transition: all with step-end</p>
+    <p class="prefix">3. -webkit-transition: all with a delay</p>
+    <p class="before">4. ::before with a transition</p>
+    <p style="transition: all 1s 1000s">5. transition in a style attribute</p>
+    <svg width="90" height="40">
+      <style>
+        .rect {
+          transition: all 1s 1000s;
+        }
+      </style>
+      <rect class="rect" width="40" height="40" fill="green" />
+      <rect
+        x="50"
+        width="40"
+        height="40"
+        fill="green"
+        style="transition: all 1s 1000s"
+      />
+    </svg>
+    <p class="delay next">6. On the next page</p>
+  </body>
+</html>

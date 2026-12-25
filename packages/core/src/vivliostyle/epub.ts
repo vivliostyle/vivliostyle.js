@@ -1920,6 +1920,10 @@ export class OPFView implements Vgen.CustomRendererFactory {
     pageIndex: number,
   ) {
     page.container.style.display = "none";
+    // Apply `display: none` before the page is made visible, so that no
+    // transition of the content starts from `visibility: hidden` and keeps it
+    // hidden. (Issue #2744)
+    viewItem.instance.viewport.window.getComputedStyle(page.container).display;
     page.container.style.visibility = "visible";
     page.container.style.position = "";
     page.container.style.top = "";
