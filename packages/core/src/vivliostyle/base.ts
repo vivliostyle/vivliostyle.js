@@ -84,6 +84,23 @@ export function toTocBoxURL(url: string): string {
 }
 
 /**
+ * Make another URL for a document that is listed more than once in the
+ * publication, so that the copies are distinguished (Issue #2455)
+ */
+export function toDocumentCopyURL(url: string, copyNumber: number): string {
+  const documentURL = stripFragment(url);
+  const fragment = url.slice(documentURL.length);
+  return `${documentURL}?viv-copy=${copyNumber}${fragment}`;
+}
+
+/**
+ * Get the suffix that `toTocBoxURL()` and `toDocumentCopyURL()` add to the URL
+ */
+export function getInternalURLSuffix(url: string): string {
+  return url.match(/(\?viv-copy=\d+)?(\?viv-toc-box)?$/)[0];
+}
+
+/**
  * Prefix of the id generated for a source element that has a CSS bookmark
  * but no id. The id is followed by the element offset.
  */
@@ -205,8 +222,11 @@ export function resolveURL(relURL: string, baseURL: string): string {
   if (relURL === "." || relURL.startsWith("./")) {
     relURL = relURL.slice(2); // './foo' => 'foo'
   }
+  if (relURL.startsWith("#")) {
+    return stripTocBoxURL(stripFragment(baseURL)) + relURL;
+  }
   baseURL = stripFragmentAndQuery(baseURL);
-  if (relURL.startsWith("#") || queryOnly) {
+  if (queryOnly) {
     return baseURL + relURL;
   }
   let i = baseURL.lastIndexOf("/");

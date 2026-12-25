@@ -549,6 +549,23 @@ export class OPFItem {
   }
 }
 
+/**
+ * Give documents that are listed more than once their own URLs
+ */
+export function distinguishDocumentCopies(
+  params: OPFItemParam[],
+): OPFItemParam[] {
+  const counts = new Map<string, number>();
+  return params.map((param) => {
+    const documentURL = Base.stripFragment(param.url);
+    const count = (counts.get(documentURL) ?? 0) + 1;
+    counts.set(documentURL, count);
+    return count === 1
+      ? param
+      : { ...param, url: Base.toDocumentCopyURL(param.url, count) };
+  });
+}
+
 export function getOPFItemId(item: OPFItem): string | null {
   return item.id;
 }
@@ -1562,6 +1579,11 @@ export class OPFDoc {
     );
     const frame: Task.Frame<OPFDoc> = Task.newFrame("fromWebPubManifest");
     const readingOrderCount = manifestObj["readingOrder"]?.length ?? 0;
+    params.splice(
+      0,
+      readingOrderCount,
+      ...distinguishDocumentCopies(params.slice(0, readingOrderCount)),
+    );
     (styleSheets.length
       ? store.setPublicationStyleSheets(
           styleSheets,

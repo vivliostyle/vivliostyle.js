@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Document listed twice</title>
+    <style>
+      @page {
+        size: 400px 200px;
+        margin: 40px;
+        @top-center {
+          content: "Page " counter(page);
+        }
+      }
+      a::after {
+        content: " (page " target-counter(attr(href), page) ")";
+      }
+    </style>
+  </head>
+  <body>
+    <h1 id="target">Target</h1>
+    <p>This reference must show the number of this page:</p>
+    <p><a href="#target">Target</a></p>
+  </body>
+</html>

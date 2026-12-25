@@ -3284,4 +3284,22 @@ describe("epub", function () {
       });
     });
   });
+
+  describe("distinguishDocumentCopies", function () {
+    it("gives documents listed more than once their own URLs", function () {
+      const urls = ["a.html", "b.html", "a.html#x", "a.html"];
+      const copies = adapt_epub
+        .distinguishDocumentCopies(urls.map((url, index) => ({ url, index })))
+        .map(({ url }) => url);
+      expect(copies).toEqual([
+        "a.html",
+        "b.html",
+        "a.html?viv-copy=2#x",
+        "a.html?viv-copy=3",
+      ]);
+      expect(copies.map((url) => adapt_base.getInternalURLSuffix(url))).toEqual(
+        ["", "", "", "?viv-copy=3"],
+      );
+    });
+  });
 });
