@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Size of floated tables, flex and grid containers in vertical writing mode</title>
+    <style>
+      @page {
+        size: 700px 500px;
+        margin: 30px;
+      }
+      html {
+        writing-mode: vertical-rl;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        clear: both;
+        margin: 0;
+        padding: 0 6px 0 4px;
+      }
+      .float {
+        float: left;
+        margin-bottom: 10px;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        border: 1px solid;
+        padding: 4px;
+      }
+      .thick,
+      .thick td {
+        border: 20px solid silver;
+      }
+      .fixed {
+        height: 200px;
+        width: 50px;
+        border: 4px solid;
+      }
+      .flex {
+        display: flex;
+        border: 2px solid;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: auto auto;
+        border: 2px solid;
+      }
+      .item {
+        margin: 10px;
+        padding: 10px 0;
+        background: lightgreen;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The cells fill the table inside its thick borders. (Issue #2646)</p>
+    <table class="float thick">
+      <tr>
+        <td>Cell</td>
+        <td>Cell</td>
+      </tr>
+    </table>
+    Text beside
+    <p>The left border is close to the text in the cells.</p>
+    <table class="float fixed">
+      <caption>
+        Caption
+      </caption>
+      <tr>
+        <td>Cell</td>
+        <td>Cell</td>
+      </tr>
+    </table>
+    Text beside
+    <p>The boxes are as long as their two items, with equal space around the items. (Issue #2648)</p>
+    <div class="float flex">
+      <div class="item">one</div>
+      <div class="item">two</div>
+    </div>
+    <div class="float grid">
+      <div class="item">one</div>
+      <div class="item">two</div>
+      <div class="item">three</div>
+    </div>
+    Text beside
+    <p>The items are beside each other in a box that is 80 pixels long. (Issue #2648)</p>
+    <div class="float flex" style="flex-direction: column; height: 80px">
+      <div class="item">one</div>
+      <div class="item">two</div>
+    </div>
+    Text beside
+  </body>
+</html>

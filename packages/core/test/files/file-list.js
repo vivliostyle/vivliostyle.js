@@ -2535,6 +2535,16 @@ module.exports = [
           "Percentage widths in floats with an auto width in vertical writing mode (Issue #2713)",
       },
       {
+        file: "float-table-flex-grid.html",
+        title:
+          "Size of floated tables, flex and grid containers (Issue #2646, Issue #2648)",
+      },
+      {
+        file: "float-table-flex-grid-vertical.html",
+        title:
+          "Size of floated tables, flex and grid containers in vertical writing mode (Issue #2646, Issue #2648)",
+      },
+      {
         file: "float-relative-offsets.html",
         title: "Floats with relative offsets (Issue #2613)",
       },

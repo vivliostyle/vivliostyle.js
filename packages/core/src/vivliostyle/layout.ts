@@ -1903,7 +1903,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // like `position: absolute` elements. (Issue #2285)
     element.setAttribute("data-viv-float", floatSide);
     Base.setCSSProperty(element, "float", "none");
-    Base.setCSSProperty(element, "display", "inline-block");
+    // Keep the layout of a table, flex or grid container (Issue #2646)
+    const display = Display.normalizeDisplay(nodeContext.display);
+    Base.setCSSProperty(
+      element,
+      "display",
+      /^(table|flex|grid)$/.test(display)
+        ? `inline-${display}`
+        : "inline-block",
+    );
     Base.setCSSProperty(element, "vertical-align", "top");
     this.buildDeepElementView(nodeContext).then((nodeContextAfter) => {
       // maybePeelOff can remove an empty ::first-letter box while building it.
@@ -2070,22 +2078,27 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         floatBox = GeometryUtil.unrotateBox(floatHorBox, this.getBoxDir());
       }
       const insets = this.getComputedInsets(element);
-      // Keep an auto block size, because percentages in the content must not be
-      // resolved against the measured size. (Issue #2713)
-      // The size of a table, flex or grid container is kept as measured above
-      // with `display: inline-block`.
-      const autoSizeProp =
+      // Keep an auto or fixed block size. Percentages in the content must not be
+      // resolved against the measured size (Issue #2713), and the block size of
+      // a table does not include its caption. A percentage of a specified size
+      // or its limits must not be resolved again after the box is positioned.
+      const blockSizeProp =
         nodeContext.vertical !== this.vertical ||
-        /table|flex|grid/.test(nodeContext.display) ||
         LayoutHelper.REPLACED_OR_CONTROL.test(element.localName)
           ? null
           : this.vertical
             ? "width"
             : "height";
       const setSize = (prop: string, size: number) => {
+        const specified = Base.getCSSProperty(element, prop);
         if (
-          prop !== autoSizeProp ||
-          !/^(auto)?$/.test(Base.getCSSProperty(element, prop))
+          prop !== blockSizeProp ||
+          (!/^(auto)?$/.test(specified) &&
+            [
+              specified,
+              Base.getCSSProperty(element, `min-${prop}`),
+              Base.getCSSProperty(element, `max-${prop}`),
+            ].some((value) => value.includes("%")))
         ) {
           Base.setCSSProperty(element, prop, `${size}px`);
         }
