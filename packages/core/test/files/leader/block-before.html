@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>leader() in ::before of a block</title>
+    <style>
+      @page {
+        size: 400px 520px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      .before::before {
+        content: leader(dotted);
+      }
+      .text::before {
+        content: "x" leader(dotted);
+      }
+      .both::before {
+        content: leader(dotted);
+      }
+      .both::after {
+        content: " (after)";
+      }
+      .after::after {
+        content: leader(dotted);
+      }
+      .padding {
+        padding: 0 20px;
+        border: 1px solid;
+      }
+      li::before {
+        content: leader(solid);
+      }
+    </style>
+  </head>
+  <body>
+    <p>Every line is filled to its end.</p>
+    <p class="before">Right</p>
+    <p class="before">Text <b>and an inline element</b></p>
+    <p class="text">Right</p>
+    <p class="both">Right</p>
+    <p class="before padding">Right, with padding</p>
+    <p class="after">Left</p>
+    <p class="before" dir="rtl">Left, in RTL</p>
+    <p class="before"></p>
+    <ul>
+      <li>List item</li>
+    </ul>
+    <p class="before">
+      Text that is longer than the line, so that there is no space left for the
+      leader
+    </p>
+    <p class="before">Right</p>
+  </body>
+</html>
