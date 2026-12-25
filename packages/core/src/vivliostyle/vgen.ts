@@ -56,6 +56,7 @@ import * as Vtree from "./vtree";
 import * as WhiteSpaceTrim from "./white-space-trim";
 import * as Layout from "./layout";
 import { XmlDoc, type Vtree as VtreeTypes } from "./types";
+import { addBaseToSrcdoc } from "./xml-doc";
 
 const namespacePrefixMap: { [key: string]: string } = {};
 const xhtmlElementsRenderedAsDiv = new Set([
@@ -3894,6 +3895,11 @@ export class ViewFactory
               if (attributeName === "src") {
                 attributeValue = Base.convertAboutBlankURL(attributeValue);
               }
+            } else if (attributeName == "srcdoc" && tag == "iframe") {
+              attributeValue = addBaseToSrcdoc(
+                attributeValue,
+                this.xmldoc.baseURL,
+              );
             } else if (attributeName == "srcset") {
               attributeValue = attributeValue
                 .split(",")

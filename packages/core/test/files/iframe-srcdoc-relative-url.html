@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Relative URLs in the srcdoc of an iframe</title>
+    <style>
+      @page {
+        size: 400px 460px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      iframe {
+        display: block;
+        box-sizing: border-box;
+        width: 200px;
+        height: 110px;
+        margin-bottom: 12px;
+        border: 1px solid gray;
+      }
+    </style>
+  </head>
+  <body>
+    <p>There is a logo in each of the three frames.</p>
+    <iframe
+      srcdoc="<!doctype html><img src='vivliostyle-logo.png' width='80'>"
+    ></iframe>
+    <iframe
+      srcdoc="<style>body { background: url(vivliostyle-logo.png) 8px 8px / 80px no-repeat }</style>"
+    ></iframe>
+    <iframe
+      srcdoc="<base href='counter-style/'><img src='../vivliostyle-logo.png' width='80'>"
+    ></iframe>
+  </body>
+</html>

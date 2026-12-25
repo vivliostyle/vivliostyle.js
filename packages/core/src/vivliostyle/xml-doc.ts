@@ -71,6 +71,28 @@ export function getDocumentBaseURL(
   return baseURL;
 }
 
+/**
+ * Add a `base` element to the content of an iframe `srcdoc` attribute. Its
+ * relative URLs resolve against the base URL of the document with the iframe,
+ * which is the viewer page in the view. (Issue #2686)
+ *
+ * The added element comes first, so it also replaces a `base` in the content.
+ * A srcdoc document needs no doctype for the standards mode.
+ */
+export function addBaseToSrcdoc(srcdoc: string, baseURL: string): string {
+  if (!srcdoc.includes("<")) {
+    // Plain text has no URLs
+    return srcdoc;
+  }
+  const content = new DOMParser().parseFromString(srcdoc, "text/html");
+  const base = content.createElement("base");
+  base.setAttribute(
+    "href",
+    Base.resolveWptResourceURL(getDocumentBaseURL(content, baseURL)),
+  );
+  return base.outerHTML + srcdoc;
+}
+
 const holderByDocument = new WeakMap<Document, XMLDocHolder>();
 
 /**
