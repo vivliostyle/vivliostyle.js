@@ -918,6 +918,17 @@ export class Parser {
     return arr;
   }
 
+  private makeURL(url: string): Css.URL {
+    return new Css.URL(
+      Base.resolveURL(
+        url,
+        this.documentURL !== null && url.startsWith("#")
+          ? this.documentURL
+          : this.baseURL,
+      ),
+    );
+  }
+
   valStackReduce(sep: string, token: CssTokenizer.Token): Css.Val | null {
     const valStack = this.valStack;
     let index = valStack.length;
@@ -973,7 +984,7 @@ export class Parser {
           if (!(image instanceof Css.Str)) {
             return value;
           }
-          const url = new Css.URL(Base.resolveURL(image.str, this.baseURL));
+          const url = this.makeURL(image.str);
           return rest.length ? new Css.SpaceList([url, ...rest]) : url;
         });
       }
@@ -2153,16 +2164,7 @@ export class Parser {
           tokenizer.consume();
           continue;
         case Action.VAL_URL:
-          valStack.push(
-            new Css.URL(
-              Base.resolveURL(
-                token.text,
-                this.documentURL !== null && token.text.startsWith("#")
-                  ? this.documentURL
-                  : this.baseURL,
-              ),
-            ),
-          );
+          valStack.push(this.makeURL(token.text));
           tokenizer.consume();
           continue;
         case Action.VAL_URANGE:

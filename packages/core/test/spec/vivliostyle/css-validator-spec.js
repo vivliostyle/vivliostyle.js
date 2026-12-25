@@ -899,6 +899,7 @@ describe("css-validator", function () {
         '-webkit-image-set(url("https://example.com/a.png") 1x)',
       'image-set("a.png" type("image/png") 1x)':
         'image-set(url("https://example.com/css/a.png") type("image/png") 1x)',
+      'image-set("#a" 1x)': `image-set(url("${base}#a") 1x)`,
       'image-set(url("a.png") 1x)':
         'image-set(url("https://example.com/css/a.png") 1x)',
     };
