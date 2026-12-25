@@ -1576,6 +1576,52 @@
   diffPages:
     - 3
     - 4
+- id: "0487"
+  category: Table
+  title: "Lines past the end of a box with a specified height in a table cell (Issue #2708)"
+  file: table/table-cell-fixed-height-content.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2755 (Issue #2708)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2708-cell-fixed-height-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-fixed-height-content.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-fixed-height-content.html&zoom=1&spread=false
+  pageCountActual: 15
+  pageCountBaseline: 9
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+- id: "0488"
+  category: Table
+  title: "Lines past the end of a box with a specified block size in a table cell, vertical-rl (Issue #2708)"
+  file: table/table-cell-fixed-height-content-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2755 (Issue #2708)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2708-cell-fixed-height-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-fixed-height-content-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-fixed-height-content-vertical.html&zoom=1&spread=false
+  pageCountActual: 4
+  pageCountBaseline: 3
+  diffPages:
+    - 1
+    - 2
+    - 3
 - id: "0492"
   category: Float and clear
   title: "Clearance and margins (Issue #2618)"
