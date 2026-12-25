@@ -1754,6 +1754,10 @@ module.exports = [
           "::first-letter inside a nested block or ruby (Issue #2431, Issue #2623)",
       },
       {
+        file: "first-line-with-after.html",
+        title: "::after of a block with ::first-line (Issue #2485)",
+      },
+      {
         file: "first-line-nested.html",
         title:
           "::first-line inside a nested block or starting with ruby (Issue #2432, Issue #2486)",

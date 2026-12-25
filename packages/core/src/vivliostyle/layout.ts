@@ -4037,6 +4037,21 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           childLineBreak = childLineBreak.modify();
           childLineBreak.after = false;
         }
+        // Leave no empty part of an inline box, which would make the next line
+        // as tall as the first line, before a break at its start. (Issue #2485)
+        if (!childLineBreak.after && childLineBreak.offsetInNode === 0) {
+          let lineStart: Vtree.NodeContext = childLineBreak;
+          while (
+            !lineStart.viewNode?.previousSibling &&
+            lineStart.parent?.inline &&
+            lineStart.parent.firstPseudo === firstPseudo
+          ) {
+            lineStart = lineStart.parent;
+          }
+          if (lineStart.viewNode?.previousSibling) {
+            childLineBreak = VtreeImpl.asChildNodeContext(lineStart);
+          }
+        }
         this.finishBreak(childLineBreak, false, false).then(() => {
           totalLineCount += count;
           this.layoutContext

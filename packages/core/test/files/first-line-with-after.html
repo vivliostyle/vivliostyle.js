@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>::after of a block with ::first-line (Issue #2485)</title>
+    <style>
+      @page {
+        size: 400px 640px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/28px sans-serif;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      p::first-line {
+        color: red;
+        font-size: 150%;
+      }
+      .after::after {
+        content: " [end]";
+        color: blue;
+      }
+      b::before {
+        content: "(";
+      }
+      b::after {
+        content: ")";
+      }
+      .narrow {
+        width: 90px;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="after">[end] is after the last word of each paragraph.</p>
+    <p class="after">First line<br />Second line</p>
+    <p class="after"><span>First line</span><br /><span>Second line</span></p>
+    <p class="after"><b>First line</b><br /><b>Second line</b></p>
+    <p class="after">First line<br /><i><b>Second line</b></i></p>
+    <p class="after"><span>First line<br />Second line</span></p>
+    <p class="after narrow"><span>one two</span> <span>three four five</span></p>
+    <p class="after">
+      <span class="after">First line</span><br /><span class="after"
+        >Second line</span
+      ><br />Third line
+    </p>
+  </body>
+</html>
