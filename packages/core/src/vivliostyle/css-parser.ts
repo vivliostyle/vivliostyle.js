@@ -1065,7 +1065,10 @@ export class Parser {
         }
       } else {
         // infix
-        if (priority[op] > priority[tok as number]) {
+        if (
+          priority[op] > priority[tok as number] ||
+          tok == TokenType.COMMA // the arguments are collected at the end
+        ) {
           valStack.push(tok);
           break;
         }

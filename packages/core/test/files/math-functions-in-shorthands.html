@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>
+      min(), max() and clamp() in shorthands and page margins (Issue #2736,
+      #2738)
+    </title>
+    <style>
+      @page {
+        size: 400px 460px;
+        margin: calc(5% + 1px) clamp(10px, 2em, 40px);
+        padding: min(10px, 5%);
+        border: max(1px, 2px) solid orange;
+        @top-center {
+          content: "Margins of 24px and 32px, padding of 10px";
+          margin: min(3px, 5px);
+          font-size: 10px;
+        }
+      }
+      @page fixed {
+        margin: 24px 32px;
+        padding: 10px;
+        border: 2px solid orange;
+      }
+      @page math2 {
+        size: min(20em, 400px) max(200px, 5em);
+        crop-offset: calc(2em + 8px);
+        margin: calc(-1px * -16);
+        padding: calc(10px - 20px);
+        border: calc(1px - 2px) solid;
+        @top-center {
+          content: none;
+        }
+      }
+      @page fixed2 {
+        size: 320px 200px;
+        crop-offset: 40px;
+        margin: 16px;
+        padding: 0;
+        border: 0 solid;
+        @top-center {
+          content: none;
+        }
+      }
+      .fixed {
+        page: fixed;
+      }
+      .math2 {
+        page: math2;
+      }
+      .fixed2 {
+        page: fixed2;
+      }
+      html {
+        font: 16px/20px Arial, sans-serif;
+      }
+      section {
+        background: lightyellow;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      div {
+        border: 1px solid;
+        margin-bottom: 10px;
+      }
+      .math .margin {
+        margin: clamp(5px, 1em, 20px) max(1em, 10%);
+      }
+      .fixed .margin {
+        margin: 16px 10%;
+      }
+      .math .padding {
+        padding: min(16px, 30px) max(10px, 5%) 0;
+      }
+      .fixed .padding {
+        padding: 16px max(10px, 5%) 0;
+      }
+      .math .border {
+        border: max(4px, 8px) solid skyblue;
+        border-radius: min(16px, 30px) / max(4px, 8px);
+      }
+      .fixed .border {
+        border: 8px solid skyblue;
+        border-radius: 16px / 8px;
+      }
+      .math .inset {
+        position: relative;
+        inset: min(5px, 8px) auto auto clamp(10px, 20px, 30px);
+      }
+      .fixed .inset {
+        position: relative;
+        inset: 5px auto auto 20px;
+      }
+      .math .font {
+        font: bold clamp(10px, 20px, 30px) / max(1, 1.5) serif;
+      }
+      .fixed .font {
+        font: bold 20px/1.5 serif;
+      }
+      .math .columns {
+        columns: max(100px, 2em) 2;
+        column-rule: min(2px, 4px) solid red;
+      }
+      .fixed .columns {
+        columns: 100px 2;
+        column-rule: 2px solid red;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="math">
+      <p>This page should look the same as the next page.</p>
+      <div class="margin">Margin</div>
+      <div class="padding">Padding</div>
+      <div class="border">Border</div>
+      <div class="inset">Inset</div>
+      <div class="font">Font</div>
+      <div class="columns">Line 1<br />Line 2<br />Line 3<br />Line 4</div>
+    </section>
+    <section class="fixed">
+      <p>This page should look the same as the previous page.</p>
+      <div class="margin">Margin</div>
+      <div class="padding">Padding</div>
+      <div class="border">Border</div>
+      <div class="inset">Inset</div>
+      <div class="font">Font</div>
+      <div class="columns">Line 1<br />Line 2<br />Line 3<br />Line 4</div>
+    </section>
+    <section class="math2">
+      This page should look the same as the next page.
+    </section>
+    <section class="fixed2">
+      This page should look the same as the previous page.
+    </section>
+  </body>
+</html>

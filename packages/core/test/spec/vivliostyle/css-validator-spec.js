@@ -472,6 +472,124 @@ describe("css-validator", function () {
     });
   });
 
+  describe("math functions in shorthands (Issue #2736)", function () {
+    // The longhands with the values, or null if the declaration is invalid
+    function expand(name, text, ruleType) {
+      const scope = new adapt_exprs.LexicalScope(null);
+      const value = adapt_cssparse.parseValue(
+        scope,
+        new adapt_csstok.Tokenizer(text, null),
+        "",
+      );
+      let style = {};
+      const invalid = () => {
+        style = null;
+      };
+      adapt_cssvalid
+        .baseValidatorSet()
+        .validatePropertyAndHandleShorthand(name, value, false, scope, {
+          ruleType,
+          simpleProperty: (name, value) => {
+            style[name] = value.toString();
+          },
+          unknownProperty: invalid,
+          invalidPropertyValue: invalid,
+        });
+      return style;
+    }
+
+    it("accepts lengths and percentages", function () {
+      expect(expand("margin", "clamp(5px,1em,20px) auto")).toEqual({
+        "margin-top": "clamp(5px,1em,20px)",
+        "margin-right": "auto",
+        "margin-bottom": "clamp(5px,1em,20px)",
+        "margin-left": "auto",
+      });
+      expect(expand("padding-block", "min(5%,20px)")).toEqual({
+        "padding-block-start": "min(5%,20px)",
+        "padding-block-end": "min(5%,20px)",
+      });
+      expect(expand("border-radius", "MIN(5px,9px) / max(1px,2%)")).toEqual(
+        jasmine.objectContaining({
+          "border-top-left-radius": "min(5px,9px) max(1px,2%)",
+        }),
+      );
+      expect(expand("margin", "min(5pvw,20px)")).toEqual(
+        jasmine.objectContaining({ "margin-left": "min(5pvw,20px)" }),
+      );
+    });
+
+    it("distinguishes lengths, percentages and numbers", function () {
+      expect(expand("border-top", "max(1px,2px) solid red")).toEqual({
+        "border-top-width": "max(1px,2px)",
+        "border-top-style": "solid",
+        "border-top-color": "red",
+      });
+      expect(expand("columns", "max(1,2) min(10em,200px)")).toEqual({
+        "column-width": "min(10em,200px)",
+        "column-count": "max(1,2)",
+      });
+      expect(
+        expand("font", "max(300,500) clamp(1px,2em,20px)/max(1,2) serif"),
+      ).toEqual(
+        jasmine.objectContaining({
+          "font-weight": "max(300,500)",
+          "font-size": "clamp(1px,2em,20px)",
+          "line-height": "max(1,2)",
+        }),
+      );
+      expect(expand("border-width", "min(5%,10px)")).toBe(null);
+    });
+
+    it("rejects invalid functions", function () {
+      for (const text of [
+        "min(1px,2)",
+        "min(red,1px)",
+        "clamp(1px,2px)",
+        "max(1s,2s)",
+        "min()",
+        "foo(1px)",
+      ]) {
+        expect(expand("margin", text)).withContext(text).toBe(null);
+      }
+    });
+
+    it("rejects functions that the engine cannot evaluate in @page", function () {
+      for (const text of [
+        "round(up,16px,5px)",
+        "calc(round(up,16px,5px) + 1px)",
+        "calc(env(foo,1px) + 1px)",
+      ]) {
+        expect(expand("margin", text, "page"))
+          .withContext(text)
+          .toBe(null);
+        expect(expand("margin-top", text, "page"))
+          .withContext(text)
+          .toBe(null);
+        expect(expand("margin", text)).withContext(text).not.toBe(null);
+      }
+      expect(expand("column-count", "round(up,1.1,1)", "page")).toBe(null);
+      expect(expand("margin", "calc(1em * pi)", "page")).not.toBe(null);
+      expect(expand("margin", "calc(-epubx-expr(1px) + 1px)", "page")).not.toBe(
+        null,
+      );
+      expect(
+        expand("border", "1px solid rgb(from red calc(r / 2) g b)", "page"),
+      ).not.toBe(null);
+    });
+
+    it("accepts a calc() font size without a font weight", function () {
+      expect(expand("font", "calc(1em + 2px) serif")).toEqual(
+        jasmine.objectContaining({
+          "font-weight": "normal",
+          "font-size": "calc(1em + 2px)",
+          "font-family": "serif",
+        }),
+      );
+      expect(expand("font", "calc(400) serif")).toBe(null);
+    });
+  });
+
   describe("browser viewport length units", function () {
     it("rejects browser-only viewport units in float-min-wrap-block and retains the valid cutoff", function (done) {
       spyOn(vivliostyle_logging.logger, "warn");

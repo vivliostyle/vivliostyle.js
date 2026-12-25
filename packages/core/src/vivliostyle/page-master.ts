@@ -318,6 +318,39 @@ export class Partition<
 //---------------------------- Instance --------------------------------
 
 /**
+ * Evaluate a math function of lengths and percentages to a number (px)
+ */
+function evaluateFuncToPx(
+  context: Exprs.Context,
+  func: Css.Func,
+  percentRef: number,
+): number {
+  const value = CssCascade.evaluateMathFunction(context, func, percentRef);
+  return Css.toNumber(value, context) || 0;
+}
+
+/**
+ * @param ref the size that percentages refer to
+ */
+function toExpr(
+  scope: Exprs.LexicalScope,
+  val: Css.Val,
+  ref: Exprs.Val | null,
+): Exprs.Val | null {
+  if (CssValidator.isMathFunction(val)) {
+    return new Exprs.Native(
+      scope,
+      function (this: Exprs.Context) {
+        const percentRef = ref ? (ref.evaluate(this) as number) : 0;
+        return evaluateFuncToPx(this, val, percentRef);
+      },
+      val.toString(),
+    );
+  }
+  return val.toExpr(scope, ref);
+}
+
+/**
  * @param def default value
  */
 export function toExprIdent(
@@ -339,7 +372,7 @@ export function toExprAuto(
   if (!val || val === Css.ident.auto || Css.isDefaultingValue(val)) {
     return null;
   }
-  return val.toExpr(scope, ref);
+  return toExpr(scope, val, ref);
 }
 
 export function toExprNormal(
@@ -350,7 +383,7 @@ export function toExprNormal(
   if (!val || val === Css.ident.normal || Css.isDefaultingValue(val)) {
     return null;
   }
-  return val.toExpr(scope, ref);
+  return toExpr(scope, val, ref);
 }
 
 export function toExprZero(
@@ -361,7 +394,7 @@ export function toExprZero(
   if (!val || val === Css.ident.auto || Css.isDefaultingValue(val)) {
     return scope.zero;
   }
-  return val.toExpr(scope, ref);
+  return toExpr(scope, val, ref);
 }
 
 /**
@@ -379,7 +412,7 @@ export function toExprZeroAuto(
   } else if (val === Css.ident.auto) {
     return null;
   } else {
-    return val.toExpr(scope, ref);
+    return toExpr(scope, val, ref);
   }
 }
 
@@ -392,7 +425,7 @@ export function toExprZeroBorder(
   if (!val || styleVal === Css.ident.none || Css.isDefaultingValue(val)) {
     return scope.zero;
   }
-  return val.toExpr(scope, ref);
+  return toExpr(scope, val, ref);
 }
 
 export function toExprBool(
@@ -944,11 +977,14 @@ export class PageBoxInstance<P extends PageBox = PageBox<any>> {
           Exprs.add(scope, columnWidth, columnGap),
         ),
       ]);
-      columnCount = new Exprs.Call(scope, "max", [scope.one, columnCount]);
     }
-    if (!columnCount) {
-      columnCount = scope.one;
-    }
+    // A calculated value is rounded to an integer of 1 or more
+    columnCount = columnCount
+      ? new Exprs.Call(scope, "max", [
+          scope.one,
+          new Exprs.Call(scope, "round", [columnCount, scope.one]),
+        ])
+      : scope.one;
     columnWidth = Exprs.sub(
       scope,
       Exprs.div(scope, Exprs.add(scope, width, columnGap), columnCount),
@@ -996,9 +1032,23 @@ export class PageBoxInstance<P extends PageBox = PageBox<any>> {
     for (const name in cascMap) {
       if (
         CssValidator.isEngineEvaluatedLengthProperty(name, true) &&
-        CssValidator.containsBrowserViewportUnit(cascMap[name].value)
+        CssValidator.isUnevaluableLength(cascMap[name].value)
       ) {
         cascMap[name] = cascMap[name].withValue(Css.ident.unset);
+        continue;
+      }
+      // Negative results of calculations are clamped to zero
+      const value = cascMap[name].value;
+      if (
+        /^(padding-|border-(?!image-).*-width$|column-(width|gap|rule-width)$|(min-|max-)?(width|height|block-size|inline-size)$)/.test(
+          name,
+        ) &&
+        (CssValidator.isMathFunction(value) ||
+          (value instanceof Css.Numeric && value.num < 0))
+      ) {
+        cascMap[name] = cascMap[name].withValue(
+          new Css.Func("max", [new Css.Numeric(0, "px"), value]),
+        );
       }
     }
     this.writingMode = CssCascade.resolveWritingMode(
@@ -1080,6 +1130,9 @@ export class PageBoxInstance<P extends PageBox = PageBox<any>> {
       let percentRef = /\b(height|top|bottom)\b/.test(name)
         ? (context.pageAreaHeight ?? context.pageHeight())
         : (context.pageAreaWidth ?? context.pageWidth());
+      if (CssValidator.isMathFunction(val)) {
+        return evaluateFuncToPx(context, val, percentRef);
+      }
       val = CssCascade.evaluateCSSToCSS(context, val, name, percentRef);
     }
     return Css.toNumber(val, context);

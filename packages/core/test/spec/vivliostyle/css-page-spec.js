@@ -19,9 +19,13 @@
 import * as adapt_css from "../../../src/vivliostyle/css";
 import * as adapt_csscasc from "../../../src/vivliostyle/css-cascade";
 import * as adapt_cssparse from "../../../src/vivliostyle/css-parser";
+import * as adapt_csstok from "../../../src/vivliostyle/css-tokenizer";
 import * as adapt_exprs from "../../../src/vivliostyle/exprs";
 import * as vivliostyle_css_page from "../../../src/vivliostyle/css-page";
-import { RootPageBox } from "../../../src/vivliostyle/page-master";
+import {
+  PageBoxInstance,
+  RootPageBox,
+} from "../../../src/vivliostyle/page-master";
 
 describe("css-page", function () {
   var module = vivliostyle_css_page;
@@ -262,6 +266,89 @@ describe("css-page", function () {
     expect(pageMaster.specified.quotes).toBe(pageQuotes);
     expect(marginBoxes[0].specified.quotes).toBeUndefined();
     expect(marginBoxes[1].specified.quotes).toBe(localQuotes);
+  });
+
+  describe("math functions in page boxes (Issue #2738)", function () {
+    function evaluate(name, text) {
+      const scope = new adapt_exprs.LexicalScope(null);
+      const context = new adapt_exprs.Context(scope, 400, 300, 16);
+      const instance = Object.create(PageBoxInstance.prototype);
+      instance.pageBox = { scope };
+      instance.style = {};
+      instance.cascaded = {
+        [name]: new adapt_csscasc.CascadeValue(
+          adapt_cssparse.parseValue(
+            scope,
+            new adapt_csstok.Tokenizer(text, null),
+            "",
+          ),
+          1,
+        ),
+      };
+      instance.resolveStyle(context);
+      if (name === "column-count") {
+        instance.style["width"] = new adapt_css.Numeric(100, "px");
+        instance.initColumns();
+      }
+      return instance.getPropAsNumber(context, name);
+    }
+
+    it("evaluates font-relative units and percentages", function () {
+      expect(evaluate("margin-left", "calc(5% + 1em)")).toBe(36);
+      expect(evaluate("margin-top", "clamp(10px, 10%, 20px)")).toBe(20);
+      expect(evaluate("padding-left", "max(1em, 5px)")).toBe(16);
+    });
+
+    it("ignores a calculated page size of zero or less", function () {
+      for (const text of ["-16px 300px", "300px 0px"]) {
+        const { width, height } = module.resolvePageSizeAndBleed({
+          size: new adapt_csscasc.CascadeValue(
+            adapt_cssparse.parseValue(
+              new adapt_exprs.LexicalScope(null),
+              new adapt_csstok.Tokenizer(text, null),
+              "",
+            ),
+            1,
+          ),
+        });
+        expect(width).withContext(text).toBe(adapt_css.fullWidth);
+        expect(height).withContext(text).toBe(adapt_css.fullHeight);
+      }
+    });
+
+    it("does not change border-image properties", function () {
+      const scope = new adapt_exprs.LexicalScope(null);
+      const instance = Object.create(PageBoxInstance.prototype);
+      instance.pageBox = { scope };
+      instance.style = {};
+      const value = adapt_cssparse.parseValue(
+        scope,
+        new adapt_csstok.Tokenizer("max(1, 2)", null),
+        "",
+      );
+      instance.cascaded = {
+        "border-image-width": new adapt_csscasc.CascadeValue(value, 1),
+      };
+      instance.resolveStyle(new adapt_exprs.Context(scope, 400, 300, 16));
+      expect(instance.style["border-image-width"].toString()).toBe("max(1,2)");
+    });
+
+    it("clamps negative results except for margins", function () {
+      expect(evaluate("margin-left", "min(-5px, 3px)")).toBe(-5);
+      expect(evaluate("padding-left", "min(-5px, 3px)")).toBe(0);
+      expect(evaluate("border-left-width", "calc(5px - 1em)")).toBe(0);
+      // calc(100px - 200px) that was already evaluated
+      expect(evaluate("width", "-100px")).toBe(0);
+    });
+
+    it("rounds column-count to an integer of 1 or more", function () {
+      expect(evaluate("column-count", "max(1.2, 1.4)")).toBe(1);
+      expect(evaluate("column-count", "2.5")).toBe(3);
+      expect(evaluate("column-count", "min(0, 2)")).toBe(1);
+      expect(evaluate("column-count", "3")).toBe(3);
+      // Keywords in functions are not supported
+      expect(evaluate("column-count", "round(up, 1.1, 1)")).toBe(1);
+    });
   });
 
   describe("resolvePageOrientation", function () {

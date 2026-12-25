@@ -539,6 +539,11 @@ module.exports = [
         title: "Page size from standalone math functions (PR #2182)",
       },
       {
+        file: "math-functions-in-shorthands.html",
+        title:
+          "min(), max() and clamp() in shorthands and page margins (Issue #2736, #2738)",
+      },
+      {
         file: "calc-page-layout.html",
         title: "calc() in headings and page properties (PR #2182)",
       },

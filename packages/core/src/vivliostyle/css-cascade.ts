@@ -1524,13 +1524,7 @@ class MathFunctionVisitor extends Css.Visitor {
   hasNonCalcMath = false;
 
   override visitFunc(func: Css.Func): Css.Val | null {
-    if (
-      func.name.toLowerCase() !== "calc" &&
-      func.name.toLowerCase() !== "min" &&
-      func.name.toLowerCase() !== "max" &&
-      func.name.toLowerCase() !== "clamp" &&
-      !OTHER_MATH_FUNCTION_NAMES.includes(func.name.toLowerCase())
-    ) {
+    if (!CssValidator.isMathFunction(func)) {
       this.isMath = false;
     } else if (this.isMath) {
       if (func.name.toLowerCase() !== "calc") {
@@ -2139,21 +2133,10 @@ function withoutNumberMathFunctionArguments(value: Css.Val): string {
  * e.g. a `translate()`, is not attempted.
  */
 function isOtherMathFunction(func: Css.Func): boolean {
-  return OTHER_MATH_FUNCTION_NAMES.includes(func.name.toLowerCase());
+  return CssValidator.OTHER_MATH_FUNCTION_NAMES.includes(
+    func.name.toLowerCase(),
+  );
 }
-
-const OTHER_MATH_FUNCTION_NAMES = [
-  "abs",
-  "exp",
-  "hypot",
-  "log",
-  "mod",
-  "pow",
-  "rem",
-  "round",
-  "sign",
-  "sqrt",
-];
 
 /**
  * Evaluate a math function of CSS Values 4 that is not a `clamp()`/`min()`/
@@ -7565,7 +7548,7 @@ export class CascadeInstance {
         }
         if (
           CssValidator.isEngineEvaluatedLengthProperty(name) &&
-          CssValidator.containsBrowserViewportUnit(value)
+          CssValidator.isUnevaluableLength(value)
         ) {
           value = Css.ident.unset;
         }
@@ -7701,14 +7684,15 @@ export class CascadeInstance {
           rejectedFunction
             ? Css.ident.unset
             : cascVal.value.visit(visitor);
-        if (name === "size" && !rejectedFunction) {
+        if (
+          (name === "size" || name === "bleed" || name === "crop-offset") &&
+          !rejectedFunction
+        ) {
           // Page dimensions must be numeric: unlike element properties they
-          // cannot leave standalone math functions for the browser to resolve.
+          // cannot leave math functions for the browser to resolve.
           const evaluateDimension = (dimension: Css.Val): Css.Val =>
-            dimension instanceof Css.Func &&
-            dimension.name.toLowerCase() !== "calc" &&
-            needsMathFunctionTypeCheck(dimension)
-              ? new Css.Func("calc", [dimension]).visit(visitor)
+            CssValidator.isMathFunction(dimension)
+              ? evaluateMathFunction(this.context, dimension, 0)
               : dimension;
           value =
             value instanceof Css.SpaceList
@@ -10087,6 +10071,38 @@ export class RootSizingCalcFilterVisitor extends CalcFilterVisitor {
   protected override isLengthExpr(exprText: string): boolean {
     return /\d(px|in|pt|pc|cm|mm|q|rem|r?lh)\W/i.test(exprText);
   }
+}
+
+/**
+ * Replaces lengths and percentages with px values
+ */
+class LengthToPxVisitor extends Css.FilterVisitor {
+  constructor(
+    private context: Exprs.Context,
+    private percentRef: number,
+  ) {
+    super();
+  }
+
+  override visitNumeric(numeric: Css.Numeric): Css.Val {
+    return numeric.unit === "%"
+      ? new Css.Numeric((numeric.num * this.percentRef) / 100, "px")
+      : Css.convertNumericToPx(numeric, this.context);
+  }
+}
+
+/**
+ * Evaluate a math function of lengths and percentages, such as
+ * `min(10mm, 5%)` or `calc(1em + 5%)`, to a px value or a number. The function
+ * is kept if it cannot be evaluated.
+ */
+export function evaluateMathFunction(
+  context: Exprs.Context,
+  func: Css.Func,
+  percentRef: number,
+): Css.Val {
+  const value = func.visit(new LengthToPxVisitor(context, percentRef));
+  return evaluateCSSToCSS(context, new Css.Func("calc", [value]));
 }
 
 export function evaluateCSSToCSS(
