@@ -965,6 +965,18 @@ export class Parser {
         valStack[index - 1] as string,
         this.extractVals(",", index + 1),
       );
+      if (/^(-webkit-)?image-set$/i.test(func.name)) {
+        // A string is the URL of an image there (Issue #2602)
+        func.values = func.values.map((value) => {
+          const [image, ...rest] =
+            value instanceof Css.SpaceList ? value.values : [value];
+          if (!(image instanceof Css.Str)) {
+            return value;
+          }
+          const url = new Css.URL(Base.resolveURL(image.str, this.baseURL));
+          return rest.length ? new Css.SpaceList([url, ...rest]) : url;
+        });
+      }
       valStack.splice(index - 1, count + 2, func);
 
       // Check invalid var()

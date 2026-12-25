@@ -46,12 +46,12 @@ describe("css-validator", function () {
     return dispatchHandler.initialSlave;
   }
 
-  function parseCascade(cssText, done, callback) {
+  function parseCascade(cssText, done, callback, baseURL = null) {
     var handler = cascadeParserHandler(adapt_cssvalid.baseValidatorSet());
     handler.owner.startStylesheet(adapt_cssparse.StylesheetFlavor.AUTHOR);
     adapt_task.start(function () {
       adapt_cssparse
-        .parseStylesheetFromText(cssText, handler.owner, null, null)
+        .parseStylesheetFromText(cssText, handler.owner, baseURL, null)
         .then(function (result) {
           expect(result).toBe(true);
           callback(handler.finish(), handler);
@@ -884,6 +884,36 @@ describe("css-validator", function () {
                 .join(" | "),
             ).toBe(cases[value] ?? "7 | 7 | 7 | space");
           },
+        );
+      });
+    }
+  });
+
+  describe("strings in image-set() (Issue #2602)", function () {
+    const base = "https://example.com/css/style.css";
+    const cases = {
+      'image-set("a.png" 1x, "/b.png" 2x)':
+        'image-set(url("https://example.com/css/a.png") 1x,url("https://example.com/b.png") 2x)',
+      'image-set("a.png")': 'image-set(url("https://example.com/css/a.png"))',
+      '-webkit-image-set("../a.png" 1x)':
+        '-webkit-image-set(url("https://example.com/a.png") 1x)',
+      'image-set("a.png" type("image/png") 1x)':
+        'image-set(url("https://example.com/css/a.png") type("image/png") 1x)',
+      'image-set(url("a.png") 1x)':
+        'image-set(url("https://example.com/css/a.png") 1x)',
+    };
+    for (const value in cases) {
+      it(`resolves the URLs of ${value}`, function (done) {
+        parseCascade(
+          `p { background-image: ${value} }`,
+          done,
+          (cascade) => {
+            const style = cascade.tags.get("p").style;
+            expect(style["background-image"].value.toString()).toBe(
+              cases[value],
+            );
+          },
+          base,
         );
       });
     }
