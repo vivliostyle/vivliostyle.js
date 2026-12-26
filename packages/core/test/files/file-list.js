@@ -2658,6 +2658,11 @@ module.exports = [
           "Line after a float as tall as its lines in a block formatting context (Issue #2723)",
       },
       {
+        file: "float-shape-percentages-in-bfc.html",
+        title:
+          "Lines beside a shape with percentages in a block formatting context (Issue #2844)",
+      },
+      {
         file: "float-margin-at-page-start.html",
         title: "Float margin at page start (Issue #1292)",
       },

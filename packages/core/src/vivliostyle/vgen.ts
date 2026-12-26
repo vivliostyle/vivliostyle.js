@@ -5999,9 +5999,10 @@ export class ViewFactory
   /**
    * Lines are slightly shorter than specified (--viv-layoutUnitAdj, and the
    * rounding to the layout unit). If a float placed by the browser is as tall
-   * as a whole number of lines, reduce its block-end margin by the difference.
-   * Otherwise it narrows the line after the lines beside it. For other floats,
-   * see Column.fitHeightToLines() in layout.ts. (Issue #2723)
+   * as a whole number of lines, change its block-end margin by the difference.
+   * Otherwise it narrows the line after the lines beside it, or a shape with
+   * percentages narrows a line too many. For other floats, see
+   * Column.fitHeightToLines() in layout.ts. (Issue #2723, Issue #2844)
    */
   private fitFloatToLines(nodeContext: Vtree.NodeContext): void {
     const { floatSide, parent, viewNode } = nodeContext;
@@ -6030,20 +6031,28 @@ export class ViewFactory
       window.getComputedStyle(float.parentElement).lineHeight,
     );
     const lineCount = Math.round(outerSize / lineHeight);
-    // Add 0.1 because the computed value is rounded to six digits.
-    const usedLineHeight =
-      Math.floor(lineHeight * layoutUnitPerPixel + 0.1) / layoutUnitPerPixel;
-    const excess = outerSize - lineCount * usedLineHeight;
     // Each line is shorter by one to three layout units. A float beside
     // many lines that is half a pixel taller is not as tall as the lines.
     const maxExcess =
       lineCount / layoutUnitPerPixel +
       Math.min((lineCount * 2 + 1) / layoutUnitPerPixel, 0.5);
-    if (excess > 0 && excess <= maxExcess) {
-      // Chromium can round a line height down by one more unit, and a negative
-      // margin is rounded, too.
-      const adjustment = excess + (lineCount + 1) / layoutUnitPerPixel;
-      Base.setCSSProperty(float, endMargin, `${margin - adjustment}px`);
+    if (!(Math.abs(outerSize - lineCount * lineHeight) <= maxExcess)) {
+      return;
+    }
+    // Measure a line, because its height depends on the device pixel ratio
+    const probe = float.ownerDocument.createElement("div");
+    probe.style.cssText = "position: absolute; visibility: hidden";
+    probe.appendChild(float.ownerDocument.createElement("br"));
+    float.parentElement.appendChild(probe);
+    const line = probe.getBoundingClientRect();
+    probe.remove();
+    const excess =
+      outerSize - lineCount * (parent?.vertical ? line.width : line.height);
+    if (excess) {
+      const newMargin = margin - excess;
+      // Margins are rounded towards zero
+      const correction = (Math.sign(newMargin) * 0.5) / layoutUnitPerPixel;
+      Base.setCSSProperty(float, endMargin, `${newMargin + correction}px`);
     }
   }
 
