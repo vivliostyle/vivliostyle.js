@@ -42,6 +42,8 @@ describe("css-tokenizer", function () {
   it("closes a string at the end of the input (Issue #2577)", function () {
     expect(stringOf('"a b')).toBe("a b");
     expect(stringOf("'a\\\n b")).toBe("a b");
+    expect(stringOf('"a\\')).toBe("a");
+    expect(stringOf('"a\\\\')).toBe("a\\");
   });
 });
 

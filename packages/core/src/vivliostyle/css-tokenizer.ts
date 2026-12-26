@@ -40,9 +40,10 @@ export function escapeParseSingle(str: string): string {
 }
 
 export function escapeParse(str: string): string {
-  // An escaped newline in a string is removed (Issue #2531)
+  // An escaped newline in a string is removed (Issue #2531), and so is a
+  // backslash at the end of an unclosed one
   return str.replace(
-    /\\([0-9a-fA-F]{1,6}(\r\n|[ \n\r\t\f])?|\r\n|[^0-9a-fA-F])/g,
+    /\\([0-9a-fA-F]{1,6}(\r\n|[ \n\r\t\f])?|\r\n|[^0-9a-fA-F]|$)/g,
     escapeParseSingle,
   );
 }
