@@ -488,8 +488,12 @@
         }
         /**
          * A link that opens in the tab named `target`, so that the next link
-         * reuses the tab. Without rel="noopener", which would always open a
-         * new one. The names are those of report.html.
+         * reuses the tab. The names are those of report.html.
+         *
+         * The opened page keeps its window.opener. A tab without it, by
+         * rel="noopener" or by clearing it, cannot be reused for a page of
+         * another site: Chromium and WebKit open a new tab for the name, and
+         * refuse to navigate a window that was kept.
          */
         const link = (href, text, target) => el("a", { href, target }, text);
         const number = (n) => n.toLocaleString("en-US");
