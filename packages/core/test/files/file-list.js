@@ -2442,6 +2442,10 @@ module.exports = [
           "valign, bgcolor and text attributes (Issue #2556, Issue #2578, Issue #2620)",
       },
       {
+        file: "table/row-break-column-balancing.html",
+        title: "Broken table row and column balancing (Issue #2875)",
+      },
+      {
         file: "table/align-attribute.html",
         title: "align and nowrap attributes of table cells (Issue #2872)",
       },
