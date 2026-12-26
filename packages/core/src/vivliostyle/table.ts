@@ -505,6 +505,14 @@ export class TableFormattingContext
     this.cellFragments = [];
   }
 
+  /** Clear what was found in the layout of the entire table */
+  clearRows() {
+    this.columnCount = -1;
+    this.captions = [];
+    this.rows = [];
+    this.slots = [];
+  }
+
   addRow(rowIndex: number, row: TableRow) {
     this.rows[rowIndex] = row;
   }
@@ -959,16 +967,24 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
         break;
       }
       case "table-header-group":
-        if (!repetitiveElements.isHeaderRegistered()) {
-          this.inHeaderOrFooter = true;
+        if (
+          !repetitiveElements.isHeaderRegistered() &&
+          !repetitiveElements.isHeaderReleased
+        ) {
           repetitiveElements.setHeaderNodeContext(nodeContext);
         }
+        // Also if it is already registered, in an earlier layout of the table
+        this.inHeaderOrFooter = repetitiveElements.isHeaderSourceNode(
+          nodeContext.sourceNode,
+        );
         return Task.newResult(true);
       case "table-footer-group":
         if (!repetitiveElements.isFooterRegistered()) {
-          this.inHeaderOrFooter = true;
           repetitiveElements.setFooterNodeContext(nodeContext);
         }
+        this.inHeaderOrFooter = repetitiveElements.isFooterSourceNode(
+          nodeContext.sourceNode,
+        );
         return Task.newResult(true);
       case "table-row":
         if (!this.inHeaderOrFooter) {
@@ -1057,6 +1073,8 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
               this.rowIndex++;
               this.columnIndex = 0;
               this.inRow = true;
+              formattingContext.getRepetitiveElements().firstContentSourceNode ??=
+                nodeContext.sourceNode as Element;
             }
             const elem = nodeContext.viewNode as Element;
             formattingContext.addCell(this.rowIndex, this.columnIndex, elem);
@@ -1212,6 +1230,7 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
   originalStopAtOverflow: boolean;
   inHeader: boolean = false;
   inFooter: boolean = false;
+  private rowsBeforeFooter: Vtree.NodeContext | null = null;
   private didExtractRowSpanningCellBreakPositions: boolean = false;
 
   constructor(
@@ -1663,6 +1682,7 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       repetitiveElements.isFooterSourceNode(nodeContext.sourceNode)
     ) {
       this.inFooter = true;
+      this.rowsBeforeFooter = state.lastAfterNodeContext;
       return Task.newResult(true);
     } else if (display === "table-row") {
       return this.startTableRow(state);
@@ -1732,6 +1752,18 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       ) {
         this.inFooter = false;
         nodeContext.viewNode.remove();
+        const rowsBefore = this.rowsBeforeFooter;
+        if (rowsBefore && !LayoutHelper.isOrphan(rowsBefore.viewNode)) {
+          // The footer is between row groups. As it is not in the view, a break
+          // before the next row is after the rows before the footer.
+          const cont = super.afterNonInlineElementNode(state);
+          const pending =
+            cont && cont.isPending() ? cont : Task.newResult(true);
+          return pending.thenAsync(() => {
+            state.lastAfterNodeContext = rowsBefore;
+            return Task.newResult(true);
+          });
+        }
       } else {
         Base.setCSSProperty(
           nodeContext.viewNode as Element,
@@ -2868,6 +2900,22 @@ export class LayoutEntireTable extends RepetitiveElementImpl.LayoutEntireBlock {
     column: Layout.Column,
   ): Task.Result<Vtree.NodeContext | null> {
     return this.processor.doInitialLayout(nodeContext, column);
+  }
+
+  override postLayout(
+    positionAfter: Vtree.NodeContext,
+    initialPosition: Vtree.NodeContext,
+    column: Layout.Column,
+    accepted: boolean,
+  ): boolean {
+    super.postLayout(positionAfter, initialPosition, column, accepted);
+    if (
+      !accepted &&
+      this.formattingContext.getRepetitiveElements()?.releaseTallHeader(column)
+    ) {
+      (this.formattingContext as TableFormattingContext).clearRows();
+    }
+    return accepted;
   }
 }
 
