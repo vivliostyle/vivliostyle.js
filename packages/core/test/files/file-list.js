@@ -2463,6 +2463,10 @@ module.exports = [
         title: "Blocks in center elements (Issue #2871)",
       },
       {
+        file: "table/rowspan-past-row-group.html",
+        title: "Cells that span past the end of their row group (Issue #2886)",
+      },
+      {
         file: "table/header-more-columns.html",
         title:
           "Divided tables whose header has more columns than the rows (Issue #2884)",
