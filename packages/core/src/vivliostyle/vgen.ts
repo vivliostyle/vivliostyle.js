@@ -5450,6 +5450,18 @@ export class ViewFactory
             parent.appendChild(this.viewNode);
           }
           if (
+            nodeContext.shadowContext &&
+            nodeContext.sourceNode.nodeType === 1 &&
+            (this.viewNode as Element).matches(
+              LayoutHelper.TABLE_CELL_CONTAINER,
+            )
+          ) {
+            this.applyTableCellTextStyle(
+              this.viewNode as HTMLElement,
+              nodeContext.vertical,
+            );
+          }
+          if (
             this.viewNode.nodeType === 1 &&
             Base.getCSSProperty(
               this.viewNode as Element,
@@ -7680,6 +7692,36 @@ export class ViewFactory
         elem,
         blockSizeP,
         parent.viewNode as Element,
+      );
+    }
+  }
+
+  /**
+   * Apply the properties of a table cell that affect its lines, but are not
+   * inherited, to the box generated around its contents. (Issue #2619)
+   */
+  private applyTableCellTextStyle(
+    container: HTMLElement,
+    vertical: boolean,
+  ): void {
+    const cell = container.closest<HTMLElement>(
+      "[style*='display: table-cell']",
+    );
+    if (!cell?.style.unicodeBidi && !cell?.style.textOverflow) {
+      return;
+    }
+    const { unicodeBidi, textOverflow, overflowX, overflowY } =
+      this.viewport.window.getComputedStyle(cell);
+    Base.setCSSProperty(container, "unicode-bidi", unicodeBidi);
+    if (
+      textOverflow !== "clip" &&
+      (vertical ? overflowY : overflowX) !== "visible"
+    ) {
+      Base.setCSSProperty(container, "text-overflow", textOverflow);
+      Base.setCSSProperty(
+        container,
+        vertical ? "overflow-y" : "overflow-x",
+        "clip",
       );
     }
   }
