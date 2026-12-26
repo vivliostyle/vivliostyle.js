@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Multi-column body with a specified width</title>
+    <style>
+      @page {
+        size: 500px 300px;
+        margin: 20px 20px 30px;
+        @bottom-center {
+          content: counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        width: 300px;
+        column-count: 2;
+        column-gap: 20px;
+        column-rule: 1px solid;
+        outline: 1px solid blue;
+        font:
+          14px/20px Arial,
+          sans-serif;
+      }
+      h1 {
+        column-span: all;
+        margin: 0;
+        font-size: 18px;
+        background: #ddd;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>The blue box must be 300px wide</h1>
+    <p>
+      Issue #2461: it has two columns of 140px. Before, each column of the page
+      was half as wide as the page, and the text was wider than the columns.
+    </p>
+    <p>Paragraph 1: the text is divided into columns within the width of the body.</p>
+    <p>Paragraph 2: the text is divided into columns within the width of the body.</p>
+    <p>Paragraph 3: the text is divided into columns within the width of the body.</p>
+    <p>Paragraph 4: the text is divided into columns within the width of the body.</p>
+    <p>Paragraph 5: the text is divided into columns within the width of the body.</p>
+    <p>Paragraph 6: the text is divided into columns within the width of the body.</p>
+    <p>Paragraph 7: the text is divided into columns within the width of the body.</p>
+    <p>Paragraph 8: the text is divided into columns within the width of the body.</p>
+    <p>Paragraph 9: the text is divided into columns within the width of the body.</p>
+    <p>Paragraph 10: the text is divided into columns within the width of the body.</p>
+  </body>
+</html>

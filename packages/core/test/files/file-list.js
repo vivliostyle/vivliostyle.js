@@ -2423,6 +2423,10 @@ module.exports = [
         title: "Tall unbreakable box in a multi-column box (Issue #2435)",
       },
       {
+        file: "multi-column/body-width.html",
+        title: "Multi-column body with a specified width (Issue #2461)",
+      },
+      {
         file: "multi-column/column-rule-page-floats-footnotes.html",
         title: "Column rule with page floats and footnotes (Issue #1493)",
       },
