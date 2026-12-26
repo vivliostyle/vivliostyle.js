@@ -92,6 +92,11 @@ export const VivliostyleViewportScreenCss = `
 }
 `;
 
+/** Tables with a valid `rules` attribute */
+const tableWithRules = `table:is([rules="none" i], [rules="groups" i], [rules="rows" i], [rules="cols" i], [rules="all" i])`;
+/** Tables whose cells can get border widths from HTML attributes */
+const tableWithLines = `:is(table[border]:not([border="0"]), ${tableWithRules})`;
+
 /** vivliostyle-viewport.css */
 export const VivliostyleViewportCss = `
 [data-vivliostyle-layout-box] {
@@ -135,11 +140,12 @@ export const VivliostyleViewportCss = `
   /* Workaround for Chromium's default border etc. widths not zoomed but scaled down */
   /* but keep the border widths from HTML attributes and of form controls */
   [data-vivliostyle-spread-container] :where([data-viv-style~="border"]:not(
-    table:is([border]:not([border="0"]), [frame], [rules]),
-    table:is([border]:not([border="0"]), [rules]) > :is(colgroup, thead, tbody, tfoot, tr),
-    table:is([border]:not([border="0"]), [rules]) > * > tr,
-    table:is([border]:not([border="0"]), [rules]) > tr > *,
-    table:is([border]:not([border="0"]), [rules]) > * > tr > *,
+    table:is([border]:not([border="0"]), [frame]),
+    ${tableWithRules},
+    ${tableWithLines} > :is(colgroup, thead, tbody, tfoot, tr),
+    ${tableWithLines} > * > tr,
+    ${tableWithLines} > tr > *,
+    ${tableWithLines} > * > tr > *,
     button, fieldset, iframe, input, select, textarea
   )) {
     border-width: medium;
@@ -1279,7 +1285,7 @@ table {
   text-indent: initial;
 }
 /* the borders of the rules attribute are left to the browser */
-table:is([rules="none" i], [rules="groups" i], [rules="rows" i], [rules="cols" i], [rules="all" i]) {
+${tableWithRules} {
   border-collapse: collapse;
 }
 table[cellspacing]:not([cellspacing*="-"]) {
