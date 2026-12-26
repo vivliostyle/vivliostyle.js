@@ -60,6 +60,32 @@ describe("css-tokenizer", function () {
       [IDENT, "x"],
     ]);
   });
+
+  function stringOf(text) {
+    const token = new adapt_csstok.Tokenizer(text, {
+      error: () => {},
+    }).token();
+    return token.type === adapt_csstok.TokenType.STR ? token.text : null;
+  }
+
+  it("removes escaped newlines in strings (Issue #2531)", function () {
+    expect(stringOf('"a\\\nb"')).toBe("ab");
+    expect(stringOf("'a\\\r\nb\\\r c'")).toBe("ab c");
+    expect(stringOf('"a\\a\nb"')).toBe("a\nb");
+    expect(stringOf('"a\\\\b\\"c"')).toBe('a\\b"c');
+    expect(stringOf('"a\\\fb"')).toBe("ab");
+    expect(stringOf('"a\nb"')).toBe(null);
+    expect(stringOf('"a\\\r\fb"')).toBe(null);
+    expect(stringOf('"a\\\\\nb"')).toBe(null);
+  });
+
+  it("closes a string at the end of the input (Issue #2577)", function () {
+    expect(stringOf('"a b')).toBe("a b");
+    expect(stringOf("'a\\\n b")).toBe("a b");
+    expect(stringOf('"a\\')).toBe("a");
+    expect(stringOf('"a\\\\')).toBe("a\\");
+    expect(stringOf('"a\fb')).toBe(null);
+  });
 });
 
 describe("css-parser", function () {

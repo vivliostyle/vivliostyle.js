@@ -1946,6 +1946,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/quotes-auto-language.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0401"
+  category: Generated content and pseudo-elements
+  title: "close-quote without open-quote (Issue #2555)"
+  file: close-quote-without-open-quote.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2841 (Issue #2555)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2555-close-quote-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/close-quote-without-open-quote.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/close-quote-without-open-quote.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0419"
   category: Positioning and fragmentation
   title: "Percentage block sizes in boxes broken between pages (Issue #2687)"

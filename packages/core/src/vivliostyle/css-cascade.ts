@@ -4501,6 +4501,9 @@ export class ContentPropVisitor extends Css.FilterVisitor {
       case "close-quote":
         if (cascade.quoteDepth > 0) {
           cascade.quoteDepth--;
+        } else {
+          // No quotation mark to close (Issue #2555)
+          return new Css.Str("");
         }
         return quotes[2 * Math.min(maxDepth, cascade.quoteDepth) + 1];
       case "no-open-quote":

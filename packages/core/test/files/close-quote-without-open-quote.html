@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>close-quote without open-quote (Issue #2555)</title>
+    <style>
+      @page {
+        size: 500px 400px;
+        margin: 60px;
+        @top-center {
+          content: string(quote);
+        }
+        @bottom-center {
+          content: string(no-open);
+        }
+      }
+      q.no-open::before {
+        content: "[";
+      }
+      q {
+        string-set: quote content(before) content(text) content(after);
+      }
+      q.no-open {
+        string-set: no-open content(before) content(text) content(after);
+      }
+    </style>
+  </head>
+  <body>
+    <p><q class="no-open">No quotation marks</q> (starts with a bracket)</p>
+    <p><q>Quotation marks <q>nested</q> here</q></p>
+    <p><q>Also in the page header</q></p>
+  </body>
+</html>

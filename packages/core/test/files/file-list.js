@@ -253,6 +253,11 @@ module.exports = [
         title: "@import with supports() (Issue #2477)",
       },
       {
+        file: "strings-with-escaped-newlines.html",
+        title:
+          "Escaped newlines and unclosed strings (Issue #2531, Issue #2577)",
+      },
+      {
         file: "supports-font.html",
         title: "font-tech() and font-format() in @supports (Issue #2553)",
       },
@@ -1143,6 +1148,10 @@ module.exports = [
           "list-style-image without a natural size (Issue #2696, Issue #2697)",
       },
       {
+        file: "content-image-display-contents.html",
+        title: "Image in content with display: contents (Issue #2847)",
+      },
+      {
         file: "content-image.html",
         title:
           "Images in the content property (Issue #2470, Issue #2603, Issue #2663)",
@@ -1539,6 +1548,10 @@ module.exports = [
         title: "Orthogonal fallback in indefinite containing blocks (PR #2240)",
       },
       {
+        file: "writing-mode/orthogonal-parent-max-size.html",
+        title: "Orthogonal blocks in parents with a maximum size (Issue #2594)",
+      },
+      {
         file: "writing-mode/orthogonal-inline-sizing.html",
         title: "Orthogonal intrinsic and percentage sizing (PR #2240)",
       },
@@ -1838,6 +1851,10 @@ module.exports = [
           "::first-line in inline-block, float, flex, grid and table (Issue #2499)",
       },
       {
+        file: "first-line-with-boxes.html",
+        title: "Boxes in the ::first-line (Issue #2846)",
+      },
+      {
         file: "first-line-next-block-pushed.html",
         title:
           "Block after ::first-line is not pushed to the next page (PR #2205)",
@@ -1853,6 +1870,10 @@ module.exports = [
       {
         file: "quotes-auto-language.html",
         title: "quotes: auto by language (Issue #2484)",
+      },
+      {
+        file: "close-quote-without-open-quote.html",
+        title: "close-quote without open-quote (Issue #2555)",
       },
       {
         file: "pseudo-element-quotes.html",
@@ -2285,6 +2306,10 @@ module.exports = [
         title: "Page breaks in boxes with overflow: hidden (Issue #2746)",
       },
       {
+        file: "contain-paint-page-break.html",
+        title: "Clipped content in boxes with contain: paint (Issue #2551)",
+      },
+      {
         file: "overflow-hidden-page-break-vertical.html",
         title:
           "Page breaks in boxes with overflow: hidden in vertical writing mode (Issue #2746)",
@@ -2635,6 +2660,11 @@ module.exports = [
         file: "float-as-tall-as-lines-in-bfc.html",
         title:
           "Line after a float as tall as its lines in a block formatting context (Issue #2723)",
+      },
+      {
+        file: "float-shape-percentages-in-bfc.html",
+        title:
+          "Lines beside a shape with percentages in a block formatting context (Issue #2844)",
       },
       {
         file: "float-margin-at-page-start.html",
