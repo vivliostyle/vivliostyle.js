@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cells that span past the end of their row group (Issue #2886)</title>
+    <style>
+      @page {
+        size: 260px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .next {
+        break-before: page;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        border: 1px solid;
+        padding: 2px;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The first cell is divided (a1–a14).</p>
+    <table>
+      <tbody>
+        <tr><td rowspan="3">a1<br />a2<br />a3<br />a4<br />a5<br />a6<br />a7<br />a8<br />a9<br />a10<br />a11<br />a12<br />a13<br />a14</td><td>b1</td></tr>
+        <tr><td>c1</td></tr>
+      </tbody>
+      <tbody>
+        <tr><td>d1<br />d2</td><td>e1<br />e2</td></tr>
+      </tbody>
+    </table>
+    <p class="next">The last row is divided (d1–d16, e1–e16).</p>
+    <table>
+      <tbody>
+        <tr><td rowspan="3">a1<br />a2<br />a3<br />a4<br />a5<br />a6<br />a7<br />a8</td><td>b1</td></tr>
+        <tr><td>c1</td></tr>
+      </tbody>
+      <tbody>
+        <tr><td>d1<br />d2<br />d3<br />d4<br />d5<br />d6<br />d7<br />d8<br />d9<br />d10<br />d11<br />d12<br />d13<br />d14<br />d15<br />d16</td><td>e1<br />e2<br />e3<br />e4<br />e5<br />e6<br />e7<br />e8<br />e9<br />e10<br />e11<br />e12<br />e13<br />e14<br />e15<br />e16</td></tr>
+      </tbody>
+    </table>
+  </body>
+</html>

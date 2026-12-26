@@ -2450,6 +2450,10 @@ module.exports = [
         title: "Blocks in center elements (Issue #2871)",
       },
       {
+        file: "table/rowspan-past-row-group.html",
+        title: "Cells that span past the end of their row group (Issue #2886)",
+      },
+      {
         file: "table/rules-attribute.html",
         title: "rules and border attributes of tables (Issue #2515)",
       },

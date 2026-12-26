@@ -542,6 +542,17 @@ export class TableFormattingContext
     }
   }
 
+  /**
+   * End the cells that span past the last row of their row group there, as
+   * browsers do. (Issue #2886)
+   */
+  clipRowSpans(lastRowIndex: number) {
+    this.slots.length = Math.min(this.slots.length, lastRowIndex + 1);
+    this.slots.at(-1)?.forEach(({ cell }) => {
+      cell.rowSpan = Math.min(cell.rowSpan, lastRowIndex + 1 - cell.rowIndex);
+    });
+  }
+
   getRowByIndex(index: number): TableRow {
     const row = this.rows[index];
     Asserts.assert(row);
@@ -1026,6 +1037,9 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
             this.inHeaderOrFooter = false;
             return Task.newResult(true);
           }
+          break;
+        case "table-row-group":
+          formattingContext.clipRowSpans(this.rowIndex);
           break;
         case "table-row":
           if (!this.inHeaderOrFooter) {
