@@ -1011,6 +1011,8 @@ export class ViewFactory
     "stroke",
     "mask",
   ];
+  private static svgLengthAttributeRegExp =
+    /^([xy][12]?|[cdf][xy]|f?r|r[xy]|ref[XY]|width|height|marker(Width|Height)|textLength|startOffset|baseline-shift|font-size|(letter|word)-spacing|stroke-(width|dasharray|dashoffset))$/;
   private static FOOTNOTE_CALL_OWNER_ATTR = "data-viv-footnote-call-owner";
   document: Document;
   exprContentListener: Vtree.ExprContentListener;
@@ -4434,6 +4436,13 @@ export class ViewFactory
               (url) => (url.startsWith("#") ? url : this.resolveURL(url)),
             );
           }
+          if (
+            ns === Base.NS.SVG &&
+            !attributeNS &&
+            ViewFactory.svgLengthAttributeRegExp.test(attributeName)
+          ) {
+            attributeValue = this.convertLengthsInSVGAttribute(attributeValue);
+          }
           if (attributeNS) {
             const attributePrefix = namespacePrefixMap[attributeNS];
             if (attributePrefix) {
@@ -5016,6 +5025,26 @@ export class ViewFactory
 
   isSVGUrlAttribute(attributeName: string): boolean {
     return ViewFactory.SVG_URL_ATTRIBUTES.includes(attributeName.toLowerCase());
+  }
+
+  /**
+   * Convert lengths relative to the font of the root element or to the page,
+   * which the browser would take from the viewer's document, to px.
+   * (Issue #2649)
+   */
+  private convertLengthsInSVGAttribute(value: string): string {
+    return value.replace(
+      /([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)([a-z]+)/gi,
+      (length, num: string, unit: string) => {
+        unit = unit.toLowerCase();
+        const unitSize =
+          Exprs.isRootFontRelativeLengthUnit(unit) ||
+          Exprs.isViewportRelativeLengthUnit(unit)
+            ? this.context.queryUnitSize(unit, false)
+            : NaN;
+        return isNaN(unitSize) ? length : `${parseFloat(num) * unitSize}px`;
+      },
+    );
   }
 
   modifyElemDimensionWithImageResolution(
