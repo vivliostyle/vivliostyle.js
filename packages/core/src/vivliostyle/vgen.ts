@@ -8258,7 +8258,14 @@ export const uaLangDirInheritedProps: { [key: string]: boolean } = {
   direction: true,
 };
 
+const TABLE_ROW_IN_GROUP_SELECTOR =
+  "[style*='-group;'] > [style*='display: table-row;']";
+
 export class DefaultClientLayout implements Vtree.ClientLayout {
+  /** Whether the browser misplaces table rows; null if it is not known yet */
+  private static misplacesTableRows: boolean | null =
+    Base.browserType === "webkit" ? null : false;
+
   layoutBox: Element;
   window: Window;
   pixelRatio: number;
@@ -8275,7 +8282,7 @@ export class DefaultClientLayout implements Vtree.ClientLayout {
 
   private subtractOffsets(
     rect: Vtree.ClientRect,
-    originRect: Vtree.ClientRect,
+    originRect: { left: number; top: number },
   ): Vtree.ClientRect {
     const viewportLeft = originRect.left;
     const viewportTop = originRect.top;
@@ -8289,12 +8296,61 @@ export class DefaultClientLayout implements Vtree.ClientLayout {
     } as Vtree.ClientRect;
   }
 
+  /**
+   * The offset of the layout box to subtract from the client rects of the node.
+   *
+   * In `vertical-rl` tables, WebKit returns wrong client rects for the rows and
+   * their content: they are off by the difference between the block sizes of
+   * the table and the row group, e.g. if there is a table header. The rows are
+   * displayed at the right position. (Issue #2893)
+   */
+  private getOriginRect(node: Node): { left: number; top: number } {
+    const { left, top } = this.layoutBox.getBoundingClientRect();
+    let tableRowOffset = 0;
+    if (DefaultClientLayout.misplacesTableRows !== false) {
+      const element =
+        node.nodeType === 1 ? (node as Element) : node.parentElement;
+      let row = element?.closest(TABLE_ROW_IN_GROUP_SELECTOR);
+      while (row) {
+        const rowGroup = row.parentElement;
+        const table = rowGroup.parentElement;
+        if (
+          this.getElementComputedStyle(table).writingMode === "vertical-rl" &&
+          (DefaultClientLayout.misplacesTableRows ??=
+            this.checkMisplacedTableRows())
+        ) {
+          // The sum for the case that the table is divided into columns
+          const [tableSize, rowGroupSize] = [table, rowGroup].map((e) =>
+            Array.from(e.getClientRects()).reduce((sum, r) => sum + r.width, 0),
+          );
+          tableRowOffset += tableSize - rowGroupSize;
+        }
+        row = table.closest(TABLE_ROW_IN_GROUP_SELECTOR);
+      }
+    }
+    return { left: left + tableRowOffset, top };
+  }
+
+  private checkMisplacedTableRows(): boolean {
+    const table = this.layoutBox.ownerDocument.createElement("table");
+    table.style.cssText = "position: absolute; writing-mode: vertical-rl;";
+    table.innerHTML =
+      "<tbody><tr><td>0</td></tr></tbody><tbody><tr><td>0</td></tr></tbody>";
+    this.layoutBox.appendChild(table);
+    const rowGroup = table.firstElementChild;
+    const misplaced =
+      rowGroup.firstElementChild.getBoundingClientRect().right >
+      rowGroup.getBoundingClientRect().right + 1;
+    table.remove();
+    return misplaced;
+  }
+
   /** @override */
   getRangeClientRects(range: Range): Vtree.ClientRect[] {
     const rects = range.getClientRects();
-    const layoutBoxRect = this.layoutBox.getBoundingClientRect();
+    const originRect = this.getOriginRect(range.commonAncestorContainer);
     return Array.from(rects).map((rect) =>
-      this.subtractOffsets(rect, layoutBoxRect),
+      this.subtractOffsets(rect, originRect),
     );
   }
 
@@ -8312,8 +8368,8 @@ export class DefaultClientLayout implements Vtree.ClientLayout {
       // (Fix for issue #802)
       return rect;
     }
-    const layoutBoxRect = this.layoutBox.getBoundingClientRect();
-    return this.subtractOffsets(rect, layoutBoxRect);
+    const originRect = this.getOriginRect(element);
+    return this.subtractOffsets(rect, originRect);
   }
 
   /**
@@ -8324,9 +8380,9 @@ export class DefaultClientLayout implements Vtree.ClientLayout {
    */
   getElementClientRects(element: Element): Vtree.ClientRect[] {
     const rects = element.getClientRects();
-    const layoutBoxRect = this.layoutBox.getBoundingClientRect();
+    const originRect = this.getOriginRect(element);
     return Array.from(rects).map((rect) =>
-      this.subtractOffsets(rect, layoutBoxRect),
+      this.subtractOffsets(rect, originRect),
     );
   }
 

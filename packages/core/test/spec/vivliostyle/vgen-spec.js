@@ -2146,6 +2146,56 @@ describe("vgen", function () {
     });
   });
 
+  describe("DefaultClientLayout", function () {
+    it("returns the displayed position of rows in vertical tables (Issue #2893)", function () {
+      const row = (text) =>
+        `<div style="display: table-row;"><div style="display: table-cell;">${text}</div></div>`;
+      const table = (rows) =>
+        `<div style="display: table; border-spacing: 0px;">
+          <div style="display: table-header-group;">${row("a<br>b")}</div>
+          <div style="display: table-row-group;">${rows}</div>
+        </div>`;
+      for (const writingMode of ["vertical-rl", "vertical-lr"]) {
+        const layoutBox = document.createElement("div");
+        layoutBox.style.cssText = `position: absolute; left: 0; top: 0; width: 400px; height: 200px; font: 10px/20px Arial; writing-mode: ${writingMode};`;
+        layoutBox.innerHTML = table(row("c") + row(table(row("d"))));
+        document.body.appendChild(layoutBox);
+        const clientLayout = new Vgen.DefaultClientLayout({
+          layoutBox,
+          window,
+          pixelRatio: 1,
+          scaleRatio: 1,
+          layoutUnitPerPixel: 1,
+        });
+        // Distance of the block-start edge from the start of the layout box
+        const getStart = (rect) =>
+          writingMode === "vertical-rl" ? 400 - rect.right : rect.left;
+
+        expect(
+          Array.from(
+            layoutBox.querySelectorAll("[style*='display: table-row;']"),
+          ).map((e) => getStart(clientLayout.getElementClientRect(e))),
+        ).toEqual([0, 40, 60, 60, 100]);
+
+        const cells = layoutBox.querySelectorAll(
+          "[style*='display: table-cell;']",
+        );
+        const range = document.createRange();
+        const textStarts = Array.from(cells)
+          .filter((cell) => !cell.querySelector("div"))
+          .map((cell) => {
+            range.selectNodeContents(cell);
+            return getStart(clientLayout.getRangeClientRects(range)[0]);
+          });
+        [0, 40, 60, 100].forEach((start, i) => {
+          expect(textStarts[i]).toBeGreaterThanOrEqual(start);
+          expect(textStarts[i]).toBeLessThan(start + 20);
+        });
+        layoutBox.remove();
+      }
+    });
+  });
+
   describe("zoomEmbeddedDocumentInPrint (Issue #2726)", function () {
     it("zooms the embedded document in print only", function (done) {
       const iframe = document.createElement("iframe");

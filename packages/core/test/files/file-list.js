@@ -2561,6 +2561,10 @@ module.exports = [
           "Table caption order when table breaks across pages (Issue #2137)",
       },
       {
+        file: "table/vertical-row-groups.html",
+        title: "Vertical tables with row groups (Issue #2893)",
+      },
+      {
         file: "table/table-header-repeat-multicol.html",
         title:
           "Table with a repeated header in a multi-column element (Issue #2325)",
