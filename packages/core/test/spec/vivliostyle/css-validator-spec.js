@@ -1213,7 +1213,9 @@ describe("css-validator", function () {
       parseCascade(
         `.a { overflow: hidden; overflow-y: scroll; overflow: visible }
         .b { overflow: visible !important; overflow-y: scroll }
-        .c { overflow: hidden scroll; overflow-x: clip }`,
+        .c { overflow: hidden scroll; overflow-x: clip }
+        .d { overflow: -epubx-expr(page-number == 1 ? "visible" : "hidden") }
+        .e { overflow: hidden; overflow: none }`,
         done,
         function (cascade) {
           const overflow = (name) =>
@@ -1231,6 +1233,14 @@ describe("css-validator", function () {
           expect(overflow("c")).toEqual([
             "overflow-x: clip",
             "overflow-y: scroll",
+          ]);
+          expect(overflow("d")).toEqual([
+            jasmine.stringMatching(/^overflow-x: -epubx-expr\(/),
+            jasmine.stringMatching(/^overflow-y: -epubx-expr\(/),
+          ]);
+          expect(overflow("e")).toEqual([
+            "overflow-x: hidden",
+            "overflow-y: hidden",
           ]);
         },
       );

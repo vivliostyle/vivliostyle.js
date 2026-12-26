@@ -362,6 +362,9 @@ outline-offset = LENGTH;
 outline-color = COLOR | invert;
 outline-style = BORDER_SIDE_STYLE;
 outline-width = BORDER_SIDE_WIDTH;
+OVERFLOW = visible | hidden | scroll | auto | clip | overlay;
+overflow-x = OVERFLOW;
+overflow-y = OVERFLOW;
 padding-right = PPLENGTH;
 padding-left = PPLENGTH;
 padding-top = PPLENGTH;
@@ -834,6 +837,8 @@ marker = INSETS marker-start marker-mid marker-end;
 text-decoration = text-decoration-line text-decoration-color text-decoration-style text-decoration-thickness;
 text-spacing = TEXT_SPACING text-autospace text-spacing-trim;
 white-space = WHITESPACE white-space-collapse text-wrap-mode white-space-trim;
+
+overflow = INSETS overflow-x overflow-y;
 
 /* css-logical */
 margin-block = INSETS margin-block-start margin-block-end;

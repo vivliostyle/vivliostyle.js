@@ -3086,7 +3086,11 @@ export class ValidatorSet {
         receiver.unknownProperty(origName, value);
         return;
       }
-      if (Css.isDefaultingValue(value)) {
+      if (
+        Css.isDefaultingValue(value) ||
+        // The keyword is not known before the expression is evaluated.
+        (name === "overflow" && value.isExpr())
+      ) {
         shorthand.propagateDefaultingValue(value, important, receiver);
       } else if (
         !this.parseShorthand(shorthand, name, value, scope).finish(

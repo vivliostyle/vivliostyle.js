@@ -898,7 +898,7 @@ function giveWayToFirstLetter(
 
 function isScrollContainer(computedStyle: { [key: string]: Css.Val }): boolean {
   return ["overflow-x", "overflow-y"].some((name) =>
-    /\b(hidden|auto|scroll)\b/i.test(String(computedStyle[name])),
+    /^(hidden|auto|scroll|overlay)$/i.test(String(computedStyle[name])),
   );
 }
 
