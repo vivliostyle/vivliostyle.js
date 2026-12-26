@@ -179,13 +179,12 @@ export class XMLDocHolder implements XmlDoc.XMLDocHolder {
     ) {
       return;
     }
-    const lang = head
+    const content = head
       ?.querySelector('meta[http-equiv="content-language" i][content]')
-      ?.getAttribute("content")
-      .trim()
-      .split(/\s/)[0];
+      ?.getAttribute("content");
     // A list of languages is ignored
-    if (lang && !lang.includes(",")) {
+    const lang = content?.includes(",") ? "" : content?.trim().split(/\s/)[0];
+    if (lang) {
       this.root.setAttribute("lang", lang);
     }
   }

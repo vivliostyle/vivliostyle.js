@@ -37,6 +37,7 @@ describe("xml-doc", function () {
       expect(lang('lang="en"', "ja")).toBe("en");
       expect(lang('lang=""', "ja")).toBe("");
       expect(lang("", "ja,en")).toBe(null);
+      expect(lang("", "ja ,en")).toBe(null);
       expect(lang("", "")).toBe(null);
     });
 
