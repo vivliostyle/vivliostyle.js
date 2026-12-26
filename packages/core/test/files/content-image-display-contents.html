@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Image in content with display: contents (Issue #2847)</title>
+    <style>
+      .contents {
+        display: contents;
+      }
+      .gradient {
+        content: linear-gradient(red, red);
+      }
+      .url {
+        content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16'%3E%3Crect width='40' height='16' fill='red'/%3E%3C/svg%3E");
+      }
+    </style>
+  </head>
+  <body>
+    <h1>The text is displayed, and no red</h1>
+    <p>One <span class="contents gradient">two</span> three</p>
+    <p>
+      One <span class="contents url">two <b>three</b></span> four
+    </p>
+    <div class="contents gradient">
+      <p>A paragraph</p>
+      <p>Another paragraph</p>
+    </div>
+  </body>
+</html>
