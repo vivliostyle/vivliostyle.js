@@ -911,21 +911,29 @@ export class Styler implements AbstractStyler {
   }
 
   private hasSpecifiedInlineSize(elemStyle: CssCascade.ElementStyle): boolean {
-    const writingMode = CssCascade.resolveWritingMode(
-      this.rootStyle as { [key: string]: CssCascade.CascadeValue },
-      this.context,
+    const writingMode = [this.rootStyle, elemStyle].reduce(
+      (inherited, style) =>
+        CssCascade.resolveWritingMode(
+          style as { [key: string]: CssCascade.CascadeValue },
+          this.context,
+          inherited,
+        ),
       "horizontal-tb",
     );
-    const vertical = CssLogicalUtil.isVertical(writingMode);
-    return ["inline-size", vertical ? "height" : "width"].some((name) => {
-      const value = CssCascade.getProp(elemStyle, name)?.evaluate(
-        this.context,
-        name,
-      );
-      return (
-        !!value && !(value instanceof Css.Ident) && value.toString() !== "100%"
-      );
-    });
+    const logical = CssCascade.getProp(elemStyle, "inline-size");
+    const physical = CssCascade.getProp(
+      elemStyle,
+      CssLogicalUtil.isVertical(writingMode) ? "height" : "width",
+    );
+    const value = (
+      logical &&
+      (!physical || CssCascade.comparePriority(logical, physical) > 0)
+        ? logical
+        : physical
+    )?.evaluate(this.context, "inline-size");
+    return (
+      !!value && !(value instanceof Css.Ident) && value.toString() !== "100%"
+    );
   }
 
   /**

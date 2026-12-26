@@ -96,7 +96,10 @@ describe("css-styler", function () {
       const elements = [html, body].map((declarations, index) => {
         const style = {};
         for (const [name, value] of Object.entries(declarations)) {
-          style[name] = new CssCascade.CascadeValue(value, 0);
+          style[name] =
+            value instanceof CssCascade.CascadeValue
+              ? value
+              : new CssCascade.CascadeValue(value, 0);
         }
         styler.postprocessTopStyle(style, index === 1);
         return !!style["column-count"];
@@ -142,6 +145,40 @@ describe("css-styler", function () {
           false,
         ]);
         expect(elementsWithColumns(size, columns)).toEqual([false, true]);
+      }
+    });
+
+    it("uses the writing mode of the element", function () {
+      const horizontal = { "writing-mode": Css.getName("horizontal-tb") };
+      const vertical = { "writing-mode": Css.getName("vertical-rl") };
+      const elementsWithSizedBody = (size) =>
+        elementsWithColumns(horizontal, { ...columns, ...vertical, ...size });
+      expect(elementsWithSizedBody({ height: px })).toEqual([false, true]);
+      expect(elementsWithSizedBody({ width: px })).toEqual([false, false]);
+    });
+
+    it("uses the size that wins in the cascade", function () {
+      const important = new CssCascade.CascadeValue(Css.ident.auto, 1);
+      for (const [name, other] of [
+        ["width", "inline-size"],
+        ["inline-size", "width"],
+      ]) {
+        expect(
+          elementsWithColumns(
+            {},
+            { ...columns, [name]: px, [other]: important },
+          ),
+        ).toEqual([false, false]);
+        expect(
+          elementsWithColumns(
+            {},
+            {
+              ...columns,
+              [name]: Css.ident.auto,
+              [other]: new CssCascade.CascadeValue(px, 1),
+            },
+          ),
+        ).toEqual([false, true]);
       }
     });
   });
