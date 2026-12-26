@@ -2230,6 +2230,10 @@ module.exports = [
         title: "Page breaks in boxes with overflow: hidden (Issue #2746)",
       },
       {
+        file: "contain-paint-page-break.html",
+        title: "Clipped content in boxes with contain: paint (Issue #2551)",
+      },
+      {
         file: "overflow-hidden-page-break-vertical.html",
         title:
           "Page breaks in boxes with overflow: hidden in vertical writing mode (Issue #2746)",
