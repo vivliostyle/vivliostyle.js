@@ -2684,9 +2684,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       box = GeometryUtil.rotateBox(box, this.getBoxDir());
     }
     if (extended) {
-      const extent = box.x2 - box.x1;
-      box.x1 -= extent;
-      box.x2 += extent;
+      box.x1 = -Infinity;
+      box.x2 = Infinity;
     }
     return box;
   }
