@@ -438,6 +438,10 @@ module.exports = [
         title: "rem/rlh with font shorthand var() calc() (Issue #1955)",
       },
       {
+        file: "root-font-size-viewport-units.html",
+        title: "Root font size in viewport units (Issue #2511)",
+      },
+      {
         file: "rem_in_page_margin.html",
         title: "rem in page margin (PR #160)",
       },
