@@ -4441,7 +4441,10 @@ export class ViewFactory
             !attributeNS &&
             ViewFactory.svgLengthAttributeRegExp.test(attributeName)
           ) {
-            attributeValue = this.convertLengthsInSVGAttribute(attributeValue);
+            attributeValue = this.convertLengthsInSVGAttribute(
+              attributeValue,
+              nodeContext.vertical,
+            );
           }
           if (attributeNS) {
             const attributePrefix = namespacePrefixMap[attributeNS];
@@ -5032,15 +5035,19 @@ export class ViewFactory
    * which the browser would take from the viewer's document, to px.
    * (Issue #2649)
    */
-  private convertLengthsInSVGAttribute(value: string): string {
+  private convertLengthsInSVGAttribute(
+    value: string,
+    vertical: boolean,
+  ): string {
     return value.replace(
-      /(?<![\w-])([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)([a-z]+)/gi,
+      // not in an identifier, such as `--width2rem`
+      /(?<![-\w\\\u0080-\uffff])([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)([a-z]+)/gi,
       (length, num: string, unit: string) => {
         unit = unit.toLowerCase();
         const unitSize =
           Exprs.isRootFontRelativeLengthUnit(unit) ||
           Exprs.isViewportRelativeLengthUnit(unit)
-            ? this.context.queryUnitSize(unit, false)
+            ? this.context.queryUnitSize(unit, false, vertical)
             : NaN;
         return isNaN(unitSize) ? length : `${parseFloat(num) * unitSize}px`;
       },
