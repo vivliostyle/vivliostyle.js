@@ -7,6 +7,10 @@
       .contents {
         display: contents;
       }
+      .variable {
+        --display: CONTENTS;
+        display: var(--display);
+      }
       .gradient {
         content: linear-gradient(red, red);
       }
@@ -21,6 +25,7 @@
     <p>
       One <span class="contents url">two <b>three</b></span> four
     </p>
+    <p>One <span class="variable gradient">two</span> three</p>
     <div class="contents gradient">
       <p>A paragraph</p>
       <p>Another paragraph</p>
