@@ -8369,6 +8369,17 @@ export class CascadeParserHandler
       case "checked":
         this.chain.push(new IsCheckedAction());
         break;
+      case "default":
+      case "indeterminate":
+      case "optional":
+      case "placeholder-shown":
+      case "read-only":
+      case "read-write":
+      case "required":
+        this.chain.push(
+          new MatchesNativeSelectorAction(`:${name.toLowerCase()}`),
+        );
+        break;
       case "open":
         this.chain.push(
           new MatchesNativeSelectorAction("details[open], dialog[open]"),
