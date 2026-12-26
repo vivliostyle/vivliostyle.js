@@ -70,6 +70,40 @@ export function unsetBrowserColumnBreaking(
 }
 
 /**
+ * Disable the browser's multi-column feature at the end of the layout of a
+ * column, and keep the block-size of the multi-column boxes in it that the end
+ * of the column limited. Otherwise, the browser would not divide a box with
+ * `break-inside: avoid` among their columns any more, and the box would extend
+ * beyond the page. (Issue #2435)
+ */
+export function finishBrowserColumnBreaking(column: Layout.Column): void {
+  const boxes = Array.from(
+    column.element.querySelectorAll<HTMLElement>('[style*="column-"]'),
+  )
+    .filter(
+      (element) =>
+        hasNonRootMultiColumnStyle(element) &&
+        !findAncestorNonRootMultiColumn(element.parentElement),
+    )
+    .map((element) => {
+      const { style } = element;
+      const computedStyle =
+        column.clientLayout.getElementComputedStyle(element);
+      return {
+        style,
+        computedStyle,
+        size: parseFloat(computedStyle.blockSize),
+      };
+    });
+  unsetBrowserColumnBreaking(column);
+  for (const { style, computedStyle, size } of boxes) {
+    if (parseFloat(computedStyle.blockSize) > size + 1) {
+      style.blockSize = `${size + 1 / column.clientLayout.layoutUnitPerPixel}px`;
+    }
+  }
+}
+
+/**
  * Check if the browser's multi-column feature is being used for page/column breaking.
  */
 export function isUsingBrowserColumnBreaking(column: Vtree.Container): boolean {
