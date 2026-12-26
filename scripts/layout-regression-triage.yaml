@@ -2265,6 +2265,31 @@
   diffPages:
     - 1
     - 2
+- id: "0432"
+  category: Page breaks
+  title: "Superscript that wraps at the end of a page (Issue #2888)"
+  file: superscript-page-break.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2889 (Issue #2888)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2888-superscript-p-c77286-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/superscript-page-break.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/superscript-page-break.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
 - id: "0439"
   category: Table
   title: "Page break at a ::before or ::after with display: table (Issue #2405)"
@@ -3475,6 +3500,25 @@
     - 6
     - 7
     - 8
+- id: "0526"
+  category: Table
+  title: "Tables with ruby or emphasis marks under the text (Issue #2880)"
+  file: table/page-break-with-end-annotations.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2881 (Issue #2880)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2880-table-end-ann-50cc65-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/page-break-with-end-annotations.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/page-break-with-end-annotations.html&zoom=1&spread=false
+  pageCountActual: 4
+  pageCountBaseline: 2
+  diffPages:
+    - 1
+    - 2
 - id: "0527"
   category: Float and clear
   title: "Floats in the middle of a line at the end of the page (Issue #2743)"
@@ -3519,6 +3563,73 @@
     - 11
     - 12
     - 14
+- id: "0530"
+  category: Table
+  title: "Divided tables whose header has more columns than the rows (Issue #2884)"
+  file: table/header-more-columns.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2885 (Issue #2884)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2884-table-column-count-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/header-more-columns.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/header-more-columns.html&zoom=1&spread=false
+  pageCountActual: 14
+  pageCountBaseline: 8
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+- id: "0532"
+  category: Table
+  title: "Tables with a tall header (Issue #2890)"
+  file: table/tall-header.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2892 (Issue #2890)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2890-tall-table-header-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/tall-header.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/tall-header.html&zoom=1&spread=false
+  pageCountActual: 9
+  pageCountBaseline: 10
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+- id: "0545"
+  category: Table
+  title: "Table repeating header/footer (PR #319)"
+  file: table/table_repeating_header_footer.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "The first row after a header taller than the page is displayed (PR #2892, Issue #2890)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2890-tall-table-header-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table_repeating_header_footer.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table_repeating_header_footer.html&zoom=1&spread=false
+  diffPages:
+    - 4
 - id: "0546"
   category: Footnotes
   title: "Footnote numbers restart on each page (Issue #2273)"
@@ -3554,6 +3665,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/float-after-repeated-header.html&zoom=1&spread=false
   diffPages:
     - 2
+    - 4
+- id: "0546"
+  category: Table
+  title: "Table repeating header/footer (vertical writing-mode, PR #319)"
+  file: table/table_repeating_header_footer_vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "The first row after a header taller than the page is displayed (PR #2892, Issue #2890)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2890-tall-table-header-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table_repeating_header_footer_vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table_repeating_header_footer_vertical.html&zoom=1&spread=false
+  diffPages:
     - 4
 - id: "0547"
   category: Float and clear
