@@ -5889,19 +5889,28 @@ export class ViewFactory
       window.getComputedStyle(float.parentElement).lineHeight,
     );
     const lineCount = Math.round(outerSize / lineHeight);
-    // Add 0.1 because the computed value is rounded to six digits.
-    const usedLineHeight =
-      Math.floor(lineHeight * layoutUnitPerPixel + 0.1) / layoutUnitPerPixel;
-    const excess = outerSize - lineCount * usedLineHeight;
     // Each line is shorter by one to three layout units. A float beside
     // many lines that is half a pixel taller is not as tall as the lines.
     const maxExcess =
       lineCount / layoutUnitPerPixel +
       Math.min((lineCount * 2 + 1) / layoutUnitPerPixel, 0.5);
-    if (excess > 0 && excess <= maxExcess) {
-      // Chromium can round a line height down by one more unit, and a negative
-      // margin is rounded, too.
-      const adjustment = excess + (lineCount + 1) / layoutUnitPerPixel;
+    if (!(Math.abs(outerSize - lineCount * lineHeight) <= maxExcess)) {
+      return;
+    }
+    // Measure a line, because its height depends on the device pixel ratio.
+    // The reduced size must be exact for percentages in `shape-outside`.
+    // (Issue #2844)
+    const probe = float.ownerDocument.createElement("div");
+    probe.style.cssText = "position: absolute; visibility: hidden";
+    probe.appendChild(float.ownerDocument.createElement("br"));
+    float.parentElement.appendChild(probe);
+    const line = probe.getBoundingClientRect();
+    probe.remove();
+    const excess =
+      outerSize - lineCount * (parent?.vertical ? line.width : line.height);
+    if (excess > 0) {
+      // A negative margin is rounded towards zero
+      const adjustment = excess + 0.5 / layoutUnitPerPixel;
       Base.setCSSProperty(float, endMargin, `${margin - adjustment}px`);
     }
   }

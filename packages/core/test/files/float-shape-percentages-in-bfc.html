@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Lines beside a shape with percentages in a block formatting context (Issue
+      #2844)
+    </title>
+    <style>
+      @page {
+        size: 400px 560px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .box {
+        display: flow-root;
+        margin-top: 10px;
+        background: #eee;
+      }
+      .float {
+        float: left;
+        width: 100px;
+        height: 100px;
+        background: lime;
+      }
+      .polygon {
+        shape-outside: polygon(0 20%, 100% 20%, 100% 80%, 0 80%);
+        clip-path: polygon(0 20%, 100% 20%, 100% 80%, 0 80%);
+      }
+      .inset {
+        shape-outside: inset(20% 0 40% 0);
+        clip-path: inset(20% 0 40% 0);
+      }
+      .lengths {
+        shape-outside: inset(20px 0 40px 0);
+        clip-path: inset(20px 0 40px 0);
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Lines with “beside” are beside a green box, and the others start at the
+      left edge.
+    </p>
+    <div class="box">
+      <div class="float polygon"></div>
+      <p>Above<br />beside<br />beside<br />beside<br />below<br />below</p>
+    </div>
+    <div class="box">
+      <div class="float inset"></div>
+      <p>Above<br />beside<br />beside<br />below<br />below<br />below</p>
+    </div>
+    <div class="box">
+      <div class="float lengths"></div>
+      <p>Above<br />beside<br />beside<br />below<br />below<br />below</p>
+    </div>
+  </body>
+</html>
