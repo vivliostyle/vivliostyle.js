@@ -2095,12 +2095,12 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
   /**
    * Check if a `::first-line` in the table includes more than one line. It is
    * ended after the first line only when the cells are laid out separately.
-   * (Issue #2507)
+   * One without a style is left to the browser. (Issue #2499, Issue #2507)
    */
   private hasUnfinishedFirstLine(tableElement: Element): boolean {
     return [
       ...tableElement.querySelectorAll(
-        `[${PseudoElement.PSEUDO_ATTR}="first-line"]`,
+        `[${PseudoElement.PSEUDO_ATTR}="first-line"][style]`,
       ),
     ].some((firstLine) => firstLine.getClientRects().length > 1);
   }
