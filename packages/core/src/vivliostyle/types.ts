@@ -150,7 +150,7 @@ export namespace Layout {
     readonly position: Vtree.NodeContext;
     readonly breakOnEdge: string | null;
     overflows: boolean;
-    readonly computedBlockSize: number;
+    computedBlockSize: number;
     /**
      * The edge measured when the break position was saved, or NaN (see
      * EdgeBreakPosition#updateEdge in break-position.ts).

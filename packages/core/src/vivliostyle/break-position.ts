@@ -87,7 +87,7 @@ export class EdgeBreakPosition
     public readonly position: Vtree.NodeContext,
     public readonly breakOnEdge: string | null,
     public overflows: boolean,
-    public readonly computedBlockSize: number,
+    public computedBlockSize: number,
   ) {
     super();
     this.overflowIfRepetitiveElementsDropped = overflows;

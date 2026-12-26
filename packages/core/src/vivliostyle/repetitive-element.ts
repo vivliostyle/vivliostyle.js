@@ -224,9 +224,15 @@ export class RepetitiveElements
     return !!this.headerViewInFragment?.isConnected;
   }
 
-  private isFooterInView(): boolean {
-    // The footer is removed when a break is made before it.
-    return !!this.footerViewInFragment?.isConnected;
+  /**
+   * @param nodeContext a position. The footer is removed when a break is made
+   *     before it.
+   */
+  private isFooterInView(nodeContext?: Vtree.NodeContext | null): boolean {
+    return (
+      !!this.footerViewInFragment?.isConnected &&
+      (!nodeContext || this.isAfterLastContent(nodeContext))
+    );
   }
 
   /**
@@ -356,7 +362,7 @@ export class RepetitiveElements
       return offset;
     }
     if (
-      !this.isFooterInView() &&
+      !this.isFooterInView(nodeContext) &&
       (!this.isSkipFooter ||
         (nodeContext && this.isAfterLastContent(nodeContext)))
     ) {
@@ -376,7 +382,7 @@ export class RepetitiveElements
     }
     if (
       !this.enableSkippingFooter &&
-      !this.isFooterInView() &&
+      !this.isFooterInView(nodeContext) &&
       nodeContext &&
       this.isAfterLastContent(nodeContext)
     ) {
