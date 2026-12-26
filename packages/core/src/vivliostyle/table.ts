@@ -936,8 +936,10 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     const display = nodeContext.display;
     const repetitiveElements = formattingContext.getRepetitiveElements();
     if (isTableRowGrouping(display)) {
-      this.nextColumn = 0;
-      this.remainingRowSpans = [];
+      this.endColumnsOfRow(true);
+    } else if (display === "table-row" && this.nextColumn > 0) {
+      // End the anonymous row of the cells before this row
+      this.endColumnsOfRow();
     }
     switch (display) {
       case "table":
@@ -982,7 +984,6 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
               nodeContext.sourceNode as Element;
           }
         }
-        this.startRowOfColumns();
         break;
     }
     return super.startNonInlineElementNode(state);
@@ -1018,6 +1019,11 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
         (state.lastAfterNodeContext.sourceNode as Element);
       state.break = true;
     } else {
+      if (isTableRowGrouping(display)) {
+        this.endColumnsOfRow(true);
+      } else if (display === "table-row") {
+        this.endColumnsOfRow();
+      }
       switch (display) {
         case "table-header-group":
         case "table-footer-group":
@@ -1046,7 +1052,6 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
               this.rowIndex++;
               this.columnIndex = 0;
               this.inRow = true;
-              this.startRowOfColumns();
             }
             const elem = nodeContext.viewNode as Element;
             formattingContext.addCell(this.rowIndex, this.columnIndex, elem);
@@ -1076,9 +1081,11 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     return super.afterNonInlineElementNode(state);
   }
 
-  private startRowOfColumns() {
+  private endColumnsOfRow(endOfRowGroup = false) {
     this.nextColumn = 0;
-    this.remainingRowSpans = this.remainingRowSpans.map((n) => n - 1);
+    this.remainingRowSpans = endOfRowGroup
+      ? []
+      : this.remainingRowSpans.map((n) => n - 1);
   }
 
   /**
