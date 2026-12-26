@@ -161,8 +161,8 @@
   file: ruby-text-emphasis/ruby-emphasis-start-border-horizontal.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "PR #2722 (Issue #1290): on page 7 the absolutely positioned box is now at the same position as in browsers, where the float covers it (paint order, Issue #2674)"
-  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "PR #2867 (Issue #2674): on page 7 the absolutely positioned box is painted over the background of the float, as in browsers"
+  approvedViewer: https://vivliostyle-git-fix-issue-2674-floats-in-spacers-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-emphasis-start-border-horizontal.html&zoom=1&spread=false
@@ -193,8 +193,8 @@
   file: ruby-text-emphasis/ruby-emphasis-start-border-vertical.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "PR #2722 (Issue #1290): on page 7 the absolutely positioned box is now at the same position as in browsers, where the float covers it (paint order, Issue #2674)"
-  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "PR #2867 (Issue #2674): on page 7 the absolutely positioned box is painted over the background of the float, as in browsers"
+  approvedViewer: https://vivliostyle-git-fix-issue-2674-floats-in-spacers-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/ruby-text-emphasis/ruby-emphasis-start-border-vertical.html&zoom=1&spread=false
@@ -449,6 +449,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/background-shorthand-repeat-box.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0065"
+  category: CSS parsing
+  title: "at-rule() in @supports (Issue #2659)"
+  file: supports-at-rule.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2868 (Issue #2659)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2659-supports-at-rule-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/supports-at-rule.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/supports-at-rule.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0066"
   category: CSS parsing
   title: "Escaped quotation marks in url() (Issue #2785)"
@@ -578,6 +594,24 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-size-in-footnote.html&zoom=1&spread=false
   diffPages:
     - 2
+- id: "0093"
+  category: Backgrounds, images, and effects
+  title: "Units in SVG attributes (Issue #2649)"
+  file: svg-attribute-units.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2870 (Issue #2649)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2649-svg-rem-attributes-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-attribute-units.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-attribute-units.html&zoom=1&spread=false
+  pageCountActual: 1
+  pageCountBaseline: 2
+  diffPages:
+    - 1
 - id: "0098"
   category: Fonts and relative units
   title: "calc()/clamp()/unitless font size in a footnote (PR #2176)"
@@ -2434,8 +2468,8 @@
   file: floats-at-page-end.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2586 (Issue #2506)"
-  approvedViewer: https://vivliostyle-git-fix-float-overflow-in-bfc-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2586 (Issue #2506); PR #2867: the color of the links applies to the floats in them on pages 8 and 9"
+  approvedViewer: https://vivliostyle-git-fix-issue-2674-floats-in-spacers-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-at-page-end.html&zoom=1&spread=false
@@ -3273,8 +3307,8 @@
   file: float-inherit-from-inline.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "PR #2722 (Issue #1290): the following content is at the correct position beside the floats"
-  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "PR #2722 (Issue #1290): the following content is at the correct position beside the floats; PR #2867: sub-pixel differences of the text on page 2"
+  approvedViewer: https://vivliostyle-git-fix-issue-2674-floats-in-spacers-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-inherit-from-inline.html&zoom=1&spread=false
@@ -3336,6 +3370,41 @@
   pageCountBaseline: 2
   diffPages:
     - 1
+- id: "0523"
+  category: Table
+  title: "align and nowrap attributes of table cells (Issue #2872)"
+  file: table/align-attribute.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2873 (Issue #2872)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2871-center-element-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/align-attribute.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/align-attribute.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+- id: "0524"
+  category: Table
+  title: "Blocks in center elements (Issue #2871)"
+  file: center-element.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2873 (Issue #2871)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2871-center-element-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/center-element.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/center-element.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0526"
   category: Footnotes
   title: "Footnote and page counter-reset (Issue #421)"
@@ -3729,8 +3798,8 @@
   file: float-negative-margin-parent.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2835 (Issue #2569)"
-  approvedViewer: https://vivliostyle-git-fix-issue-2569-float-negativ-8de5a8-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2835 (Issue #2569); PR #2867: outlines are painted over floats, and floats in an empty block are at the right place"
+  approvedViewer: https://vivliostyle-git-fix-issue-2674-floats-in-spacers-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-negative-margin-parent.html&zoom=1&spread=false
@@ -3747,8 +3816,8 @@
   file: float-negative-margin-parent-vertical.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2835 (Issue #2569)"
-  approvedViewer: https://vivliostyle-git-fix-issue-2569-float-negativ-8de5a8-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2835 (Issue #2569); PR #2867: outlines are painted over floats, and floats in an empty block are at the right place"
+  approvedViewer: https://vivliostyle-git-fix-issue-2674-floats-in-spacers-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-negative-margin-parent-vertical.html&zoom=1&spread=false
@@ -3788,6 +3857,56 @@
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-empty-block-margin.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0624"
+  category: Float and clear
+  title: "Floats with shape-outside (Issue #2535)"
+  file: float-shape-outside.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2867 (Issue #2535)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2674-floats-in-spacers-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-shape-outside.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-shape-outside.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+- id: "0625"
+  category: Float and clear
+  title: "Percentages of floats in a narrow box (Issue #2865)"
+  file: float-percentages.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2867 (Issue #2865)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2674-floats-in-spacers-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-percentages.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-percentages.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0626"
+  category: Float and clear
+  title: "Painting order and containing block of floats (Issue #2566, #2568, #2571, #2637, #2670, #2674)"
+  file: float-as-in-browsers.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2867 (Issue #2674)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2674-floats-in-spacers-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-as-in-browsers.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-as-in-browsers.html&zoom=1&spread=false
   diffPages:
     - 1
 - id: "0628"
