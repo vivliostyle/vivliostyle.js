@@ -208,6 +208,12 @@ describe("css-parser", function () {
           "(grid: 0)": true,
           "(grid)": false,
           "not (grid)": true,
+          // Issue #2848
+          "(min-width: 50%)": false,
+          "(min-width: calc(50%))": false,
+          "not (min-width: calc(50%))": false,
+          "(width >= calc(1px + 1%))": false,
+          "(resolution >= calc(sign(50%) * 1dpi))": false,
         }).forEach(([query, expected]) => {
           const { expression, mediaScope } = parseMediaQuery(query);
           const context = new adapt_exprs.Context(mediaScope, 800, 600, 16, 20);
