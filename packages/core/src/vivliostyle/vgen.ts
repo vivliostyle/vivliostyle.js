@@ -4023,7 +4023,7 @@ export class ViewFactory
           // the text-indent of its first line. (Issue #2616)
           result.setAttribute("data-viv-contain-margin", "");
         }
-        if (tag == "a") {
+        if (tag == "a" || (isInOtherNamespace && originalTag === "a")) {
           result.addEventListener("click", this.page.hrefHandler, false);
         }
         if (inner) {
