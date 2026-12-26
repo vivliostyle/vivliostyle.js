@@ -2007,6 +2007,10 @@ module.exports = [
         title: "break values (PR #127)",
       },
       {
+        file: "superscript-page-break.html",
+        title: "Superscript that wraps at the end of a page (Issue #2888)",
+      },
+      {
         file: "inline-block-page-break.html",
         title: "Page break between lines of inline-blocks (PR #2281)",
       },
