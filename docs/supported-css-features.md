@@ -214,6 +214,11 @@ See also: [Properties in CSS Fonts 3](#css-fonts-3-2)
 - [Predefined Counter Styles](https://www.w3.org/TR/css-counter-styles-3/#predefined-counters)
   - The new names in the [editor's draft](https://drafts.csswg.org/css-counter-styles-3/#complex-cjk), `japanese`, `korean-hangul`, `korean-hanja`, `simp-chinese`, and `trad-chinese`, are also supported, as well as the old names (`japanese-informal`, `korean-hangul-formal`, `korean-hanja-informal`, `simp-chinese-informal`, `trad-chinese-informal`, and `cjk-ideographic`).
 
+### [CSS Properties and Values API 1](https://www.w3.org/TR/css-properties-values-api-1/)
+
+- [@property](https://www.w3.org/TR/css-properties-values-api-1/#at-property-rule)
+  - Values are not computed on the element where they are specified, e.g. `2em` is relative to the font size of the element that uses it. Only the common types in `syntax` are checked.
+
 ## Media queries
 
 - Vivliostyle uses styles specified for [`print` media](https://www.w3.org/TR/CSS2/media.html#media-types) (as well as `all`).
@@ -327,7 +332,7 @@ See also: [Properties in CSS Fonts 3](#css-fonts-3-2)
 - [position](https://www.w3.org/TR/CSS2/visuren.html#propdef-position)
 - [quotes](https://www.w3.org/TR/CSS2/generate.html#propdef-quotes)
   - Also supported in `@page` rules and page-margin boxes. See [PR #2290](https://github.com/vivliostyle/vivliostyle.js/pull/2290)
-  - `auto` uses default quotation marks rather than selecting them based on the content language.
+  - `auto` selects the quotation marks based on the language of the parent element, such as 「」 and 『』 in Japanese.
 - [right](https://www.w3.org/TR/CSS2/visuren.html#propdef-right)
 - [table-layout](https://www.w3.org/TR/CSS2/tables.html#propdef-table-layout)
 - [text-align](https://www.w3.org/TR/CSS2/text.html#propdef-text-align)

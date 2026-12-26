@@ -624,7 +624,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     this.exclusionBands = this.measure();
     this.floatSpacers = [];
     this.createFloats();
-    this.bands = this.cloneBands(this.exclusionBands);
+    this.bands = this.getInitialFloatBands();
   }
 
   getTopEdge(): number {
@@ -1031,6 +1031,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     }
     let checkPoints: Vtree.RenderedNodeContext[] = [];
     const sourceNode = position.sourceNode;
+    const viewNode = position.viewNode;
     const frame: Task.Frame<Vtree.NodeContext> = Task.newFrame(
       "buildDeepElementView",
     );
@@ -1117,6 +1118,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       .then(() => {
         if (checkPoints.length > 0) {
           this.postLayoutBlock(position, checkPoints);
+        }
+        if (viewNode.nodeType === 1) {
+          LayoutHelper.useNativeFirstLinesIn(viewNode as Element);
         }
         frame.finish(position);
       });
@@ -1346,14 +1350,18 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (misplacedFloats.length > 0) {
       bands = this.cloneBands(bands);
       const bandsBox = this.getFloatBandsBox();
-      for (const { floatHorBox, floatSide } of misplacedFloats) {
-        GeometryUtil.addFloatToBands(
-          bandsBox,
-          bands,
-          floatHorBox,
-          null,
-          floatSide,
-        );
+      for (const { spacer, floatHorBox, floatSide } of misplacedFloats) {
+        const { x1, y1, x2, y2 } = floatHorBox;
+        const box = new GeometryUtil.Rect(x1, y1, x2, y2);
+        const parentBox = this.getHorBox(spacer.parentElement);
+        // The lines of a block that extends beyond the column (Issue #2569)
+        // avoid the floats in the column only. Smaller widths are ignored below.
+        if (floatSide === "left" && parentBox.x1 < bandsBox.x1 - 1) {
+          box.x2 = Math.max(x2, bandsBox.x1 + 2);
+        } else if (floatSide === "right" && parentBox.x2 > bandsBox.x2 + 1) {
+          box.x1 = Math.min(x1, bandsBox.x2 - 2);
+        }
+        GeometryUtil.addFloatToBands(bandsBox, bands, box, null, floatSide);
       }
     }
     const x1 = this.vertical ? this.getTopEdge() : this.getLeftEdge();
@@ -1890,6 +1898,39 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     return rect;
   }
 
+  private insertRepetitiveElementsBeforeFloat(
+    float: Element,
+  ): Task.Result<boolean> {
+    const owners = this.pseudoParent
+      ? []
+      : this.fragmentLayoutConstraints.filter(
+          (
+            constraint,
+          ): constraint is RepetitiveElement.RepetitiveElementsOwnerLayoutConstraint =>
+            RepetitiveElement.isInstanceOfRepetitiveElementsOwnerLayoutConstraint(
+              constraint,
+            ) && constraint.needsInsertionBeforeFloat(float),
+        );
+    if (owners.length === 0) {
+      return Task.newResult(true);
+    }
+    // The offsets at the break positions decrease by the size of the inserted
+    // elements. Add it to the block sizes that were computed without them.
+    const edges = this.breakPositions
+      .filter((bp) => bp instanceof BreakPosition.EdgeBreakPosition)
+      .map((bp) => ({ bp, offset: this.getOffsetByRepetitiveElements(bp) }));
+    let cont = Task.newResult(true);
+    for (const owner of owners) {
+      cont = cont.thenAsync(() => owner.insertBeforeFloat(this));
+    }
+    return cont.thenAsync(() => {
+      for (const { bp, offset } of edges) {
+        bp.computedBlockSize += offset - this.getOffsetByRepetitiveElements(bp);
+      }
+      return Task.newResult(true);
+    });
+  }
+
   /**
    * Layout a single float element.
    */
@@ -1919,7 +1960,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         : "inline-block",
     );
     Base.setCSSProperty(element, "vertical-align", "top");
-    this.buildDeepElementView(nodeContext).then((nodeContextAfter) => {
+    const built = this.insertRepetitiveElementsBeforeFloat(element).thenAsync(
+      () => this.buildDeepElementView(nodeContext),
+    );
+    built.then((nodeContextAfter) => {
       // maybePeelOff can remove an empty ::first-letter box while building it.
       if (!element.parentNode) {
         frame.finish(nodeContextAfter);
@@ -1992,18 +2036,23 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           probe,
           this.writingMode,
         );
-        x1 = Math.max(
+        const parentX1 =
           this.getInlineDir() < 0
             ? this.getEndEdge(parentBox)
-            : this.getStartEdge(parentBox),
-          x1,
-        );
-        x2 = Math.min(
+            : this.getStartEdge(parentBox);
+        const parentX2 =
           this.getInlineDir() < 0
             ? this.getStartEdge(parentBox)
-            : this.getEndEdge(parentBox),
-          x2,
-        );
+            : this.getEndEdge(parentBox);
+        // The parent extends beyond the column if it has a negative margin.
+        // (Issue #2569) In multi-column layout, the measured edges can be
+        // off by ~1.2px.
+        if (parentX1 > x1 || parentX1 < x1 - 1.5) {
+          x1 = parentX1;
+        }
+        if (parentX2 < x2 || parentX2 > x2 + 1.5) {
+          x2 = parentX2;
+        }
         parentViewNode.removeChild(probe);
         const floatBoxMeasure = this.vertical
           ? floatBox.y2 - floatBox.y1
@@ -2176,7 +2225,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           });
         }
         GeometryUtil.addFloatToBands(
-          this.getFloatBandsBox(),
+          this.getFloatBandsBox(true),
           this.bands,
           floatHorBox,
           null,
@@ -2663,17 +2712,41 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * The bands between the exclusions, not limited by the edges of the column.
+   */
+  private getInitialFloatBands(): GeometryUtil.Band[] {
+    const { x1, x2 } = this.getFloatBandsBox();
+    const bands = this.cloneBands(this.exclusionBands);
+    for (const band of bands) {
+      if (band.x1 < band.x2) {
+        band.x1 = band.x1 <= x1 ? -Infinity : band.x1;
+        band.x2 = band.x2 >= x2 ? Infinity : band.x2;
+      }
+    }
+    return bands;
+  }
+
+  /**
    * The column box used to add floats to the bands, rotated for vertical
    * writing mode.
+   * @param extended for the positions of floats, which can be beyond the edges
+   *     of the column (Issue #2569)
    */
-  private getFloatBandsBox(): GeometryUtil.Rect {
-    const box = new GeometryUtil.Rect(
+  private getFloatBandsBox(extended?: boolean): GeometryUtil.Rect {
+    let box = new GeometryUtil.Rect(
       this.getLeftEdge(),
       this.getTopEdge(),
       this.getRightEdge(),
       this.getBottomEdge(),
     );
-    return this.vertical ? GeometryUtil.rotateBox(box, this.getBoxDir()) : box;
+    if (this.vertical) {
+      box = GeometryUtil.rotateBox(box, this.getBoxDir());
+    }
+    if (extended) {
+      box.x1 = -Infinity;
+      box.x2 = Infinity;
+    }
+    return box;
   }
 
   /**
@@ -2729,25 +2802,27 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // the float stays inside the containing block. (Issue #1885)
     // Not clamped when restoring a float position that was computed before
     // the containing block moved. (Issue #1292)
-    const clamp = (value: number) =>
-      clampToContainingBlock ? Math.max(0, value) : value;
+    // Not clamped in the inline direction: the block parent can extend
+    // beyond the containing block. (Issue #2569)
+    const clamp = (value: number, isBlockOffset: boolean) =>
+      clampToContainingBlock && isBlockOffset ? Math.max(0, value) : value;
     let dx = 0;
     if (
       containingBlockForAbsolute
         ? CssLogicalUtil.isBlockReversed(containingBlockForAbsolute.writingMode)
         : this.getBoxDir() < 0
     ) {
-      const rightValue = clamp(offsets.right - floatBox.x2);
+      const rightValue = clamp(offsets.right - floatBox.x2, this.vertical);
       Base.setCSSProperty(element, "right", `${rightValue}px`);
       Base.setCSSProperty(element, "left", "auto");
       dx = offsets.right - rightValue - floatBox.x2;
     } else {
-      const leftValue = clamp(floatBox.x1 - offsets.left);
+      const leftValue = clamp(floatBox.x1 - offsets.left, this.vertical);
       Base.setCSSProperty(element, "left", `${leftValue}px`);
       Base.setCSSProperty(element, "right", "auto");
       dx = offsets.left + leftValue - floatBox.x1;
     }
-    const topValue = clamp(floatBox.y1 - offsets.top);
+    const topValue = clamp(floatBox.y1 - offsets.top, !this.vertical);
     Base.setCSSProperty(element, "top", `${topValue}px`);
     Base.setCSSProperty(element, "bottom", "auto");
     const dy = offsets.top + topValue - floatBox.y1;
@@ -2905,7 +2980,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     moves: number[],
   ): GeometryUtil.Rect[] | null {
     const dir = this.getBoxDir();
-    const bandsBox = this.getFloatBandsBox();
+    const bandsBox = this.getFloatBandsBox(true);
     const floatBoxes: GeometryUtil.Rect[] = [];
     for (let i = 0; i < pendingFloats.length; i++) {
       const pendingFloat = pendingFloats[i];
@@ -4037,6 +4112,21 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           childLineBreak = childLineBreak.modify();
           childLineBreak.after = false;
         }
+        // Leave no empty part of an inline box, which would make the next line
+        // as tall as the first line, before a break at its start. (Issue #2485)
+        if (!childLineBreak.after && childLineBreak.offsetInNode === 0) {
+          let lineStart: Vtree.NodeContext = childLineBreak;
+          while (
+            !lineStart.viewNode?.previousSibling &&
+            lineStart.parent?.inline &&
+            lineStart.parent.firstPseudo === firstPseudo
+          ) {
+            lineStart = lineStart.parent;
+          }
+          if (lineStart.viewNode?.previousSibling) {
+            childLineBreak = VtreeImpl.asChildNodeContext(lineStart);
+          }
+        }
         this.finishBreak(childLineBreak, false, false).then(() => {
           totalLineCount += count;
           this.layoutContext
@@ -4756,9 +4846,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
 
   /**
    * Measure the client rects of an element box (a replaced element, an
-   * inline-block, `<br>`, an empty inline element, etc.). Keep BR range rects
-   * unchanged for line grouping in fragmented browser columns; calculateEdge
-   * measures their line-height-adjusted ends separately with a marker.
+   * inline-block, `<br>`, an empty inline element, etc.). BR range rects are
+   * adjusted like those of text, so that they do not overlap the next line
+   * (Issue #2818); calculateEdge measures their ends separately with a marker.
    */
   private measureBoxesOfNode(node: Node, arr: Vtree.ClientRect[]): void {
     const boxes = RangeClientRects.getLayoutClientRectsBetween(
@@ -4770,7 +4860,14 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // Adjust boxes' positions for column breaking
     LayoutHelper.adjustRectsForColumnBreaking(boxes, this.writingMode);
 
-    if (node.nodeType === 1 && (node as Element).localName !== "br") {
+    if (node.nodeType === 1 && (node as Element).localName === "br") {
+      LayoutHelper.adjustTextRectsForLineHeight(
+        boxes,
+        node.parentElement,
+        this.clientLayout,
+        this.vertical,
+      );
+    } else if (node.nodeType === 1) {
       LayoutHelper.adjustInlineRectsForLineHeight(
         boxes,
         node as Element,
@@ -7668,7 +7765,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     this.exclusionBands = this.measure();
     this.floatSpacers = [];
     this.createFloats();
-    this.bands = this.cloneBands(this.exclusionBands);
+    this.bands = this.getInitialFloatBands();
     this.computedBlockSize = 0;
     this.overflown = false;
     this.pageBreakType = null;

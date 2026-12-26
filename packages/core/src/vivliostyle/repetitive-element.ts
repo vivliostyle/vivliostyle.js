@@ -127,6 +127,9 @@ export class RepetitiveElements
   // The header kept in the view while the fragment is laid out (see
   // setHeaderInView)
   private headerViewInFragment: Element | null = null;
+  // The footer inserted before the fragment ends (see
+  // RepetitiveElementsOwnerLayoutConstraint#insertBeforeFloat)
+  private footerViewInFragment: Element | null = null;
   isSkipHeader: boolean = false;
   isSkipFooter: boolean = false;
   enableSkippingFooter: boolean = true;
@@ -197,6 +200,7 @@ export class RepetitiveElements
     this.enableSkippingFooter = true;
     this.enableSkippingHeader = true;
     this.headerViewInFragment = null;
+    this.footerViewInFragment = null;
   }
 
   /**
@@ -218,6 +222,17 @@ export class RepetitiveElements
   private isHeaderInView(): boolean {
     // The header is gone when the layout is retried from a position before it.
     return !!this.headerViewInFragment?.isConnected;
+  }
+
+  /**
+   * @param nodeContext a position. The footer is removed when a break is made
+   *     before it.
+   */
+  private isFooterInView(nodeContext?: Vtree.NodeContext | null): boolean {
+    return (
+      !!this.footerViewInFragment?.isConnected &&
+      (!nodeContext || this.isAfterLastContent(nodeContext))
+    );
   }
 
   /**
@@ -277,7 +292,11 @@ export class RepetitiveElements
     firstChild: Node | null,
     column: LayoutType.Column,
   ): Task.Result<boolean> {
-    if (!this.footerNodePosition || this.isSkipFooter) {
+    if (
+      !this.footerNodePosition ||
+      this.isSkipFooter ||
+      this.isFooterInView()
+    ) {
       return Task.newResult(true);
     }
     return this.appendElementToFragment(
@@ -285,6 +304,20 @@ export class RepetitiveElements
       rootNodeContext,
       firstChild,
       column,
+    ).thenAsync(() => {
+      this.footerViewInFragment = rootNodeContext.viewNode.lastElementChild;
+      return Task.newResult(true);
+    });
+  }
+
+  hasElementsToInsert(): boolean {
+    return (
+      (!!this.headerNodePosition &&
+        !this.isSkipHeader &&
+        !this.isHeaderInView()) ||
+      (!!this.footerNodePosition &&
+        !this.isSkipFooter &&
+        !this.isFooterInView())
     );
   }
 
@@ -340,8 +373,9 @@ export class RepetitiveElements
       return offset;
     }
     if (
-      !this.isSkipFooter ||
-      (nodeContext && this.isAfterLastContent(nodeContext))
+      !this.isFooterInView(nodeContext) &&
+      (!this.isSkipFooter ||
+        (nodeContext && this.isAfterLastContent(nodeContext)))
     ) {
       offset += this.footerHeight;
     }
@@ -359,6 +393,7 @@ export class RepetitiveElements
     }
     if (
       !this.enableSkippingFooter &&
+      !this.isFooterInView(nodeContext) &&
       nodeContext &&
       this.isAfterLastContent(nodeContext)
     ) {
@@ -725,6 +760,31 @@ export class RepetitiveElementsOwnerLayoutConstraint
           },
         ),
     );
+  }
+
+  /** @override */
+  needsInsertionBeforeFloat(float: Element): boolean {
+    const root = this.nodeContext.viewNode;
+    return (
+      !!this.getRepetitiveElements()?.hasElementsToInsert() &&
+      !!root?.isConnected &&
+      !root.contains(float) &&
+      !!(root.compareDocumentPosition(float) & Node.DOCUMENT_POSITION_FOLLOWING)
+    );
+  }
+
+  /** @override */
+  insertBeforeFloat(column: LayoutType.Column): Task.Result<boolean> {
+    const rootNodeContext = this.nodeContext;
+    const formattingContext = getRepetitiveElementsOwnerFormattingContext(
+      rootNodeContext.formattingContext,
+    );
+    return appendHeader(
+      formattingContext,
+      rootNodeContext,
+      column,
+      true,
+    ).thenAsync(() => appendFooter(formattingContext, rootNodeContext, column));
   }
 
   getRepetitiveElements(): RepetitiveElement.RepetitiveElements | null {

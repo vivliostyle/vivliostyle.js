@@ -966,6 +966,9 @@ export function hasPercentageBlockSize(
   );
 }
 
+/** Set to the blocks whose `::first-line` is left to the browser */
+const FIRST_LINE_ATTR = "data-viv-first-line";
+
 /** The element of the template for table cells, around their contents */
 export const TABLE_CELL_CONTAINER = ".-vivliostyle-table-cell-container";
 
@@ -994,6 +997,14 @@ export function setTableCellContainerBoxes(
   if (parent && parent.style.display !== "table-cell") {
     // The element of the pseudo-column for the contents
     Base.setCSSProperty(parent, "display", hasBoxes ? "" : "contents");
+  }
+  // The browser finds the first line only in an element with a box
+  const cell = container.closest("[style*='display: table-cell']");
+  const [from, to] = hasBoxes ? [cell, container] : [container, cell];
+  const firstLine = from?.getAttribute(FIRST_LINE_ATTR);
+  if (firstLine && to) {
+    to.setAttribute(FIRST_LINE_ATTR, firstLine);
+    from.removeAttribute(FIRST_LINE_ATTR);
   }
 }
 
@@ -1450,6 +1461,72 @@ export function findAncestorSpecialInlineNodeContext(
     }
   }
   return null;
+}
+
+/**
+ * Whether the browser can find the first line of the block: it is in an atomic
+ * inline or out-of-flow box, which is not divided between pages.
+ */
+export function isInUndividedBox(nodeContext: Vtree.NodeContext): boolean {
+  for (let p = nodeContext.parent; p; p = p.parent) {
+    if (isSpecialInlineNodeContext(p) || isOutOfPagedFlow(p.viewNode)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+const nativeFirstLineStyles = new WeakMap<Document, string[]>();
+
+/**
+ * Leave the first line to the browser in a box that is not divided between
+ * pages: move the style of the `::first-line` view element to the real
+ * `::first-line` of its block. (Issue #2499)
+ */
+export function useNativeFirstLine(firstLine: HTMLElement): void {
+  const block = firstLine.parentElement;
+  const cssText = firstLine.style?.cssText;
+  if (
+    !block ||
+    !cssText ||
+    // In the inline element of `::first-n-lines()`
+    block.hasAttribute("data-adapt-pseudo")
+  ) {
+    return;
+  }
+  const document = firstLine.ownerDocument;
+  const styles = nativeFirstLineStyles.get(document) ?? [];
+  nativeFirstLineStyles.set(document, styles);
+  let index = styles.indexOf(cssText);
+  if (index < 0) {
+    index = styles.push(cssText) - 1;
+    const id = "vivliostyle-first-line-css";
+    let styleElement = document.getElementById(id);
+    if (!styleElement) {
+      styleElement = document.createElement("style");
+      styleElement.id = id;
+      document.head.appendChild(styleElement);
+    }
+    styleElement.append(
+      `[${FIRST_LINE_ATTR}="${index}"]::first-line { ${cssText} }\n`,
+    );
+  }
+  block.setAttribute(FIRST_LINE_ATTR, String(index));
+  firstLine.removeAttribute("style");
+}
+
+/** Whether the node is in a block changed by `useNativeFirstLine()` */
+export function hasNativeFirstLine(viewNode: Node | null | undefined): boolean {
+  return (
+    viewNode?.nodeType === 1 &&
+    !!(viewNode as Element).closest(`[${FIRST_LINE_ATTR}]`)
+  );
+}
+
+export function useNativeFirstLinesIn(root: Element): void {
+  root
+    .querySelectorAll<HTMLElement>('[data-adapt-pseudo="first-line"]')
+    .forEach(useNativeFirstLine);
 }
 
 /**

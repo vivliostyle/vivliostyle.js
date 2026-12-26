@@ -581,6 +581,9 @@ export class StyleInstance
       this.styler.styles,
       this.style.validatorSet,
     );
+    // For `quotes: auto` in the page context
+    cascadeInstance.lang =
+      Base.getLangAttribute(this.xmldoc.root)?.toLowerCase() ?? "";
 
     // Named page type at first page
     this.styler.cascade.currentPageType = this.styler.cascade.firstPageType;
@@ -615,7 +618,7 @@ export class StyleInstance
       }
 
       // Calculate calc()
-      this.styler.cascade.applyCalcFilter(pageStyle, this.styler.context);
+      this.styler.cascade.applyCalcFilter(pageStyle, this.styler.context, true);
 
       // Convert device-cmyk() to color(srgb ...)
       this.styler.cascade.applyCmykFilter(pageStyle);
@@ -863,6 +866,10 @@ export class StyleInstance
     if (isFunc) {
       if (name === "selector") {
         return this.evalSupportsSelector(value);
+      }
+      if (/^font-(tech|format)$/i.test(name)) {
+        // The browser loads the fonts
+        return CSS.supports(`${name}(${value})`);
       }
       return false;
     }
@@ -3695,6 +3702,7 @@ export class StyleInstance
     const isTocBox = page.container === page.bleedBox;
 
     this.pageBreaks = {};
+    this.styler.updateRootSizes(false);
     if (cp) {
       // The page may be laid out again after the following pages have changed
       // the states of the formatting contexts at its start (Issue #2313).
@@ -3810,7 +3818,11 @@ export class StyleInstance
     CssPage.resolveEmInPageStyle(cascadedPageStyle, this);
 
     // Calculate calc()
-    this.styler.cascade.applyCalcFilter(cascadedPageStyle, this.styler.context);
+    this.styler.cascade.applyCalcFilter(
+      cascadedPageStyle,
+      this.styler.context,
+      true,
+    );
 
     // Convert device-cmyk() to color(srgb ...)
     this.styler.cascade.applyCmykFilter(cascadedPageStyle);
@@ -4362,6 +4374,8 @@ export type StyleSource = StyleSheetParam & {
   // URL of the document that embeds the style sheet text, against which
   // fragment-only URLs are resolved (see CssParser.Parser.documentURL)
   documentURL?: string;
+  // Encoding of a style sheet file that does not declare it
+  encoding?: string;
 };
 
 function toStyleSource(
@@ -4664,6 +4678,7 @@ export class OPSDocStore extends Net.ResourceStore<XmlDoc.XMLDocHolder> {
               flavor: CssParser.StylesheetFlavor.AUTHOR,
               media,
               documentURL: url,
+              encoding: xmldoc.encoding,
             });
           } else if (localName == "link") {
             const href = elem.getAttribute("href");
@@ -4688,6 +4703,7 @@ export class OPSDocStore extends Net.ResourceStore<XmlDoc.XMLDocHolder> {
                 text: null,
                 media,
                 flavor: CssParser.StylesheetFlavor.AUTHOR,
+                encoding: elem.getAttribute("charset") || xmldoc.encoding,
               });
             }
           } else if (
@@ -4752,6 +4768,8 @@ export class OPSDocStore extends Net.ResourceStore<XmlDoc.XMLDocHolder> {
         key += sources[i].documentURL;
       }
       key += "^";
+      key += sources[i].encoding ?? "";
+      key += "^";
     }
     const style = this.styleByKey[key];
     if (style) {
@@ -4767,6 +4785,7 @@ export class OPSDocStore extends Net.ResourceStore<XmlDoc.XMLDocHolder> {
           .loop(() => {
             if (index < sources.length) {
               const source = sources[index++];
+              sph.fallbackEncoding = source.encoding;
               sph.startStylesheet(source.flavor);
               if (source.text != null) {
                 return CssParser.parseStylesheetFromText(

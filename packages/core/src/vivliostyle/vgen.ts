@@ -583,6 +583,30 @@ export function initIFrame(iframe: HTMLIFrameElement): void {
   );
 }
 
+/**
+ * Chromium does not apply the zoom of the page containers, which emulates a
+ * high pixel ratio, to embedded documents when it prints them. Set the same
+ * zoom in the document. (Issue #2726)
+ */
+export function zoomEmbeddedDocumentInPrint(
+  element: HTMLIFrameElement | HTMLObjectElement,
+  zoom: number,
+): void {
+  element.addEventListener("load", () => {
+    // null if the document is of another origin
+    const doc = element.contentDocument;
+    if (doc?.documentElement) {
+      const rootZoom =
+        parseFloat(
+          doc.defaultView?.getComputedStyle(doc.documentElement)["zoom"],
+        ) || 1;
+      const style = doc.createElementNS(Base.NS.XHTML, "style");
+      style.textContent = `@media print { :root { zoom: ${zoom * rootZoom} !important } }`;
+      (doc.head ?? doc.documentElement).appendChild(style);
+    }
+  });
+}
+
 export interface StylerProducer {
   getStylerForDoc(xmldoc: XmlDoc.XMLDocHolder): CssStyler.AbstractStyler;
 }
@@ -795,6 +819,81 @@ function isInlineWrapper(display: Css.Val): boolean {
   return /^(inline|inline flow|flow inline|contents)$/i.test(
     display.toString(),
   );
+}
+
+/**
+ * Whether the property on `::first-letter` takes priority over the same
+ * property on the inline boxes that the first letter is in.
+ */
+function isOverriddenByFirstLetter(name: string): boolean {
+  return CssCascade.isInherited(name) && !name.startsWith("--");
+}
+
+/**
+ * Override the properties of an inline box that `::first-letter` specifies.
+ * `::first-letter` is inside the inline boxes that the first letter is in, but
+ * its view is outside them. (Issue #2514)
+ */
+function giveWayToFirstLetter(
+  computedStyle: { [key: string]: Css.Val },
+  letterStyle: { [key: string]: Css.Val },
+): void {
+  if (
+    Display.isAbsolutelyPositioned(computedStyle["position"] as Css.Ident) ||
+    isFloatSide(computedStyle["float"])
+  ) {
+    return; // not in the first letter
+  }
+  const isUnset = (name: string, noneValue: string) =>
+    !letterStyle[name] ||
+    CssCascade.hasKeywordName(letterStyle[name], "initial") ||
+    CssCascade.hasKeywordName(letterStyle[name], "unset") ||
+    CssCascade.hasKeywordName(letterStyle[name], noneValue);
+  const hasBackground =
+    !isUnset("background-color", "transparent") ||
+    !isUnset("background-image", "none");
+  for (const name of Object.keys(computedStyle)) {
+    if (name.startsWith("background-")) {
+      if (hasBackground) {
+        computedStyle[name] = Css.ident.initial;
+      }
+      continue;
+    }
+    const letterValue = letterStyle[name];
+    if (
+      !letterValue ||
+      !isOverriddenByFirstLetter(name) ||
+      CssCascade.isInheritingValue(name, letterValue) ||
+      (Css.isDefaultingValue(letterValue) &&
+        !CssCascade.hasKeywordName(letterValue, "initial"))
+    ) {
+      continue;
+    }
+    if (name === "font-size") {
+      const value = computedStyle[name];
+      const isRelative = (val: Css.Val) =>
+        val instanceof Css.Numeric
+          ? /^(%|em|ex|cap|ch|ic|lh)$/.test(val.unit)
+          : val instanceof Css.Ident
+            ? /^(larger|smaller)$/i.test(val.name)
+            : !(val instanceof Css.Num); // not `0`
+      if (isRelative(letterValue)) {
+        if (
+          letterValue instanceof Css.Numeric &&
+          /^(%|em)$/.test(letterValue.unit) &&
+          value instanceof Css.Numeric &&
+          !isRelative(value)
+        ) {
+          const ratio =
+            letterValue.unit === "%" ? letterValue.num / 100 : letterValue.num;
+          computedStyle[name] = new Css.Numeric(value.num * ratio, value.unit);
+        }
+        continue;
+      }
+    }
+    // Set the value: a link or <b> has a style of the browser to override
+    computedStyle[name] = Css.ident.inherit;
+  }
 }
 
 /**
@@ -2814,16 +2913,26 @@ export class ViewFactory
           );
         }
       }
+      const styler = p.shadowContext?.styler ?? this.styler;
+      const style = CssCascade.flattenCascadedStyle(
+        styler.getStyle(p.sourceNode as Element, false),
+        this.context,
+        this.regionIds,
+        this.isFootnote,
+      );
+      // Restore the properties that ::first-letter overrides in the original
+      for (const name of Object.keys(letter.firstPseudo.style)) {
+        let value =
+          isOverriddenByFirstLetter(name) &&
+          style[name]?.evaluate(this.context, name);
+        if (value && name === "font-family") {
+          value = this.docFaces.filterFontFamily(value);
+        }
+        if (value) wrapper.style.setProperty(name, value.toString());
+      }
       if (p.containingBlockForAbsolute) {
         // Resolve em offsets against the wrapper's own font, not the
         // enlarged first-letter font of the original fragment.
-        const styler = p.shadowContext?.styler ?? this.styler;
-        const style = CssCascade.flattenCascadedStyle(
-          styler.getStyle(p.sourceNode as Element, false),
-          this.context,
-          this.regionIds,
-          this.isFootnote,
-        );
         for (const name of Object.keys(
           Vtree.delayedPropsIfRelativePositioned,
         )) {
@@ -3110,6 +3219,9 @@ export class ViewFactory
       cascadedMargins,
     );
     nodeContext.vertical = nodeContext.writingMode !== "horizontal-tb";
+    if (nodeContext.parent?.firstPseudo?.count === 0) {
+      giveWayToFirstLetter(computedStyle, nodeContext.parent.firstPseudo.style);
+    }
     if (
       floatReference &&
       PageFloats.isPageFloat(floatReference) &&
@@ -3607,7 +3719,11 @@ export class ViewFactory
           ? footnotePolicy
           : null;
       const firstPseudo = computedStyle["x-first-pseudo"] as Css.Int;
-      if (firstPseudo) {
+      if (
+        firstPseudo &&
+        // The browser finds the first line in such a box (Issue #2499)
+        !(firstPseudo.num > 0 && LayoutHelper.isInUndividedBox(nodeContext))
+      ) {
         const outerPseudo = nodeContext.parent
           ? nodeContext.parent.firstPseudo
           : null;
@@ -3615,6 +3731,7 @@ export class ViewFactory
           outerPseudo,
           /** Css.Int */
           firstPseudo.num,
+          computedStyle,
         );
       }
       if (!nodeContext.inline) {
@@ -3910,6 +4027,17 @@ export class ViewFactory
           result.namespaceURI == Base.NS.XHTML
         ) {
           initIFrame(result as HTMLIFrameElement);
+        }
+        if (
+          /^(iframe|object)$/.test(result.localName) &&
+          result.namespaceURI == Base.NS.XHTML &&
+          this.viewport.pixelRatio > 0 &&
+          Base.browserType === "chromium"
+        ) {
+          zoomEmbeddedDocumentInPrint(
+            result as HTMLIFrameElement | HTMLObjectElement,
+            this.viewport.pixelRatio,
+          );
         }
         const imageResolution = nodeContext.inheritedProps[
           "image-resolution"
@@ -5219,6 +5347,9 @@ export class ViewFactory
               this.viewNode as HTMLElement,
               parent as HTMLElement,
             );
+            if (LayoutHelper.isInUndividedBox(nodeContext)) {
+              LayoutHelper.useNativeFirstLine(this.viewNode as HTMLElement);
+            }
           }
 
           // Fix overflow caused by forced column breaks
@@ -6855,6 +6986,10 @@ export class ViewFactory
     // Inline ancestors can be reused outside ::first-letter. Keep the
     // relative unit so each fragment resolves it against its own parent.
     if (this.nodeContext?.parent?.firstPseudo?.count === 0) return null;
+    // The font size may differ between the first line and the others.
+    if (LayoutHelper.hasNativeFirstLine(this.nodeContext?.parent?.viewNode)) {
+      return null;
+    }
     const parentStyle = this.getParentViewStyle();
     const parentFontSize = this.getParentComputedMetrics(parentStyle).fontSize;
 
@@ -7015,12 +7150,10 @@ export class ViewFactory
           child.shadowContext = pn.shadowContext;
           child.nodeShadow = pn.nodeShadow;
           child.shadowSibling = pn.shadowSibling ?? shadowSibling;
-          if (
-            firstPseudo?.count === 0 &&
-            child.shadowSibling?.firstPseudo === firstPseudo
-          ) {
+          if (firstPseudo && child.shadowSibling?.firstPseudo === firstPseudo) {
             // Resume generated content under the rebuilt parent. Returning
-            // to the old ::first-letter here can lose the next text node.
+            // to the old ::first-letter or ::first-line here can lose the next
+            // text node or put the content before it.
             const old = child.shadowSibling;
             const sibling = Vtree.NodeContext.siblingOf(
               old.sourceNode,

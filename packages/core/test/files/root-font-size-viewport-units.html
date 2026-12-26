@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Root font size in viewport units (Issue #2511)</title>
+    <style>
+      @page {
+        size: 500px 400px;
+        margin: 50px;
+      }
+      @page wide {
+        size: 900px 500px;
+      }
+      html {
+        font-size: calc(5vw + 1rem - 16px);
+        line-height: 8vw;
+        width: calc(20rem);
+      }
+      body {
+        margin: 0;
+      }
+      p {
+        margin: 0;
+      }
+      .rem,
+      .em,
+      .rlh,
+      .calc {
+        height: 1rem;
+        margin-bottom: 10px;
+        background: lime;
+      }
+      .rem {
+        width: 10rem;
+      }
+      .em {
+        width: 10em;
+      }
+      .calc {
+        width: calc(5rem + 25vw);
+      }
+      .rlh {
+        width: 6.25rlh;
+      }
+      .wide {
+        page: wide;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The green bars must be half as wide as the page area.</p>
+    <div class="rem"></div>
+    <div class="em"></div>
+    <div class="calc"></div>
+    <div class="rlh"></div>
+    <p style="font-size: 1rem">Same font size</p>
+    <div class="wide">
+      <p>Also on this wider page.</p>
+      <div class="rem"></div>
+      <div class="em"></div>
+      <div class="calc"></div>
+      <div class="rlh"></div>
+      <p style="font-size: 1rem">Same font size</p>
+    </div>
+  </body>
+</html>

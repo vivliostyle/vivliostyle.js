@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>font-tech() and font-format() in @supports (Issue #2553)</title>
+    <style>
+      p {
+        color: red;
+      }
+      @supports font-tech(features-opentype) {
+        .tech {
+          color: green;
+        }
+      }
+      @supports font-format(opentype) and (color: green) {
+        .format {
+          color: green;
+        }
+      }
+      @supports not font-tech(unknown) {
+        .not-tech {
+          color: green;
+        }
+      }
+      @supports not font-format("opentype") {
+        .not-format {
+          color: green;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>All lines below should be green</h1>
+    <p class="tech">font-tech(features-opentype)</p>
+    <p class="format">font-format(opentype) and (color: green)</p>
+    <p class="not-tech">not font-tech(unknown)</p>
+    <p class="not-format">not font-format("opentype")</p>
+  </body>
+</html>

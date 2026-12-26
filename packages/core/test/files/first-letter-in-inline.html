@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>::first-letter in inline elements with their own style (Issue #2514)</title>
+    <style>
+      @page {
+        size: 480px 720px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/30px sans-serif;
+      }
+      p,
+      ul {
+        margin: 0 0 6px;
+        padding: 0;
+        list-style-position: inside;
+      }
+      .letter::first-letter {
+        color: red;
+        font-size: 150%;
+      }
+      .fixed::first-letter {
+        color: red;
+        font: bold 24px serif;
+        background: yellow;
+      }
+      .inline::first-letter {
+        color: currentColor;
+        font-size: 150%;
+        background: none;
+      }
+      .green {
+        color: green;
+      }
+      .large {
+        font-size: 20px;
+      }
+      .small {
+        font-size: 80%;
+      }
+      .marked {
+        background: linear-gradient(lightblue, lightblue);
+        font-weight: normal;
+      }
+      .before::before {
+        content: "Before ";
+        color: green;
+      }
+      .float {
+        float: right;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The first letter of each line below is red and larger than the text after it.</p>
+    <p class="letter"><span class="green">Green</span> text</p>
+    <p class="letter"><span class="large">Large</span> text</p>
+    <p class="letter"><span class="small">Small</span> text</p>
+    <p class="letter"><span class="large"><i class="green">Nested</i> large</span> text</p>
+    <p class="letter before">the text</p>
+    <p class="letter"><span class="before">the text</span></p>
+    <ul>
+      <li class="letter before">the item</li>
+    </ul>
+    <p class="letter"><a href="#" class="green">Link</a> text</p>
+    <p class="letter">
+      <span class="green"><span class="float">green float</span>Float</span> text
+    </p>
+    <p class="letter">
+      <span class="green" style="float: initial">Not a float</span> text
+    </p>
+    <p>The first letters below are also bold and on yellow.</p>
+    <p class="fixed"><span class="green large marked">Green</span> text</p>
+    <p class="fixed before">the text</p>
+    <p>The first letter below is green and large, on light blue.</p>
+    <p class="inline"><span class="green marked">Green</span> text</p>
+  </body>
+</html>

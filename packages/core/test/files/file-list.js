@@ -237,12 +237,20 @@ module.exports = [
     category: "CSS parsing",
     files: [
       {
+        file: "stylesheet-encodings.html",
+        title: "Encodings of style sheets (Issue #2525)",
+      },
+      {
         file: "css-parse-error/gradient-background-image.html",
         title: "Gradient background-image (PR #142)",
       },
       {
         file: "import-supports.html",
         title: "@import with supports() (Issue #2477)",
+      },
+      {
+        file: "supports-font.html",
+        title: "font-tech() and font-format() in @supports (Issue #2553)",
       },
       {
         file: "css-parse-error/forgiving-selector-list.html",
@@ -434,6 +442,10 @@ module.exports = [
         title: "rem/rlh with font shorthand var() calc() (Issue #1955)",
       },
       {
+        file: "root-font-size-viewport-units.html",
+        title: "Root font size in viewport units (Issue #2511)",
+      },
+      {
         file: "rem_in_page_margin.html",
         title: "rem in page margin (PR #160)",
       },
@@ -523,6 +535,10 @@ module.exports = [
       {
         file: "font-size-invalid-unit-root.html",
         title: "Root font size from an invalid substituted unit (PR #2176)",
+      },
+      {
+        file: "property-rule.html",
+        title: "@property (Issue #2607)",
       },
       {
         file: "defaulting-keyword-from-var.html",
@@ -1616,6 +1632,10 @@ module.exports = [
     category: "Page properties and margin boxes",
     files: [
       {
+        file: "margin-boxes-percentage-padding.html",
+        title: "Percentage padding of page-margin boxes (Issue #2741)",
+      },
+      {
         file: "margin-boxes-empty.html",
         title: "Sizes of empty page-margin boxes (Issue #2502)",
       },
@@ -1647,6 +1667,10 @@ module.exports = [
       {
         file: "content-in-page-margin-box.html",
         title: "Content in page margin box (PR #316)",
+      },
+      {
+        file: "margin-boxes-position.html",
+        title: "position property on page-margin boxes (Issue #2503)",
       },
       {
         file: "quotes-in-page-margin-box.html",
@@ -1763,6 +1787,11 @@ module.exports = [
           "::first-letter after punctuation in another inline element (Issue #1578, Issue #2698)",
       },
       {
+        file: "first-letter-in-inline.html",
+        title:
+          "::first-letter in inline elements with their own style (Issue #2514)",
+      },
+      {
         file: "first-letter-nested.html",
         title:
           "::first-letter inside a nested block or ruby (Issue #2431, Issue #2623)",
@@ -1778,6 +1807,11 @@ module.exports = [
           "::first-line inside a nested block or starting with ruby (Issue #2432, Issue #2486)",
       },
       {
+        file: "first-line-tall-text.html",
+        title:
+          "::first-line with text taller than the line height (Issue #2818)",
+      },
+      {
         file: "first-letter-line-in-table-cells.html",
         title:
           "::first-letter and ::first-line in table cells (Issue #2507, Issue #2548)",
@@ -1791,13 +1825,26 @@ module.exports = [
         title: "::first-line line-height on the first line box (PR #2203)",
       },
       {
+        file: "first-line-in-undivided-boxes.html",
+        title:
+          "::first-line in inline-block, float, flex, grid and table (Issue #2499)",
+      },
+      {
         file: "first-line-next-block-pushed.html",
         title:
           "Block after ::first-line is not pushed to the next page (PR #2205)",
       },
       {
+        file: "first-line-with-after.html",
+        title: "::after of a block with ::first-line (Issue #2485)",
+      },
+      {
         file: "first-line-newline.html",
         title: "::first-line when the first line is empty (Issue #2429)",
+      },
+      {
+        file: "quotes-auto-language.html",
+        title: "quotes: auto by language (Issue #2484)",
       },
       {
         file: "close-quote-without-open-quote.html",
@@ -2324,6 +2371,10 @@ module.exports = [
           "valign, bgcolor and text attributes (Issue #2556, Issue #2578, Issue #2620)",
       },
       {
+        file: "table/rules-attribute.html",
+        title: "rules and border attributes of tables (Issue #2515)",
+      },
+      {
         file: "table/cellspacing.html",
         title: "The cellspacing attribute of tables (Issue #2444)",
       },
@@ -2481,6 +2532,10 @@ module.exports = [
         file: "table/table-cell-fixed-height-content-vertical.html",
         title:
           "Lines past the end of a box with a specified block size in a table cell, vertical-rl (Issue #2708)",
+      },
+      {
+        file: "table/float-after-repeated-header.html",
+        title: "Floats after repeated headers and footers (Issue #2833)",
       },
     ],
   },
@@ -2724,6 +2779,15 @@ module.exports = [
       {
         file: "float-in-table.html",
         title: "Floats directly in tables (Issue #2695, #2542)",
+      },
+      {
+        file: "float-negative-margin-parent.html",
+        title: "Floats in blocks with negative margins (Issue #2569)",
+      },
+      {
+        file: "float-negative-margin-parent-vertical.html",
+        title:
+          "Floats in blocks with negative margins in vertical writing mode (Issue #2569)",
       },
     ],
   },

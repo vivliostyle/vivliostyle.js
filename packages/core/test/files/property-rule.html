@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>@property (Issue #2607)</title>
+    <style>
+      @property --color {
+        syntax: "<color>";
+        inherits: true;
+        initial-value: green;
+      }
+      @property --box {
+        syntax: "*";
+        inherits: false;
+        initial-value: 1px solid green;
+      }
+      @property --length {
+        syntax: "<length>";
+        inherits: false;
+        initial-value: 2px;
+      }
+      @property --none {
+        syntax: "*";
+        inherits: false;
+      }
+      @property --align {
+        syntax: "left | right";
+        inherits: true;
+        initial-value: left;
+      }
+      @page {
+        size: 480px 640px;
+        margin: 60px 40px;
+        @top-center {
+          content: "Green";
+          color: var(--color);
+        }
+      }
+      p {
+        margin: 0 0 12px;
+        color: var(--color, red);
+      }
+      .invalid {
+        --color: 1em;
+        --align: middle;
+        text-align: var(--align);
+      }
+      .blue {
+        --color: blue;
+      }
+      .initial {
+        --color: initial;
+      }
+      .box,
+      .box span {
+        padding: 0 4px;
+        border: var(--box);
+      }
+      .thick {
+        --box: 4px solid blue;
+      }
+      .inherit {
+        --box: inherit;
+      }
+      .length {
+        --length: red;
+        border-bottom: var(--length) solid green;
+      }
+      .none {
+        --none: red;
+        color: green;
+      }
+      .none span {
+        color: var(--none, green);
+      }
+      .before {
+        --box: 4px solid blue;
+      }
+      .before::before {
+        content: "Thin green border";
+        border: var(--box);
+      }
+    </style>
+  </head>
+  <body>
+    <p>Green: the initial value</p>
+    <p class="invalid">Green, at the left: the value is not a color</p>
+    <div class="blue">
+      <p>Blue: inherited</p>
+      <p class="invalid">Blue: the value is not a color</p>
+      <p class="initial">Green: the initial value</p>
+    </div>
+    <p class="box thick">
+      Thick blue border, <span>thin green border</span>,
+      <span class="inherit">thick blue border</span>
+    </p>
+    <p class="length">Thin green line below: the value is not a length</p>
+    <p class="none"><span>Green: not inherited, no initial value</span></p>
+    <p class="before"></p>
+  </body>
+</html>

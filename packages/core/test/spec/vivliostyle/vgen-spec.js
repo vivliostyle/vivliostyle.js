@@ -245,14 +245,22 @@ describe("vgen", function () {
         .createSpy()
         .and.callFake((event) => event.preventDefault()),
     };
-    const letter = {};
+    const letter = {
+      firstPseudo: { count: 0, style: { color: Css.getName("red") } },
+    };
     const anchor = document.createElement("a");
+    anchor.style.color = "inherit"; // overridden by ::first-letter
     anchor.id = "original";
     anchor.lang = "fr";
     anchor.dir = "ltr";
     anchor.href = "#resolved";
     factory.viewport = { window };
     factory.xmldoc = { url: document.URL };
+    factory.styler = {
+      getStyle: () => ({
+        color: new CssCascade.CascadeValue(Css.getName("green"), 0),
+      }),
+    };
     factory.nodeContext = { parent: { firstPseudo: { count: 0 } } };
     factory.getParentComputedMetrics = () => ({ fontSize: 32, lineHeight: 40 });
     factory.applyComputedStyles(anchor, {
@@ -272,6 +280,7 @@ describe("vgen", function () {
     expect(wrapper.dir).toBe("ltr");
     expect(wrapper.style.fontSize).toBe("1.5em");
     expect(wrapper.style.lineHeight).toBe("1.2lh");
+    expect(wrapper.style.color).toBe("green");
     note.click();
     expect(factory.page.hrefHandler).toHaveBeenCalledTimes(1);
   });
@@ -2134,6 +2143,26 @@ describe("vgen", function () {
       );
       expect(fontSize.toString()).toBe("32px");
       expect(style["line-height"].value.toString()).toBe("1");
+    });
+  });
+
+  describe("zoomEmbeddedDocumentInPrint (Issue #2726)", function () {
+    it("zooms the embedded document in print only", function (done) {
+      const iframe = document.createElement("iframe");
+      iframe.srcdoc = '<html style="zoom: 2"><p>Text</p>';
+      Vgen.zoomEmbeddedDocumentInPrint(iframe, 8);
+      iframe.addEventListener("load", () => {
+        const doc = iframe.contentDocument;
+        const [rule] = doc.styleSheets[0].cssRules;
+        expect(rule.media.mediaText).toBe("print");
+        expect(rule.cssRules[0].style.zoom).toBe("16");
+        expect(doc.defaultView.getComputedStyle(doc.documentElement).zoom).toBe(
+          "2",
+        );
+        iframe.remove();
+        done();
+      });
+      document.body.appendChild(iframe);
     });
   });
 });

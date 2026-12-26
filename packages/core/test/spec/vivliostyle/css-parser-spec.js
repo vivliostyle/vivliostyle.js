@@ -1884,6 +1884,18 @@ describe("css-parser", function () {
       });
     });
 
+    describe("@property parsing", function () {
+      it("passes the text of the rule", function (done) {
+        spyOn(handler, "propertyRule");
+        const rule =
+          '@property --a { syntax: "*"; inherits: false; initial-value: {}; }';
+        parse(done, `${rule} @property --b;`, function () {
+          expect(handler.propertyRule.calls.allArgs()).toEqual([[rule]]);
+          expect(handler.error).toHaveBeenCalledTimes(1);
+        });
+      });
+    });
+
     describe("@layer parsing", function () {
       beforeEach(function () {
         spyOn(handler, "startLayerRule");

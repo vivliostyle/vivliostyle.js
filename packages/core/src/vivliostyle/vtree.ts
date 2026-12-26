@@ -922,11 +922,13 @@ export function isSameShadowContext(
 /**
  * Information about :first-letter or :first-line pseudoelements
  * @param count 0 - first-letter, 1 or more - first line(s)
+ * @param style computed style of the pseudoelement
  */
 export class FirstPseudo implements Vtree.FirstPseudo {
   constructor(
     public readonly outer: FirstPseudo | null,
     public readonly count: number,
+    public readonly style: { [key: string]: Css.Val } = {},
   ) {}
 }
 

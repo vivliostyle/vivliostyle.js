@@ -1853,12 +1853,18 @@ export class PageBoxInstance<P extends PageBox = PageBox<any>> {
         const rootQuotes = CssCascade.getProp(docElementStyle, "quotes");
         inheritedQuotes = CssCascade.resolveQuotes(
           pageMaster.style["quotes"],
-          CssCascade.resolveQuotes(rootQuotes?.evaluate(cascade.context)),
+          CssCascade.resolveQuotes(
+            rootQuotes?.evaluate(cascade.context),
+            savedQuotes,
+            cascade.lang,
+          ),
+          cascade.lang,
         );
       }
       cascade.quotes = CssCascade.resolveQuotes(
         this.style["quotes"],
         inheritedQuotes,
+        cascade.lang,
       );
       // Each page box evaluates its generated content at its own quote depth.
       cascade.quoteDepth = 0;

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Percentage padding of page-margin boxes (Issue #2741)</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 40px 60px;
+        @top-left-corner {
+          content: "a";
+          border: 1px solid;
+          padding: 5%;
+        }
+        @top-left {
+          content: "b";
+          border: 1px solid;
+          padding: 5%;
+        }
+        @top-right {
+          content: "c";
+          border: 1px solid;
+          padding: 5%;
+          width: 30px;
+        }
+        @bottom-right-corner {
+          content: "d";
+          border: 1px solid;
+          padding: 5%;
+        }
+        @left-top {
+          content: "e";
+          border: 1px solid;
+          padding: 10% 5%;
+        }
+        @right-middle {
+          content: "f";
+          border: 1px solid;
+          padding: calc(5% + 1px);
+        }
+      }
+      body {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    The boxes with borders fill the page margins and do not overlap this text or
+    extend beyond the page.
+  </body>
+</html>

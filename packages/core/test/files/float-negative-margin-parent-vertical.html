@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Floats in blocks with negative margins in vertical writing mode (Issue #2569)</title>
+    <style>
+      @page {
+        size: 480px 480px;
+        margin: 60px;
+      }
+      html {
+        writing-mode: vertical-rl;
+      }
+      body {
+        line-height: 20px;
+      }
+      p {
+        margin: 0;
+      }
+      .block {
+        margin-block-end: 40px;
+        outline: 1px solid blue;
+      }
+      .wide {
+        margin-inline: -40px;
+      }
+      .left,
+      .right {
+        float: left;
+        width: 50px;
+        height: 60px;
+        background: #aaf;
+      }
+      .right {
+        float: right;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="block" style="margin-top: -40px">
+      <div class="left"></div>
+      The float is at the top edge of the blue box, which begins in the page
+      margin.
+    </div>
+    <div class="block" style="margin-bottom: -40px">
+      <div class="right"></div>
+      The float is at the bottom edge of the blue box, which ends in the page
+      margin.
+    </div>
+    <div class="block wide">
+      <div class="right"></div>
+      <div class="left"></div>
+      <div class="left"></div>
+      The floats are at both edges of the blue box, and the text is between
+      them. It continues below the floats in the full width of the box.
+    </div>
+    <div class="block wide" style="position: relative" dir="rtl">
+      <div class="right"></div>
+      <div class="left"></div>
+      The floats are at both edges of the blue box.
+    </div>
+    <div class="block" style="margin-top: -40px">
+      <div style="height: 160px">
+        <div class="left"></div>
+        <div class="right"></div>
+        <div class="left"></div>
+      </div>
+    </div>
+  </body>
+</html>
