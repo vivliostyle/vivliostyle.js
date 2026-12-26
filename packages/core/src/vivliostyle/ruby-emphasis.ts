@@ -26,6 +26,7 @@ import * as CssLogicalUtil from "./css-logical-util";
 import * as Css from "./css";
 import * as CssCascade from "./css-cascade";
 import * as Display from "./display";
+import * as RangeClientRects from "./range-client-rects";
 import { Vtree } from "./types";
 
 const viewContexts = new WeakMap<
@@ -645,9 +646,11 @@ function inlineEndLeading(
     ) {
       return Infinity;
     }
-    const range = node.ownerDocument.createRange();
-    range.selectNodeContents(node);
-    return isOnLastLine(layout.getRangeClientRects(range)) ? 0 : Infinity;
+    const rects = RangeClientRects.getLayoutClientRectsOfNodeContents(
+      layout,
+      node,
+    );
+    return isOnLastLine(rects) ? 0 : Infinity;
   }
   const element = node as Element;
   const style = layout.getElementComputedStyle(element);
@@ -803,8 +806,6 @@ function webkitRubyMargins(
   const vertical = style.writingMode !== "horizontal-tb";
   const size = parseFloat(style.fontSize);
   const leading = parseFloat(annotation.getAttribute("data-viv-ruby-start"));
-  const range = annotation.ownerDocument.createRange();
-  range.selectNodeContents(annotation);
   // How much the text areas extend beyond the font size on each side. Larger
   // text in the base (e.g., the first letter) is not an extent of the font.
   const extent = (rects: Vtree.ClientRect[], fontSize: number) =>
@@ -815,7 +816,10 @@ function webkitRubyMargins(
         .filter((height) => height < 1.6 * fontSize)
         .map((height) => (height - fontSize) / 2),
     );
-  const rubyExtent = extent(layout.getRangeClientRects(range), size);
+  const rubyExtent = extent(
+    RangeClientRects.getLayoutClientRectsOfNodeContents(layout, annotation),
+    size,
+  );
   const baseExtent = extent(
     annotationBases(annotation, layout),
     parseFloat(
