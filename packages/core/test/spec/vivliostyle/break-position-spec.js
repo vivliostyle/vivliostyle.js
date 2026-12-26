@@ -73,6 +73,7 @@ function createColumn(rects) {
     collectElementsOffset: () => [],
     isOverflown: (edge) => edge > 200,
     getBoxDir: () => 1,
+    getAfterEdge: (rect) => rect.bottom,
     findEdgeBreakPosition: (bp) => bp.position,
   };
 }
@@ -172,6 +173,48 @@ describe("break-position", function () {
 
       expect(bp.findAcceptableBreak(column, 0)).toBeNull();
       expect(bp.overflows).toBe(true);
+    });
+  });
+
+  describe("at a forced break in a table cell (Issue #2904)", function () {
+    // The element after the break and its parent have been removed from the
+    // view. The content before it has two lines.
+    function breakAfterLines(rects) {
+      const container = document.createElement("div");
+      DomUtil.getDummyContainer().appendChild(container);
+      const parent = { viewNode: container, parent: null };
+      const removedParent = { viewNode: document.createElement("div"), parent };
+      const position = {
+        viewNode: document.createElement("p"),
+        parent: removedParent,
+        after: false,
+        breakPenalty: 0,
+      };
+      removedParent.viewNode.appendChild(position.viewNode);
+      parent.breakPenalty = removedParent.breakPenalty = 0;
+      removedParent.formattingContext = {};
+      const column = createColumn(new Map());
+      column.pageBreakType = "page";
+      column.clientLayout.getRangeClientRects = (range) => {
+        expect(range.startContainer).toBe(container);
+        return rects;
+      };
+      const bp = new BreakPosition.EdgeBreakPosition(position, null, false, 0);
+      const nodeContext = bp.findAcceptableBreak(column, 0);
+      expect(bp.overflows).toBe(nodeContext === null);
+      return nodeContext === position;
+    }
+
+    it("fits if the content before it fits", function () {
+      const first = createRect(0, 0, 100, 180);
+      const last = createRect(0, 180, 100, 200);
+      expect(breakAfterLines([first, last])).toBe(true);
+    });
+
+    it("overflows if the content before it does not fit", function () {
+      const first = createRect(0, 0, 100, 200);
+      const last = createRect(BIG_GAP, 0, BIG_GAP + 100, 20);
+      expect(breakAfterLines([first, last])).toBe(false);
     });
   });
 });
