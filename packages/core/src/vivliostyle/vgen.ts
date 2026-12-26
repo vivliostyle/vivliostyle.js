@@ -4680,6 +4680,14 @@ export class ViewFactory
         } finally {
           this.computedStyleParentViewNodeOverride = null;
         }
+        if (
+          nodeContext.inline &&
+          nodeContext.parent?.vertical &&
+          (LayoutHelper.REPLACED_OR_CONTROL.test(result.localName) ||
+            /^inline-/.test(Display.normalizeDisplay(display)))
+        ) {
+          LayoutHelper.keepAtomicInlineInColumn(result as HTMLElement);
+        }
         if (markerHostContext?.viewNode && nodeContext.parent?.viewNode) {
           inheritMovedMarkerStyle(
             result as HTMLElement,

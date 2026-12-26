@@ -1573,6 +1573,10 @@ module.exports = [
         title: "Orthogonal blocks in parents with a maximum size (Issue #2594)",
       },
       {
+        file: "writing-mode/vertical-tall-inline-boxes.html",
+        title: "Tall inline boxes in vertical writing mode (Issue #2778)",
+      },
+      {
         file: "writing-mode/orthogonal-inline-sizing.html",
         title: "Orthogonal intrinsic and percentage sizing (PR #2240)",
       },

@@ -953,6 +953,18 @@ export const REPLACED_OR_CONTROL =
   /^(img|svg|video|canvas|iframe|object|embed|input|select|textarea|button|audio)$/;
 
 /**
+ * WebKit compares the height of an atomic inline box, not its width, with the
+ * rest of the column in vertical writing modes, and moves the line of a tall
+ * box to the next column, except if the box is, e.g., a stacking context.
+ * (Issue #2778)
+ */
+export function keepAtomicInlineInColumn(element: HTMLElement): void {
+  if (Base.browserType === "webkit") {
+    element.style.isolation = "isolate";
+  }
+}
+
+/**
  * Whether a box, except an absolutely positioned one, which may have another
  * containing block, has a percentage in its block size properties.
  */
