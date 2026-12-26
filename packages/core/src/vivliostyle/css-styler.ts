@@ -610,6 +610,8 @@ export class Styler implements AbstractStyler {
   primaryStack = [] as boolean[];
   rootBackgroundAssigned: boolean = false;
   rootLayoutAssigned: boolean = false;
+  /** Styles of the root element and of the body element */
+  private topElementStyles: CssCascade.ElementStyle[] = [];
   /** The root sizes that were determined without a page area. */
   private initialRootSizes: {
     style: CssCascade.ElementStyle;
@@ -894,19 +896,23 @@ export class Styler implements AbstractStyler {
         this.rootBackgroundAssigned = true;
       }
     }
-    if (!this.rootLayoutAssigned) {
-      if (this.hasSpecifiedInlineSize(elemStyle)) {
-        // Its columns, and those of the body element in it, are not as wide as
-        // the columns of the page would be. (Issue #2461)
-        this.rootLayoutAssigned = true;
-      } else if (
-        columnProps.some((name) =>
-          this.hasProp(elemStyle, this.validatorSet.layoutProps, name),
+    this.topElementStyles.push(elemStyle);
+    if (
+      !this.rootLayoutAssigned &&
+      columnProps.some((name) =>
+        this.hasProp(elemStyle, this.validatorSet.layoutProps, name),
+      )
+    ) {
+      // In an element with a specified inline size, the columns are not as wide
+      // as the columns of the page would be. (Issue #2461)
+      if (
+        !this.topElementStyles.some((style) =>
+          this.hasSpecifiedInlineSize(style),
         )
       ) {
         this.transferPropsToRoot(elemStyle, this.validatorSet.layoutProps);
-        this.rootLayoutAssigned = true;
       }
+      this.rootLayoutAssigned = true;
     }
   }
 

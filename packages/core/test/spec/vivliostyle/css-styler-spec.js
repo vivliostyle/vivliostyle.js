@@ -89,6 +89,7 @@ describe("css-styler", function () {
       styler.context = {};
       styler.rootStyle = {};
       styler.bodyPropagatedStyle = {};
+      styler.topElementStyles = [];
       styler.validatorSet = {
         backgroundProps: new Map(),
         layoutProps: new Map([["column-count", Css.ident.auto]]),
@@ -155,6 +156,17 @@ describe("css-styler", function () {
         elementsWithColumns(horizontal, { ...columns, ...vertical, ...size });
       expect(elementsWithSizedBody({ height: px })).toEqual([false, true]);
       expect(elementsWithSizedBody({ width: px })).toEqual([false, false]);
+
+      // The writing mode of the body element is used for the root element too.
+      const verticalBody = { ...columns, ...vertical };
+      expect(elementsWithColumns({ width: px }, verticalBody)).toEqual([
+        false,
+        false,
+      ]);
+      expect(elementsWithColumns({ height: px }, verticalBody)).toEqual([
+        false,
+        true,
+      ]);
     });
 
     it("uses the size that wins in the cascade", function () {
@@ -190,6 +202,7 @@ describe("css-styler", function () {
       styler.context = {};
       styler.rootStyle = {};
       styler.bodyPropagatedStyle = {};
+      styler.topElementStyles = [];
       styler.validatorSet = {
         backgroundProps: new Map(),
         layoutProps: new Map(),
