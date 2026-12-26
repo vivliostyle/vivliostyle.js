@@ -481,6 +481,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-in-hidden-elements.html&zoom=1&spread=false
   diffPages:
     - 2
+- id: "0074"
+  category: CSS parsing
+  title: "Brackets and spaces in url() (Issue #2845)"
+  file: css-parse-error/url-with-brackets.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2850 (Issue #2845)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2845-url-braces-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/css-parse-error/url-with-brackets.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/css-parse-error/url-with-brackets.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0075"
   category: CSS parsing
   title: "<!-- and --> in style sheets (Issue #2563)"
