@@ -6421,10 +6421,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * content after the block, add a box that separates them. (Issue #2595)
    */
   private keepMarginAfterClearance(parent: HTMLElement): void {
-    const clearance = this.pendingClearances.find(
-      ({ element, spacer }) =>
-        element.parentNode === parent && spacer.style.display !== "none",
-    );
+    const clearance = this.pendingClearances
+      .filter(
+        ({ element, spacer }) =>
+          element.parentNode === parent && spacer.style.display !== "none",
+      )
+      .pop();
     if (!clearance) {
       return;
     }
@@ -6433,9 +6435,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       element;
       element = element.nextElementSibling
     ) {
+      if (LayoutHelper.isCssOutOfFlow(element)) {
+        continue;
+      }
+      const { display, overflowX } =
+        this.clientLayout.getElementComputedStyle(element);
       if (
-        !LayoutHelper.isCssOutOfFlow(element) &&
-        this.getBoxSize(this.clientLayout.getElementClientRect(element)) > 0
+        this.getBoxSize(this.clientLayout.getElementClientRect(element)) > 0 ||
+        // Margins do not collapse through a block formatting context.
+        /^(flow-root|table|flex|grid)$/.test(display) ||
+        !/^(visible|clip)$/.test(overflowX)
       ) {
         return;
       }
