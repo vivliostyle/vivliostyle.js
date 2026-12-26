@@ -1065,6 +1065,8 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
               this.rowIndex++;
               this.columnIndex = 0;
               this.inRow = true;
+              formattingContext.getRepetitiveElements().firstContentSourceNode ??=
+                nodeContext.sourceNode as Element;
             }
             const elem = nodeContext.viewNode as Element;
             formattingContext.addCell(this.rowIndex, this.columnIndex, elem);
