@@ -753,6 +753,16 @@ describe("css-validator", function () {
       receiver.ruleType = undefined;
       validate("shape-outside", "inset(1svw)");
       expect(style["shape-outside"].toString()).toBe("inset(1svw)");
+      // The old and the standard syntax (Issue #1425)
+      for (const value of [
+        "ellipse(50%,55%,46%,46%)",
+        "ellipse(44% 40% at 51% 54%)",
+        "circle(closest-side at center)",
+        "polygon(0% 30%,50% 12%,100% 100%)",
+      ]) {
+        validate("shape-outside", value);
+        expect(style["shape-outside"].toString()).toBe(value);
+      }
     });
 
     it("expands margin and padding while preserving all small, large and dynamic units", function (done) {

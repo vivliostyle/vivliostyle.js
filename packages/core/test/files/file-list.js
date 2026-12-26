@@ -692,6 +692,10 @@ module.exports = [
         skipLayoutRegression: true,
       },
       {
+        file: "page-partition-shape.html",
+        title: "Standard shape syntax for page partitions (Issue #1425)",
+      },
+      {
         file: "adaptive-viewport-page-boxes.html",
         title: "Browser viewport units in adaptive page boxes (PR #2198)",
         // Older viewers cannot render NaN page geometry; use the local reftest.

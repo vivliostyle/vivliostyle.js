@@ -85,6 +85,8 @@ export class ShapeVisitor extends Css.Visitor {
   collect: boolean = false;
   coords: Css.Numeric[] = [];
   name: string | null = null;
+  /** Arguments that are separated by spaces, as in CSS Shapes, not by commas */
+  terms: Css.Val[] | null = null;
 
   constructor() {
     super();
@@ -110,7 +112,14 @@ export class ShapeVisitor extends Css.Visitor {
   }
 
   override visitFunc(func: Css.Func): Css.Val | null {
-    if (!this.collect) {
+    if (
+      /^(circle|ellipse|inset)$/i.test(func.name) &&
+      func.values.length <= 1
+    ) {
+      this.name = func.name.toLowerCase();
+      const arg = func.values[0];
+      this.terms = arg instanceof Css.SpaceList ? arg.values : arg ? [arg] : [];
+    } else if (!this.collect) {
       this.collect = true;
       this.visitValues(func.values);
       this.collect = false;
@@ -126,6 +135,9 @@ export class ShapeVisitor extends Css.Visitor {
     height: number,
     context: Exprs.Context | null,
   ): GeometryUtil.Shape | null {
+    if (this.terms) {
+      return this.getStandardShape(x, y, width, height, context);
+    }
     if (this.coords.length > 0) {
       const numbers: number[] = [];
       this.coords.forEach((coord, i) => {
@@ -185,6 +197,95 @@ export class ShapeVisitor extends Css.Visitor {
     }
     return null;
   }
+
+  /** `circle()`, `ellipse()` and `inset()` of CSS Shapes (Issue #1425) */
+  private getStandardShape(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    context: Exprs.Context | null,
+  ): GeometryUtil.Shape | null {
+    const isKeyword = (val: Css.Val | undefined, pattern: RegExp): boolean =>
+      val instanceof Css.Ident && pattern.test(val.name);
+    const toPx = (val: Css.Val, ref: number): number =>
+      val instanceof Css.Numeric
+        ? val.num *
+          (val.unit === "%"
+            ? ref / 100
+            : context.queryUnitSize(val.unit, false))
+        : val instanceof Css.Num && val.num === 0
+          ? 0
+          : NaN;
+    const index = this.terms.findIndex((val) =>
+      isKeyword(val, /^(at|round)$/i),
+    );
+    const values = index < 0 ? this.terms : this.terms.slice(0, index);
+
+    if (this.name === "inset") {
+      // The corners are not rounded.
+      const [top, right = top, bottom = top, left = right] = values;
+      const x1 = toPx(left, width);
+      const y1 = toPx(top, height);
+      const x2 = width - toPx(right, width);
+      const y2 = height - toPx(bottom, height);
+      return isNaN(x1 + y1 + x2 + y2)
+        ? null
+        : GeometryUtil.shapeForRect(x + x1, y + y1, x + x2, y + y2);
+    }
+
+    let position = index < 0 ? [] : this.terms.slice(index + 1);
+    if (position.length > 2) {
+      return null; // offsets from other edges are not supported
+    }
+    if (
+      isKeyword(position[0], /^(top|bottom)$/i) ||
+      isKeyword(position[1], /^(left|right)$/i)
+    ) {
+      position = [position[1], position[0]];
+    }
+    const [cx, cy] = [width, height].map((size, i) =>
+      !position[i] || isKeyword(position[i], /^center$/i)
+        ? size / 2
+        : isKeyword(position[i], /^(left|top)$/i)
+          ? 0
+          : isKeyword(position[i], /^(right|bottom)$/i)
+            ? size
+            : toPx(position[i], size),
+    );
+    const isCircle = this.name === "circle";
+    const [rx, ry] = [
+      [Math.abs(cx), Math.abs(width - cx)],
+      [Math.abs(cy), Math.abs(height - cy)],
+    ].map((distances, i, all) => {
+      const radius = values[isCircle ? 0 : i];
+      const sides = isCircle ? all.flat() : distances;
+      return !radius || isKeyword(radius, /^closest-side$/i)
+        ? Math.min(...sides)
+        : isKeyword(radius, /^farthest-side$/i)
+          ? Math.max(...sides)
+          : toPx(
+              radius,
+              isCircle
+                ? Math.sqrt((width * width + height * height) / 2)
+                : [width, height][i],
+            );
+    });
+    if (isNaN(cx + cy + rx + ry)) {
+      return null;
+    }
+    // A shape has no effect outside the box.
+    const { points } = GeometryUtil.shapeForEllipse(cx, cy, rx, ry);
+    return new GeometryUtil.Shape(
+      points.map(
+        (point) =>
+          new GeometryUtil.Point(
+            x + Math.min(Math.max(point.x, 0), width),
+            y + Math.min(Math.max(point.y, 0), height),
+          ),
+      ),
+    );
+  }
 }
 
 export function toShape(
@@ -199,7 +300,10 @@ export function toShape(
     const visitor = new ShapeVisitor();
     try {
       val.visit(visitor);
-      return visitor.getShape(x, y, width, height, context);
+      const shape = visitor.getShape(x, y, width, height, context);
+      if (shape) {
+        return shape;
+      }
     } catch (err) {
       Logging.logger.warn(err, "toShape:");
     }

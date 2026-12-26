@@ -443,10 +443,6 @@ border-outside-width = BORDER_SIDE_WIDTH;
 inside = APLENGTH;
 outside = APLENGTH;
 
-SHAPE = auto | rectangle( PLENGTH{4} ) |  ellipse( PLENGTH{4} ) |  circle( PLENGTH{3} ) |
-    polygon( SPACE(PLENGTH+)+ );
-[epubx]shape-inside = SHAPE;
-[epubx,webkit]shape-outside = SHAPE;
 [epubx]wrap-flow = auto | both | start | end | maximum | clear | around /* epub al */;
 
 TRANSFORM_FUNCTION = matrix(NUM{6}) | translate(PLENGTH{1,2}) | translateX(PLENGTH) | translateY(PLENGTH) |
@@ -669,6 +665,12 @@ BASIC_SHAPE =
   | ellipse( SPACE( SHAPE_RADIUS{2}? [at BG_POSITION_TERM{1,4}]? ) )
   | polygon( FILL_RULE? COMMA( SPACE( PLENGTH{2} )+ )+ );
 [webkit]clip-path = none | URI | [ BASIC_SHAPE || GEOMETRY_BOX ];
+
+SHAPE = auto | rectangle( PLENGTH{4} ) |  ellipse( PLENGTH{4} ) |  circle( PLENGTH{3} ) |
+    polygon( SPACE(PLENGTH+)+ ) | BASIC_SHAPE;
+[epubx]shape-inside = SHAPE;
+[epubx,webkit]shape-outside = SHAPE;
+
 clip-rule = nonzero | evenodd;
 
 /* filters */

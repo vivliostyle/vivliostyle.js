@@ -803,10 +803,10 @@ Vivliostyle は、CSS GCPM の `float: footnote` プロパティによる脚注�
 - [-epubx-required-partitions](http://www.idpf.org/epub/pgt/#prop-required-partitions)
 - [-epubx-shape-outside](http://www.idpf.org/epub/pgt/#prop-shape-outside)
   - EPUB Adaptive Layout パーティションに指定した場合にのみ有効。
-  - 注: [2012年5月3日 Working Draft の古い構文](https://www.w3.org/TR/2012/WD-css3-exclusions-20120503/#supported-svg-shapes)のみサポートします。
+  - [CSS Shapes の `circle()`、`ellipse()`、`inset()`（角の丸めを除く）、`polygon()` 関数](https://www.w3.org/TR/css-shapes-1/#basic-shape-functions)と、[2012年5月3日 Working Draft の古い構文](https://www.w3.org/TR/2012/WD-css3-exclusions-20120503/#supported-svg-shapes)をサポートします。
  - [-epubx-shape-inside](http://www.idpf.org/epub/pgt/#prop-shape-inside)
   - EPUB Adaptive Layout パーティションに指定した場合にのみ有効。
-  - 注: [2012年5月3日 Working Draft の古い構文](https://www.w3.org/TR/2012/WD-css3-exclusions-20120503/#supported-svg-shapes)のみサポートします。
+  - [CSS Shapes の `circle()`、`ellipse()`、`inset()`（角の丸めを除く）、`polygon()` 関数](https://www.w3.org/TR/css-shapes-1/#basic-shape-functions)と、[2012年5月3日 Working Draft の古い構文](https://www.w3.org/TR/2012/WD-css3-exclusions-20120503/#supported-svg-shapes)をサポートします。
 - [-epubx-snap-height](http://www.idpf.org/epub/pgt/#prop-snap-height)
 - [-epubx-snap-width](http://www.idpf.org/epub/pgt/#prop-snap-width)
 - [-epubx-text-zoom](http://www.idpf.org/epub/pgt/#prop-text-zoom)
