@@ -67,6 +67,7 @@ describe("css-prop", function () {
       expect(bounds("circle(20px at center right)")).toEqual([
         180, 30, 200, 70,
       ]);
+      expect(bounds("circle(20px at -50px 0)")).toEqual([0, 0, 0, 0]);
       expect(bounds("inset(10%)")).toEqual([20, 10, 180, 90]);
       expect(bounds("inset(10px 20px 0 30px round 5px)")).toEqual([
         30, 10, 180, 100,

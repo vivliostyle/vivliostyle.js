@@ -264,11 +264,14 @@ export class ShapeVisitor extends Css.Visitor {
         ? Math.min(...sides)
         : isKeyword(radius, /^farthest-side$/i)
           ? Math.max(...sides)
-          : toPx(
-              radius,
-              isCircle
-                ? Math.sqrt((width * width + height * height) / 2)
-                : [width, height][i],
+          : Math.max(
+              0,
+              toPx(
+                radius,
+                isCircle
+                  ? Math.sqrt((width * width + height * height) / 2)
+                  : [width, height][i],
+              ),
             );
     });
     if (isNaN(cx + cy + rx + ry)) {
@@ -279,7 +282,10 @@ export class ShapeVisitor extends Css.Visitor {
       GeometryUtil.shapeForEllipse(x + cx, y + cy, rx, ry),
       new GeometryUtil.Rect(x, y, x + width, y + height),
     );
-    return shape.points.length > 0 ? shape : null;
+    // `null` means that the shape is not supported.
+    return shape.points.length > 0
+      ? shape
+      : GeometryUtil.shapeForRect(x, y, x, y);
   }
 }
 

@@ -655,14 +655,14 @@ dominant-baseline = auto | use-script | no-change | reset-size | ideographic | a
 mask = none | URI;
 
 /* css-masking-1 */
-SHAPE_RADIUS = PLENGTH | closest-side | farthest-side;
+SHAPE_RADIUS = PPLENGTH | closest-side | farthest-side;
 FILL_RULE = nonzero | evenodd;
 SHAPE_BOX = BOX | margin-box;
 GEOMETRY_BOX = SHAPE_BOX | fill-box | stroke-box | view-box;
 BASIC_SHAPE =
     inset( SPACE( PLENGTH{1,4} [ round PLENGTH{1,4} [ SLASH PLENGTH{1,4} ]? ]? ) )
-  | circle(  SPACE( [SHAPE_RADIUS]?    [at BG_POSITION_TERM{1,4}]? ) )
-  | ellipse( SPACE( SHAPE_RADIUS{2}? [at BG_POSITION_TERM{1,4}]? ) )
+  | circle(  SPACE( [SHAPE_RADIUS]?    [at BG_POSITION_TERM{1,4}]? )? )
+  | ellipse( SPACE( SHAPE_RADIUS{2}? [at BG_POSITION_TERM{1,4}]? )? )
   | polygon( FILL_RULE? COMMA( SPACE( PLENGTH{2} )+ )+ );
 [webkit]clip-path = none | URI | [ BASIC_SHAPE || GEOMETRY_BOX ];
 
