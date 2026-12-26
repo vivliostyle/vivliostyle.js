@@ -889,6 +889,12 @@ function skipNestedTable(
     return column
       .buildDeepElementView(nodeContext)
       .thenAsync((nodeContextAfter) => {
+        if (!nodeContextAfter) {
+          // Stopped at a footnote or page float, for which the page is laid out
+          // again. Continue after the nested table.
+          nodeContextAfter = nodeContext.modify();
+          nodeContextAfter.after = true;
+        }
         state.nodeContext = nodeContextAfter;
         return Task.newResult(true);
       });
