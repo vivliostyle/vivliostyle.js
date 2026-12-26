@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Divided table row below a page float (Issue #2882)</title>
+    <style>
+      @page {
+        size: 360px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+        orphans: 1;
+        widows: 1;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        border: 1px solid;
+        padding: 4px;
+      }
+      .float {
+        float-reference: page;
+        float: top;
+        width: 100%;
+        background: lightblue;
+      }
+      .second {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The row continues below the float: a1–a12, b1–b12
+      <br />2<br />3<br />4<br />5<br />6<br />7<br />8<span class="float" style="height: 200px"></span></p>
+    <table>
+      <tr>
+        <td>a1<br />a2<br />a3<br />a4<br />a5<br />a6<br />a7<br />a8<br />a9<br />a10<br />a11<br />a12</td>
+        <td>b1<br />b2<br />b3<br />b4<br />b5<br />b6<br />b7<br />b8<br />b9<br />b10<br />b11<br />b12</td>
+      </tr>
+    </table>
+    <p class="second">
+      The row continues on the page after the float
+      <br />2<br />3<br />4<br />5<br />6<br />7<br />8<span class="float" style="height: 250px"></span></p>
+    <table>
+      <tr>
+        <td>a1<br />a2<br />a3<br />a4<br />a5<br />a6<br />a7<br />a8<br />a9<br />a10<br />a11<br />a12</td>
+        <td>b1<br />b2<br />b3<br />b4<br />b5<br />b6<br />b7<br />b8<br />b9<br />b10<br />b11<br />b12</td>
+      </tr>
+    </table>
+  </body>
+</html>

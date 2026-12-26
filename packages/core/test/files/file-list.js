@@ -2450,6 +2450,10 @@ module.exports = [
         title: "Blocks in center elements (Issue #2871)",
       },
       {
+        file: "table/divided-row-page-float.html",
+        title: "Divided table row below a page float (Issue #2882)",
+      },
+      {
         file: "table/rules-attribute.html",
         title: "rules and border attributes of tables (Issue #2515)",
       },

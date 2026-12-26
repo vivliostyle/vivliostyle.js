@@ -2459,7 +2459,15 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
             }
           })
           .then(() => {
-            column.clearOverflownViewNodes(nodeContext, false);
+            if (forceRemoveSelf) {
+              // The rest of a broken row does not fit on this page. Remove the
+              // rows added for the cells that span to it, too. (Issue #2882)
+              const row = nodeContext.viewNode as Element;
+              while (row.previousElementSibling) {
+                row.previousElementSibling.remove();
+              }
+            }
+            column.clearOverflownViewNodes(nodeContext, forceRemoveSelf);
             column.layoutContext.processFragmentedBlockEdge(
               nodeContext,
               column,
@@ -2892,7 +2900,30 @@ export class LayoutFragmentedTable
         column.fragmentLayoutConstraints.unshift(constraint);
       }
     }
-    return this.processor.doLayout(nodeContext, column);
+    const formattingContext = this.formattingContext as TableFormattingContext;
+    const isRowContinued =
+      formattingContext.cellBreakPositions.length > 0 &&
+      LayoutHelper.isUsingBrowserColumnBreaking(column) &&
+      !LayoutHelper.findAncestorNonRootMultiColumn(
+        formattingContext.getRootViewNode(nodeContext) as Element,
+      );
+    if (!isRowContinued) {
+      return this.processor.doLayout(nodeContext, column);
+    }
+    // The browser can move the rest of a broken row to its next column. As at
+    // the break (see LayoutHelper.getElementClientRectAdjusted()), do without
+    // the browser's column breaking, until the end of the table. (Issue #2882)
+    LayoutHelper.unsetBrowserColumnBreaking(column);
+    return this.processor.doLayout(nodeContext, column).thenAsync((result) => {
+      if (
+        result?.after &&
+        result.sourceNode === formattingContext.tableSourceNode &&
+        !result.overflow
+      ) {
+        LayoutHelper.setBrowserColumnBreaking(column);
+      }
+      return Task.newResult(result);
+    });
   }
 }
 
