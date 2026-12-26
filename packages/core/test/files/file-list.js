@@ -2442,6 +2442,10 @@ module.exports = [
           "valign, bgcolor and text attributes (Issue #2556, Issue #2578, Issue #2620)",
       },
       {
+        file: "table/row-break-column-balancing.html",
+        title: "Broken table row and column balancing (Issue #2875)",
+      },
+      {
         file: "table/align-attribute.html",
         title: "align and nowrap attributes of table cells (Issue #2872)",
       },
@@ -2453,6 +2457,10 @@ module.exports = [
         file: "table/header-more-columns.html",
         title:
           "Divided tables whose header has more columns than the rows (Issue #2884)",
+      },
+      {
+        file: "table/divided-row-page-float.html",
+        title: "Divided table row below a page float (Issue #2882)",
       },
       {
         file: "table/rules-attribute.html",

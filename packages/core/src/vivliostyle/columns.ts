@@ -29,6 +29,8 @@ import { Layout } from "./types";
 export type ColumnLayoutResult = {
   columns: Layout.Column[];
   position: Vtree.LayoutPosition;
+  /** The states of the formatting contexts in `position` */
+  formattingContextStates: Map<Vtree.FormattingContext, any>;
   columnPageFloatLayoutContexts?: PageFloats.AttachedPageFloatLayoutContext[];
 };
 
