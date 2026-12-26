@@ -2335,6 +2335,23 @@ export class PageMarginBoxPartitionInstance extends PageMaster.PartitionInstance
   }
 
   /**
+   * Resolve percentages of the padding against the page margin area that
+   * contains the box. (Issue #2741)
+   */
+  private resolvePadding(side: string, containingExtent: Exprs.Val): void {
+    const name = `padding-${side}`;
+    if (this.style[name]) {
+      this.style[name] = new Css.Expr(
+        PageMaster.toExprZero(
+          this.pageBox.scope,
+          this.style[name],
+          containingExtent,
+        ),
+      );
+    }
+  }
+
+  /**
    * Calculate page-margin boxes positions along the variable dimension of the
    * page. For CENTER and END margin boxes, the position is calculated only if
    * the dimension (width or height) is non-auto, so that it can be resolved at
@@ -2362,6 +2379,9 @@ export class PageMarginBoxPartitionInstance extends PageMaster.PartitionInstance
       style[extentName],
       availableExtent,
     );
+    for (const side of [startSide, endSide]) {
+      this.resolvePadding(side, availableExtent);
+    }
     const startOffset = isHorizontal ? dim.marginLeft : dim.marginTop;
     if (
       this.boxInfo.positionAlongVariableDimension ===
@@ -2467,6 +2487,9 @@ export class PageMarginBoxPartitionInstance extends PageMaster.PartitionInstance
           1,
         )}`
       ];
+    for (const side of [insideName, outsideName]) {
+      this.resolvePadding(side, pageMargin);
+    }
     const marginInside = PageMaster.toExprZeroAuto(
       scope,
       style[`margin-${insideName}`],

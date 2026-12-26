@@ -1628,6 +1628,10 @@ module.exports = [
     category: "Page properties and margin boxes",
     files: [
       {
+        file: "margin-boxes-percentage-padding.html",
+        title: "Percentage padding of page-margin boxes (Issue #2741)",
+      },
+      {
         file: "margin-boxes-empty.html",
         title: "Sizes of empty page-margin boxes (Issue #2502)",
       },
