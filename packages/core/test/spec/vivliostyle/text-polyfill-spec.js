@@ -335,6 +335,38 @@ describe("text-polyfill", function () {
       }
     });
 
+    it("inserts spacing that does not need more space in the block direction (Issue #2897)", async function () {
+      const style = document.createElement("style");
+      style.textContent = VivliostylePolyfillCss;
+      document.head.appendChild(style);
+      try {
+        await document.fonts.load('16px "-viv-ts-sp"');
+        for (const writingMode of [
+          "horizontal-tb",
+          "vertical-rl",
+          "vertical-lr",
+        ]) {
+          for (const className of ["", "viv-ts-nobreak", "viv-ts-zero"]) {
+            // 10 lines in a column with the size of 10 lines
+            element.style.cssText = `writing-mode: ${writingMode}; font: 16px/24px serif; block-size: 240px; inline-size: 100px; column-count: 1; column-gap: 500px; column-fill: auto; orphans: 1; widows: 1`;
+            element.innerHTML =
+              `<div>あ<viv-ts-thin-sp class="${className}"></viv-ts-thin-sp>1</div>`.repeat(
+                10,
+              );
+            const starts = Array.from(element.children, (line) => {
+              const rect = line.getBoundingClientRect();
+              return writingMode === "horizontal-tb" ? rect.left : rect.top;
+            });
+            expect(Math.max(...starts) - Math.min(...starts))
+              .withContext(`${writingMode} ${className}`)
+              .toBe(0);
+          }
+        }
+      } finally {
+        style.remove();
+      }
+    });
+
     it("uses native trim-start for trim-both", function () {
       element.textContent = "「日本語」";
       if (!NativeTextSpacing.supportsTrim(element, "trim-start", "ja", false)) {

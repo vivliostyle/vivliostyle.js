@@ -1792,10 +1792,12 @@ viv-ts-thin-sp::after {
   text-transform: none;
   content: " ";
   font: 1em/0 "-viv-ts-sp";
-  /* 0.5em space - 0.375em = 0.125em */
-  letter-spacing: -0.375em;
+  /* 0.5em space - 0.375em = 0.125em. Not letter-spacing: with a negative
+     value, WebKit reserves the same amount on the block-end side of the line
+     in vertical writing, and the last line may not fit on the page */
+  word-spacing: -0.375em;
+  letter-spacing: normal;
   text-rendering: geometricPrecision;
-  word-spacing: normal;
   text-orientation: mixed;
   visibility: hidden;
 }
@@ -1810,7 +1812,7 @@ viv-ts-thin-sp.viv-ts-nobreak::after {
    (see TextSpacingPolyfill.processTextSpacing()) */
 viv-ts-thin-sp.viv-ts-zero::after {
   /* Not zero, since WebKit lets the annotation overhang a zero-width space */
-  letter-spacing: -0.4995em;
+  word-spacing: -0.4995em;
 }
 [data-viv-style~="text-decoration"] :is(viv-ts-thin-sp, viv-ts-close.viv-ts-auto)::after {
   visibility: visible;
