@@ -22,6 +22,45 @@ import * as adapt_csstok from "../../../src/vivliostyle/css-tokenizer";
 import * as adapt_exprs from "../../../src/vivliostyle/exprs";
 import * as adapt_task from "../../../src/vivliostyle/task";
 
+describe("css-tokenizer", function () {
+  function tokensOf(text) {
+    const tokenizer = new adapt_csstok.Tokenizer(text, { error: () => {} });
+    const tokens = [];
+    for (;;) {
+      const token = tokenizer.token();
+      if (token.type === adapt_csstok.TokenType.EOF) {
+        return tokens;
+      }
+      tokens.push([token.type, token.text]);
+      tokenizer.consume();
+    }
+  }
+
+  const { URL, IDENT, INVALID } = adapt_csstok.TokenType;
+
+  it("reads url() up to the closing parenthesis (Issue #2845)", function () {
+    expect(tokensOf("url(a{b[c.png) x")).toEqual([
+      [URL, "a{b[c.png"],
+      [IDENT, "x"],
+    ]);
+    expect(tokensOf("url( {{A}} ) x")).toEqual([
+      [URL, "{{A}}"],
+      [IDENT, "x"],
+    ]);
+    for (const url of [
+      "url( { test )",
+      "url(a(b)",
+      "url(a b\\) { c)",
+      "url('a' {)",
+    ]) {
+      expect(tokensOf(`${url} x`)).toEqual([
+        [INVALID, jasmine.any(String)],
+        [IDENT, "x"],
+      ]);
+    }
+  });
+});
+
 describe("css-parser", function () {
   describe("Parser", function () {
     var scope = new adapt_exprs.LexicalScope(null);

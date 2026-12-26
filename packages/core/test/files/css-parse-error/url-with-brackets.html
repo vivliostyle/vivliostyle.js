@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Brackets and spaces in url() (Issue #2845)</title>
+    <!-- prettier-ignore -->
+    <style>
+      p { color: red; }
+      .a { background: url( { test ); color: green; }
+      .b { color: green; }
+      .c { background: url( a{b.png ); color: green; }
+      .d { background: url( {{TEMPLATE}} ); color: green; }
+      .e { background: url( a b [ ( ); color: green; }
+      .f { color: green; }
+      .g {
+        background: url(data:image/svg+xml,<svg\ xmlns=%22http://www.w3.org/2000/svg%22><style>rect{fill:palegreen}%3C/style><rect\ width=%22400%22\ height=%22100%22/></svg>);
+        color: green;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>All lines are green</h1>
+    <p class="a">Unclosed brace</p>
+    <p class="b">The rule after it</p>
+    <p class="c">Unclosed brace without spaces</p>
+    <p class="d">Closed braces</p>
+    <p class="e">Several invalid characters</p>
+    <p class="f">The rule after it</p>
+    <p class="g">With a green background</p>
+  </body>
+</html>

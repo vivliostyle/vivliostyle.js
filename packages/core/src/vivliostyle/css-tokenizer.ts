@@ -292,6 +292,7 @@ export enum Action {
   ENDURL,
   TERMURL,
   FINURL,
+  BADURL,
   LT_BG,
   LT_BG_M,
   INVALID,
@@ -1415,15 +1416,7 @@ export const actionsURLInside: Action[] = makeActions(Action.CONT, [
   92 /*\*/,
   Action.URLESC,
   40 /*(*/,
-  Action.INVALID,
-  91 /*[*/,
-  Action.INVALID,
-  93 /*]*/,
-  Action.INVALID,
-  123 /*{*/,
-  Action.INVALID,
-  125 /*}*/,
-  Action.INVALID,
+  Action.BADURL,
   NaN,
   Action.ENDURL,
 ]);
@@ -1454,7 +1447,7 @@ export const actionsURLInside2: Action[] = makeActions(Action.CONT, [
   Action.ENDURL,
 ]);
 
-export const actionsURLTail: Action[] = makeActions(Action.INVALID, [
+export const actionsURLTail: Action[] = makeActions(Action.BADURL, [
   9 /*tab*/,
   Action.CONT,
   10 /*LF*/,
@@ -1907,6 +1900,16 @@ export class Tokenizer {
           break;
         case Action.FINURL:
           position++; // skip ')'
+          break;
+        case Action.BADURL:
+          // Everything up to the closing parenthesis belongs to the invalid
+          // URL, e.g., an unclosed brace. (Issue #2845)
+          while (position < input.length && input[position] !== ")") {
+            position += input[position] === "\\" ? 2 : 1;
+          }
+          position++; // skip ')'
+          tokenType = TokenType.INVALID;
+          tokenText = input.substring(tokenPosition, position);
           break;
         case Action.LT_BG:
           actions = actionsLtBang;
