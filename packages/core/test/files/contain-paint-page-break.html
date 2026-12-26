@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Clipped content in boxes with contain: paint (Issue #2551)</title>
+    <style>
+      @page {
+        size: 400px 500px;
+        margin: 40px;
+      }
+      section {
+        contain: paint;
+        height: 100px;
+        border: 1px solid;
+      }
+      section.content {
+        contain: content;
+      }
+      .visible {
+        height: 80px;
+        background: palegreen;
+      }
+      .tall {
+        height: 1000px;
+        background: silver;
+      }
+    </style>
+  </head>
+  <body>
+    <p>There is only one page.</p>
+    <section>
+      <div class="visible">contain: paint</div>
+      <div class="tall">Clipped</div>
+      <div class="tall">Not visible</div>
+    </section>
+    <p>Text between the boxes</p>
+    <section class="content">
+      <div class="visible">contain: content</div>
+      <div class="tall">Clipped</div>
+      <div class="tall">Not visible</div>
+    </section>
+    <p>Text after the boxes</p>
+  </body>
+</html>

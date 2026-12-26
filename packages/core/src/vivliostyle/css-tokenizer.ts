@@ -40,8 +40,10 @@ export function escapeParseSingle(str: string): string {
 }
 
 export function escapeParse(str: string): string {
+  // An escaped newline in a string is removed (Issue #2531), and so is a
+  // backslash at the end of an unclosed one
   return str.replace(
-    /\\([0-9a-fA-F]{1,6}(\r\n|[ \n\r\t\f])?|[^0-9a-fA-F\n\r])/g,
+    /\\([0-9a-fA-F]{1,6}(\r\n|[ \n\r\t\f])?|\r\n|[^0-9a-fA-F]|$)/g,
     escapeParseSingle,
   );
 }
@@ -1482,6 +1484,8 @@ export class Tokenizer {
     public input: string,
     public readonly handler: TokenizerHandler | null,
   ) {
+    // A form feed is a newline in CSS, and CR before it is another one
+    this.input = input.replace(/\r(?!\n)|\f/g, "\n");
     this.indexMask = INITIAL_INDEX_MASK;
     this.buffer = Array(this.indexMask + 1);
     for (let i = 0; i <= this.indexMask; i++) {
@@ -1536,8 +1540,13 @@ export class Tokenizer {
         case Action.INVALID:
           if (isNaN(charCode)) {
             tokenText = input.substring(tokenPosition, position);
-            // unclosed comment `/***[EOF]`, unclosed string `"**[EOF]`
-            tokenType = TokenType.EOF;
+            if (tokenType === TokenType.STR) {
+              // unclosed string `"**[EOF]` ends here (Issue #2576, #2577)
+              tokenText = escapeParse(tokenText);
+            } else {
+              // unclosed comment `/***[EOF]`
+              tokenType = TokenType.EOF;
+            }
           } else if (actions === actionsNormal && tokenType === TokenType.EOF) {
             tokenType = TokenType.INVALID;
             tokenPosition = position;
