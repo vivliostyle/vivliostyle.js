@@ -10,18 +10,24 @@
         @top-center {
           content: string(quote);
         }
+        @bottom-center {
+          content: string(no-open);
+        }
       }
       q.no-open::before {
         content: "[";
       }
-      q.named {
+      q {
         string-set: quote content(before) content(text) content(after);
+      }
+      q.no-open {
+        string-set: no-open content(before) content(text) content(after);
       }
     </style>
   </head>
   <body>
     <p><q class="no-open">No quotation marks</q> (starts with a bracket)</p>
     <p><q>Quotation marks <q>nested</q> here</q></p>
-    <p><q class="named">Also in the page header</q></p>
+    <p><q>Also in the page header</q></p>
   </body>
 </html>
