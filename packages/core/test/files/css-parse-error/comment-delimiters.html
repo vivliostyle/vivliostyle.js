@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>&lt;!-- and --&gt; in style sheets (Issue #2563)</title>
+    <style>
+      <!--
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      p {
+        color: red;
+      }
+      -->
+    </style>
+    <style>
+      <!-- .a { color: green; } -->
+      <!-- .b { color: green; }
+      --> --> <!-- .c { color: green; }
+      <!--
+      @media print {
+        .d { color: green; }
+      }
+      -->
+    </style>
+    <style>
+      <!--
+      div {
+        .e { color: green; }
+      }
+      -->
+      .f { color: green; }
+      <!--
+    </style>
+  </head>
+  <body>
+    <p class="a">All lines are green.</p>
+    <p class="b">All lines are green.</p>
+    <p class="c">All lines are green.</p>
+    <p class="d">All lines are green.</p>
+    <div>
+      <p class="e">All lines are green.</p>
+    </div>
+    <p class="f">All lines are green.</p>
+  </body>
+</html>

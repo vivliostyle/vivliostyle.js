@@ -334,6 +334,18 @@ describe("css-parser", function () {
       });
     });
 
+    it("ignores <!-- and --> between rules (Issue #2563)", function (done) {
+      spyOn(handler, "property");
+      parse(
+        done,
+        "<!-- .a { color: red; } --> --> .b { color: red; } <!--",
+        function () {
+          expect(handler.property).toHaveBeenCalledTimes(2);
+          expect(handler.error).not.toHaveBeenCalled();
+        },
+      );
+    });
+
     describe("css nesting", function () {
       it("expands nested selectors using :is() semantics", function () {
         expect(
@@ -375,6 +387,21 @@ describe("css-parser", function () {
             "li:has(strong) { :has(> &) { background: red; } }",
           ),
         ).toBe(":has(> :where(:not(*))) { background: red; }");
+      });
+
+      it("keeps rules between <!-- and --> (Issue #2563)", function () {
+        expect(
+          adapt_cssnesting.expandNesting(
+            "<!-- .foo { .bar { color: red; } } --> .baz { color: red; } <!--",
+          ),
+        ).toBe(
+          "<!--\n:is(.foo) .bar { color: red; }\n-->\n.baz { color: red; }\n<!--",
+        );
+        expect(
+          adapt_cssnesting.expandNesting(
+            "@media print { <!-- .foo { .bar { color: red; } } }",
+          ),
+        ).not.toContain(":is(.foo) .bar");
       });
 
       it("parses nested rules without reporting syntax errors", function (done) {

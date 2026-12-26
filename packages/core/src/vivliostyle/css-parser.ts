@@ -3184,6 +3184,14 @@ export class Parser {
               // Empty declaration
               tokenizer.consume();
               continue;
+            } else if (
+              (token.type === TokenType.CDO || token.type === TokenType.CDC) &&
+              this.actions === actionsBase &&
+              this.ruleStack.length === 0
+            ) {
+              // `<!--` and `-->` between rules are ignored (Issue #2563)
+              tokenizer.consume();
+              continue;
             } else if (token.type == TokenType.INVALID) {
               handler.error("E_CSS_SYNTAX", token);
             } else if (this.actions === actionsPropVal) {

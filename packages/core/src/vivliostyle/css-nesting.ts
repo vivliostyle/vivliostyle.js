@@ -76,6 +76,19 @@ function expandBlock(
       break;
     }
 
+    if (start === 0) {
+      // The parser ignores `<!--` and `-->` between the rules at the top level
+      // (Issue #2563)
+      const delimiter = ["<!--", "-->"].find((text) =>
+        input.startsWith(text, index),
+      );
+      if (delimiter) {
+        statements.push(delimiter);
+        index += delimiter.length;
+        continue;
+      }
+    }
+
     if (input[index] === "@") {
       const atRule = readAtRule(input, index, end);
       if (!atRule) {
