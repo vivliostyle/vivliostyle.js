@@ -2145,4 +2145,24 @@ describe("vgen", function () {
       expect(style["line-height"].value.toString()).toBe("1");
     });
   });
+
+  describe("zoomEmbeddedDocumentInPrint (Issue #2726)", function () {
+    it("zooms the embedded document in print only", function (done) {
+      const iframe = document.createElement("iframe");
+      iframe.srcdoc = '<html style="zoom: 2"><p>Text</p>';
+      Vgen.zoomEmbeddedDocumentInPrint(iframe, 8);
+      iframe.addEventListener("load", () => {
+        const doc = iframe.contentDocument;
+        const [rule] = doc.styleSheets[0].cssRules;
+        expect(rule.media.mediaText).toBe("print");
+        expect(rule.cssRules[0].style.zoom).toBe("16");
+        expect(doc.defaultView.getComputedStyle(doc.documentElement).zoom).toBe(
+          "2",
+        );
+        iframe.remove();
+        done();
+      });
+      document.body.appendChild(iframe);
+    });
+  });
 });
