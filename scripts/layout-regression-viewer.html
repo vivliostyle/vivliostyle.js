@@ -97,6 +97,10 @@
         padding: 10px 16px;
         border-bottom: 1px solid var(--line);
       }
+      .site {
+        margin-bottom: 2px;
+        font-size: 13px;
+      }
       .heading {
         display: flex;
         flex-wrap: wrap;
@@ -416,6 +420,7 @@
   </head>
   <body>
     <header>
+      <p class="site" id="site" hidden></p>
       <div class="heading">
         <h1 id="title">Layout regression viewer</h1>
         <p class="meta" id="meta"></p>
@@ -481,8 +486,12 @@
           element.append(...children.filter(Boolean));
           return element;
         }
-        const link = (href, text) =>
-          el("a", { href, target: "_blank", rel: "noopener" }, text);
+        /**
+         * A link that opens in the tab named `target`, so that the next link
+         * reuses the tab. Without rel="noopener", which would always open a
+         * new one. The names are those of report.html.
+         */
+        const link = (href, text, target) => el("a", { href, target }, text);
         const number = (n) => n.toLocaleString("en-US");
 
         /** Replace the children, keeping the focus on the same control. */
@@ -615,7 +624,13 @@
           filters = makeFilters();
 
           const { actual, baseline } = report.labels;
-          document.title = `${actual} vs ${baseline} – layout regression viewer`;
+          const { site } = report;
+          document.title = `${actual} vs ${baseline} – ${site?.label ?? "layout regression viewer"}`;
+          if (site) {
+            const { href } = new URL(site.href, dataUrl);
+            $("site").append(el("a", { href }, site.label));
+            $("site").hidden = false;
+          }
           $("title").textContent = `${actual} vs ${baseline}`;
           $("meta").append(
             `${report.mode} mode, generated at ${report.generatedAt}`,
@@ -1059,7 +1074,7 @@
             statusTones[status] &&
             el("span", {}, ` · ${label} `, badge(status, statusTones[status]));
           $("info").replaceChildren(
-            el("h2", {}, link(testUrl(test), test.name)),
+            el("h2", {}, link(testUrl(test), test.name, "lr-source")),
             el(
               "ul",
               {},
@@ -1078,11 +1093,16 @@
                   {},
                   ...files.flatMap((file, index) => [
                     index > 0 ? ", " : "Source: ",
-                    link(sourceUrl(file), file),
+                    link(sourceUrl(file), file, "lr-source"),
                   ]),
                 ),
               ...test.references.map(({ relation, url, name }) =>
-                el("li", {}, `Reference ${relation} `, link(url, name)),
+                el(
+                  "li",
+                  {},
+                  `Reference ${relation} `,
+                  link(url, name, "lr-source"),
+                ),
               ),
               ...(test.errors || []).map(({ side, ref, message }) =>
                 el(
@@ -1244,8 +1264,12 @@
         async function renderPage(comparison, page) {
           renderCount += 1;
           const thisRender = renderCount;
+          // Each side has its own tab, to look at both in the viewer.
           const sides = await Promise.all(
-            [comparison.left, comparison.right].map(async (side) => {
+            [
+              { ...comparison.left, target: "lr-baseline" },
+              { ...comparison.right, target: "lr-actual" },
+            ].map(async (side) => {
               const { name } = side.pages[page - 1] || {};
               return { ...side, name, image: name && (await loadImage(name)) };
             }),
@@ -1270,7 +1294,7 @@
           fitImages();
         }
 
-        const caption = ({ label, url, name, image }) =>
+        const caption = ({ label, url, target, name, image }) =>
           el(
             "span",
             { class: "caption" },
@@ -1281,8 +1305,8 @@
                 { class: "size" },
                 `${image.naturalWidth} × ${image.naturalHeight}`,
               ),
-            image && link(imageUrl(name), "Image"),
-            link(url, "Open in viewer"),
+            image && link(imageUrl(name), "Image", "lr-image"),
+            link(url, "Open in viewer", target),
           );
 
         function whyMissing({ name, pages }, page) {

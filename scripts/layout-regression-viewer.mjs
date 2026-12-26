@@ -14,6 +14,9 @@
 // Data format (schema 1). Everything optional is left out when empty.
 //
 //   mode, generatedAt, labels: { actual, baseline }
+//   site        { label, href } of the site that publishes the report, shown
+//               above the heading and in the page title. Not written here: add
+//               it when publishing
 //   links       [{ label, href }] shown in the header
 //   sourceBase  source URL of a test = sourceBase + (files[0] ?? name)
 //   viewerUrls  viewer URL templates; "{}" stands for the source URL.
