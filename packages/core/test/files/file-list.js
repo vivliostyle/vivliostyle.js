@@ -1319,6 +1319,11 @@ module.exports = [
         title: "text-autospace across margin, border, or padding (PR #2228)",
       },
       {
+        file: "text-spacing/autospace-full-page-vertical.html",
+        title:
+          "text-autospace on the last line of a page in vertical writing (Issue #2897)",
+      },
+      {
         file: "text-spacing/autospace-ruby.html",
         title: "text-autospace at ruby boundaries (PR #2246)",
       },

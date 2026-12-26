@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>text-autospace on the last line of a page in vertical writing</title>
+    <style>
+      /* 10 lines of 24px */
+      @page {
+        size: 300px 320px;
+        margin: 30px;
+        background: #def content-box;
+      }
+
+      html {
+        writing-mode: vertical-rl;
+        font: 16px/24px "Hiragino Mincho ProN", "Yu Mincho", serif;
+      }
+
+      body,
+      p {
+        margin: 0;
+      }
+
+      p {
+        orphans: 1;
+        widows: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Each of the three pages must have 10 lines. -->
+    <p>ひとつ1めのぎょうabcつぎ</p>
+    <p>ふたつ2めのぎょうabcつぎ</p>
+    <p>みっつ3めのぎょうabcつぎ</p>
+    <p>よっつ4めのぎょうabcつぎ</p>
+    <p>いつつ5めのぎょうabcつぎ</p>
+    <p>むっつ6めのぎょうabcつぎ</p>
+    <p>ななつ7めのぎょうabcつぎ</p>
+    <p>やっつ8めのぎょうabcつぎ</p>
+    <p>ここのつ9めのぎょうabcつぎ</p>
+    <p>とお10めのぎょうabcつぎ</p>
+    <p>ひとつ11めのぎょうabcつぎ</p>
+    <p>ふたつ12めのぎょうabcつぎ</p>
+    <p>みっつ13めのぎょうabcつぎ</p>
+    <p>よっつ14めのぎょうabcつぎ</p>
+    <p>いつつ15めのぎょうabcつぎ</p>
+    <p>むっつ16めのぎょうabcつぎ</p>
+    <p>ななつ17めのぎょうabcつぎ</p>
+    <p>やっつ18めのぎょうabcつぎ</p>
+    <p>ここのつ19めのぎょうabcつぎ</p>
+    <p>とお20めのぎょうabcつぎ</p>
+    <p>ひとつ21めのぎょうabcつぎ</p>
+    <p>ふたつ22めのぎょうabcつぎ</p>
+    <p>みっつ23めのぎょうabcつぎ</p>
+    <p>よっつ24めのぎょうabcつぎ</p>
+    <p>いつつ25めのぎょうabcつぎ</p>
+    <p>むっつ26めのぎょうabcつぎ</p>
+    <p>ななつ27めのぎょうabcつぎ</p>
+    <p>やっつ28めのぎょうabcつぎ</p>
+    <p>ここのつ29めのぎょうabcつぎ</p>
+    <p>とお30めのぎょうabcつぎ</p>
+  </body>
+</html>
