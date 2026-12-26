@@ -1154,7 +1154,6 @@ describe("css-validator", function () {
       expect(
         validatorSet.getShorthand("background-position", "var(--pos)"),
       ).toBeNull();
-      expect(validatorSet.getShorthand("overflow", "var(--ov)")).toBeNull();
       // white-space is modeled as an explicit shorthand, so it is never
       // discovered through the browser's shorthand expansion.
       expect(
@@ -1205,6 +1204,43 @@ describe("css-validator", function () {
           expect(Object.keys(cascade.tags.get("div").style).sort()).toEqual([
             "--Custom",
             "overflow-x",
+          ]);
+        },
+      );
+    });
+
+    it("follows the order of overflow and its longhands (Issue #2748)", function (done) {
+      parseCascade(
+        `.a { overflow: hidden; overflow-y: scroll; overflow: visible }
+        .b { overflow: visible !important; overflow-y: scroll }
+        .c { overflow: hidden scroll; overflow-x: clip }
+        .d { overflow: -epubx-expr(page-number == 1 ? "visible" : "hidden") }
+        .e { overflow: hidden; overflow: none }`,
+        done,
+        function (cascade) {
+          const overflow = (name) =>
+            Object.entries(cascade.classes.get(name).style).map(
+              ([prop, value]) => `${prop}: ${value.value}`,
+            );
+          expect(overflow("a")).toEqual([
+            "overflow-x: visible",
+            "overflow-y: visible",
+          ]);
+          expect(overflow("b")).toEqual([
+            "overflow-x: visible",
+            "overflow-y: visible",
+          ]);
+          expect(overflow("c")).toEqual([
+            "overflow-x: clip",
+            "overflow-y: scroll",
+          ]);
+          expect(overflow("d")).toEqual([
+            jasmine.stringMatching(/^overflow-x: -epubx-expr\(/),
+            jasmine.stringMatching(/^overflow-y: -epubx-expr\(/),
+          ]);
+          expect(overflow("e")).toEqual([
+            "overflow-x: hidden",
+            "overflow-y: hidden",
           ]);
         },
       );

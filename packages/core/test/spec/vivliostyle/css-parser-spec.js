@@ -22,6 +22,34 @@ import * as adapt_csstok from "../../../src/vivliostyle/css-tokenizer";
 import * as adapt_exprs from "../../../src/vivliostyle/exprs";
 import * as adapt_task from "../../../src/vivliostyle/task";
 
+describe("css-tokenizer", function () {
+  function stringOf(text) {
+    const token = new adapt_csstok.Tokenizer(text, {
+      error: () => {},
+    }).token();
+    return token.type === adapt_csstok.TokenType.STR ? token.text : null;
+  }
+
+  it("removes escaped newlines in strings (Issue #2531)", function () {
+    expect(stringOf('"a\\\nb"')).toBe("ab");
+    expect(stringOf("'a\\\r\nb\\\r c'")).toBe("ab c");
+    expect(stringOf('"a\\a\nb"')).toBe("a\nb");
+    expect(stringOf('"a\\\\b\\"c"')).toBe('a\\b"c');
+    expect(stringOf('"a\\\fb"')).toBe("ab");
+    expect(stringOf('"a\nb"')).toBe(null);
+    expect(stringOf('"a\\\r\fb"')).toBe(null);
+    expect(stringOf('"a\\\\\nb"')).toBe(null);
+  });
+
+  it("closes a string at the end of the input (Issue #2577)", function () {
+    expect(stringOf('"a b')).toBe("a b");
+    expect(stringOf("'a\\\n b")).toBe("a b");
+    expect(stringOf('"a\\')).toBe("a");
+    expect(stringOf('"a\\\\')).toBe("a\\");
+    expect(stringOf('"a\fb')).toBe(null);
+  });
+});
+
 describe("css-parser", function () {
   describe("Parser", function () {
     var scope = new adapt_exprs.LexicalScope(null);
@@ -208,6 +236,15 @@ describe("css-parser", function () {
           "(grid: 0)": true,
           "(grid)": false,
           "not (grid)": true,
+          // Issue #2848
+          "(min-width: 50%)": false,
+          "(min-width: calc(50%))": false,
+          "not (min-width: calc(50%))": false,
+          "(width >= calc(1px + 1%))": false,
+          "(resolution >= calc(sign(50%) * 1dpi))": false,
+          "(50%)": false,
+          "not (50%)": false,
+          "not (0)": false,
         }).forEach(([query, expected]) => {
           const { expression, mediaScope } = parseMediaQuery(query);
           const context = new adapt_exprs.Context(mediaScope, 800, 600, 16, 20);
@@ -297,6 +334,18 @@ describe("css-parser", function () {
       });
     });
 
+    it("ignores <!-- and --> between rules (Issue #2563)", function (done) {
+      spyOn(handler, "property");
+      parse(
+        done,
+        "<!-- .a { color: red; } --> --> .b { color: red; } <!--",
+        function () {
+          expect(handler.property).toHaveBeenCalledTimes(2);
+          expect(handler.error).not.toHaveBeenCalled();
+        },
+      );
+    });
+
     describe("css nesting", function () {
       it("expands nested selectors using :is() semantics", function () {
         expect(
@@ -338,6 +387,21 @@ describe("css-parser", function () {
             "li:has(strong) { :has(> &) { background: red; } }",
           ),
         ).toBe(":has(> :where(:not(*))) { background: red; }");
+      });
+
+      it("keeps rules between <!-- and --> (Issue #2563)", function () {
+        expect(
+          adapt_cssnesting.expandNesting(
+            "<!-- .foo { .bar { color: red; } } --> .baz { color: red; } <!--",
+          ),
+        ).toBe(
+          "<!--\n:is(.foo) .bar { color: red; }\n-->\n.baz { color: red; }\n<!--",
+        );
+        expect(
+          adapt_cssnesting.expandNesting(
+            "@media print { <!-- .foo { .bar { color: red; } } }",
+          ),
+        ).not.toContain(":is(.foo) .bar");
       });
 
       it("parses nested rules without reporting syntax errors", function (done) {

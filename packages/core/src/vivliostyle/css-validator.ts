@@ -2280,6 +2280,13 @@ export class ValidatorSet {
     scope: Exprs.LexicalScope,
   ): ShorthandValidator {
     const result = shorthand.clone(scope);
+    if (name === "overflow" && value.isExpr()) {
+      // The keyword is not known before the expression is evaluated.
+      for (const prop of result.propList) {
+        result.values[prop] = value;
+      }
+      return result;
+    }
     value.visit(result);
     if (
       result instanceof BrowserShorthandValidator ||

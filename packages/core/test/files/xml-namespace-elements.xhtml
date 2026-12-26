@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+  <head>
+    <title>Elements in other XML namespaces (Issue #2492)</title>
+    <style><![CDATA[
+      @namespace b url("http://example.org/book");
+      @namespace none "";
+      @page {
+        size: 400px 320px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px serif;
+      }
+      b|title {
+        display: block;
+        font-size: 24px;
+        line-height: 30px;
+        break-before: page;
+      }
+      b|para {
+        display: block;
+        margin: 10px 0;
+        border: 1px solid green;
+      }
+      b|em {
+        color: green;
+        font-style: italic;
+      }
+      b|em::before {
+        content: "“";
+      }
+      b|em::after {
+        content: "”";
+      }
+      b|item {
+        display: list-item;
+        margin-left: 40px;
+        color: green;
+      }
+      b|table {
+        display: table;
+        border-collapse: collapse;
+      }
+      b|row {
+        display: table-row;
+      }
+      b|cell {
+        display: table-cell;
+        border: 1px solid green;
+        padding: 0 10px;
+      }
+      none|para {
+        display: block;
+        color: green;
+      }
+      none|em {
+        color: red;
+      }
+      b|note {
+        float: right;
+        width: 60px;
+        height: 40px;
+        background: lightgreen;
+      }
+    ]]></style>
+  </head>
+  <body>
+    <book xmlns="http://example.org/book">
+      <title>Page 1</title>
+      <para>Paragraph with a green border and <em hidden="hidden">green text</em>.</para>
+      <list>
+        <item>Green list item</item>
+        <item>Green list item</item>
+      </list>
+      <para><note>Float</note>Light green box on the right side.</para>
+      <table>
+        <row>
+          <cell>Table</cell>
+          <cell>with borders</cell>
+        </row>
+      </table>
+      <title>Page 2</title>
+      <para>Text with a green border</para>
+      <para xmlns="">Green text without a border</para>
+    </book>
+    <p>
+      <svg xmlns="http://www.w3.org/2000/svg" width="60" height="40">
+        <metadata><x:info xmlns:x="http://example.org/x">Not visible</x:info></metadata>
+        <x:info xmlns:x="http://example.org/x">Not visible</x:info>
+        <rect width="60" height="40" fill="green"/>
+      </svg>
+      Green box
+    </p>
+  </body>
+</html>

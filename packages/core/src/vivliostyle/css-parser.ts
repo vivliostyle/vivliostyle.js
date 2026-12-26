@@ -2463,7 +2463,12 @@ export class Parser {
           continue;
         case Action.EXPR_NUMERIC:
           text = token.text;
-          if (text == "%") {
+          if (
+            text == "%" &&
+            // Percentages are invalid in media queries (Issue #2848)
+            this.exprContext !== ExprContext.MEDIA &&
+            this.exprContext !== ExprContext.IMPORT
+          ) {
             if (this.propName && this.propName.match(/height|^(top|bottom)$/)) {
               text = "vh";
             } else {
@@ -3177,6 +3182,14 @@ export class Parser {
               this.inStyleDeclaration
             ) {
               // Empty declaration
+              tokenizer.consume();
+              continue;
+            } else if (
+              (token.type === TokenType.CDO || token.type === TokenType.CDC) &&
+              this.actions === actionsBase &&
+              this.ruleStack.length === 0
+            ) {
+              // `<!--` and `-->` between rules are ignored (Issue #2563)
               tokenizer.consume();
               continue;
             } else if (token.type == TokenType.INVALID) {

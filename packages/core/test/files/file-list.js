@@ -235,6 +235,10 @@ module.exports = [
         title:
           "Case sensitivity of attribute values of HTML elements (Issue #2654)",
       },
+      {
+        file: "xml-namespace-elements.xhtml",
+        title: "Elements in other XML namespaces (Issue #2492)",
+      },
     ],
   },
   {
@@ -245,12 +249,21 @@ module.exports = [
         title: "Encodings of style sheets (Issue #2525)",
       },
       {
+        file: "xml-stylesheet/index.xhtml",
+        title: "Style sheets linked with xml-stylesheet (Issue #2858)",
+      },
+      {
         file: "css-parse-error/gradient-background-image.html",
         title: "Gradient background-image (PR #142)",
       },
       {
         file: "import-supports.html",
         title: "@import with supports() (Issue #2477)",
+      },
+      {
+        file: "strings-with-escaped-newlines.html",
+        title:
+          "Escaped newlines and unclosed strings (Issue #2531, Issue #2577)",
       },
       {
         file: "supports-font.html",
@@ -296,6 +309,10 @@ module.exports = [
         file: "css-parse-error/url-escaped-quotes.html",
         title: "Escaped quotation marks in url() (Issue #2785)",
       },
+      {
+        file: "css-parse-error/comment-delimiters.html",
+        title: "<!-- and --> in style sheets (Issue #2563)",
+      },
     ],
   },
   {
@@ -340,6 +357,11 @@ module.exports = [
         file: "background-position-longhand-root.html",
         title:
           "background-position longhands on the root background (Issue #2116)",
+      },
+      {
+        file: "body-background-font-relative.html",
+        title:
+          "Font-relative lengths in the background of the body (Issue #2617)",
       },
       { file: "filter_property.html", title: "Filter property (Issue #220)" },
       { file: "image-resolution.html", title: "image-resolution (PR #260)" },
@@ -1139,6 +1161,10 @@ module.exports = [
           "list-style-image without a natural size (Issue #2696, Issue #2697)",
       },
       {
+        file: "content-image-display-contents.html",
+        title: "Image in content with display: contents (Issue #2847)",
+      },
+      {
         file: "content-image.html",
         title:
           "Images in the content property (Issue #2470, Issue #2603, Issue #2663)",
@@ -1535,6 +1561,10 @@ module.exports = [
         title: "Orthogonal fallback in indefinite containing blocks (PR #2240)",
       },
       {
+        file: "writing-mode/orthogonal-parent-max-size.html",
+        title: "Orthogonal blocks in parents with a maximum size (Issue #2594)",
+      },
+      {
         file: "writing-mode/orthogonal-inline-sizing.html",
         title: "Orthogonal intrinsic and percentage sizing (PR #2240)",
       },
@@ -1832,6 +1862,10 @@ module.exports = [
         file: "first-line-in-undivided-boxes.html",
         title:
           "::first-line in inline-block, float, flex, grid and table (Issue #2499)",
+      },
+      {
+        file: "first-line-with-boxes.html",
+        title: "Boxes in the ::first-line (Issue #2846)",
       },
       {
         file: "first-line-next-block-pushed.html",
@@ -2281,8 +2315,17 @@ module.exports = [
         title: "Clipped content that is longer than the page (Issue #2441)",
       },
       {
+        file: "overflow-shorthand-precedence.html",
+        title:
+          "Precedence of overflow, overflow-x and overflow-y (Issue #2748)",
+      },
+      {
         file: "overflow-hidden-page-break.html",
         title: "Page breaks in boxes with overflow: hidden (Issue #2746)",
+      },
+      {
+        file: "contain-paint-page-break.html",
+        title: "Clipped content in boxes with contain: paint (Issue #2551)",
       },
       {
         file: "overflow-hidden-page-break-vertical.html",
@@ -2538,6 +2581,10 @@ module.exports = [
           "Lines past the end of a box with a specified block size in a table cell, vertical-rl (Issue #2708)",
       },
       {
+        file: "table/table-cell-text-overflow-bidi.html",
+        title: "text-overflow and unicode-bidi on table cells (Issue #2619)",
+      },
+      {
         file: "table/float-after-repeated-header.html",
         title: "Floats after repeated headers and footers (Issue #2833)",
       },
@@ -2635,6 +2682,11 @@ module.exports = [
         file: "float-as-tall-as-lines-in-bfc.html",
         title:
           "Line after a float as tall as its lines in a block formatting context (Issue #2723)",
+      },
+      {
+        file: "float-shape-percentages-in-bfc.html",
+        title:
+          "Lines beside a shape with percentages in a block formatting context (Issue #2844)",
       },
       {
         file: "float-margin-at-page-start.html",
@@ -2751,6 +2803,10 @@ module.exports = [
         title: "Float inherits from its inline parent (Issue #1479)",
       },
       {
+        file: "float-in-inline-with-opacity.html",
+        title: "Floats in inline elements with opacity or filter (Issue #2597)",
+      },
+      {
         file: "float-in-position-relative.html",
         title: "Float in position:relative across page break (Issue #1885)",
       },
@@ -2779,6 +2835,11 @@ module.exports = [
       {
         file: "clear-applies-to.html",
         title: "Boxes that clear does not apply to (Issue #2543, #2621)",
+      },
+      {
+        file: "clear-empty-block-margin.html",
+        title:
+          "Margins after an empty block with clearance (Issue #2595, #2596)",
       },
       {
         file: "float-in-table.html",

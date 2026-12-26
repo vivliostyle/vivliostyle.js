@@ -240,12 +240,14 @@ export function hasSpecifiedBlockSize(
  *     content cannot be reached by scrolling
  */
 export function clipsBlockOverflow(
-  { display, overflowX, overflowY }: CSSStyleDeclaration,
+  { display, overflowX, overflowY, contain }: CSSStyleDeclaration,
   vertical: boolean,
 ): boolean {
+  const overflow = vertical ? overflowX : overflowY;
   return (
     !/^(inline|contents)$/.test(display) &&
-    /^(hidden|clip)$/.test(vertical ? overflowX : overflowY)
+    (/^(hidden|clip)$/.test(overflow) ||
+      (overflow === "visible" && /paint|content|strict/.test(contain)))
   );
 }
 

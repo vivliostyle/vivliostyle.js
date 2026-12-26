@@ -339,7 +339,7 @@ function markerElementTarget(
       return null;
     }
     if (
-      ["overflow", "overflow-x", "overflow-y"].some(
+      ["overflow-x", "overflow-y"].some(
         (name) =>
           (value(style, name) ?? Css.ident.visible) !== Css.ident.visible,
       )
@@ -729,8 +729,29 @@ function getBlockEdgeSize(
 }
 
 /**
+ * The size of the content box of an element limited by its `max-height`
+ * (vertical) or `max-width`, or Infinity if not limited by a length.
+ */
+function getMaxContentBoxSize(elem: Element | null, vertical: boolean): number {
+  const style = elem && elem.ownerDocument.defaultView?.getComputedStyle(elem);
+  const maxSize = style?.[vertical ? "maxHeight" : "maxWidth"];
+  if (!maxSize?.endsWith("px")) {
+    return Infinity;
+  }
+  const minSize = style[vertical ? "minHeight" : "minWidth"];
+  const size = Math.max(
+    parseFloat(maxSize),
+    minSize.endsWith("px") ? parseFloat(minSize) : 0,
+  );
+  return style.boxSizing === "border-box"
+    ? Math.max(size - getBlockEdgeSize(style, !vertical), 0)
+    : size;
+}
+
+/**
  * Limit the inline size of an orthogonal flow in the view so that its margin
  * box fits in the page area, and its text wraps there. (Issue #2647, #2550)
+ * The maximum size of its containing block limits it too. (Issue #2594)
  */
 export function limitOrthogonalSize(
   elem: Element,
@@ -751,7 +772,12 @@ export function limitOrthogonalSize(
   if (maxSize !== "none" && !/\d/.test(maxSize)) {
     return; // content-based keyword
   }
-  let available = pageAreaSize;
+  let available = Display.isAbsolutelyPositioned(Css.getName(style.position))
+    ? pageAreaSize
+    : Math.min(
+        pageAreaSize,
+        getMaxContentBoxSize(getContainingBlockElement(elem), vertical),
+      );
   for (const margin of vertical
     ? ["margin-top", "margin-bottom"]
     : ["margin-left", "margin-right"]) {
@@ -820,6 +846,10 @@ function isInlineWrapper(display: Css.Val): boolean {
     display.toString(),
   );
 }
+
+/** Box and layout properties, which do not apply to `::first-line` */
+const notFirstLineProps =
+  /^(margin|padding|border|inset|(top|right|bottom|left|display|position|float|clear|writing-mode|direction)$)/;
 
 /**
  * Whether the property on `::first-letter` takes priority over the same
@@ -896,6 +926,12 @@ function giveWayToFirstLetter(
   }
 }
 
+function isScrollContainer(computedStyle: { [key: string]: Css.Val }): boolean {
+  return ["overflow-x", "overflow-y"].some((name) =>
+    /^(hidden|auto|scroll|overlay)$/i.test(String(computedStyle[name])),
+  );
+}
+
 /**
  * Browsers do not divide a scroll container between columns, but move it to
  * the next column as a whole. Clip the content of an in-flow block without
@@ -913,11 +949,7 @@ function makeScrollContainerDivisible(
     nodeContext.inline ||
     nodeContext.floatSide ||
     atomicInlineTags.has((nodeContext.sourceNode as Element).localName) ||
-    !["overflow-x", "overflow-y"].some((name) =>
-      /\b(hidden|auto|scroll)\b/i.test(
-        String(computedStyle[name] ?? computedStyle["overflow"]),
-      ),
-    ) ||
+    !isScrollContainer(computedStyle) ||
     Display.isListItem(nodeContext.display) ||
     !/^(block|flow-root)$/.test(
       Display.normalizeDisplay(computedStyle["display"]),
@@ -2199,6 +2231,82 @@ export class ViewFactory
     return usedWritingMode;
   }
 
+  /**
+   * Whether the element is a box of its own, not divided between lines.
+   * Form controls are left out, because they do not inherit the font etc.
+   */
+  private isBoxInInline(
+    element: Element,
+    style: CssCascade.ElementStyle,
+    writingMode: string,
+  ): boolean {
+    if (atomicInlineTags.has(element.localName)) {
+      return element.localName in Base.mediaTags;
+    }
+    const display = this.getNormalFlowDisplay(style, writingMode);
+    return (
+      !display ||
+      !(isInlineWrapper(display) || display.toString().startsWith("ruby"))
+    );
+  }
+
+  /** The `::first-line` that the node is in, not in another box in it */
+  private getFirstLineContext(
+    nodeContext: Vtree.NodeContext,
+  ): Vtree.NodeContext | null {
+    let p = nodeContext.parent;
+    while (
+      p?.inline &&
+      PseudoElement.getPseudoName(p.sourceNode as Element) !== "first-line"
+    ) {
+      p = p.parent;
+    }
+    return p?.inline ? p : null;
+  }
+
+  /**
+   * A box in the first line does not inherit from `::first-line`, as in
+   * Chromium and WebKit. (Issue #2846)
+   * @param elementStyle the style with the values inherited from the source
+   *     ancestors, to be changed
+   */
+  private excludeFirstLineStyle(
+    elementStyle: CssCascade.ElementStyle,
+    nodeContext: Vtree.NodeContext,
+    firstLine: Vtree.NodeContext,
+  ): void {
+    const getStyle = (p: Vtree.NodeContext) =>
+      CssCascade.flattenCascadedStyle(
+        (p.shadowContext?.styler ?? this.styler).getStyle(
+          p.sourceNode as Element,
+          false,
+        ),
+        this.context,
+        this.regionIds,
+        this.isFootnote,
+      );
+    for (const name in getStyle(firstLine)) {
+      if (CssCascade.isInherited(name) && !elementStyle[name]) {
+        // No ancestor specifies it
+        elementStyle[name] = new CssCascade.CascadeValue(Css.ident.initial, 0);
+      }
+    }
+    if (nodeContext.parent !== firstLine) {
+      return;
+    }
+    for (const name in elementStyle) {
+      const value = elementStyle[name];
+      if (
+        value instanceof CssCascade.CascadeValue &&
+        value.value === Css.ident.inherit
+      ) {
+        elementStyle[name] = value.withValue(
+          getStyle(firstLine.parent)[name]?.value ?? Css.ident.initial,
+        );
+      }
+    }
+  }
+
   private inheritFromSourceParent(
     nodeContext: Vtree.NodeContext,
     elementStyle: CssCascade.ElementStyle,
@@ -2217,6 +2325,8 @@ export class ViewFactory
       node.classList.contains("-vivliostyle-footnote-content");
     const shouldSkipAncestorMarkerProps =
       this.isFootnote && (!nodeContext.parent || isFootnoteContentInclude);
+    const getPseudoName = (node: Node) =>
+      PseudoElement.getPseudoName(node as Element);
 
     // TODO: this is hacky. We need to recover the path through the shadow
     // trees, but we do not have the full shadow tree structure at this point.
@@ -2266,9 +2376,16 @@ export class ViewFactory
         shadow.type == Vtree.ShadowType.ROOTED &&
         SemanticFootnote.isSemanticFootnoteElement(node as Element);
       if (
-        !shadowRoot ||
-        shadow.type == Vtree.ShadowType.ROOTLESS ||
-        semanticFootnoteRootInRootedShadow
+        (!shadowRoot ||
+          shadow.type == Vtree.ShadowType.ROOTLESS ||
+          semanticFootnoteRootInRootedShadow) &&
+        // `::before` as a box in the first line does not inherit from
+        // `::first-line` (see excludeFirstLineStyle())
+        !(
+          styles.length > 0 &&
+          getPseudoName(node) === "first-line" &&
+          getPseudoName(nodeContext.sourceNode) !== "first-letter"
+        )
       ) {
         const styler = shadow
           ? (shadow.styler as CssStyler.AbstractStyler)
@@ -3157,6 +3274,18 @@ export class ViewFactory
             ),
           ).value,
       };
+    if (PseudoElement.getPseudoName(element) === "first-line") {
+      elementStyle = Object.fromEntries(
+        Object.entries(
+          CssCascade.flattenCascadedStyle(
+            elementStyle,
+            this.context,
+            this.regionIds,
+            this.isFootnote,
+          ),
+        ).filter(([name]) => !notFirstLineProps.test(name)),
+      );
+    }
     if (!nodeContext.parent) {
       const inheritedValues = this.inheritFromSourceParent(
         nodeContext,
@@ -3188,26 +3317,37 @@ export class ViewFactory
     // `:footnote-content { font-size: ... }`. Whether it floats is decided by
     // the winning value, which may come from a view-conditional rule such as
     // `::nth-fragment()`.
-    const floatInInline =
+    const styleInInline =
       !this.isFootnote && nodeContext.parent?.inline
         ? CssCascade.flattenCascadedStyle(
             elementStyle,
             this.context,
             this.regionIds,
             false,
-          )["float"]?.evaluate(this.context, "float")
+          )
         : null;
+    const floatInInline = styleInInline?.["float"]?.evaluate(
+      this.context,
+      "float",
+    );
     const isFloatInInline =
       !!floatInInline &&
       !Css.isDefaultingValue(floatInInline) &&
       floatInInline !== Css.ident.none &&
       floatInInline !== Css.ident.footnote;
+    const firstLine =
+      styleInInline &&
+      floatInInline !== Css.ident.footnote &&
+      this.isBoxInInline(element, styleInInline, nodeContext.parent.writingMode)
+        ? this.getFirstLineContext(nodeContext)
+        : null;
     if (
       nodeContext.parent &&
       (Display.isRunning(positionCV?.value) ||
         (floatReference && PageFloats.isPageFloat(floatReference)) ||
         isSemanticFootnoteInRootedShadow ||
-        isFloatInInline)
+        isFloatInInline ||
+        firstLine)
     ) {
       // Detached or transcluded content should inherit from the source tree,
       // not from the synthetic view parent.
@@ -3217,6 +3357,9 @@ export class ViewFactory
       );
       elementStyle = inheritedValues.elementStyle;
       nodeContext.lang = inheritedValues.lang;
+      if (firstLine) {
+        this.excludeFirstLineStyle(elementStyle, nodeContext, firstLine);
+      }
     }
     elementStyle = SemanticFootnote.mergeSemanticFootnoteIncludeStyle(
       element,
@@ -3416,7 +3559,7 @@ export class ViewFactory
         display,
         position,
         floatSide,
-        computedStyle["overflow"] as Css.Ident,
+        isScrollContainer(computedStyle) ? Css.ident.hidden : null,
         writingMode,
         parentWritingMode,
         isMultiColumn || isFlowRoot,
@@ -3822,6 +3965,7 @@ export class ViewFactory
 
       // Create the view element
       let custom = false;
+      let isInOtherNamespace = false;
       let inner: Element | null = null;
       const fetchers: TaskUtil.Fetcher<string>[] = [];
       let ns = element.namespaceURI;
@@ -3863,6 +4007,13 @@ export class ViewFactory
         tag = nodeContext.inline ? "span" : "div";
       } else {
         custom = true;
+        if (ns !== Base.NS.SVG && ns !== Base.NS.MATHML) {
+          // An element in another namespace cannot have styles in the view
+          // (Issue #2492)
+          isInOtherNamespace = true;
+          ns = Base.NS.XHTML;
+          tag = "span";
+        }
       }
       if (isListItem) {
         // `content: none` alone hides the native ::marker, and keeps the
@@ -3932,7 +4083,7 @@ export class ViewFactory
         ns === Base.NS.XHTML &&
         !custom &&
         !/^(html|body)$/.test(originalTag) &&
-        !/^table-/.test(display?.toString())
+        !/^(table-|contents$)/i.test(display?.toString())
           ? Vtree.getReplacingImage(computedStyle["content"])
           : null;
       if (
@@ -4038,7 +4189,7 @@ export class ViewFactory
           // the text-indent of its first line. (Issue #2616)
           result.setAttribute("data-viv-contain-margin", "");
         }
-        if (tag == "a") {
+        if (tag == "a" || (isInOtherNamespace && originalTag === "a")) {
           result.addEventListener("click", this.page.hrefHandler, false);
         }
         if (inner) {
@@ -4109,6 +4260,9 @@ export class ViewFactory
           let attributeName = attribute.localName;
           let attributeValue = attribute.value;
           if (!attributeNS) {
+            if (isInOtherNamespace && !/^(id|class)$/.test(attributeName)) {
+              continue; // it must not act as an HTML attribute, like `hidden`
+            }
             if (!Scripts.allowScripts && attributeName.startsWith("on")) {
               continue; // don't propagate JavaScript code
             }
@@ -5334,6 +5488,18 @@ export class ViewFactory
             parent.appendChild(this.viewNode);
           }
           if (
+            nodeContext.shadowContext &&
+            nodeContext.sourceNode.nodeType === 1 &&
+            (this.viewNode as Element).matches(
+              LayoutHelper.TABLE_CELL_CONTAINER,
+            )
+          ) {
+            this.applyTableCellTextStyle(
+              this.viewNode as HTMLElement,
+              nodeContext.vertical,
+            );
+          }
+          if (
             this.viewNode.nodeType === 1 &&
             Base.getCSSProperty(
               this.viewNode as Element,
@@ -5883,9 +6049,10 @@ export class ViewFactory
   /**
    * Lines are slightly shorter than specified (--viv-layoutUnitAdj, and the
    * rounding to the layout unit). If a float placed by the browser is as tall
-   * as a whole number of lines, reduce its block-end margin by the difference.
-   * Otherwise it narrows the line after the lines beside it. For other floats,
-   * see Column.fitHeightToLines() in layout.ts. (Issue #2723)
+   * as a whole number of lines, change its block-end margin by the difference.
+   * Otherwise it narrows the line after the lines beside it, or a shape with
+   * percentages narrows a line too many. For other floats, see
+   * Column.fitHeightToLines() in layout.ts. (Issue #2723, Issue #2844)
    */
   private fitFloatToLines(nodeContext: Vtree.NodeContext): void {
     const { floatSide, parent, viewNode } = nodeContext;
@@ -5914,20 +6081,28 @@ export class ViewFactory
       window.getComputedStyle(float.parentElement).lineHeight,
     );
     const lineCount = Math.round(outerSize / lineHeight);
-    // Add 0.1 because the computed value is rounded to six digits.
-    const usedLineHeight =
-      Math.floor(lineHeight * layoutUnitPerPixel + 0.1) / layoutUnitPerPixel;
-    const excess = outerSize - lineCount * usedLineHeight;
     // Each line is shorter by one to three layout units. A float beside
     // many lines that is half a pixel taller is not as tall as the lines.
     const maxExcess =
       lineCount / layoutUnitPerPixel +
       Math.min((lineCount * 2 + 1) / layoutUnitPerPixel, 0.5);
-    if (excess > 0 && excess <= maxExcess) {
-      // Chromium can round a line height down by one more unit, and a negative
-      // margin is rounded, too.
-      const adjustment = excess + (lineCount + 1) / layoutUnitPerPixel;
-      Base.setCSSProperty(float, endMargin, `${margin - adjustment}px`);
+    if (!(Math.abs(outerSize - lineCount * lineHeight) <= maxExcess)) {
+      return;
+    }
+    // Measure a line, because its height depends on the device pixel ratio
+    const probe = float.ownerDocument.createElement("div");
+    probe.style.cssText = "position: absolute; visibility: hidden";
+    probe.appendChild(float.ownerDocument.createElement("br"));
+    float.parentElement.appendChild(probe);
+    const line = probe.getBoundingClientRect();
+    probe.remove();
+    const excess =
+      outerSize - lineCount * (parent?.vertical ? line.width : line.height);
+    if (excess) {
+      const newMargin = margin - excess;
+      // Margins are rounded towards zero
+      const correction = (Math.sign(newMargin) * 0.5) / layoutUnitPerPixel;
+      Base.setCSSProperty(float, endMargin, `${newMargin + correction}px`);
     }
   }
 
@@ -7551,6 +7726,36 @@ export class ViewFactory
         elem,
         blockSizeP,
         parent.viewNode as Element,
+      );
+    }
+  }
+
+  /**
+   * Apply the properties of a table cell that affect its lines, but are not
+   * inherited, to the box generated around its contents. (Issue #2619)
+   */
+  private applyTableCellTextStyle(
+    container: HTMLElement,
+    vertical: boolean,
+  ): void {
+    const cell = container.closest<HTMLElement>(
+      "[style*='display: table-cell']",
+    );
+    if (!cell?.style.unicodeBidi && !cell?.style.textOverflow) {
+      return;
+    }
+    const { unicodeBidi, textOverflow, overflowX, overflowY } =
+      this.viewport.window.getComputedStyle(cell);
+    Base.setCSSProperty(container, "unicode-bidi", unicodeBidi);
+    if (
+      textOverflow !== "clip" &&
+      (vertical ? overflowY : overflowX) !== "visible"
+    ) {
+      Base.setCSSProperty(container, "text-overflow", textOverflow);
+      Base.setCSSProperty(
+        container,
+        vertical ? "overflow-y" : "overflow-x",
+        "clip",
       );
     }
   }

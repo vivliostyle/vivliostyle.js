@@ -1176,8 +1176,8 @@ export class NotMedia extends Not {
   }
 
   override evalPrefix(val: Result): Result {
-    // The negation of an unknown condition is unknown
-    return val == null ? val : !val;
+    // The negation of an unknown condition, e.g. a value alone, is unknown
+    return typeof val === "boolean" ? !val : null;
   }
 }
 

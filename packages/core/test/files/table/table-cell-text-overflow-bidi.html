@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      text-overflow and unicode-bidi on table cells (Issue #2619)
+    </title>
+    <style>
+      @page {
+        size: 400px 370px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      table {
+        width: 300px;
+        margin-bottom: 10px;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      td,
+      .cell {
+        padding: 4px;
+        border: 1px solid;
+      }
+      .ellipsis {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .override {
+        unicode-bidi: bidi-override;
+      }
+      .plaintext {
+        unicode-bidi: plaintext;
+      }
+      .cell {
+        display: table-cell;
+        max-width: 100px;
+      }
+      .vertical {
+        width: auto;
+        height: 100px;
+        writing-mode: vertical-rl;
+      }
+    </style>
+  </head>
+  <body>
+    <table>
+      <tr>
+        <td class="ellipsis">This text is cut off with an ellipsis</td>
+        <td class="ellipsis"><b>Bold</b> text is cut off as well</td>
+        <td style="white-space: nowrap; text-overflow: ellipsis">No ellipsis</td>
+      </tr>
+      <tr>
+        <td dir="rtl" class="override">SSAP SSAP</td>
+        <td dir="rtl" class="plaintext">Left aligned.</td>
+        <td dir="rtl">.Right aligned</td>
+      </tr>
+      <tr>
+        <td class="ellipsis" style="overflow: visible hidden">
+          This text is cut off with an ellipsis
+        </td>
+        <td></td>
+        <td class="ellipsis" style="overflow: initial">This text is not cut off</td>
+      </tr>
+    </table>
+    <div class="cell ellipsis">This text is cut off with an ellipsis</div>
+    <table class="vertical">
+      <tr>
+        <td class="ellipsis">This text is cut off</td>
+      </tr>
+    </table>
+    <table>
+      <tr class="override">
+        <td class="ellipsis">
+          This row is divided<br />between pages, and every line<br />that is too long<br />is cut off
+          with an ellipsis<br />on the first page<br />and on the second page<br />of this document<br />including the
+          line before<br />the last one
+        </td>
+        <td dir="rtl" style="unicode-bidi: inherit">
+          eniL 1<br />eniL 2<br />eniL 3<br />eniL 4<br />eniL 5<br />eniL 6<br />eniL 7<br />eniL 8<br />eniL 9
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

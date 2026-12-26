@@ -317,6 +317,23 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/stylesheet-encodings.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0058"
+  category: Selectors
+  title: "Elements in other XML namespaces (Issue #2492)"
+  file: xml-namespace-elements.xhtml
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2861 (Issue #2492)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2492-xml-elements-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/xml-namespace-elements.xhtml&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/xml-namespace-elements.xhtml&zoom=1&spread=false
+  errorSide: stable
+  errorName: Error
+  errorMessage: "Viewer error: TypeError: Cannot read properties of undefined (reading 'display')"
 - id: "0059"
   category: CSS parsing
   title: "Empty and malformed declarations (Issue #2653)"
@@ -333,6 +350,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/css-parse-error/empty-and-malformed-declarations.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0060"
+  category: CSS parsing
+  title: "Style sheets linked with xml-stylesheet (Issue #2858)"
+  file: xml-stylesheet/index.xhtml
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2860 (Issue #2858)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2858-xml-stylesheet-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/xml-stylesheet/index.xhtml&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/xml-stylesheet/index.xhtml&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0061"
   category: CSS parsing
   title: "font-tech() and font-format() in @supports (Issue #2553)"
@@ -347,6 +380,22 @@
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/supports-font.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0063"
+  category: CSS parsing
+  title: "Escaped newlines and unclosed strings (Issue #2531, Issue #2577)"
+  file: strings-with-escaped-newlines.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2849 (Issue #2531, Issue #2577)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2531-escaped-newline-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/strings-with-escaped-newlines.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/strings-with-escaped-newlines.html&zoom=1&spread=false
   diffPages:
     - 1
 - id: "0064"
@@ -432,6 +481,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-in-hidden-elements.html&zoom=1&spread=false
   diffPages:
     - 2
+- id: "0075"
+  category: CSS parsing
+  title: "<!-- and --> in style sheets (Issue #2563)"
+  file: css-parse-error/comment-delimiters.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2859 (Issue #2563)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2563-cdo-cdc-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/css-parse-error/comment-delimiters.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/css-parse-error/comment-delimiters.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0076"
   category: Backgrounds, images, and effects
   title: "image-resolution (PR #260)"
@@ -465,6 +530,22 @@
   errorSide: stable
   errorName: Error
   errorMessage: "Viewer error: TypeError: Cannot read properties of undefined (reading 'endSlipped')"
+- id: "0084"
+  category: Backgrounds, images, and effects
+  title: "Font-relative lengths in the background of the body (Issue #2617)"
+  file: body-background-font-relative.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2855 (Issue #2617)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2617-body-background-em-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/body-background-font-relative.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/body-background-font-relative.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0093"
   category: Fonts and relative units
   title: "Font size declared in a footnote resolved against the source parent (PR #2176)"
@@ -1462,6 +1543,24 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page-em-units.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0337"
+  category: Writing modes
+  title: "Orthogonal blocks in parents with a maximum size (Issue #2594)"
+  file: writing-mode/orthogonal-parent-max-size.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2842 (Issue #2594)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2594-orthogonal-max-size-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/orthogonal-parent-max-size.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/orthogonal-parent-max-size.html&zoom=1&spread=false
+  pageCountActual: 1
+  pageCountBaseline: 2
+  diffPages:
+    - 1
 - id: "0348"
   category: Page properties and margin boxes
   title: "Sizes of empty page-margin boxes (Issue #2502)"
@@ -1624,8 +1723,8 @@
   file: first-line-nested.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2797 (Issue #2432, Issue #2486)"
-  approvedViewer: https://vivliostyle-git-fix-issue-2431-first-letter-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2797 (Issue #2432, Issue #2486), changed by PR #2851 (Issue #2846)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2846-first-line-in-97fb09-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-line-nested.html&zoom=1&spread=false
@@ -1960,6 +2059,22 @@
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/close-quote-without-open-quote.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0404"
+  category: Generated content and pseudo-elements
+  title: "Boxes in the ::first-line (Issue #2846)"
+  file: first-line-with-boxes.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2851 (Issue #2846)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2846-first-line-in-97fb09-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-line-with-boxes.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-line-with-boxes.html&zoom=1&spread=false
   diffPages:
     - 1
 - id: "0419"
@@ -2785,6 +2900,40 @@
   diffPages:
     - 1
     - 2
+- id: "0497"
+  category: Positioning and fragmentation
+  title: "Precedence of overflow, overflow-x and overflow-y (Issue #2748)"
+  file: overflow-shorthand-precedence.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2862 (Issue #2748)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2748-overflow-shorthand-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/overflow-shorthand-precedence.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/overflow-shorthand-precedence.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0499"
+  category: Positioning and fragmentation
+  title: "Clipped content in boxes with contain: paint (Issue #2551)"
+  file: contain-paint-page-break.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2843 (Issue #2551)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2551-clipped-content-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/contain-paint-page-break.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/contain-paint-page-break.html&zoom=1&spread=false
+  pageCountActual: 1
+  pageCountBaseline: 7
+  diffPages:
+    - 1
 - id: "0500"
   category: Float and clear
   title: "Images with percentage width and height attributes (Issue #2694)"
@@ -3335,6 +3484,23 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-table-flex-grid-vertical.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0557"
+  category: Table
+  title: "text-overflow and unicode-bidi on table cells (Issue #2619)"
+  file: table/table-cell-text-overflow-bidi.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2857 (Issue #2619)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2619-table-cell-bidi-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-text-overflow-bidi.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cell-text-overflow-bidi.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0561"
   category: Float and clear
   title: "clear on br (Issue #2447)"
@@ -3373,6 +3539,22 @@
   diffPages:
     - 1
     - 2
+- id: "0581"
+  category: Float and clear
+  title: "Lines beside a shape with percentages in a block formatting context (Issue #2844)"
+  file: float-shape-percentages-in-bfc.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2853 (Issue #2844)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2844-shape-percentages-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-shape-percentages-in-bfc.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-shape-percentages-in-bfc.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0591"
   category: nth-fragment selectors
   title: "matching multiple elements in the hierarchy (PR #342)"
@@ -3560,6 +3742,38 @@
   diffPages:
     - 1
     - 2
+- id: "0608"
+  category: Float and clear
+  title: "Floats in inline elements with opacity or filter (Issue #2597)"
+  file: float-in-inline-with-opacity.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2856 (Issue #2597)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2597-float-opacity-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-in-inline-with-opacity.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-in-inline-with-opacity.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0616"
+  category: Float and clear
+  title: "Margins after an empty block with clearance (Issue #2595, #2596)"
+  file: clear-empty-block-margin.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2864 (Issue #2595, Issue #2596)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2595-margin-after-261d84-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-empty-block-margin.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-empty-block-margin.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0628"
   category: Footnotes
   title: "Footnotes larger than the page (Issue #2735)"

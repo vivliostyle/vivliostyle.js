@@ -1977,6 +1977,41 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * Apply the opacity and the filters of the inline ancestors to a float that
+   * is moved out of them. (Issue #2597)
+   */
+  private applyInlineEffects(
+    float: Element,
+    inline: Vtree.NodeContext,
+    blockParent: Vtree.NodeContext,
+  ): void {
+    const filters: string[] = [];
+    let opacity = 1;
+    const addEffects = (element: Element) => {
+      const style = this.clientLayout.getElementComputedStyle(element);
+      if (style.filter !== "none") {
+        if (opacity !== 1) {
+          // The opacity of a descendant applies before this filter
+          filters.push(`opacity(${opacity})`);
+          opacity = 1;
+        }
+        filters.push(style.filter);
+      }
+      opacity *= Number(style.opacity);
+    };
+    addEffects(float);
+    for (let p = inline; p !== blockParent; p = p.parent) {
+      addEffects(p.viewNode as Element);
+    }
+    if (filters.length > 0) {
+      Base.setCSSProperty(float, "filter", filters.join(" "));
+    }
+    if (opacity !== 1 || filters.length > 0) {
+      Base.setCSSProperty(float, "opacity", String(opacity));
+    }
+  }
+
+  /**
    * Layout a single float element.
    */
   layoutFloat(
@@ -2121,6 +2156,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           if (nodeContext.lang && nodeContext.lang !== parent.lang) {
             element.setAttribute("lang", nodeContext.lang);
           }
+          this.applyInlineEffects(element, floatParent, parent);
           parentViewNode.appendChild(element);
 
           // Mark the moved float box so that it is not removed wrongly
@@ -6478,6 +6514,45 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * The margins of an empty block with clearance collapse with those after it,
+   * but not with the block-end margin of its parent. If there is only empty
+   * content after the block, add a box that separates them. (Issue #2595)
+   */
+  private keepMarginAfterClearance(parent: HTMLElement): void {
+    const clearance = this.pendingClearances
+      .filter(
+        ({ element, spacer }) =>
+          element.parentNode === parent && spacer.style.display !== "none",
+      )
+      .pop();
+    if (!clearance) {
+      return;
+    }
+    for (
+      let element: Element | null = clearance.element;
+      element;
+      element = element.nextElementSibling
+    ) {
+      if (LayoutHelper.isCssOutOfFlow(element)) {
+        continue;
+      }
+      const { display, overflowX } =
+        this.clientLayout.getElementComputedStyle(element);
+      if (
+        this.getBoxSize(this.clientLayout.getElementClientRect(element)) > 0 ||
+        // Margins do not collapse through a block formatting context.
+        /^(flow-root|table|flex|grid)$/.test(display) ||
+        !/^(visible|clip)$/.test(overflowX)
+      ) {
+        return;
+      }
+    }
+    const separator = parent.ownerDocument.createElement("div");
+    separator.style.display = "flow-root";
+    parent.appendChild(separator);
+  }
+
+  /**
    * Adjust the clearance of the blocks whose in-flow content is reached, for
    * the margins of their children that collapse with theirs. (Issue #2618)
    */
@@ -7291,6 +7366,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 breakAtTheEdge = null;
               }
               onStartEdges = false; // we are now on end edges.
+              this.keepMarginAfterClearance(viewElement);
               if (this.isFloatPlacedByBrowser(nodeContext)) {
                 if (viewElement.contains(lastAfterNodeContext?.viewNode)) {
                   // The end of the contents of the float is not in the flow.
