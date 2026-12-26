@@ -5776,8 +5776,6 @@ const propertyForSyntaxType: { [type: string]: string } = {
   "<integer>": "order",
   "<length>": "outline-offset",
   "<length-percentage>": "text-indent",
-  "<number>": "opacity",
-  "<percentage>": "opacity",
 };
 
 export class Cascade {
@@ -7767,6 +7765,11 @@ export class CascadeInstance {
         return;
       }
       let value = cascVal.value;
+      // Invalid at computed-value time
+      const invalidValue =
+        Css.isCustomPropName(name) && !this.registeredProperties.has(name)
+          ? Css.ident.initial
+          : Css.ident.unset;
       const lookupElementStyles = Css.isCustomPropName(name)
         ? sourceElementStyles
         : elementStyles;
@@ -7783,22 +7786,18 @@ export class CascadeInstance {
         Css.isCustomPropName(name) &&
         visitor.getFallbackCycleMembers(value, lookupElementStyles, element)
       ) {
-        value = Css.ident.initial;
+        value = invalidValue;
       }
 
       for (let i = 0; ; i++) {
         if (i >= LIMIT_LOOP) {
-          value = Css.isCustomPropName(name)
-            ? Css.ident.initial
-            : Css.ident.unset;
+          value = invalidValue;
           break;
         }
         const after = value.visit(visitor);
         if (visitor.error) {
           // invalid or unresolved variable found
-          value = Css.isCustomPropName(name)
-            ? Css.ident.initial
-            : Css.ident.unset;
+          value = invalidValue;
           visitor.error = false;
           break;
         }

@@ -3681,6 +3681,15 @@ describe("css-cascade", function () {
         expect(computeColor({ "--a": "blue" }, {}, registered)).toBe("blue");
       });
 
+      it("unsets a value with an invalid var()", function () {
+        const registered = register(color);
+        const invalid = { "--a": "var(--missing)" };
+        expect(computeColor(invalid, { "--a": "blue" }, registered)).toBe(
+          "blue",
+        );
+        expect(computeColor(invalid, {}, registered)).toBe("green");
+      });
+
       it("does not inherit a property with inherits: false", function () {
         const registered = register(notInherited);
         expect(computeColor({}, { "--a": "blue" }, registered)).toBe("green");
