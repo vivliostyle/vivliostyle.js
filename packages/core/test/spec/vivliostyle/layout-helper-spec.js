@@ -328,6 +328,56 @@ describe("layout-helper", function () {
       }
     });
 
+    // Whether the content of the box continues on the next page. Two columns
+    // have eight lines.
+    for (const [name, html, continues] of [
+      ["text that fits", "line<br>".repeat(7) + "line", false],
+      ["text", "line<br>".repeat(8) + "line", true],
+      ["inline boxes", `<b>${"line<br>".repeat(8)}</b><i>line</i>\n`, true],
+      [
+        "text before a positioned box",
+        "line<br>".repeat(8) + `line<b style="position: absolute">b</b>`,
+        true,
+      ],
+      [
+        "a positioned box beside the columns",
+        `line<b style="position: absolute; left: 230px">b</b>`,
+        false,
+      ],
+      [
+        "a line that overflows",
+        `<pre>${"long".repeat(20)} <b>text</b> <i>text</i></pre>`,
+        false,
+      ],
+      [
+        "an inline box that overflows",
+        `<span style="white-space: nowrap">${"long".repeat(20)} <b>text</b></span>`,
+        false,
+      ],
+    ]) {
+      it(`measures the end of a box with ${name}`, function () {
+        const { layoutBox, clientLayout, multiColumn } = layoutMultiColumn({
+          writingMode: "horizontal-tb",
+          direction: "ltr",
+        });
+        multiColumn.innerHTML = html;
+        for (const element of [
+          multiColumn,
+          ...multiColumn.querySelectorAll("pre, pre *, span, span *"),
+        ]) {
+          expect(
+            adapt_layouthelper.checkIfBeyondColumnBreaks(
+              clientLayout.getElementClientRect(element),
+              "horizontal-tb",
+            ),
+          )
+            .withContext(element.localName)
+            .toBe(continues ? 1 : 0);
+        }
+        layoutBox.remove();
+      });
+    }
+
     it("does not change a smaller specified size", function () {
       for (const [css, maxBlockSize] of [
         ["", "80px"],

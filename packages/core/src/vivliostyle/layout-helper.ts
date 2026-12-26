@@ -843,10 +843,21 @@ export function moveRectsInOverflowColumns(
       : 0;
   const pitch = parseFloat(style.inlineSize) - paddingInSize + gap;
   const contentStart = startOf(element.getClientRects()[0]) + start;
-  return rects.map((rect) => {
+  const indexOf = (rect: Vtree.ClientRect) => {
     const offset = startOf(rect) - contentStart;
-    const index = Math.floor((offset + gap / 2) / pitch);
-    if (index <= 0 || offset > BIG_GAP / 2) {
+    return offset > BIG_GAP / 2 ? 0 : Math.floor((offset + gap / 2) / pitch);
+  };
+  // Content that overflows a line, e.g. in `pre`, is not in a later column.
+  let lastIndex = Infinity;
+  for (let e = measured; e && e !== element; e = e.parentElement) {
+    if (e.parentElement === element) {
+      const indexes = Array.from(e.getClientRects()).map(indexOf);
+      if (indexes.length > 0) lastIndex = Math.max(...indexes);
+    }
+  }
+  return rects.map((rect) => {
+    const index = Math.min(indexOf(rect), lastIndex);
+    if (index <= 0) {
       return rect;
     }
     const shift = index * (BIG_GAP - pitch) * (reversed ? -1 : 1);
@@ -856,20 +867,40 @@ export function moveRectsInOverflowColumns(
 }
 
 /**
- * The bounding client rect of an element in an element limited by
- * limitMultiColumnBlockSize(), or null if it is not in such an element.
+ * The client rects of the last in-flow content of a limited multi-column
+ * element, moved to the later columns.
+ */
+function getLastContentRects(multiColumn: Element): Vtree.ClientRect[] {
+  const range = multiColumn.ownerDocument.createRange();
+  let node = multiColumn.lastChild;
+  for (; node; node = node.previousSibling) {
+    range.selectNode(node);
+    const rects = Array.from(range.getClientRects());
+    if (rects.length > 0 && !isPositionedOutOfFlow(node)) {
+      const measured = node.nodeType === 1 ? (node as Element) : multiColumn;
+      return moveRectsInOverflowColumns(multiColumn, rects, measured);
+    }
+  }
+  return [];
+}
+
+/**
+ * The bounding client rect of an element limited by
+ * limitMultiColumnBlockSize(), including the end of its content, or of an
+ * element in it, or null for other elements.
  */
 export function getClientRectInLimitedMultiColumn(
   element: Element,
 ): Vtree.ClientRect | null {
-  if (!findLimitedMultiColumn(element.parentElement, element)) {
+  const multiColumn = findLimitedMultiColumn(element, element);
+  if (!multiColumn) {
     return null;
   }
-  const rects = moveRectsInOverflowColumns(
-    element.parentElement,
-    Array.from(element.getClientRects()),
-    element,
-  );
+  const ownRects: Vtree.ClientRect[] = Array.from(element.getClientRects());
+  const rects =
+    element === multiColumn
+      ? ownRects.concat(getLastContentRects(element))
+      : moveRectsInOverflowColumns(element.parentElement, ownRects, element);
   if (!rects.length) {
     return null;
   }
