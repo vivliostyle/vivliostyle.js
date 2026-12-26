@@ -347,6 +347,30 @@ describe("table", function () {
     });
   });
 
+  it("ends row-spanning cells at the end of their row group (Issue #2886)", function () {
+    const context = new table.TableFormattingContext(
+      null,
+      document.createElement("table"),
+    );
+    const cell = (rowSpan) => {
+      const td = document.createElement("td");
+      td.rowSpan = rowSpan;
+      return td;
+    };
+    context.addCell(0, 0, cell(3));
+    context.addCell(0, 1, cell(1));
+    context.addCell(1, 0, cell(1));
+    context.clipRowSpans(1);
+    expect(context.getRowSpanningCellsOverflowingTheRow(1)).toEqual([]);
+    expect(context.getRowByIndex(0).cells[0].rowSpan).toBe(2);
+
+    context.addCell(2, 0, cell(1));
+    context.addCell(2, 1, cell(1));
+    expect(
+      context.getCellsFallingOnRow(2).map((c) => c.anchorColumnIndex),
+    ).toEqual([0, 1]);
+  });
+
   describe("displayTableHeadersAndFootersAsRowGroups", function () {
     var container;
 
