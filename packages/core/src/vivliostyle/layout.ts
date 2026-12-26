@@ -1738,26 +1738,25 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     let offset = boxOffset - nodeContext.boxOffset;
     // A raised inline ends above the end of its line, so use the edge of the
     // content before it (Issue #811), unless it is on a later line. (Issue #2888)
-    let raisedEdge = NaN;
+    const laterEdge = this.getBoxDir() > 0 ? Math.max : Math.min;
+    let raisedEdge = -this.getBoxDir() * Infinity;
     while (true) {
       const raised = LayoutHelper.isInRaisedInline(nodeContext.viewNode);
-      if (!raised || isNaN(raisedEdge)) {
-        edge = LayoutHelper.calculateEdge(
-          nodeContext,
-          this.clientLayout,
-          offset,
-          this.writingMode,
-          raised,
-        );
-        if (!isNaN(edge)) {
-          if (!raised) {
-            break;
-          }
-          raisedEdge = edge;
-        } else if (offset > 0) {
-          offset--;
-          continue;
+      edge = LayoutHelper.calculateEdge(
+        nodeContext,
+        this.clientLayout,
+        offset,
+        this.writingMode,
+        raised,
+      );
+      if (!isNaN(edge)) {
+        if (!raised) {
+          break;
         }
+        raisedEdge = laterEdge(raisedEdge, edge);
+      } else if (offset > 0) {
+        offset--;
+        continue;
       }
       index--;
       if (index < 0) {
@@ -1770,9 +1769,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         offset = cp.viewNode.textContent.length;
       }
     }
-    return this.getBoxDir() * raisedEdge > this.getBoxDir() * edge
-      ? raisedEdge
-      : edge;
+    return laterEdge(raisedEdge, edge);
   }
 
   /**
