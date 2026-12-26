@@ -5722,7 +5722,66 @@ Plugin.registerHook(Plugin.HOOKS.POST_LAYOUT_BLOCK, postLayoutBlockLeader);
  */
 export const ORDER_INCREMENT = 1 / 0x100000;
 
+/**
+ * A custom property registered with a `@property` rule
+ */
+type RegisteredProperty = {
+  name: string;
+  syntax: string;
+  inherits: boolean;
+  initialValue: Css.Val | null;
+};
+
+type PropertyRule = CascadePriority & {
+  property: RegisteredProperty;
+  condition: Exprs.Val | null;
+};
+
+/**
+ * Have the browser parse and check a `@property` rule.
+ */
+function parsePropertyRule(
+  text: string,
+  scope: Exprs.LexicalScope,
+): RegisteredProperty | null {
+  const styleSheet = new CSSStyleSheet();
+  // eslint-disable-next-line no-sync
+  styleSheet.replaceSync(text);
+  const rule = styleSheet.cssRules[0] as CSSPropertyRule | undefined;
+  if (!rule) {
+    return null;
+  }
+  const { name, syntax, inherits, initialValue } = rule;
+  return {
+    name,
+    syntax,
+    inherits,
+    initialValue:
+      initialValue == null
+        ? null
+        : initialValue.trim()
+          ? CssParser.parseValue(
+              scope,
+              new CssTokenizer.Tokenizer(initialValue, null),
+              "",
+            )
+          : Css.empty,
+  };
+}
+
+/** Properties that take the values of a type in the syntax of `@property` */
+const propertyForSyntaxType: { [type: string]: string } = {
+  "<color>": "color",
+  "<image>": "list-style-image",
+  "<integer>": "order",
+  "<length>": "outline-offset",
+  "<length-percentage>": "text-indent",
+  "<number>": "opacity",
+  "<percentage>": "opacity",
+};
+
 export class Cascade {
+  readonly propertyRules: PropertyRule[] = [];
   nsCount: number = 0;
   nsPrefix = new Map<string, string>();
   tags: ActionTable = new Map();
@@ -5884,6 +5943,7 @@ export class CascadeInstance {
   viewConditions = new Map<string, Matchers.Matcher[]>();
   dependentConditions: string[] = [];
   elementStack: Element[] = [];
+  private readonly registeredProperties: Map<string, RegisteredProperty>;
 
   constructor(
     cascade: Cascade,
@@ -5902,6 +5962,12 @@ export class CascadeInstance {
     this.currentSiblingTypeCounts = this.siblingTypeCountsStack[0];
     this.followingSiblingOrderStack = [this.currentFollowingSiblingOrder];
     this.currentFollowingSiblingTypeCounts = this.siblingTypeCountsStack[0];
+    this.registeredProperties = new Map(
+      cascade.propertyRules
+        .filter(({ condition }) => !condition || condition.evaluate(context))
+        .sort(comparePriority)
+        .map(({ property }) => [property.name, property]),
+    );
   }
 
   pushConditionItem(item: ConditionItem): void {
@@ -7645,6 +7711,24 @@ export class CascadeInstance {
   }
 
   /**
+   * Whether the value matches the syntax of the registered custom property.
+   * Only the most common types are checked. (Issue #2607)
+   */
+  private matchesSyntax(syntax: string, value: Css.Val): boolean {
+    return syntax.split("|").some((component) => {
+      const type = component.trim();
+      const propName = propertyForSyntaxType[type];
+      if (!propName) {
+        return !/^[-\w]+$/.test(type) || type === value.toString();
+      }
+      return (
+        CSS.supports(propName, value.toString()) ||
+        !!value.visit(this.validatorSet.validators.get(propName))
+      );
+    });
+  }
+
+  /**
    * Substitute all variables in property values in elementStyle
    */
   applyVarFilter(elementStyles: ElementStyle[], element: Element | null): void {
@@ -7692,6 +7776,7 @@ export class CascadeInstance {
         this.root,
         element,
         Css.isCustomPropName(name) ? name : null,
+        this.registeredProperties,
       );
 
       if (
@@ -7819,6 +7904,17 @@ export class CascadeInstance {
     for (const name of propNames) {
       if (Css.isCustomPropName(name)) {
         applyVarFilterToProperty(name);
+        const registered = this.registeredProperties.get(name);
+        const { value } = getProp(elementStyle, name);
+        if (
+          registered &&
+          !Css.isDefaultingValue(value) &&
+          !this.matchesSyntax(registered.syntax, value)
+        ) {
+          elementStyle[name] = getProp(elementStyle, name).withValue(
+            Css.ident.unset,
+          );
+        }
       }
     }
     for (const name of propNames) {
@@ -8253,6 +8349,20 @@ export class CascadeParserHandler
     for (const nameList of nameLists) {
       this.cascade.registerLayer(this.flavor, this.layer, nameList);
     }
+  }
+
+  override propertyRule(text: string): void {
+    const property = parsePropertyRule(text, this.scope);
+    if (!property) {
+      Logging.logger.warn(`E_CSS_PROPERTY_RULE_INVALID: ${text}`);
+      return;
+    }
+    this.cascade.propertyRules.push({
+      property,
+      condition: this.condition,
+      priority: this.getBaseSpecificity(),
+      layer: this.layer,
+    });
   }
 
   protected insertNonPrimary(action: CascadeAction): void {
@@ -9749,6 +9859,11 @@ function containsVar(value: Css.Val): boolean {
   return found;
 }
 
+/** Whether a property has no value of its own. */
+function isUnsetValue(value: Css.Val | null | undefined): boolean {
+  return !value || value === Css.ident.unset || Css.isRollbackValue(value);
+}
+
 export class VarFilterVisitor extends Css.FilterVisitor {
   private resolvingCustomProperties = [] as string[];
   private varResolutionState = { cycleMembers: new Set<string>() };
@@ -9759,6 +9874,10 @@ export class VarFilterVisitor extends Css.FilterVisitor {
     public readonly root: Element,
     public element: Element | null,
     private readonly currentCustomPropertyName: string | null = null,
+    private readonly registeredProperties: ReadonlyMap<
+      string,
+      RegisteredProperty
+    > = new Map(),
   ) {
     super();
     if (currentCustomPropertyName) {
@@ -9994,6 +10113,7 @@ export class VarFilterVisitor extends Css.FilterVisitor {
       this.root,
       element,
       name,
+      this.registeredProperties,
     );
     nestedVisitor.resolvingCustomProperties = this.resolvingCustomProperties;
     nestedVisitor.resolvingCustomProperties.push(name);
@@ -10027,13 +10147,26 @@ export class VarFilterVisitor extends Css.FilterVisitor {
   }
 
   private getVarValue(name: string): Css.Val | null {
+    return (
+      this.getSpecifiedVarValue(name) ??
+      this.registeredProperties.get(name)?.initialValue ??
+      null
+    );
+  }
+
+  private getSpecifiedVarValue(name: string): Css.Val | null {
+    const inherits = this.registeredProperties.get(name)?.inherits ?? true;
     let elem: Element | null = this.element ?? this.root;
     if (this.elementStyles?.length) {
       for (let index = 0; index < this.elementStyles.length; index++) {
         const style = this.elementStyles[index];
+        const val = (style[name] as CascadeValue)?.value;
+        if (!inherits && val !== Css.ident.inherit && isUnsetValue(val)) {
+          return null;
+        }
         const resolved = this.resolveCustomProperty(
           name,
-          (style[name] as CascadeValue)?.value,
+          val,
           this.elementStyles.slice(index),
           this.element,
         );
@@ -10053,9 +10186,13 @@ export class VarFilterVisitor extends Css.FilterVisitor {
     }
     for (; elem; elem = elem.parentElement) {
       const style = this.styles.styleOf(elem);
+      const val = (style?.[name] as CascadeValue)?.value;
+      if (!inherits && val !== Css.ident.inherit && isUnsetValue(val)) {
+        return null;
+      }
       const resolved = this.resolveCustomProperty(
         name,
-        (style?.[name] as CascadeValue)?.value,
+        val,
         style ? [style] : [],
         elem,
       );

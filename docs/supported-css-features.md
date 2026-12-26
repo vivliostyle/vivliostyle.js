@@ -214,6 +214,11 @@ See also: [Properties in CSS Fonts 3](#css-fonts-3-2)
 - [Predefined Counter Styles](https://www.w3.org/TR/css-counter-styles-3/#predefined-counters)
   - The new names in the [editor's draft](https://drafts.csswg.org/css-counter-styles-3/#complex-cjk), `japanese`, `korean-hangul`, `korean-hanja`, `simp-chinese`, and `trad-chinese`, are also supported, as well as the old names (`japanese-informal`, `korean-hangul-formal`, `korean-hanja-informal`, `simp-chinese-informal`, `trad-chinese-informal`, and `cjk-ideographic`).
 
+### [CSS Properties and Values API 1](https://www.w3.org/TR/css-properties-values-api-1/)
+
+- [@property](https://www.w3.org/TR/css-properties-values-api-1/#at-property-rule)
+  - Values are not computed on the element where they are specified, e.g. `2em` is relative to the font size of the element that uses it. Only the common types in `syntax` are checked.
+
 ## Media queries
 
 - Vivliostyle uses styles specified for [`print` media](https://www.w3.org/TR/CSS2/media.html#media-types) (as well as `all`).

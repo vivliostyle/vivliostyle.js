@@ -525,6 +525,10 @@ module.exports = [
         title: "Root font size from an invalid substituted unit (PR #2176)",
       },
       {
+        file: "property-rule.html",
+        title: "@property (Issue #2607)",
+      },
+      {
         file: "defaulting-keyword-from-var.html",
         title: "CSS-wide keyword from a var() substitution (PR #2176)",
       },

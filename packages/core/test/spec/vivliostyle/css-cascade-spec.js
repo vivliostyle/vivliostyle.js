@@ -3527,7 +3527,13 @@ describe("css-cascade", function () {
       return new adapt_csscasc.CascadeValue(parseValue(cssText), 1);
     }
 
-    function applyVarFilter(style, element, ancestorEntries, validatorSet) {
+    function applyVarFilter(
+      style,
+      element,
+      ancestorEntries,
+      validatorSet,
+      registeredProperties,
+    ) {
       var styleMap = new Map();
       styleMap.set(element, style);
       (ancestorEntries || []).forEach(function (entry) {
@@ -3546,6 +3552,8 @@ describe("css-cascade", function () {
         root: element,
         scope: new adapt_exprs.LexicalScope(null),
         validatorSet: validatorSet,
+        registeredProperties: registeredProperties || new Map(),
+        matchesSyntax: adapt_csscasc.CascadeInstance.prototype.matchesSyntax,
         styles: {
           styleOf: function (currentElement) {
             return styleMap.get(currentElement) || null;
@@ -3603,6 +3611,102 @@ describe("css-cascade", function () {
       for (const name of Object.keys(style)) {
         expect(style[name].value.toString()).withContext(name).toBe("42px");
       }
+    });
+
+    describe("@property (Issue #2607)", function () {
+      function register() {
+        const validatorSet = adapt_cssvalid.baseValidatorSet();
+        const handler = cascadeParserHandler(
+          new adapt_exprs.LexicalScope(null),
+          validatorSet,
+        );
+        for (const rule of arguments) {
+          handler.propertyRule(`@property ${rule}`);
+        }
+        return handler.cascade.createInstance(
+          {},
+          null,
+          null,
+          null,
+          null,
+          document.documentElement,
+          new adapt_exprs.LexicalScope(null),
+          validatorSet,
+          null,
+          null,
+        ).registeredProperties;
+      }
+
+      function computeColor(declarations, parentDeclarations, registered) {
+        const parent = document.createElement("div");
+        const element = parent.appendChild(document.createElement("p"));
+        const toStyle = (map) =>
+          Object.fromEntries(
+            Object.entries(map).map(([name, value]) => [
+              name,
+              createCascadeValue(value),
+            ]),
+          );
+        const style = toStyle({ color: "var(--a, red)", ...declarations });
+        applyVarFilter(
+          style,
+          element,
+          [{ element: parent, style: toStyle(parentDeclarations) }],
+          adapt_cssvalid.baseValidatorSet(),
+          registered,
+        );
+        return style.color.value.toString();
+      }
+
+      const color =
+        '--a { syntax: "<color>"; inherits: true; initial-value: green }';
+      const notInherited =
+        '--a { syntax: "*"; inherits: false; initial-value: green }';
+
+      it("uses the initial value instead of the fallback", function () {
+        const registered = register(color);
+        expect(computeColor({}, {}, registered)).toBe("green");
+        expect(
+          computeColor({ "--a": "initial" }, { "--a": "blue" }, registered),
+        ).toBe("green");
+        expect(computeColor({}, { "--a": "blue" }, registered)).toBe("blue");
+      });
+
+      it("unsets a value that does not match the syntax", function () {
+        const registered = register(color);
+        expect(computeColor({ "--a": "1em" }, {}, registered)).toBe("green");
+        expect(
+          computeColor({ "--a": "1em" }, { "--a": "blue" }, registered),
+        ).toBe("blue");
+        expect(computeColor({ "--a": "blue" }, {}, registered)).toBe("blue");
+      });
+
+      it("does not inherit a property with inherits: false", function () {
+        const registered = register(notInherited);
+        expect(computeColor({}, { "--a": "blue" }, registered)).toBe("green");
+        expect(
+          computeColor({ "--a": "unset" }, { "--a": "blue" }, registered),
+        ).toBe("green");
+        expect(
+          computeColor({ "--a": "inherit" }, { "--a": "blue" }, registered),
+        ).toBe("blue");
+        expect(
+          computeColor(
+            {},
+            { "--a": "blue" },
+            register('--a { syntax: "*"; inherits: false }'),
+          ),
+        ).toBe("red");
+      });
+
+      it("uses the last valid rule", function () {
+        const registered = register(
+          color,
+          notInherited.replace("green", "blue"),
+          '--a { syntax: "<color>"; inherits: true }',
+        );
+        expect(computeColor({}, {}, registered)).toBe("blue");
+      });
     });
 
     it("keeps self-referential custom properties guaranteed-invalid instead of using their fallback", function () {
@@ -6909,6 +7013,7 @@ describe("counter properties on elements", function () {
         root: document.documentElement,
         scope: new adapt_exprs.LexicalScope(null),
         validatorSet: adapt_cssvalid.baseValidatorSet(),
+        registeredProperties: new Map(),
         styles: { styleOf: () => null },
       });
       const style = {
