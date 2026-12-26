@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>::first-line with text taller than the line height (Issue #2818)</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 20px;
+      }
+      p::first-line {
+        font-size: 150%;
+        color: red;
+      }
+      .tight {
+        line-height: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Only the first line is red<br />Second line<br />Third line</p>
+    <p><span>First line</span><br /><span>Second line</span><br />Third line</p>
+    <p class="tight">First line<br />Second line<br />Third line</p>
+  </body>
+</html>
