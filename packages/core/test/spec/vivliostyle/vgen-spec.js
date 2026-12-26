@@ -2140,15 +2140,15 @@ describe("vgen", function () {
   describe("zoomEmbeddedDocumentInPrint (Issue #2726)", function () {
     it("zooms the embedded document in print only", function (done) {
       const iframe = document.createElement("iframe");
-      iframe.srcdoc = "<p>Text</p>";
+      iframe.srcdoc = '<html style="zoom: 2"><p>Text</p>';
       Vgen.zoomEmbeddedDocumentInPrint(iframe, 8);
       iframe.addEventListener("load", () => {
         const doc = iframe.contentDocument;
         const [rule] = doc.styleSheets[0].cssRules;
         expect(rule.media.mediaText).toBe("print");
-        expect(rule.cssRules[0].style.zoom).toBe("8");
+        expect(rule.cssRules[0].style.zoom).toBe("16");
         expect(doc.defaultView.getComputedStyle(doc.documentElement).zoom).toBe(
-          "1",
+          "2",
         );
         iframe.remove();
         done();

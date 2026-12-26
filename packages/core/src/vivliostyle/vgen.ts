@@ -596,8 +596,12 @@ export function zoomEmbeddedDocumentInPrint(
     // null if the document is of another origin
     const doc = element.contentDocument;
     if (doc?.documentElement) {
+      const rootZoom =
+        parseFloat(
+          doc.defaultView?.getComputedStyle(doc.documentElement)["zoom"],
+        ) || 1;
       const style = doc.createElementNS(Base.NS.XHTML, "style");
-      style.textContent = `@media print { :root { zoom: ${zoom} !important } }`;
+      style.textContent = `@media print { :root { zoom: ${zoom * rootZoom} !important } }`;
       (doc.head ?? doc.documentElement).appendChild(style);
     }
   });
