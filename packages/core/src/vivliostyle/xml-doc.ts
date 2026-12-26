@@ -158,6 +158,7 @@ export class XMLDocHolder implements XmlDoc.XMLDocHolder {
           }
         }
       }
+      this.applyContentLanguage(head);
       this.lang = this.root.getAttribute("lang");
     }
     this.body = body as Element;
@@ -166,6 +167,27 @@ export class XMLDocHolder implements XmlDoc.XMLDocHolder {
     this.last.setAttribute(Base.ELEMENT_OFFSET_ATTR, "0");
     this.baseURL = getDocumentBaseURL(document, url);
     holderByDocument.set(document, this);
+  }
+
+  /**
+   * Use the language in `<meta http-equiv="content-language">` if the root
+   * element does not specify one. (Issue #2530)
+   */
+  private applyContentLanguage(head: Element | null): void {
+    if (
+      this.root.hasAttribute("lang") ||
+      this.root.hasAttributeNS(Base.NS.XML, "lang")
+    ) {
+      return;
+    }
+    const content = head
+      ?.querySelector('meta[http-equiv="content-language" i][content]')
+      ?.getAttribute("content");
+    // A list of languages is ignored
+    const lang = content?.includes(",") ? "" : content?.trim().split(/\s/)[0];
+    if (lang) {
+      this.root.setAttribute("lang", lang);
+    }
   }
 
   /**

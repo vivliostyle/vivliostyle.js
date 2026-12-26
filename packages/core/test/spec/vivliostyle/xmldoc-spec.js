@@ -23,6 +23,24 @@ describe("xml-doc", function () {
   describe("XMLDocHolder", function () {
     var url = "foobar";
 
+    it("uses the language in a meta element (Issue #2530)", function () {
+      const lang = (attributes, content) =>
+        new adapt_xmldoc.XMLDocHolder(
+          null,
+          url,
+          new DOMParser().parseFromString(
+            `<html ${attributes}><meta http-equiv="Content-Language" content="${content}">`,
+            "text/html",
+          ),
+        ).lang;
+      expect(lang("", " ja ")).toBe("ja");
+      expect(lang('lang="en"', "ja")).toBe("en");
+      expect(lang('lang=""', "ja")).toBe("");
+      expect(lang("", "ja,en")).toBe(null);
+      expect(lang("", "ja ,en")).toBe(null);
+      expect(lang("", "")).toBe(null);
+    });
+
     describe("getElement", function () {
       it("returns an element if there is one with the specified ID", function () {
         var doc = new DOMParser().parseFromString(

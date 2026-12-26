@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Language" content="fr" />
+    <title>Language in a meta element (Issue #2530)</title>
+    <style>
+      :lang(fr) p {
+        color: green;
+      }
+      p:lang(en) {
+        color: blue;
+      }
+      p.hyphens {
+        width: 5em;
+        border: 1px solid;
+        hyphens: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <p>This is green.</p>
+    <p lang="en">This is blue.</p>
+    <p class="hyphens">développement extraordinairement</p>
+  </body>
+</html>
