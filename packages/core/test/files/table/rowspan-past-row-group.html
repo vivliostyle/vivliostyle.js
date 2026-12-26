@@ -21,6 +21,9 @@
       table {
         border-collapse: collapse;
       }
+      .group {
+        display: table-row-group;
+      }
       td {
         border: 1px solid;
         padding: 2px;
@@ -48,6 +51,21 @@
       <tbody>
         <tr><td>d1<br />d2<br />d3<br />d4<br />d5<br />d6<br />d7<br />d8<br />d9<br />d10<br />d11<br />d12<br />d13<br />d14<br />d15<br />d16</td><td>e1<br />e2<br />e3<br />e4<br />e5<br />e6<br />e7<br />e8<br />e9<br />e10<br />e11<br />e12<br />e13<br />e14<br />e15<br />e16</td></tr>
       </tbody>
+    </table>
+    <p class="next">The second header is a normal row group.</p>
+    <table>
+      <thead><tr><td>Head</td><td>Head</td></tr></thead>
+      <thead>
+        <tr><td rowspan="3">a1<br />a2<br />a3<br />a4<br />a5<br />a6<br />a7<br />a8<br />a9<br />a10<br />a11<br />a12</td><td>b1</td></tr>
+        <tr><td>c1</td></tr>
+      </thead>
+      <tbody><tr><td>d1<br />d2</td><td>e1<br />e2</td></tr></tbody>
+    </table>
+    <p class="next">Row group in a cell: a1–a14 span all rows.</p>
+    <table>
+      <tr><td rowspan="3">a1<br />a2<br />a3<br />a4<br />a5<br />a6<br />a7<br />a8<br />a9<br />a10<br />a11<br />a12<br />a13<br />a14</td><td>b1</td></tr>
+      <tr><td><div class="group">c1</div></td></tr>
+      <tr><td>d1</td></tr>
     </table>
   </body>
 </html>

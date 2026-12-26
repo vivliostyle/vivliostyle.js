@@ -1030,6 +1030,14 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
         (state.lastAfterNodeContext.sourceNode as Element);
       state.break = true;
     } else {
+      // Not for the repeated header and footer, or row groups in a cell
+      if (
+        isTableRowGrouping(display) &&
+        !this.inHeaderOrFooter &&
+        nodeContext.parent.sourceNode === formattingContext.tableSourceNode
+      ) {
+        formattingContext.clipRowSpans(this.rowIndex);
+      }
       switch (display) {
         case "table-header-group":
         case "table-footer-group":
@@ -1037,9 +1045,6 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
             this.inHeaderOrFooter = false;
             return Task.newResult(true);
           }
-          break;
-        case "table-row-group":
-          formattingContext.clipRowSpans(this.rowIndex);
           break;
         case "table-row":
           if (!this.inHeaderOrFooter) {
