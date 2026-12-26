@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Orthogonal blocks in parents with a maximum size (Issue #2594)</title>
+    <style>
+      @page {
+        size: 500px 700px;
+        margin: 40px;
+      }
+      .parent {
+        margin: 10px 0;
+        border: 1px solid;
+      }
+      .parent > div {
+        writing-mode: vertical-rl;
+        background: silver;
+      }
+      .vertical {
+        writing-mode: vertical-rl;
+        height: 100px;
+      }
+      .vertical > div {
+        writing-mode: horizontal-tb;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="parent" style="max-height: 90px">
+      <div>The text wraps at the maximum height of the parent</div>
+    </div>
+    <div class="parent" style="max-height: 50px; min-height: 90px">
+      <div>The minimum height is larger than the maximum height</div>
+    </div>
+    <div
+      class="parent"
+      style="max-height: 112px; padding: 10px; box-sizing: border-box"
+    >
+      <div>The maximum height includes the padding and border</div>
+    </div>
+    <div class="parent vertical" style="max-width: 120px">
+      <div>Horizontal text in a vertical block with a maximum width</div>
+    </div>
+  </body>
+</html>

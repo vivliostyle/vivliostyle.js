@@ -1515,6 +1515,10 @@ module.exports = [
         title: "Orthogonal fallback in indefinite containing blocks (PR #2240)",
       },
       {
+        file: "writing-mode/orthogonal-parent-max-size.html",
+        title: "Orthogonal blocks in parents with a maximum size (Issue #2594)",
+      },
+      {
         file: "writing-mode/orthogonal-inline-sizing.html",
         title: "Orthogonal intrinsic and percentage sizing (PR #2240)",
       },
