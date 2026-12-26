@@ -2843,14 +2843,12 @@ export class StyleInstance
           : layoutContainer.width;
     const regionIds = boxInstance.getActiveRegions(this);
     const innerShapeVal = boxInstance.getProp(this, "shape-inside");
-    const innerShape = CssProp.toShape(
-      innerShapeVal,
-      0,
-      0,
-      layoutContainer.width,
-      layoutContainer.height,
-      this,
-    );
+    const { width, height } = layoutContainer;
+    let innerShape = CssProp.toShape(innerShapeVal, 0, 0, width, height, this);
+    if (!innerShape.hasArea()) {
+      // No line fits in the shape, so the layout would not end.
+      innerShape = GeometryUtil.shapeForRect(0, 0, width, height);
+    }
     const layoutContext = new Vgen.ViewFactory(
       flowNameStr,
       this,
