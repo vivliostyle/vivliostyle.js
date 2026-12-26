@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Floats in blocks with negative margins (Issue #2569)</title>
+    <style>
+      @page {
+        size: 480px 480px;
+        margin: 60px;
+      }
+      body {
+        line-height: 20px;
+      }
+      p {
+        margin: 0;
+      }
+      .block {
+        margin-bottom: 40px;
+        outline: 1px solid blue;
+      }
+      .wide {
+        margin-inline: -40px;
+      }
+      .left,
+      .right {
+        float: left;
+        width: 60px;
+        height: 50px;
+        background: #aaf;
+      }
+      .right {
+        float: right;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="block" style="margin-left: -40px">
+      <div class="left"></div>
+      The float is at the left edge of the blue box, which begins in the page
+      margin.
+    </div>
+    <div class="block" style="margin-right: -40px">
+      <div class="right"></div>
+      The float is at the right edge of the blue box, which ends in the page
+      margin.
+    </div>
+    <div class="block wide">
+      <div class="right"></div>
+      <div class="left"></div>
+      <div class="left"></div>
+      The floats are at both edges of the blue box, and the text is between
+      them. It continues below the floats in the full width of the box.
+    </div>
+    <div class="block wide" style="position: relative" dir="rtl">
+      <div class="right"></div>
+      <div class="left"></div>
+      The floats are at both edges of the blue box.
+    </div>
+    <div class="block" style="margin-left: -40px">
+      <div style="width: 160px">
+        <div class="left"></div>
+        <div class="right"></div>
+        <div class="left"></div>
+      </div>
+    </div>
+    <div
+      style="
+        break-before: page;
+        float-reference: page;
+        float: top left;
+        width: 80px;
+        height: 30px;
+        background: pink;
+      "
+    ></div>
+    <div class="block" style="margin: 0 -40px; height: 80px">
+      <div class="right"></div>
+      <div class="left"></div>
+      The left float is beside the page float, and the right float at the edge.
+    </div>
+    <div class="block" style="margin: 0 -40px; height: 80px">
+      <div class="right"></div>
+      <div class="left"></div>
+      Both floats are at the edges.
+    </div>
+  </body>
+</html>

@@ -624,7 +624,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     this.exclusionBands = this.measure();
     this.floatSpacers = [];
     this.createFloats();
-    this.bands = this.cloneBands(this.exclusionBands);
+    this.bands = this.getInitialFloatBands();
   }
 
   getTopEdge(): number {
@@ -1350,14 +1350,18 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (misplacedFloats.length > 0) {
       bands = this.cloneBands(bands);
       const bandsBox = this.getFloatBandsBox();
-      for (const { floatHorBox, floatSide } of misplacedFloats) {
-        GeometryUtil.addFloatToBands(
-          bandsBox,
-          bands,
-          floatHorBox,
-          null,
-          floatSide,
-        );
+      for (const { spacer, floatHorBox, floatSide } of misplacedFloats) {
+        const { x1, y1, x2, y2 } = floatHorBox;
+        const box = new GeometryUtil.Rect(x1, y1, x2, y2);
+        const parentBox = this.getHorBox(spacer.parentElement);
+        // The lines of a block that extends beyond the column (Issue #2569)
+        // avoid the floats in the column only. Smaller widths are ignored below.
+        if (floatSide === "left" && parentBox.x1 < bandsBox.x1 - 1) {
+          box.x2 = Math.max(x2, bandsBox.x1 + 2);
+        } else if (floatSide === "right" && parentBox.x2 > bandsBox.x2 + 1) {
+          box.x1 = Math.min(x1, bandsBox.x2 - 2);
+        }
+        GeometryUtil.addFloatToBands(bandsBox, bands, box, null, floatSide);
       }
     }
     const x1 = this.vertical ? this.getTopEdge() : this.getLeftEdge();
@@ -2032,18 +2036,23 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           probe,
           this.writingMode,
         );
-        x1 = Math.max(
+        const parentX1 =
           this.getInlineDir() < 0
             ? this.getEndEdge(parentBox)
-            : this.getStartEdge(parentBox),
-          x1,
-        );
-        x2 = Math.min(
+            : this.getStartEdge(parentBox);
+        const parentX2 =
           this.getInlineDir() < 0
             ? this.getStartEdge(parentBox)
-            : this.getEndEdge(parentBox),
-          x2,
-        );
+            : this.getEndEdge(parentBox);
+        // The parent extends beyond the column if it has a negative margin.
+        // (Issue #2569) In multi-column layout, the measured edges can be
+        // off by ~1.2px.
+        if (parentX1 > x1 || parentX1 < x1 - 1.5) {
+          x1 = parentX1;
+        }
+        if (parentX2 < x2 || parentX2 > x2 + 1.5) {
+          x2 = parentX2;
+        }
         parentViewNode.removeChild(probe);
         const floatBoxMeasure = this.vertical
           ? floatBox.y2 - floatBox.y1
@@ -2216,7 +2225,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           });
         }
         GeometryUtil.addFloatToBands(
-          this.getFloatBandsBox(),
+          this.getFloatBandsBox(true),
           this.bands,
           floatHorBox,
           null,
@@ -2703,17 +2712,41 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * The bands between the exclusions, not limited by the edges of the column.
+   */
+  private getInitialFloatBands(): GeometryUtil.Band[] {
+    const { x1, x2 } = this.getFloatBandsBox();
+    const bands = this.cloneBands(this.exclusionBands);
+    for (const band of bands) {
+      if (band.x1 < band.x2) {
+        band.x1 = band.x1 <= x1 ? -Infinity : band.x1;
+        band.x2 = band.x2 >= x2 ? Infinity : band.x2;
+      }
+    }
+    return bands;
+  }
+
+  /**
    * The column box used to add floats to the bands, rotated for vertical
    * writing mode.
+   * @param extended for the positions of floats, which can be beyond the edges
+   *     of the column (Issue #2569)
    */
-  private getFloatBandsBox(): GeometryUtil.Rect {
-    const box = new GeometryUtil.Rect(
+  private getFloatBandsBox(extended?: boolean): GeometryUtil.Rect {
+    let box = new GeometryUtil.Rect(
       this.getLeftEdge(),
       this.getTopEdge(),
       this.getRightEdge(),
       this.getBottomEdge(),
     );
-    return this.vertical ? GeometryUtil.rotateBox(box, this.getBoxDir()) : box;
+    if (this.vertical) {
+      box = GeometryUtil.rotateBox(box, this.getBoxDir());
+    }
+    if (extended) {
+      box.x1 = -Infinity;
+      box.x2 = Infinity;
+    }
+    return box;
   }
 
   /**
@@ -2769,25 +2802,27 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // the float stays inside the containing block. (Issue #1885)
     // Not clamped when restoring a float position that was computed before
     // the containing block moved. (Issue #1292)
-    const clamp = (value: number) =>
-      clampToContainingBlock ? Math.max(0, value) : value;
+    // Not clamped in the inline direction: the block parent can extend
+    // beyond the containing block. (Issue #2569)
+    const clamp = (value: number, isBlockOffset: boolean) =>
+      clampToContainingBlock && isBlockOffset ? Math.max(0, value) : value;
     let dx = 0;
     if (
       containingBlockForAbsolute
         ? CssLogicalUtil.isBlockReversed(containingBlockForAbsolute.writingMode)
         : this.getBoxDir() < 0
     ) {
-      const rightValue = clamp(offsets.right - floatBox.x2);
+      const rightValue = clamp(offsets.right - floatBox.x2, this.vertical);
       Base.setCSSProperty(element, "right", `${rightValue}px`);
       Base.setCSSProperty(element, "left", "auto");
       dx = offsets.right - rightValue - floatBox.x2;
     } else {
-      const leftValue = clamp(floatBox.x1 - offsets.left);
+      const leftValue = clamp(floatBox.x1 - offsets.left, this.vertical);
       Base.setCSSProperty(element, "left", `${leftValue}px`);
       Base.setCSSProperty(element, "right", "auto");
       dx = offsets.left + leftValue - floatBox.x1;
     }
-    const topValue = clamp(floatBox.y1 - offsets.top);
+    const topValue = clamp(floatBox.y1 - offsets.top, !this.vertical);
     Base.setCSSProperty(element, "top", `${topValue}px`);
     Base.setCSSProperty(element, "bottom", "auto");
     const dy = offsets.top + topValue - floatBox.y1;
@@ -2945,7 +2980,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     moves: number[],
   ): GeometryUtil.Rect[] | null {
     const dir = this.getBoxDir();
-    const bandsBox = this.getFloatBandsBox();
+    const bandsBox = this.getFloatBandsBox(true);
     const floatBoxes: GeometryUtil.Rect[] = [];
     for (let i = 0; i < pendingFloats.length; i++) {
       const pendingFloat = pendingFloats[i];
@@ -7730,7 +7765,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     this.exclusionBands = this.measure();
     this.floatSpacers = [];
     this.createFloats();
-    this.bands = this.cloneBands(this.exclusionBands);
+    this.bands = this.getInitialFloatBands();
     this.computedBlockSize = 0;
     this.overflown = false;
     this.pageBreakType = null;
