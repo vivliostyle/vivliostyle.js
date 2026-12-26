@@ -2422,6 +2422,11 @@ module.exports = [
           "valign, bgcolor and text attributes (Issue #2556, Issue #2578, Issue #2620)",
       },
       {
+        file: "table/page-break-with-end-annotations.html",
+        title:
+          "Tables with ruby or emphasis marks under the text (Issue #2880)",
+      },
+      {
         file: "table/rules-attribute.html",
         title: "rules and border attributes of tables (Issue #2515)",
       },

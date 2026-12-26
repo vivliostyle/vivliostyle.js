@@ -826,7 +826,9 @@ export function finishAnnotationLayout(
   if (!saved) return;
   column.style.setProperty(saved.property, saved.value, saved.priority);
   column.style.setProperty("left", saved.left, saved.leftPriority);
-  if (restoreBreaking) {
+  // "auto" is set above in WebKit. Otherwise, the browser's column breaking is
+  // on, or it was disabled for a table and must stay so. (Issue #2880)
+  if (restoreBreaking && column.style.columnCount === "auto") {
     column.style.columnCount = saved.columnCount;
     column.style.columnWidth = saved.columnWidth;
   }
