@@ -372,6 +372,14 @@ describe("css-parser", function () {
         ).toBe(
           "@media all { .a { color: red; } }\n.b { src: url(a}b.png); }\n.c { src: url( { x ); }\n.d { color: red; }",
         );
+        // `#url` and `@url` are not functions
+        for (const value of ['#url(a, ")")', '@url(a, ")")']) {
+          expect(
+            adapt_cssnesting.expandNesting(
+              `.a { --x: ${value}; & b { color: red; } }`,
+            ),
+          ).toBe(`.a { --x: ${value}; }\n:is(.a) b { color: red; }`);
+        }
       });
 
       it("expands nested selectors using :is() semantics", function () {

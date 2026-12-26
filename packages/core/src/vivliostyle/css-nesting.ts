@@ -767,7 +767,7 @@ function skipStringUrlOrComment(
   if (char === "/" && input[start + 1] === "*") {
     return skipComment(input, start, end);
   }
-  if (/u/i.test(char) && !/[-\w]/.test(input[start - 1])) {
+  if (/u/i.test(char) && !/[-\w#@]/.test(input[start - 1])) {
     // A URL without quotes can contain braces etc. (Issue #2845)
     const urlStart = /url\(\s*(?!["'\s])/iy;
     urlStart.lastIndex = start;
