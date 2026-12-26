@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>at-rule() in @supports (Issue #2659)</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      p {
+        color: red;
+      }
+      @supports at-rule(@media) {
+        .media {
+          color: green;
+        }
+      }
+      @supports at-rule( @PAGE ) and AT-RULE(@top-left-corner) {
+        .page {
+          color: green;
+        }
+      }
+      @supports at-rule(@layer) and (color: green) {
+        .layer {
+          color: green;
+        }
+      }
+      @supports at-rule(@support\73) {
+        .escape {
+          color: green;
+        }
+      }
+      @supports (not at-rule(@unknown)) and (not at-rule(@charset)) {
+        .unknown {
+          color: green;
+        }
+      }
+      @supports (not at-rule(media)) and (not at-rule(@media print)) {
+        .invalid {
+          color: green;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <p class="media">Green: at-rule(@media)</p>
+    <p class="page">Green: at-rule(@page) and at-rule(@top-left-corner)</p>
+    <p class="layer">Green: at-rule(@layer) and (color: green)</p>
+    <p class="escape">Green: at-rule() with an escaped character</p>
+    <p class="unknown">Green: not for unknown at-rules and @charset</p>
+    <p class="invalid">Green: not for other arguments</p>
+  </body>
+</html>

@@ -369,6 +369,10 @@ const MAX_REGION_RELAYOUTS = 1000;
  */
 const MAX_PAGES_WITHOUT_PROGRESS = 100;
 
+/** The at-rules that `@supports at-rule()` finds */
+const supportedAtRuleRegExp =
+  /^@(counter-style|font-(face|(feature|palette)-values)|footnote|import|layer|media|namespace|page|property|supports|(top|bottom)-((left|right)(-corner)?|center)|(left|right)-(top|middle|bottom))$/i;
+
 //-------------------------------------------------------------------------------
 type PageStartElements = {
   pageStartOffset: number;
@@ -870,6 +874,9 @@ export class StyleInstance
       if (/^font-(tech|format)$/i.test(name)) {
         // The browser loads the fonts
         return CSS.supports(`${name}(${value})`);
+      }
+      if (/^at-rule$/i.test(name)) {
+        return supportedAtRuleRegExp.test(CssTokenizer.escapeParse(value));
       }
       return false;
     }

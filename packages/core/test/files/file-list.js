@@ -270,6 +270,10 @@ module.exports = [
         title: "font-tech() and font-format() in @supports (Issue #2553)",
       },
       {
+        file: "supports-at-rule.html",
+        title: "at-rule() in @supports (Issue #2659)",
+      },
+      {
         file: "css-parse-error/forgiving-selector-list.html",
         title: "Syntax error in a forgiving selector list (PR #2083)",
       },
