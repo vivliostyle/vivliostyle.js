@@ -1894,6 +1894,39 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     return rect;
   }
 
+  private insertRepetitiveElementsBeforeFloat(
+    float: Element,
+  ): Task.Result<boolean> {
+    const owners = this.pseudoParent
+      ? []
+      : this.fragmentLayoutConstraints.filter(
+          (
+            constraint,
+          ): constraint is RepetitiveElement.RepetitiveElementsOwnerLayoutConstraint =>
+            RepetitiveElement.isInstanceOfRepetitiveElementsOwnerLayoutConstraint(
+              constraint,
+            ) && constraint.needsInsertionBeforeFloat(float),
+        );
+    if (owners.length === 0) {
+      return Task.newResult(true);
+    }
+    // The offsets at the break positions decrease by the size of the inserted
+    // elements. Add it to the block sizes that were computed without them.
+    const edges = this.breakPositions
+      .filter((bp) => bp instanceof BreakPosition.EdgeBreakPosition)
+      .map((bp) => ({ bp, offset: this.getOffsetByRepetitiveElements(bp) }));
+    let cont = Task.newResult(true);
+    for (const owner of owners) {
+      cont = cont.thenAsync(() => owner.insertBeforeFloat(this));
+    }
+    return cont.thenAsync(() => {
+      for (const { bp, offset } of edges) {
+        bp.computedBlockSize += offset - this.getOffsetByRepetitiveElements(bp);
+      }
+      return Task.newResult(true);
+    });
+  }
+
   /**
    * Layout a single float element.
    */
@@ -1923,7 +1956,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         : "inline-block",
     );
     Base.setCSSProperty(element, "vertical-align", "top");
-    this.buildDeepElementView(nodeContext).then((nodeContextAfter) => {
+    const built = this.insertRepetitiveElementsBeforeFloat(element).thenAsync(
+      () => this.buildDeepElementView(nodeContext),
+    );
+    built.then((nodeContextAfter) => {
       // maybePeelOff can remove an empty ::first-letter box while building it.
       if (!element.parentNode) {
         frame.finish(nodeContextAfter);
