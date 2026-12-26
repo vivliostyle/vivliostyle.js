@@ -2781,6 +2781,11 @@ module.exports = [
         title: "Boxes that clear does not apply to (Issue #2543, #2621)",
       },
       {
+        file: "clear-empty-block-margin.html",
+        title:
+          "Margins after an empty block with clearance (Issue #2595, #2596)",
+      },
+      {
         file: "float-in-table.html",
         title: "Floats directly in tables (Issue #2695, #2542)",
       },

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Margins after an empty block with clearance (Issue #2595, #2596)
+    </title>
+    <style>
+      @page {
+        size: 400px 560px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      .box {
+        margin-bottom: 10px;
+        background: lightgreen;
+      }
+      .float {
+        float: left;
+        width: 60px;
+        height: 60px;
+        background: green;
+      }
+      .clear {
+        clear: both;
+      }
+      .margin {
+        margin-bottom: 20px;
+      }
+      .vertical {
+        width: max-content;
+        height: 60px;
+        writing-mode: vertical-rl;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <span class="float"></span>20px of light green below the green box
+      <div class="clear margin"></div>
+    </div>
+    <div class="box">
+      <span class="float"></span>20px of light green below the green box
+      <div class="clear"></div>
+      <div class="margin"></div>
+    </div>
+    <div class="box">
+      <span class="float"></span>20px of light green below the green box
+      <div class="clear" style="margin: 10px 0 30px"></div>
+    </div>
+    <div class="box">
+      <span class="float"></span>No light green below the green box
+      <div class="clear"></div>
+    </div>
+    <div class="box">
+      <span class="float"></span>No light green below the text
+      <div class="clear"></div>
+      <p style="margin: 10px 0 20px">Text</p>
+    </div>
+    <div class="box vertical">
+      <span class="float" style="width: 40px; height: 20px"></span>Text
+      <div class="clear" style="margin-left: 20px"></div>
+    </div>
+  </body>
+</html>
