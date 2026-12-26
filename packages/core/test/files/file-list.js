@@ -1616,6 +1616,10 @@ module.exports = [
     category: "Page properties and margin boxes",
     files: [
       {
+        file: "margin-boxes-empty.html",
+        title: "Sizes of empty page-margin boxes (Issue #2502)",
+      },
+      {
         file: "page-em-units.html",
         title: "em units in @page and page-margin boxes (Issue #2689)",
       },

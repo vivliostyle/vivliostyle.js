@@ -1656,6 +1656,12 @@ export class PageRuleMasterInstance extends PageMaster.PageMasterInstance<PageRu
           result.xSize = availableSize;
         } else if (yOuterMaxContentSize > 0) {
           result.ySize = availableSize;
+        } else {
+          // Without contents, the boxes have the same size. The center box
+          // is one of three boxes. (Issue #2502)
+          const count = y instanceof MultipleBoxesMarginBoxSizingParam ? 3 : 2;
+          result.xSize = availableSize / count;
+          result.ySize = availableSize - result.xSize;
         }
       } else if (x.hasAutoSize()) {
         result.xSize = Math.max(availableSize - y.getOuterSize(), 0);
