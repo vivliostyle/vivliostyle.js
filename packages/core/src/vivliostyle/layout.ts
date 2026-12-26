@@ -1940,23 +1940,29 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     inline: Vtree.NodeContext,
     blockParent: Vtree.NodeContext,
   ): void {
-    const { opacity, filter } =
-      this.clientLayout.getElementComputedStyle(float);
-    let usedOpacity = Number(opacity);
-    const filters = [filter];
+    const filters: string[] = [];
+    let opacity = 1;
+    const addEffects = (element: Element) => {
+      const style = this.clientLayout.getElementComputedStyle(element);
+      if (style.filter !== "none") {
+        if (opacity !== 1) {
+          // The opacity of a descendant applies before this filter
+          filters.push(`opacity(${opacity})`);
+          opacity = 1;
+        }
+        filters.push(style.filter);
+      }
+      opacity *= Number(style.opacity);
+    };
+    addEffects(float);
     for (let p = inline; p !== blockParent; p = p.parent) {
-      const style = this.clientLayout.getElementComputedStyle(
-        p.viewNode as Element,
-      );
-      usedOpacity *= Number(style.opacity);
-      filters.push(style.filter);
+      addEffects(p.viewNode as Element);
     }
-    const usedFilter = filters.filter((value) => value !== "none").join(" ");
-    if (usedOpacity !== Number(opacity)) {
-      Base.setCSSProperty(float, "opacity", String(usedOpacity));
+    if (filters.length > 0) {
+      Base.setCSSProperty(float, "filter", filters.join(" "));
     }
-    if (usedFilter && usedFilter !== filter) {
-      Base.setCSSProperty(float, "filter", usedFilter);
+    if (opacity !== 1 || filters.length > 0) {
+      Base.setCSSProperty(float, "opacity", String(opacity));
     }
   }
 

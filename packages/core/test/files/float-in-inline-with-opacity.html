@@ -7,7 +7,7 @@
     </title>
     <style>
       @page {
-        size: 400px 420px;
+        size: 400px 500px;
         margin: 20px;
       }
       body {
@@ -29,6 +29,9 @@
       }
       .gray {
         filter: grayscale(1);
+      }
+      .shadow {
+        filter: drop-shadow(20px 0 0 blue);
       }
     </style>
   </head>
@@ -52,6 +55,10 @@
       <a class="gray"
         ><b class="half"><span class="float"></span>Light gray box</b></a
       ><br />because of the filter<br />and the opacity.
+    </p>
+    <p>
+      <a class="shadow"><span class="float half"></span></a><br />Light green box
+      with a light blue shadow<br />of the filter on the link.
     </p>
   </body>
 </html>
