@@ -661,6 +661,7 @@ function inlineEndLeading(
   }
   const fontSize = parseFloat(layout.getElementComputedStyle(block).fontSize);
   const lowered = /^(sub|bottom|-)/.test(style.verticalAlign);
+  const isWrapper = style.display === "contents"; // Without a box
   let leading = Infinity;
   if (isAtomicInline(element, style)) {
     // Content that is not larger than the text around it, such as numbers in
@@ -671,8 +672,9 @@ function inlineEndLeading(
       style.writingMode === "horizontal-tb" ? rect.height : rect.width;
     if (lowered || size >= fontSize + 1) leading = 0;
   } else if (
-    !inlineDisplays.includes(style.display) ||
-    parseFloat(style.borderBlockEndWidth) > 0
+    !isWrapper &&
+    (!inlineDisplays.includes(style.display) ||
+      parseFloat(style.borderBlockEndWidth) > 0)
   ) {
     leading = 0;
   } else {
@@ -686,6 +688,7 @@ function inlineEndLeading(
     leading = Math.min(...leadings);
   }
   return leading === Infinity ||
+    isWrapper ||
     isOnLastLine(layout.getElementClientRects(element))
     ? leading
     : Infinity;

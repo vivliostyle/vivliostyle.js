@@ -808,6 +808,26 @@ describe("ruby and emphasis boundary leading", () => {
       `<p>前の行<br><b style="text-emphasis: dot; text-emphasis-position: under right">行</b></p>`,
       false,
     ],
+    [
+      "text in a wrapper with `display: contents`",
+      `<p>前の<span style="display: contents">行</span></p>`,
+      true,
+    ],
+    [
+      "ruby on the same side in such a wrapper",
+      `<p>前の<span style="display: contents"><ruby style="ruby-position: under">行<rt>x</rt></ruby></span></p>`,
+      false,
+    ],
+    [
+      "ruby on the same side in such a wrapper on an earlier line",
+      `<p><span style="display: contents"><ruby style="ruby-position: under">行<rt>x</rt></ruby></span><br>前の行</p>`,
+      true,
+    ],
+    [
+      "a paragraph in such a wrapper",
+      `<div style="display: contents"><p>前の行</p></div>`,
+      false,
+    ],
     ["a border", `<p style="border-block-end: 1px solid">前の行</p>`, false],
     [
       "an inline border",
