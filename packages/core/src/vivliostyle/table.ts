@@ -1053,10 +1053,14 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     } else {
       if (isTableRowGrouping(display)) {
         this.endColumnsOfRow(true);
+        let parent = nodeContext.parent;
+        while (parent?.display === "contents") {
+          parent = parent.parent;
+        }
         // Not for the repeated header and footer, or row groups in a cell
         if (
           !this.inHeaderOrFooter &&
-          nodeContext.parent.sourceNode === formattingContext.tableSourceNode
+          parent?.sourceNode === formattingContext.tableSourceNode
         ) {
           formattingContext.clipRowSpans(this.rowIndex);
         }
