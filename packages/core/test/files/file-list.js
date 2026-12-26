@@ -1759,6 +1759,11 @@ module.exports = [
           "::first-letter inside a nested block or ruby (Issue #2431, Issue #2623)",
       },
       {
+        file: "first-letter-after-atomic-inline.html",
+        title:
+          "::first-letter after images and line breaks, and in textarea (Issue #2513, Issue #2547)",
+      },
+      {
         file: "first-line-nested.html",
         title:
           "::first-line inside a nested block or starting with ruby (Issue #2432, Issue #2486)",

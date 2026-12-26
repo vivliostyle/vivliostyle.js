@@ -1348,6 +1348,9 @@ details:not(:has(> summary))::before {
 details:not([open]) > :not(summary:first-of-type) {
   display: none !important;
 }
+input[type="hidden" i] {
+  display: none !important;
+}
 u,
 ins {
   text-decoration: underline;
