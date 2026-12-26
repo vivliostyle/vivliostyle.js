@@ -2501,13 +2501,16 @@ export class ViewFactory
       let style = styles[i];
       if (
         styledElements[i].localName === "table" &&
-        /^-webkit-/.test(
+        /^-(webkit|moz)-/i.test(
           CssCascade.getProp(props, "text-align")?.value.toString(),
         )
       ) {
         // Browsers do not let tables inherit the alignment of blocks.
         // (Issue #2872)
-        delete props["text-align"];
+        props["text-align"] = new CssCascade.CascadeValue(
+          Css.getName("start"),
+          0,
+        );
       }
       // Ancestors use their own view conditions, without the detached child's
       // region rules. Their computed font settings form the child's metrics.

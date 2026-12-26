@@ -1059,6 +1059,11 @@ export const UserAgentPageCss = `
 const rubyAnnotationWhiteSpace =
   Base.browserType === "chromium" ? "inherit" : "nowrap";
 
+/** The values of the `align` attribute of table cells, rows and row groups */
+const tableAlignValues = ["left", "center", "middle", "right", "justify"]
+  .map((value) => `[align="${value}" i]`)
+  .join(", ");
+
 /** user-agent-base.css */
 export const UserAgentBaseCss = String.raw`
 @namespace "http://www.w3.org/1999/xhtml";
@@ -1320,7 +1325,9 @@ th {
 :is(thead, tbody, tfoot, tr, td, th)[align="justify" i] {
   text-align: justify;
 }
-:is(thead, tbody, tfoot, tr)[align] th:not([align]) {
+/* The alignment of a row or row group applies to its header cells, too */
+:is(thead, tbody, tfoot):is(${tableAlignValues}) > tr > th:not(${tableAlignValues}),
+tr:is(${tableAlignValues}) > th:not(${tableAlignValues}) {
   text-align: inherit;
 }
 :is(td, th)[nowrap] {
