@@ -758,6 +758,36 @@ export class Styler implements AbstractStyler {
   }
 
   /**
+   * Resolve the lengths relative to the font size of body in its background
+   * before it is moved to the page. (Issue #2617)
+   */
+  private resolveBodyBackgroundLengths(elemStyle: CssCascade.ElementStyle) {
+    const fontSize = CssCascade.getProp(elemStyle, "font-size");
+    if (!fontSize || Css.isDefaultingValue(fontSize.value)) {
+      return;
+    }
+    const createVisitor = (style: CssCascade.ElementStyle, size: Css.Val) =>
+      new CssCascade.InheritanceVisitor(
+        { ...this.rootStyle, ...style, "font-size": fontSize.withValue(size) },
+        this.context,
+      );
+    const rootFontSize = new Css.Numeric(this.context.fontSize(), "px");
+    const fontSizeVisitor = createVisitor({}, rootFontSize);
+    fontSizeVisitor.setPropName("font-size");
+    const visitor = createVisitor(
+      elemStyle,
+      fontSize.value.visit(fontSizeVisitor),
+    );
+    for (const name in elemStyle) {
+      if (name.startsWith("background-")) {
+        const value = CssCascade.getProp(elemStyle, name);
+        visitor.setPropName(name);
+        elemStyle[name] = value.withValue(value.value.visit(visitor));
+      }
+    }
+  }
+
+  /**
    * Transfer properties that should be applied on the container (partition)
    * level to this.rootStyle.
    * @param elemStyle (source) element style
@@ -809,6 +839,9 @@ export class Styler implements AbstractStyler {
         (backgroundColor && !Css.isDefaultingValue(backgroundColor)) ||
         (backgroundImage && !Css.isDefaultingValue(backgroundImage))
       ) {
+        if (isBody) {
+          this.resolveBodyBackgroundLengths(elemStyle);
+        }
         // css-backgrounds-3 §2.11: the element does not paint this background.
         this.transferPropsToRoot(elemStyle, this.validatorSet.backgroundProps);
         // background-position-x/-y are not part of the `background` shorthand
