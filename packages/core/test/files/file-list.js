@@ -1843,6 +1843,10 @@ module.exports = [
           "::first-line in inline-block, float, flex, grid and table (Issue #2499)",
       },
       {
+        file: "first-line-with-boxes.html",
+        title: "Boxes in the ::first-line (Issue #2846)",
+      },
+      {
         file: "first-line-next-block-pushed.html",
         title:
           "Block after ::first-line is not pushed to the next page (PR #2205)",
