@@ -1776,6 +1776,10 @@ module.exports = [
         title: "::first-line when the first line is empty (Issue #2429)",
       },
       {
+        file: "quotes-auto-language.html",
+        title: "quotes: auto by language (Issue #2484)",
+      },
+      {
         file: "pseudo-element-quotes.html",
         title: "quotes on pseudo-elements (Issue #2476)",
       },

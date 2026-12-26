@@ -325,7 +325,7 @@ See also: [Properties in CSS Fonts 3](#css-fonts-3-2)
 - [position](https://www.w3.org/TR/CSS2/visuren.html#propdef-position)
 - [quotes](https://www.w3.org/TR/CSS2/generate.html#propdef-quotes)
   - Also supported in `@page` rules and page-margin boxes. See [PR #2290](https://github.com/vivliostyle/vivliostyle.js/pull/2290)
-  - `auto` uses default quotation marks rather than selecting them based on the content language.
+  - `auto` selects the quotation marks based on the language of the parent element, such as 「」 and 『』 in Japanese.
 - [right](https://www.w3.org/TR/CSS2/visuren.html#propdef-right)
 - [table-layout](https://www.w3.org/TR/CSS2/tables.html#propdef-table-layout)
 - [text-align](https://www.w3.org/TR/CSS2/text.html#propdef-text-align)

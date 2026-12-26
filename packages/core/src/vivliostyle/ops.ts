@@ -571,6 +571,9 @@ export class StyleInstance
       this.styler.styles,
       this.style.validatorSet,
     );
+    // For `quotes: auto` in the page context
+    cascadeInstance.lang =
+      Base.getLangAttribute(this.xmldoc.root)?.toLowerCase() ?? "";
 
     // Named page type at first page
     this.styler.cascade.currentPageType = this.styler.cascade.firstPageType;

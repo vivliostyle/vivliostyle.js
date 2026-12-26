@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>quotes: auto by language (Issue #2484)</title>
+    <style>
+      @page {
+        size: 480px 480px;
+        margin: 60px 40px;
+        @top-center {
+          content: open-quote "柱" open-quote "文字" close-quote close-quote;
+        }
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      .auto {
+        quotes: auto;
+      }
+      .custom {
+        quotes: "[" "]" "(" ")";
+      }
+    </style>
+  </head>
+  <body>
+    <p>各行の左右は同じ記号になる。</p>
+    <p><q>一<q>二</q>三</q> = 「一『二』三」</p>
+    <div lang="en">
+      <p><q>one <q>two</q></q> = “one ‘two’”</p>
+      <p><q>one <q lang="ja">二 <q lang="fr">trois</q></q></q> = “one ‘二 『trois』’”</p>
+    </div>
+    <p lang="fr"><q>un <q>deux</q></q> = «un «deux»»</p>
+    <p lang="de"><q>eins <q>zwei</q></q> = „eins ‚zwei‘“</p>
+    <p lang="ru"><q>один <q>два</q></q> = «один „два“»</p>
+    <p lang="zh-Hans"><q>一<q>二</q></q> = “一‘二’”</p>
+    <p lang="zh-TW"><q>一<q>二</q></q> = 「一『二』」</p>
+    <p class="custom"><q>一<q>二</q></q> = [一(二)]</p>
+    <p class="custom"><span class="auto"><q>一<q>二</q></q></span> = 「一『二』」</p>
+  </body>
+</html>
