@@ -864,6 +864,10 @@ export class StyleInstance
       if (name === "selector") {
         return this.evalSupportsSelector(value);
       }
+      if (/^font-(tech|format)$/i.test(name)) {
+        // The browser loads the fonts
+        return CSS.supports(`${name}(${value})`);
+      }
       return false;
     }
     if (!name) {

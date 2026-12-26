@@ -245,6 +245,10 @@ module.exports = [
         title: "@import with supports() (Issue #2477)",
       },
       {
+        file: "supports-font.html",
+        title: "font-tech() and font-format() in @supports (Issue #2553)",
+      },
+      {
         file: "css-parse-error/forgiving-selector-list.html",
         title: "Syntax error in a forgiving selector list (PR #2083)",
       },
