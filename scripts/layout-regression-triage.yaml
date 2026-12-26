@@ -3437,6 +3437,22 @@
   diffPages:
     - 1
     - 2
+- id: "0525"
+  category: Table
+  title: "Broken table row and column balancing (Issue #2875)"
+  file: table/row-break-column-balancing.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2876 (Issue #2875)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2875-table-column-fbe254-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/row-break-column-balancing.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/row-break-column-balancing.html&zoom=1&spread=false
+  diffPages:
+    - 2
 - id: "0526"
   category: Footnotes
   title: "Footnote and page counter-reset (Issue #421)"
@@ -3482,6 +3498,27 @@
     - 7
     - 8
     - 9
+- id: "0528"
+  category: Table
+  title: "Divided table row below a page float (Issue #2882)"
+  file: table/divided-row-page-float.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2883 (Issue #2882)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2882-divided-row-p-e42fba-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/divided-row-page-float.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/divided-row-page-float.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
+    - 5
+    - 11
+    - 12
+    - 14
 - id: "0546"
   category: Footnotes
   title: "Footnote numbers restart on each page (Issue #2273)"
