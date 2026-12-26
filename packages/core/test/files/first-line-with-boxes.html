@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Boxes in the ::first-line (Issue #2846)</title>
+    <style>
+      @page {
+        size: 500px 560px;
+        margin: 30px;
+      }
+      body {
+        margin: 0;
+      }
+      p {
+        margin: 0 0 10px;
+        border-color: green;
+      }
+      p::first-line {
+        color: blue;
+        font-weight: bold;
+        font-size: 1.3em;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        /* These do not apply to ::first-line */
+        margin-left: 40px;
+        padding: 10px;
+        border: 5px solid red;
+        writing-mode: vertical-rl;
+      }
+      .hidden::first-line {
+        display: none;
+      }
+      .box {
+        display: inline-block;
+        border: 1px solid;
+      }
+      .inherit {
+        border: 3px solid;
+        border-color: inherit;
+        margin: inherit;
+        color: inherit;
+      }
+      .large {
+        width: 5em;
+        font-size: 1.2em;
+      }
+      .absolute {
+        position: absolute;
+        right: 0;
+      }
+      .number::before {
+        content: "No. 1";
+        display: inline-block;
+        margin-right: 0.5em;
+        background: palegreen;
+      }
+      em {
+        color: brown;
+      }
+      svg {
+        width: 2em;
+        height: 1em;
+        background: palegreen;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Only the text of the first lines is blue and bold</h1>
+    <p><span class="box">Box</span> after a box</p>
+    <p>Before <span class="box">a box <b>in</b></span> the line</p>
+    <p>
+      Text <em>brown <span class="box">brown box</span></em
+      ><br />second line
+    </p>
+    <p>Text <span class="box large">large box</span> <svg></svg></p>
+    <p>
+      Text <span class="box inherit">green border</span>
+      <span class="absolute">absolute</span>
+    </p>
+    <p class="number">With a numbered box<br />second line</p>
+    <p class="hidden">Not hidden<br />second line</p>
+  </body>
+</html>

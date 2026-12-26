@@ -821,6 +821,10 @@ function isInlineWrapper(display: Css.Val): boolean {
   );
 }
 
+/** Box and layout properties, which do not apply to `::first-line` */
+const notFirstLineProps =
+  /^(margin|padding|border|inset|(top|right|bottom|left|display|position|float|clear|writing-mode|direction)$)/;
+
 /**
  * Whether the property on `::first-letter` takes priority over the same
  * property on the inline boxes that the first letter is in.
@@ -2176,6 +2180,77 @@ export class ViewFactory
     return usedWritingMode;
   }
 
+  /**
+   * Whether the element is a box of its own, not divided between lines.
+   * Form controls are left out, because they do not inherit the font etc.
+   */
+  private isBoxInInline(
+    element: Element,
+    style: CssCascade.ElementStyle,
+  ): boolean {
+    if (atomicInlineTags.has(element.localName)) {
+      return element.localName in Base.mediaTags;
+    }
+    const display = this.getNormalFlowDisplay(style);
+    return (
+      !display ||
+      !(isInlineWrapper(display) || display.toString().startsWith("ruby"))
+    );
+  }
+
+  /** The `::first-line` that the node is in, not in another box in it */
+  private getFirstLineContext(
+    nodeContext: Vtree.NodeContext,
+  ): Vtree.NodeContext | null {
+    let p = nodeContext.parent;
+    while (
+      p?.inline &&
+      PseudoElement.getPseudoName(p.sourceNode as Element) !== "first-line"
+    ) {
+      p = p.parent;
+    }
+    return p?.inline ? p : null;
+  }
+
+  /**
+   * A box in the first line does not inherit from `::first-line`, as in
+   * Chromium and WebKit. (Issue #2846)
+   * @param elementStyle the style with the values inherited from the source
+   *     ancestors, to be changed
+   */
+  private excludeFirstLineStyle(
+    elementStyle: CssCascade.ElementStyle,
+    nodeContext: Vtree.NodeContext,
+    firstLine: Vtree.NodeContext,
+  ): void {
+    const getStyle = (p: Vtree.NodeContext) =>
+      (p.shadowContext?.styler ?? this.styler).getStyle(
+        p.sourceNode as Element,
+        false,
+      );
+    for (const name in getStyle(firstLine)) {
+      if (CssCascade.isInherited(name) && !elementStyle[name]) {
+        // No ancestor specifies it
+        elementStyle[name] = new CssCascade.CascadeValue(Css.ident.initial, 0);
+      }
+    }
+    if (nodeContext.parent !== firstLine) {
+      return;
+    }
+    for (const name in elementStyle) {
+      const value = elementStyle[name];
+      if (
+        value instanceof CssCascade.CascadeValue &&
+        value.value === Css.ident.inherit
+      ) {
+        elementStyle[name] = value.withValue(
+          CssCascade.getProp(getStyle(firstLine.parent), name)?.value ??
+            Css.ident.initial,
+        );
+      }
+    }
+  }
+
   private inheritFromSourceParent(
     nodeContext: Vtree.NodeContext,
     elementStyle: CssCascade.ElementStyle,
@@ -2194,6 +2269,8 @@ export class ViewFactory
       node.classList.contains("-vivliostyle-footnote-content");
     const shouldSkipAncestorMarkerProps =
       this.isFootnote && (!nodeContext.parent || isFootnoteContentInclude);
+    const getPseudoName = (node: Node) =>
+      PseudoElement.getPseudoName(node as Element);
 
     // TODO: this is hacky. We need to recover the path through the shadow
     // trees, but we do not have the full shadow tree structure at this point.
@@ -2243,9 +2320,16 @@ export class ViewFactory
         shadow.type == Vtree.ShadowType.ROOTED &&
         SemanticFootnote.isSemanticFootnoteElement(node as Element);
       if (
-        !shadowRoot ||
-        shadow.type == Vtree.ShadowType.ROOTLESS ||
-        semanticFootnoteRootInRootedShadow
+        (!shadowRoot ||
+          shadow.type == Vtree.ShadowType.ROOTLESS ||
+          semanticFootnoteRootInRootedShadow) &&
+        // `::before` as a box in the first line does not inherit from
+        // `::first-line` (see excludeFirstLineStyle())
+        !(
+          styles.length > 0 &&
+          getPseudoName(node) === "first-line" &&
+          getPseudoName(nodeContext.sourceNode) !== "first-letter"
+        )
       ) {
         const styler = shadow
           ? (shadow.styler as CssStyler.AbstractStyler)
@@ -3134,6 +3218,13 @@ export class ViewFactory
             ),
           ).value,
       };
+    if (PseudoElement.getPseudoName(element) === "first-line") {
+      elementStyle = Object.fromEntries(
+        Object.entries(elementStyle).filter(
+          ([name]) => !notFirstLineProps.test(name),
+        ),
+      );
+    }
     if (!nodeContext.parent) {
       const inheritedValues = this.inheritFromSourceParent(
         nodeContext,
@@ -3165,26 +3256,37 @@ export class ViewFactory
     // `:footnote-content { font-size: ... }`. Whether it floats is decided by
     // the winning value, which may come from a view-conditional rule such as
     // `::nth-fragment()`.
-    const floatInInline =
+    const styleInInline =
       !this.isFootnote && nodeContext.parent?.inline
         ? CssCascade.flattenCascadedStyle(
             elementStyle,
             this.context,
             this.regionIds,
             false,
-          )["float"]?.evaluate(this.context, "float")
+          )
         : null;
+    const floatInInline = styleInInline?.["float"]?.evaluate(
+      this.context,
+      "float",
+    );
     const isFloatInInline =
       !!floatInInline &&
       !Css.isDefaultingValue(floatInInline) &&
       floatInInline !== Css.ident.none &&
       floatInInline !== Css.ident.footnote;
+    const firstLine =
+      styleInInline &&
+      floatInInline !== Css.ident.footnote &&
+      this.isBoxInInline(element, styleInInline)
+        ? this.getFirstLineContext(nodeContext)
+        : null;
     if (
       nodeContext.parent &&
       (Display.isRunning(positionCV?.value) ||
         (floatReference && PageFloats.isPageFloat(floatReference)) ||
         isSemanticFootnoteInRootedShadow ||
-        isFloatInInline)
+        isFloatInInline ||
+        firstLine)
     ) {
       // Detached or transcluded content should inherit from the source tree,
       // not from the synthetic view parent.
@@ -3194,6 +3296,9 @@ export class ViewFactory
       );
       elementStyle = inheritedValues.elementStyle;
       nodeContext.lang = inheritedValues.lang;
+      if (firstLine) {
+        this.excludeFirstLineStyle(elementStyle, nodeContext, firstLine);
+      }
     }
     elementStyle = SemanticFootnote.mergeSemanticFootnoteIncludeStyle(
       element,
