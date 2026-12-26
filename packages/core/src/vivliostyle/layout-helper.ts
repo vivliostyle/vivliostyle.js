@@ -1447,13 +1447,15 @@ export function putFloatsInSpacers(
       continue;
     }
     const { style } = float;
-    // Put the border box of the float on that of the spacer.
-    const spacerStyle = clientLayout.getElementComputedStyle(spacer);
-    for (const side of ["top", "right", "bottom", "left"]) {
-      const inset =
-        parseFloat(spacerStyle.getPropertyValue(`border-${side}-width`)) +
-        parseFloat(spacerStyle.getPropertyValue(`padding-${side}`));
-      style.setProperty(`margin-${side}`, `${-inset}px`);
+    if (spacer.style.getPropertyValue("shape-outside")) {
+      // The border box of the spacer is that of the float, not its margin box.
+      const spacerStyle = clientLayout.getElementComputedStyle(spacer);
+      for (const side of ["top", "right", "bottom", "left"]) {
+        const inset =
+          parseFloat(spacerStyle.getPropertyValue(`border-${side}-width`)) +
+          parseFloat(spacerStyle.getPropertyValue(`padding-${side}`));
+        style.setProperty(`margin-${side}`, `${-inset}px`);
+      }
     }
     style.setProperty("position", "static");
     style.setProperty("float", "left");

@@ -2854,6 +2854,11 @@ module.exports = [
         title: "Percentages of floats in a narrow box (Issue #2865)",
       },
       {
+        file: "float-as-in-browsers.html",
+        title:
+          "Painting order and containing block of floats (Issue #2566, #2568, #2571, #2637, #2670, #2674)",
+      },
+      {
         file: "float-negative-margin-parent.html",
         title: "Floats in blocks with negative margins (Issue #2569)",
       },

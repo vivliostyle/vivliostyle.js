@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Painting order and containing block of floats</title>
+    <style>
+      @page {
+        size: 460px 520px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      .case {
+        height: 40px;
+        margin-bottom: 20px;
+      }
+      .float {
+        float: left;
+        width: 60px;
+        height: 40px;
+        background: lightgreen;
+      }
+      .red {
+        background: red;
+      }
+      .big {
+        color: rgb(255 0 0 / 0.5);
+        font-size: 32px;
+        line-height: 40px;
+        background: blue;
+        background-clip: text;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="case">
+      <div class="float" style="width: 200px; margin-bottom: -20px"></div>
+      <div style="height: 20px"></div>
+      This text is over the green box (Issue #2674)
+    </div>
+    <div class="case">
+      <div>
+        <span><span class="float red"></span></span>
+        <span class="float" style="width: 90px; margin-left: -60px"></span>
+        No red box (Issue #2670)
+      </div>
+    </div>
+    <div class="case">
+      <div
+        style="
+          position: absolute;
+          width: 60px;
+          height: 40px;
+          background: lightgreen;
+        "
+      ></div>
+      <div class="float red" style="margin-right: 10px"></div>
+      No red box (Issue #2568)
+    </div>
+    <div class="case" style="position: relative">
+      <div class="float" style="margin-left: 30px">
+        <div
+          style="
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 30px;
+            height: 40px;
+            background: green;
+          "
+        ></div>
+      </div>
+      Dark green beside light green (Issue #2566)
+    </div>
+    <div class="case">
+      <div style="height: 20px">Transformed blocks</div>
+      <div style="transform: translateX(0)">
+        <div class="float"></div>
+        The box is beside this line (Issue #2571)
+      </div>
+    </div>
+    <div class="case big">
+      <span style="float: left">Purple</span>&nbsp;text (Issue #2637)
+    </div>
+  </body>
+</html>

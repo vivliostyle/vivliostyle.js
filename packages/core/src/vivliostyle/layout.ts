@@ -1979,15 +1979,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   /**
    * Apply the opacity and the filters of the inline ancestors to a float that
    * is moved out of them. (Issue #2597)
+   * @returns true if the inline ancestors have such effects
    */
   private applyInlineEffects(
     float: Element,
     inline: Vtree.NodeContext,
     blockParent: Vtree.NodeContext,
-  ): void {
+  ): boolean {
     const filters: string[] = [];
     let opacity = 1;
-    const addEffects = (element: Element) => {
+    const addEffects = (element: Element): boolean => {
       const style = this.clientLayout.getElementComputedStyle(element);
       if (style.filter !== "none") {
         if (opacity !== 1) {
@@ -1998,17 +1999,18 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         filters.push(style.filter);
       }
       opacity *= Number(style.opacity);
+      return style.filter !== "none" || style.opacity !== "1";
     };
     addEffects(float);
+    let hasInlineEffects = false;
     for (let p = inline; p !== blockParent; p = p.parent) {
-      addEffects(p.viewNode as Element);
+      hasInlineEffects = addEffects(p.viewNode as Element) || hasInlineEffects;
     }
-    if (filters.length > 0) {
-      Base.setCSSProperty(float, "filter", filters.join(" "));
-    }
-    if (opacity !== 1 || filters.length > 0) {
+    if (hasInlineEffects) {
+      Base.setCSSProperty(float, "filter", filters.join(" ") || "none");
       Base.setCSSProperty(float, "opacity", String(opacity));
     }
+    return hasInlineEffects;
   }
 
   /**
@@ -2094,6 +2096,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       spacer.setAttribute(LayoutHelper.SPECIAL_ATTR, "1");
       spacer.style.display = "none";
       element.after(spacer);
+      let hasInlineEffects = false;
       if (parentRendered) {
         const parentViewNode = parentRendered.viewNode;
         // Position it at the parent element's edge.
@@ -2156,7 +2159,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           if (nodeContext.lang && nodeContext.lang !== parent.lang) {
             element.setAttribute("lang", nodeContext.lang);
           }
-          this.applyInlineEffects(element, floatParent, parent);
+          hasInlineEffects = this.applyInlineEffects(
+            element,
+            floatParent,
+            parent,
+          );
           parentViewNode.appendChild(element);
 
           // Mark the moved float box so that it is not removed wrongly
@@ -2327,7 +2334,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           floatSide,
         );
         this.floatSpacers.push(floatSpacer);
-        if (floatSpacer.shape && !isRelative) {
+        // Browsers other than Chromium do not apply the effects of inline
+        // elements to the floats in them.
+        if (!isRelative && !hasInlineEffects) {
           LayoutHelper.setFloatOfSpacer(spacer, element);
         }
         if (!this.placeFloatSpacer(floatSpacer)) {
