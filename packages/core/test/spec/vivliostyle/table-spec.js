@@ -644,26 +644,48 @@ describe("table", function () {
       expect(isAfterTable(nodeContextOf(following, null, false))).toBe(true);
     });
 
-    it("is true at the end of the cell container that contains the table (Issue #2906)", function () {
-      var cellContainer = document.createElement("div");
-      var tableContext = nodeContextOf(sourceTable, null);
-      tableContext.parent = nodeContextOf(wrapper, null);
-      tableContext.parent.parent = nodeContextOf(
-        cellContainer,
-        shadowOf(container, null),
-      );
-      var isAfter = (owner, after, parentShadow = null) =>
-        table.isAfterTable(
-          nodeContextOf(cellContainer, shadowOf(owner, parentShadow), after),
-          tableContext,
-          sourceTable,
+    describe("with the table in the container of the contents of a cell (Issue #2906)", function () {
+      var cellContainer;
+
+      beforeEach(function () {
+        cellContainer = document.createElement("div");
+      });
+
+      function isAfterTableInCell(position, tableShadow) {
+        var tableContext = nodeContextOf(sourceTable, tableShadow);
+        tableContext.parent = nodeContextOf(wrapper, tableShadow);
+        tableContext.parent.parent = nodeContextOf(
+          cellContainer,
+          shadowOf(container, tableShadow),
         );
-      expect(isAfter(container, true)).toBe(true);
-      expect(isAfter(container, false)).toBe(false);
-      // The container of another cell, which has the same source node
-      expect(isAfter(sourceRow, true)).toBe(false);
-      // The container of the same cell in another copy of included content
-      expect(isAfter(container, true, shadowOf(host, null))).toBe(false);
+        return table.isAfterTable(position, tableContext, sourceTable);
+      }
+
+      it("is true at the end of the container", function () {
+        var isAfter = (owner, after) =>
+          isAfterTableInCell(
+            nodeContextOf(cellContainer, shadowOf(owner, null), after),
+            null,
+          );
+        expect(isAfter(container, true)).toBe(true);
+        expect(isAfter(container, false)).toBe(false);
+        // The container of another cell, which has the same source node
+        expect(isAfter(sourceRow, true)).toBe(false);
+      });
+
+      it("is false at the end of the container in another copy of included content", function () {
+        var isAfter = (includeHost) =>
+          isAfterTableInCell(
+            nodeContextOf(
+              cellContainer,
+              shadowOf(container, shadowOf(includeHost, null)),
+              true,
+            ),
+            shadowOf(host, null),
+          );
+        expect(isAfter(host)).toBe(true);
+        expect(isAfter(afterHost)).toBe(false);
+      });
     });
 
     it("counts a position in a pseudo-element by the element that owns it", function () {
