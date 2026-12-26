@@ -327,7 +327,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [position](https://www.w3.org/TR/CSS2/visuren.html#propdef-position)
 - [quotes](https://www.w3.org/TR/CSS2/generate.html#propdef-quotes)
   - `@page` ルール内とページマージンボックスでもサポートします。[PR #2290](https://github.com/vivliostyle/vivliostyle.js/pull/2290) を参照
-  - `auto` は内容の言語に応じた引用符ではなく、デフォルトの引用符を使用します。
+  - `auto` は親要素の言語に応じた引用符を使用します（日本語では「」と『』）。
 - [right](https://www.w3.org/TR/CSS2/visuren.html#propdef-right)
 - [table-layout](https://www.w3.org/TR/CSS2/tables.html#propdef-table-layout)
 - [text-align](https://www.w3.org/TR/CSS2/text.html#propdef-text-align)

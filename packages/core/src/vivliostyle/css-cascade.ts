@@ -3964,17 +3964,56 @@ export class RestoreLangItem implements ConditionItem {
   }
 }
 
-const defaultQuotes = [
-  new Css.Str("\u201c"),
-  new Css.Str("\u201d"),
-  new Css.Str("\u2018"),
-  new Css.Str("\u2019"),
-];
+const toQuotes = (marks: string): Css.Str[] =>
+  Array.from(marks, (mark) => new Css.Str(mark));
+
+const defaultQuotes = toQuotes("“”‘’");
 const emptyQuotes = [new Css.Str(""), new Css.Str("")];
 
+/** Quotation marks for `quotes: auto`, by language (Issue #2484) */
+const autoQuotes = new Map<string, Css.Str[]>();
+for (const [marks, langs] of [
+  ["「」『』", "ja zh-hant zh-tw zh-hk zh-mo"],
+  ["«»‹›", "am az-cyrl fa fr-ch"],
+  ["«»“”", "ca el it pt-pt"],
+  ["«»‘’", "nb nn no"],
+  ["«»„“", "ru uk"],
+  ["«»«»", "fr"],
+  ["«»”“", "fr-ca"],
+  ["„“‚‘", "bs-cyrl cs de et hr sk sl"],
+  ["„“„“", "bg lt"],
+  ["„”»«", "hu"],
+  ["„”«»", "pl ro"],
+  ["„”’’", "sr"],
+  ["””’’", "fi he sv"],
+  ["”“’‘", "ar ur"],
+  ["‘’‘’", "nl"],
+]) {
+  const quotes = toQuotes(marks);
+  langs.split(" ").forEach((lang) => autoQuotes.set(lang, quotes));
+}
+const autoQuotesSet = new Set([defaultQuotes, ...autoQuotes.values()]);
+
+/** @param lang language tag in lower case */
+function getAutoQuotes(lang: string): Css.Str[] {
+  let quotes = autoQuotes.get(lang);
+  if (!quotes) {
+    // Without the last subtag
+    const primary = lang.replace(/(^|-)[^-]*$/, "");
+    quotes = primary ? getAutoQuotes(primary) : defaultQuotes;
+    autoQuotes.set(lang, quotes);
+  }
+  return quotes;
+}
+
+/**
+ * @param lang language in lower case, for `auto`. It is that of the parent
+ *     element, or of the element itself if it is the root.
+ */
 export function resolveQuotes(
   value: Css.Val | undefined,
-  inherited = defaultQuotes,
+  inherited: Css.Str[],
+  lang: string,
 ): Css.Str[] {
   if (value && hasKeywordName(value, "none")) {
     return emptyQuotes;
@@ -3983,8 +4022,7 @@ export function resolveQuotes(
     value &&
     (hasKeywordName(value, "auto") || hasKeywordName(value, "initial"))
   ) {
-    // FIXME: quotes:auto should be based on the content language.
-    return defaultQuotes;
+    return getAutoQuotes(lang);
   }
   if (value instanceof Css.SpaceList) {
     const pairs = value.values;
@@ -3996,7 +4034,7 @@ export function resolveQuotes(
       return pairs;
     }
   }
-  return inherited;
+  return autoQuotesSet.has(inherited) ? getAutoQuotes(lang) : inherited;
 }
 
 /**
@@ -6586,7 +6624,7 @@ export class CascadeInstance {
       element,
       pseudoName === "marker",
     );
-    const elementQuotes = this.pushPseudoElementQuotes(pseudoprops);
+    const elementQuotes = this.pushPseudoElementQuotes(pseudoprops, element);
     // The marker precedes the content (e.g., for the depth of open-quote)
     this.processNestedMarker(pseudoprops, element, elementStyle);
     const content = pseudoprops["content"] as CascadeValue;
@@ -6609,11 +6647,19 @@ export class CascadeInstance {
    * Use the `quotes` of the pseudo-element for its content
    * @returns the quotes to restore after the content is resolved
    */
-  private pushPseudoElementQuotes(pseudoprops: ElementStyle): Css.Str[] {
+  private pushPseudoElementQuotes(
+    pseudoprops: ElementStyle,
+    element: Element,
+  ): Css.Str[] {
     const originalQuotes = this.quotes;
+    let langElement = element.parentElement ?? element;
+    while (!Base.getLangAttribute(langElement) && langElement.parentElement) {
+      langElement = langElement.parentElement;
+    }
     this.quotes = resolveQuotes(
       getProp(pseudoprops, "quotes")?.evaluate(this.context),
       originalQuotes,
+      Base.getLangAttribute(langElement)?.toLowerCase() ?? "",
     );
     return originalQuotes;
   }
@@ -6650,7 +6696,10 @@ export class CascadeInstance {
       this.pushCounters(markerProps, elementStyle, true, element, true);
       const content = markerProps["content"] as CascadeValue;
       if (content) {
-        const originalQuotes = this.pushPseudoElementQuotes(markerProps);
+        const originalQuotes = this.pushPseudoElementQuotes(
+          markerProps,
+          element,
+        );
         markerProps["content"] = content.filterValue(
           new ContentPropVisitor(
             this,
@@ -6751,6 +6800,7 @@ export class CascadeInstance {
     const classNames = classes ? classes.split(/\s+/) : EMPTY;
     const types = element.getAttributeNS(Base.NS.epub, "type");
     const epubTypes = types ? types.split(/\s+/) : EMPTY;
+    const parentLang = this.lang;
     const lang = Base.getLangAttribute(element);
     if (lang) {
       this.stack.at(-1).push(new RestoreLangItem(this.lang));
@@ -6826,6 +6876,7 @@ export class CascadeInstance {
     const quotes = resolveQuotes(
       getProp(baseStyle, "quotes")?.evaluate(this.context),
       this.quotes,
+      isRoot ? this.lang : parentLang,
     );
     const itemToPushLast =
       quotes === this.quotes ? null : new QuotesScopeItem(this.quotes);
