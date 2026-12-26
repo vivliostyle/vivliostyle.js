@@ -1240,12 +1240,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       floatSpacer;
     const { style } = spacer;
     const width = floatHorBox.x2 - floatHorBox.x1;
+    const maxY2 = this.getBoxDir() * this.afterEdge;
     const height = this.fitHeightToLines(
-      Math.min(floatHorBox.y2, this.getBoxDir() * this.afterEdge) -
-        floatHorBox.y1,
+      Math.min(floatHorBox.y2, maxY2) - floatHorBox.y1,
       lineHeight,
     );
-    if (width <= 0 || height <= 0) {
+    if (width < 0 || height < 0) {
       style.display = "none";
       return true;
     }
@@ -1256,8 +1256,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (clearLR) {
       this.setCssClear(spacer, clearLR);
     }
-    if (shape) {
-      // The boxes of the spacer are those of the float. (Issue #2535)
+    if (shape && floatHorBox.y2 < maxY2 + 1) {
+      // The boxes of the spacer are those of the float. The shape of a float
+      // taller than the column does not fit the shorter spacer. (Issue #2535)
       style.setProperty("box-sizing", "border-box");
       style.setProperty("border", "0 solid transparent");
       for (const name in shape) {
