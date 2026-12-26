@@ -674,7 +674,10 @@ describe("layout", function () {
       '<div style="margin-top: 1px"></div>',
       '<div style="width: 0; height: 1px"></div>',
       '<div style="height: 0">overflow</div>',
-      '<span style="display: inline-block; height: 1px"></span>',
+      '<span style="display: inline-block"></span>',
+      '<img style="width: 0; height: 9px">',
+      '<img style="width: 9px; height: 0">',
+      '<img style="display: block; width: 0; height: 9px">',
       '<div style="white-space: pre">\n</div>',
       '<div style="float: left"></div>',
       '<span data-adapt-spec="1"></span>',
@@ -692,6 +695,8 @@ describe("layout", function () {
       const lines = (style) => `<div style="${style}"></div>${box}`;
       expect(isAfterEmpty(lines("height: 1px"), { vertical })).toBe(true);
       expect(isAfterEmpty(lines("width: 1px"), { vertical })).toBe(false);
+      const image = `<img style="width: 9px; height: 0">${box}`;
+      expect(isAfterEmpty(image, { vertical })).toBe(false);
     });
 
     it("returns false for preserved white space", function () {

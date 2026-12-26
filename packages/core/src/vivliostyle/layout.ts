@@ -5624,21 +5624,24 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     let found: BreakPositionAndNodeContext | null = null;
     let penalty = 0;
     let nextPenalty = 0;
+    let first = 0;
     do {
       penalty = nextPenalty;
       if (penalty > maxPenalty) {
         break;
       }
       nextPenalty = Number.MAX_VALUE;
-      for (let i = this.breakPositions.length - 1; i >= 0 && !found; --i) {
+      for (let i = this.breakPositions.length - 1; i >= first && !found; --i) {
         const bp = this.breakPositions[i];
-        if (
-          this.isBreakBesideCssFloat(bp) ||
-          this.isBreakAfterEmptyElements(bp)
-        ) {
-          // Skip it before findAcceptableBreak(), which sets
-          // computedBlockSize for the break.
+        // Skip breaks before findAcceptableBreak(), which sets
+        // computedBlockSize for the break.
+        if (this.isBreakBesideCssFloat(bp)) {
           continue;
+        }
+        if (this.isBreakAfterEmptyElements(bp)) {
+          // So are the breaks before it.
+          first = i + 1;
+          break;
         }
         const nodeContext = bp.findAcceptableBreak(this, penalty);
         if (nodeContext) {
@@ -6092,6 +6095,14 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     }
     const { width, height } = clientLayout.getElementClientRect(element);
     const { display } = clientLayout.getElementComputedStyle(element);
+    if (
+      display.startsWith("inline-") ||
+      (display === "inline" &&
+        LayoutHelper.REPLACED_OR_CONTROL.test(element.localName))
+    ) {
+      // It is in a line, which has a height even if the element has no size.
+      return false;
+    }
     const margin = this.getComputedMargin(element);
     return (
       // An empty inline box has the height of the font.
