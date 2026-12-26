@@ -51,7 +51,7 @@ export function decodeText(
   const [b0, b1] = new Uint8Array(buffer, 0, Math.min(2, buffer.byteLength));
   const start = new TextDecoder("latin1").decode(buffer.slice(0, 1024));
   const labels: (string | undefined)[] = [];
-  let declared: string | undefined;
+  let declaredIndex = -1;
   if (b0 === 0xfe && b1 === 0xff) {
     labels.push("utf-16be");
   } else if (b0 === 0xff && b1 === 0xfe) {
@@ -59,7 +59,7 @@ export function decodeText(
   } else if (start.startsWith("\u00ef\u00bb\u00bf")) {
     labels.push("utf-8");
   } else {
-    declared = (start.match(/^@charset "([^"]*)";/) ??
+    const declared = (start.match(/^@charset "([^"]*)";/) ??
       (/xml/i.test(contentType ?? "")
         ? null
         : start
@@ -73,12 +73,13 @@ export function decodeText(
       declared,
       fallbackEncoding,
     );
+    declaredIndex = 1;
   }
-  for (const label of labels) {
+  for (const [i, label] of labels.entries()) {
     try {
       if (label) {
         let decoder = new TextDecoder(label);
-        if (label === declared && decoder.encoding.startsWith("utf-16")) {
+        if (i === declaredIndex && decoder.encoding.startsWith("utf-16")) {
           decoder = new TextDecoder(); // the declaration was read as ASCII
         }
         return { text: decoder.decode(buffer), encoding: decoder.encoding };

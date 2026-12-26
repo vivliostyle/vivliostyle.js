@@ -107,6 +107,14 @@ describe("net", function () {
       expect(lastCharacter(buffer, 'text/css;charset="euc-jp"')).toBe("平");
     });
 
+    it("uses UTF-16 in the HTTP header", function () {
+      const { encoding } = adapt_net.decodeText(
+        bytes('@charset "utf-16";', utf8),
+        "text/css; charset=utf-16",
+      );
+      expect(encoding).toBe("utf-16le");
+    });
+
     it("prefers the byte order mark to the HTTP header", function () {
       const header = "text/css; charset=Shift_JIS";
       const bom = String.fromCharCode(0xef, 0xbb, 0xbf);
