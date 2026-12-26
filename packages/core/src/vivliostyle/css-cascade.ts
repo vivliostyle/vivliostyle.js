@@ -7717,7 +7717,7 @@ export class CascadeInstance {
       const type = component.trim();
       const propName = propertyForSyntaxType[type];
       if (!propName) {
-        return !/^[-\w]+$/.test(type) || type === value.toString();
+        return /[<*+#]/.test(type) || type === value.toString();
       }
       return (
         CSS.supports(propName, value.toString()) ||
