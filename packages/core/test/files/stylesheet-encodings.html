@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>Encodings of style sheets (Issue #2525)</title>
+<style>
+p { color: red; }
+</style>
+<link rel="stylesheet" href="data:text/css;base64,QGNoYXJzZXQgIlNoaWZ0X0pJUyI7Ci6T+pZ7IHsgY29sb3I6IGdyZWVuOyB9Ci6T+pZ7OjphZnRlciB7IGNvbnRlbnQ6ICKBaZP6lnuM6oFqIjsgfQ==" />
+<link rel="stylesheet" href="data:text/css;charset=euc-jp;base64,LrX+xdQgeyBjb2xvcjogZ3JlZW47IH0KLrX+xdQ6OmFmdGVyIHsgY29udGVudDogIqHKxvzL3LjsocsiOyB9" />
+<link rel="stylesheet" href="data:text/css;base64,//4uAHFnrE4gAHsAIABjAG8AbABvAHIAOgAgAGcAcgBlAGUAbgA7ACAAfQAKAC4AcWesTjoAOgBhAGYAdABlAHIAIAB7ACAAYwBvAG4AdABlAG4AdAA6ACAAIgAI/+VlLGeeign/IgA7ACAAfQA=" />
+<link rel="stylesheet" href="data:text/css;base64,LpHljeMgeyBjb2xvcjogZ3JlZW47IH0KLpHljeM6OmFmdGVyIHsgY29udGVudDogIoFpk/qWe4zqgWoiOyB9" charset="Shift_JIS" />
+<link rel="stylesheet" href="data:text/css;charset=utf-8;base64,QGNoYXJzZXQgIlNoaWZ0X0pJUyI7Ci7lpYjoia8geyBjb2xvcjogZ3JlZW47IH0KLuWliOiJrzo6YWZ0ZXIgeyBjb250ZW50OiAi77yI5pel5pys6Kqe77yJIjsgfQ==" />
+</head>
+<body>
+<p style="color: black">The lines below are green and end with the same text.</p>
+<p class="日本">Shift_JIS with @charset</p>
+<p class="京都">EUC-JP with a header</p>
+<p class="東京">UTF-16 with a byte order mark</p>
+<p class="大阪">Shift_JIS with the charset attribute</p>
+<p class="奈良">@charset after a header</p>
+</body>
+</html>

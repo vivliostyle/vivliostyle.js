@@ -649,6 +649,8 @@ export namespace Net {
      */
     requestedURL?: string;
     contentType: string | null;
+    /** The encoding that `responseText` was decoded from */
+    encoding?: string;
     responseText: string | null;
     responseXML: Document | null;
     responseBlob: Blob | null;
@@ -1543,6 +1545,8 @@ export namespace Vtree {
 
 export namespace XmlDoc {
   export interface XMLDocHolder {
+    /** The encoding that the document was decoded from */
+    encoding?: string;
     lang: string | null;
     totalOffset: number;
     root: Base.ChildElement;

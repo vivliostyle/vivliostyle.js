@@ -249,6 +249,8 @@ export class DispatchParserHandler<
   T extends ParserHandler = ParserHandler,
 > extends ParserHandler {
   tokenizer: CssTokenizer.Tokenizer | null = null;
+  /** Encoding of the style sheet files that do not declare it */
+  fallbackEncoding?: string;
 
   readonly initialSlave: T;
   slave: ParserHandler;
@@ -2692,18 +2694,13 @@ export class Parser {
               this.actions = actionsError;
               continue;
             case "charset":
-              // Useless in EPUB (only UTF-8 or UTF-16 is allowed anyway and
-              // we are at the mercy of the browser charset handling anyway).
+              // Already used in Net.decodeText()
               tokenizer.consume();
               token = tokenizer.token();
               if (
                 token.type == TokenType.STR &&
                 tokenizer.nthToken(1).type == TokenType.SEMICOL
               ) {
-                text = token.text.toLowerCase();
-                if (text != "utf-8" && text != "utf-16") {
-                  handler.error(`E_CSS_UNEXPECTED_CHARSET ${text}`, token);
-                }
                 tokenizer.consume();
                 tokenizer.consume();
                 continue;
@@ -3385,23 +3382,29 @@ export function parseStylesheetFromURL(
   return Task.handle(
     "parseStylesheetFromURL",
     (frame) => {
-      Net.fetchFromURL(url).then((response) => {
-        if (!response.responseText) {
-          frame.finish(true);
-        } else {
-          parseStylesheetFromText(
-            response.responseText,
-            handler,
-            url,
-            media,
-          ).then((result) => {
-            if (!result) {
-              Logging.logger.warn(`Failed to parse stylesheet from ${url}`);
-            }
+      const { fallbackEncoding } = handler;
+      Net.fetchFromURL(url, undefined, undefined, fallbackEncoding).then(
+        (response) => {
+          if (!response.responseText) {
             frame.finish(true);
-          });
-        }
-      });
+          } else {
+            // for the imported style sheets
+            handler.fallbackEncoding = response.encoding;
+            parseStylesheetFromText(
+              response.responseText,
+              handler,
+              url,
+              media,
+            ).then((result) => {
+              handler.fallbackEncoding = fallbackEncoding;
+              if (!result) {
+                Logging.logger.warn(`Failed to parse stylesheet from ${url}`);
+              }
+              frame.finish(true);
+            });
+          }
+        },
+      );
     },
     (frame, err) => {
       Logging.logger.warn(err, "Exception while fetching and parsing:", url);
