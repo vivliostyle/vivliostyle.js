@@ -612,73 +612,6 @@ export interface StylerProducer {
 }
 
 /**
- * Whether percentage block sizes of the children of an element with the
- * display value resolve against it: not for boxless and non-atomic inline
- * elements, which are not containing blocks.
- */
-function isPercentageBasis(
-  elem: Element,
-  display: string | null | undefined,
-): boolean {
-  return (
-    // Has a viewport of its own, although it is inline by default
-    elem.localName === "svg" ||
-    !/^(contents|inline|ruby(-.*)?)$/.test(Display.normalizeDisplay(display))
-  );
-}
-
-/**
- * The element of the containing block of an in-flow element in the view.
- */
-function getContainingBlockElement(elem: Element): Element | null {
-  let parent = elem.parentElement;
-  while (
-    parent &&
-    !isPercentageBasis(
-      parent,
-      parent.ownerDocument.defaultView?.getComputedStyle(parent).display,
-    )
-  ) {
-    parent = parent.parentElement;
-  }
-  return parent;
-}
-
-/**
- * Returns whether a percentage block size of the element resolves, i.e. the
- * block sizes of its containing blocks up to the column are definite as
- * specified lengths or resolving percentages. Other block sizes, e.g. auto
- * or max-content, are treated as indefinite.
- */
-function isPercentageBlockSizeDefinite(
-  elem: Element,
-  blockSizeP: string,
-  columnElement: Element,
-): boolean {
-  let parent = getContainingBlockElement(elem);
-  for (
-    ;
-    parent && parent !== columnElement;
-    parent = getContainingBlockElement(parent)
-  ) {
-    const size = Base.getCSSProperty(parent, blockSizeP);
-    if (!size.includes("%")) {
-      return isDefiniteBlockSize(size);
-    }
-  }
-  // The column has a definite block size.
-  return !!parent;
-}
-
-/**
- * Whether a block size is not `auto` or a content-based keyword. A percentage
- * is definite only when isPercentageBlockSizeDefinite() returns true.
- */
-function isDefiniteBlockSize(size: string): boolean {
-  return /\d/.test(size) && !/content/.test(size);
-}
-
-/**
  * Replace the percentages in the block size properties of a box with lengths.
  * They are rounded down, so that boxes that fill a page together still do.
  * Absolutely positioned boxes are left as they are, because they may have
@@ -7454,7 +7387,11 @@ export class ViewFactory
         // are kept as specified, not to make an indefinite one definite.
         if (
           blockSize.includes("%") &&
-          isPercentageBlockSizeDefinite(elem, blockSizeP, column.element)
+          LayoutHelper.isPercentageBlockSizeDefinite(
+            elem,
+            blockSizeP,
+            column.element,
+          )
         ) {
           Base.setCSSProperty(
             elem,
@@ -7471,7 +7408,7 @@ export class ViewFactory
       for (const descendant of elem.querySelectorAll<HTMLElement>(
         "[style*='%']",
       )) {
-        if (getContainingBlockElement(descendant) === elem) {
+        if (LayoutHelper.getContainingBlockElement(descendant) === elem) {
           resolvePercentageBlockSizes(
             descendant,
             blockSizeP,
@@ -7499,9 +7436,13 @@ export class ViewFactory
       // Removed from the view, as it moves to the next fragment as a whole
       !elem.isConnected ||
       nodeContext.display?.includes("table") ||
-      !isDefiniteBlockSize(blockSize) ||
+      !LayoutHelper.isDefiniteBlockSize(blockSize) ||
       (blockSize.includes("%") &&
-        !isPercentageBlockSizeDefinite(elem, blockSizeP, column.element))
+        !LayoutHelper.isPercentageBlockSizeDefinite(
+          elem,
+          blockSizeP,
+          column.element,
+        ))
     ) {
       return;
     }
@@ -7541,7 +7482,10 @@ export class ViewFactory
     let parent = nodeContext.parent;
     while (
       parent &&
-      !isPercentageBasis(parent.sourceNode as Element, parent.display)
+      !LayoutHelper.isPercentageBasis(
+        parent.sourceNode as Element,
+        parent.display,
+      )
     ) {
       parent = parent.parent;
     }

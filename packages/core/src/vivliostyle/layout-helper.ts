@@ -1604,3 +1604,70 @@ export function findLastTextNodeInElement(element: Node): Node | null {
   }
   return null;
 }
+
+/**
+ * Whether percentage block sizes of the children of an element with the
+ * display value resolve against it: not for boxless and non-atomic inline
+ * elements, which are not containing blocks.
+ */
+export function isPercentageBasis(
+  elem: Element,
+  display: string | null | undefined,
+): boolean {
+  return (
+    // Has a viewport of its own, although it is inline by default
+    elem.localName === "svg" ||
+    !/^(contents|inline|ruby(-.*)?)$/.test(Display.normalizeDisplay(display))
+  );
+}
+
+/**
+ * The element of the containing block of an in-flow element in the view.
+ */
+export function getContainingBlockElement(elem: Element): Element | null {
+  let parent = elem.parentElement;
+  while (
+    parent &&
+    !isPercentageBasis(
+      parent,
+      parent.ownerDocument.defaultView?.getComputedStyle(parent).display,
+    )
+  ) {
+    parent = parent.parentElement;
+  }
+  return parent;
+}
+
+/**
+ * Returns whether a percentage block size of the element resolves, i.e. the
+ * block sizes of its containing blocks up to the column are definite as
+ * specified lengths or resolving percentages. Other block sizes, e.g. auto
+ * or max-content, are treated as indefinite.
+ */
+export function isPercentageBlockSizeDefinite(
+  elem: Element,
+  blockSizeP: string,
+  columnElement: Element,
+): boolean {
+  let parent = getContainingBlockElement(elem);
+  for (
+    ;
+    parent && parent !== columnElement;
+    parent = getContainingBlockElement(parent)
+  ) {
+    const size = Base.getCSSProperty(parent, blockSizeP);
+    if (!size.includes("%")) {
+      return isDefiniteBlockSize(size);
+    }
+  }
+  // The column has a definite block size.
+  return !!parent;
+}
+
+/**
+ * Whether a block size is not `auto` or a content-based keyword. A percentage
+ * is definite only when isPercentageBlockSizeDefinite() returns true.
+ */
+export function isDefiniteBlockSize(size: string): boolean {
+  return /\d/.test(size) && !/content/.test(size);
+}
