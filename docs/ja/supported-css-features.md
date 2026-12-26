@@ -214,6 +214,11 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [定義済みカウンタスタイル](https://www.w3.org/TR/css-counter-styles-3/#predefined-counters)
   - [編集者草案](https://drafts.csswg.org/css-counter-styles-3/#complex-cjk)の新しい名前 `japanese`・`korean-hangul`・`korean-hanja`・`simp-chinese`・`trad-chinese` も、旧名（`japanese-informal`・`korean-hangul-formal`・`korean-hanja-informal`・`simp-chinese-informal`・`trad-chinese-informal`・`cjk-ideographic`）とともにサポートしています。
 
+### [CSS Properties and Values API 1](https://www.w3.org/TR/css-properties-values-api-1/)
+
+- [@property](https://www.w3.org/TR/css-properties-values-api-1/#at-property-rule)
+  - 値は指定した要素では計算されません。例えば `2em` は、その値を使う要素のフォントサイズを基準にします。`syntax` は一般的な型だけを確認します。
+
 ## メディアクエリ
 
 - Vivliostyle は [`print` メディア](https://www.w3.org/TR/CSS2/media.html#media-types)（および `all`）向けに指定されたスタイルを使用します。

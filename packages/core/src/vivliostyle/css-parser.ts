@@ -141,6 +141,9 @@ export class ParserHandler implements CssTokenizer.TokenizerHandler {
    */
   fontValuesRule(text: string): void {}
 
+  /** @param text the text of the whole `@property` rule */
+  propertyRule(text: string): void {}
+
   startCounterStyleRule(name: string): void {}
 
   startFootnoteRule(pseudoelem: string | null): void {}
@@ -369,6 +372,10 @@ export class DispatchParserHandler<
 
   override fontValuesRule(text: string): void {
     this.slave.fontValuesRule(text);
+  }
+
+  override propertyRule(text: string): void {
+    this.slave.propertyRule(text);
   }
 
   override startCounterStyleRule(name: string): void {
@@ -2734,10 +2741,15 @@ export class Parser {
               }
               break;
             case "font-feature-values":
-            case "font-palette-values": {
+            case "font-palette-values":
+            case "property": {
               const ruleText = this.readRuleText();
               if (ruleText) {
-                handler.fontValuesRule(ruleText);
+                if (text === "property") {
+                  handler.propertyRule(ruleText);
+                } else {
+                  handler.fontValuesRule(ruleText);
+                }
                 continue;
               }
               break;
