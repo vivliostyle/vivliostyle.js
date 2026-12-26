@@ -675,6 +675,7 @@ describe("layout", function () {
       '<div style="width: 0; height: 1px"></div>',
       '<div style="height: 0">overflow</div>',
       '<span style="display: inline-block"></span>',
+      '<span style="margin-left: 1px"></span>',
       '<img style="width: 0; height: 9px">',
       '<img style="width: 9px; height: 0">',
       '<img style="display: block; width: 0; height: 9px">',
@@ -705,6 +706,8 @@ describe("layout", function () {
       root.style.whiteSpace = "pre-line";
       expect(isAfterEmpty(`<div></div>\n${box}`)).toBe(false);
       expect(isAfterEmpty(`<div></div> ${box}`)).toBe(true);
+      root.style.textWrapMode = "nowrap";
+      expect(isAfterEmpty(`<div></div>\n${box}`)).toBe(false);
     });
 
     it("returns false if a box around the break has space at the start", function () {
