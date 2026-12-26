@@ -2064,10 +2064,11 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
 
     // Assign width to col elements
     cols.forEach((col, i) => {
+      // WebKit gives columns with 0px a width of 16px in some cases.
       Base.setCSSProperty(
         col,
         vertical ? "height" : "width",
-        `${colWidths[i]}px`,
+        `${colWidths[i] === 0 ? 0.01 : colWidths[i]}px`,
       );
     });
     colGroups.forEach((colGroup) => {
