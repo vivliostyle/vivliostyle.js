@@ -4628,14 +4628,6 @@ export class ViewFactory
         }
 
         makeScrollContainerDivisible(nodeContext, computedStyle);
-        if (
-          nodeContext.inline &&
-          nodeContext.parent?.vertical &&
-          (LayoutHelper.REPLACED_OR_CONTROL.test(result.localName) ||
-            /^inline-/.test(display?.toString()))
-        ) {
-          LayoutHelper.keepAtomicInlineInColumn(result as HTMLElement);
-        }
         this.preprocessElementStyle(nodeContext, computedStyle);
         // The relative lengths of the moved marker, e.g., `font-size: 0.8em`,
         // are relative to the list item
@@ -4649,6 +4641,14 @@ export class ViewFactory
           );
         } finally {
           this.computedStyleParentViewNodeOverride = null;
+        }
+        if (
+          nodeContext.inline &&
+          nodeContext.parent?.vertical &&
+          (LayoutHelper.REPLACED_OR_CONTROL.test(result.localName) ||
+            /^inline-/.test(Display.normalizeDisplay(display)))
+        ) {
+          LayoutHelper.keepAtomicInlineInColumn(result as HTMLElement);
         }
         if (markerHostContext?.viewNode && nodeContext.parent?.viewNode) {
           inheritMovedMarkerStyle(

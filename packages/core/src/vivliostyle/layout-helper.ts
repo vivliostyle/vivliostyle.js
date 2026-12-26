@@ -959,7 +959,7 @@ export const REPLACED_OR_CONTROL =
  * (Issue #2778)
  */
 export function keepAtomicInlineInColumn(element: HTMLElement): void {
-  if (Base.browserType === "webkit" && !element.style.isolation) {
+  if (Base.browserType === "webkit") {
     element.style.isolation = "isolate";
   }
 }
