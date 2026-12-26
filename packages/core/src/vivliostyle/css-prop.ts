@@ -227,8 +227,8 @@ export class ShapeVisitor extends Css.Visitor {
       const [top, right = top, bottom = top, left = right] = values;
       const x1 = toPx(left, width);
       const y1 = toPx(top, height);
-      const x2 = width - toPx(right, width);
-      const y2 = height - toPx(bottom, height);
+      const x2 = Math.max(x1, width - toPx(right, width));
+      const y2 = Math.max(y1, height - toPx(bottom, height));
       return isNaN(x1 + y1 + x2 + y2)
         ? null
         : GeometryUtil.shapeForRect(x + x1, y + y1, x + x2, y + y2);
@@ -275,16 +275,11 @@ export class ShapeVisitor extends Css.Visitor {
       return null;
     }
     // A shape has no effect outside the box.
-    const { points } = GeometryUtil.shapeForEllipse(cx, cy, rx, ry);
-    return new GeometryUtil.Shape(
-      points.map(
-        (point) =>
-          new GeometryUtil.Point(
-            x + Math.min(Math.max(point.x, 0), width),
-            y + Math.min(Math.max(point.y, 0), height),
-          ),
-      ),
+    const shape = GeometryUtil.clipShape(
+      GeometryUtil.shapeForEllipse(x + cx, y + cy, rx, ry),
+      new GeometryUtil.Rect(x, y, x + width, y + height),
     );
+    return shape.points.length > 0 ? shape : null;
   }
 }
 

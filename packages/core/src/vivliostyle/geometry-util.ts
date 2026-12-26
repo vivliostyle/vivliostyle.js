@@ -127,6 +127,36 @@ export function shapeForEllipse(
   return new Shape(points);
 }
 
+/** The part of a convex shape in a rectangle */
+export function clipShape(shape: Shape, rect: Rect): Shape {
+  // The distances from the edges, positive in the rectangle
+  const distances: ((point: Point) => number)[] = [
+    ({ x }) => x - rect.x1,
+    ({ x }) => rect.x2 - x,
+    ({ y }) => y - rect.y1,
+    ({ y }) => rect.y2 - y,
+  ];
+  return new Shape(
+    distances.reduce(
+      (points, distance) =>
+        points.flatMap((p1, i) => {
+          const p2 = points[(i + 1) % points.length];
+          const d1 = distance(p1);
+          const d2 = distance(p2);
+          const result = d1 >= 0 ? [p1] : [];
+          if (d1 * d2 < 0) {
+            const t = d1 / (d1 - d2);
+            result.push(
+              new Point(p1.x + (p2.x - p1.x) * t, p1.y + (p2.y - p1.y) * t),
+            );
+          }
+          return result;
+        }),
+      shape.points,
+    ),
+  );
+}
+
 export function shapeForRect(
   x1: number,
   y1: number,

@@ -71,6 +71,7 @@ describe("css-prop", function () {
       expect(bounds("inset(10px 20px 0 30px round 5px)")).toEqual([
         30, 10, 180, 100,
       ]);
+      expect(bounds("inset(60%)")).toEqual([120, 60, 120, 60]);
       expect(bounds("polygon(evenodd, 0 0, 50% 1em, 20px 100%)")).toEqual([
         0, 0, 100, 100,
       ]);
