@@ -916,6 +916,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/integer-property-calc.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0164"
+  category: CSS lengths and math functions
+  title: "Standard shape syntax for page partitions (Issue #1425)"
+  file: page-partition-shape.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2874 (Issue #1425)"
+  approvedViewer: https://vivliostyle-git-fix-issue-1425-partition-shapes-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page-partition-shape.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page-partition-shape.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0168"
   category: Cross-references
   title: "target-text() with first-letter of a document in another language (PR #2412)"
@@ -3317,6 +3333,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-inherit-from-inline.html&zoom=1&spread=false
   diffPages:
     - 1
+    - 2
+- id: "0520"
+  category: Multi-column
+  title: "Tall unbreakable box in a multi-column box (Issue #2435)"
+  file: multi-column/multicol-tall-avoid-break-box.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2877 (Issue #2435)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2435-avoid-in-nest-e97e97-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/multicol-tall-avoid-break-box.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/multicol-tall-avoid-break-box.html&zoom=1&spread=false
+  diffPages:
     - 2
 - id: "0521"
   category: Float and clear
