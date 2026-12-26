@@ -2415,6 +2415,10 @@ module.exports = [
           "column-fill: auto in non-root multicol (Issue #1720, #1758, #1773)",
       },
       {
+        file: "multi-column/multicol-tall-avoid-break-box.html",
+        title: "Tall unbreakable box in a multi-column box (Issue #2435)",
+      },
+      {
         file: "multi-column/column-rule-page-floats-footnotes.html",
         title: "Column rule with page floats and footnotes (Issue #1493)",
       },

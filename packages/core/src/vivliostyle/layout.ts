@@ -8080,7 +8080,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               LayoutHelper.fixAutoFillMultiColumnBoxes(this);
 
               // Unset browser's multi-column (Issue #1637, #1747)
-              LayoutHelper.unsetBrowserColumnBreaking(this);
+              LayoutHelper.finishBrowserColumnBreaking(this);
               RubyEmphasis.finishAnnotationLayout(
                 this.element,
                 this.clientLayout,

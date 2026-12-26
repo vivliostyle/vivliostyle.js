@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tall unbreakable box in a multi-column box (Issue #2435)</title>
+    <style>
+      @page {
+        size: 360px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      div {
+        column-count: 2;
+        column-gap: 20px;
+        column-rule: 1px solid;
+      }
+      ol {
+        break-inside: avoid;
+        margin: 0;
+        padding-left: 30px;
+        background: #cfc;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The green list has 20 items. It is taller than the page, so it is divided.</p>
+    <div>
+      <ol>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+        <li>Item</li>
+      </ol>
+    </div>
+    <p>The text after it.</p>
+  </body>
+</html>
