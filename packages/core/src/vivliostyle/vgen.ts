@@ -4482,7 +4482,10 @@ export class ViewFactory
           }
         }
 
-        if (nodeContext.floatSide && computedStyle["shape-outside"]) {
+        if (
+          isFloatSide(computedStyle["float"]) &&
+          computedStyle["shape-outside"]
+        ) {
           // Lines are broken along the shape of the image (Issue #2535)
           loadImages(computedStyle["shape-outside"], fetchers, "anonymous");
         }

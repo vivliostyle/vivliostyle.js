@@ -1456,6 +1456,8 @@ export function putFloatsInSpacers(
     style.setProperty("position", "static");
     style.setProperty("float", "left");
     spacer.appendChild(float);
+    // The spacer has content of the document now.
+    spacer.removeAttribute(SPECIAL_ATTR);
   }
 }
 
