@@ -2241,6 +2241,11 @@ export class PageAreaPartitionInstance
     // Set page area size for vw/vh unit calculation
     context.pageAreaWidth = container.width;
     context.pageAreaHeight = container.height;
+    (
+      context as Exprs.Context & {
+        styler: { updateRootSizes(inPageArea: boolean): void };
+      }
+    ).styler.updateRootSizes(true);
   }
 }
 

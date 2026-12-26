@@ -597,6 +597,12 @@ export class Styler implements AbstractStyler {
   primaryStack = [] as boolean[];
   rootBackgroundAssigned: boolean = false;
   rootLayoutAssigned: boolean = false;
+  /** The root sizes that were determined without a page area. */
+  private initialRootSizes: {
+    style: CssCascade.ElementStyle;
+    rootFontSize: number | null;
+    rootLineHeight: number;
+  };
   /** Whether the overflow of the body element is applied to the viewport */
   private bodyOverflowPropagates: boolean = false;
   lastOffset: number;
@@ -665,6 +671,17 @@ export class Styler implements AbstractStyler {
     );
     this.postprocessTopStyle(style, false);
     this.determineRootSizes(style);
+    this.initialRootSizes = {
+      style,
+      rootFontSize: context.rootFontSize,
+      rootLineHeight: context.rootLineHeight,
+    };
+    context.usesViewportUnitsInRootSizes = ["font-size", "line-height"].some(
+      (name) =>
+        /\dp?v([whib]|min|max)\b/i.test(
+          (style[name] as CssCascade.CascadeValue)?.value.toString(),
+        ),
+    );
     switch (this.root.namespaceURI) {
       case Base.NS.XHTML:
         this.bodyReached = false;
@@ -828,6 +845,25 @@ export class Styler implements AbstractStyler {
           break;
         }
       }
+    }
+  }
+
+  /**
+   * Update the root font size and line height when they use viewport units,
+   * which are relative to the page area. (Issue #2511)
+   * @param inPageArea false at the start of a page: the size of the page area
+   *     is not determined yet and must not depend on the preceding page.
+   */
+  updateRootSizes(inPageArea: boolean): void {
+    if (!this.context.usesViewportUnitsInRootSizes) {
+      return;
+    }
+    const { style, rootFontSize, rootLineHeight } = this.initialRootSizes;
+    if (inPageArea) {
+      this.determineRootSizes(style);
+    } else {
+      this.context.rootFontSize = rootFontSize;
+      this.context.rootLineHeight = rootLineHeight;
     }
   }
 

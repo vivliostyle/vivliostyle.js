@@ -10267,7 +10267,20 @@ export class CalcFilterVisitor extends Css.FilterVisitor {
     return value;
   }
 
+  /**
+   * Root font relative units are left until the page area is determined when
+   * the root sizes depend on it.
+   */
+  private leavesRootUnits(): boolean {
+    return (
+      !this.resolveViewportUnit && this.context.usesViewportUnitsInRootSizes
+    );
+  }
+
   protected hasUnresolvableUnit(exprText: string): boolean {
+    if (this.leavesRootUnits() && /\dr(em|lh)\W/i.test(exprText)) {
+      return true;
+    }
     // The browser resolves sv*/lv*/dv* units, including inside calculations.
     return /\d(%|em|r?(?:ex|cap|ch|ic)|lh|[psld]?v(?:[whbi]|min|max))\W|\Wvar\(\s*--/i.test(
       exprText,
@@ -10279,6 +10292,12 @@ export class CalcFilterVisitor extends Css.FilterVisitor {
   }
 
   override visitNumeric(numeric: Css.Numeric): Css.Val {
+    if (
+      this.leavesRootUnits() &&
+      Exprs.isRootFontRelativeLengthUnit(numeric.unit)
+    ) {
+      return numeric;
+    }
     if (
       (this.resolveViewportUnit &&
         Exprs.isViewportRelativeLengthUnit(numeric.unit)) ||

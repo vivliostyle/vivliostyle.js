@@ -551,6 +551,11 @@ export class Context {
   resolvingMediaQuery = false;
   rootFontSize: number | null = null;
   isRelativeRootFontSize: boolean | null = null;
+  /**
+   * True when the root font size or line height uses viewport units, so that
+   * `rem` etc. can be resolved only after the page area is determined.
+   */
+  usesViewportUnitsInRootSizes = false;
   fontSize: () => number;
   rootLineHeight: number;
   isRootLineHeightFromRelativeCalc: boolean = false;

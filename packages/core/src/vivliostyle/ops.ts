@@ -3695,6 +3695,7 @@ export class StyleInstance
     const isTocBox = page.container === page.bleedBox;
 
     this.pageBreaks = {};
+    this.styler.updateRootSizes(false);
     if (cp) {
       // The page may be laid out again after the following pages have changed
       // the states of the formatting contexts at its start (Issue #2313).
