@@ -4235,6 +4235,8 @@ export class ViewFactory
               delayedAlt = strings.map((v) => (v as Css.Str).str).join("");
             }
           }
+          // Without a broken image icon if it cannot be loaded (Issue #2664)
+          delayedAlt ??= "";
         } else if (replacingImage) {
           replacingImage.visit(
             new (class extends Css.FilterVisitor {
@@ -7178,7 +7180,7 @@ export class ViewFactory
               image.setAttribute("src", rootSrc);
               span.appendChild(image);
             }
-            const fetcher = Net.loadElement(image, rootSrc);
+            const fetcher = Net.loadElement(image, rootSrc, "");
             fetchers.push(fetcher);
             this.page.fetchers.push(fetcher);
           }
