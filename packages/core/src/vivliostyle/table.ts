@@ -2431,10 +2431,16 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
         });
         // Remove the rows added for the cells that span to this row, too
         const row = nodeContext.viewNode as Element;
-        while (row.previousElementSibling?.localName === row.localName) {
-          row.previousElementSibling.remove();
+        let previous: Element | null;
+        while (
+          (previous = row.previousElementSibling) &&
+          column.clientLayout.getElementComputedStyle(previous).display ===
+            "table-row"
+        ) {
+          previous.remove();
         }
         column.clearOverflownViewNodes(nodeContext, true);
+        column.layoutContext.processFragmentedBlockEdge(nodeContext, column);
         formattingContext.finishFragment();
         return Task.newResult(true);
       }

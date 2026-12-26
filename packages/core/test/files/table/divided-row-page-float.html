@@ -34,6 +34,10 @@
         break-inside: avoid;
         background: lightyellow;
       }
+      .border {
+        border: 2px solid green;
+        padding: 4px;
+      }
       .second {
         break-before: page;
       }
@@ -62,5 +66,7 @@
     <table><tr><td>a1<br />a2<br />a3<br />a4<br />a5<br />a6<br />a7<br />a8<br />a9<br />a10<br />a11<br />a12</td><td>b1<br />b2<br />b3<br />b4<div class="box">b5<br />b6<br />b7<br />b8<br />b9</div></td></tr></table>
     <p class="second">Only a line of the first cell would fit below the float<br />2<br />3<br />4<br />5<br />6<br />7<br />8<span class="float" style="height: 200px"></span></p>
     <table><tr><td>a1<br />a2<br />a3<br />a4<br />a5</td><td>b1<br />b2<br />b3<br />b4<div class="box">b5<br />b6<br />b7<br />b8<br />b9</div></td></tr></table>
+    <p class="second">The rows in a box with a border continue on the page after the float<span class="float" style="height: 252px"></span></p>
+    <div class="border"><table><tr><td rowspan="2">a1<br />a2<br />a3<br />a4<br />a5<br />a6<br />a7<br />a8<br />a9<br />a10<br />a11<br />a12<br />a13<br />a14</td><td>b1</td></tr><tr><td>c1<br />c2<br />c3<br />c4<br />c5<br />c6<br />c7<br />c8<br />c9<br />c10<br />c11<br />c12<br />c13<br />c14</td></tr></table></div>
   </body>
 </html>
