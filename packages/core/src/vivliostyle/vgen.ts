@@ -967,6 +967,29 @@ function makeScrollContainerDivisible(
   computedStyle["display"] = Css.ident.flow_root;
 }
 
+/**
+ * Load the images in a value of a property.
+ * @param fetchers the array to which the fetchers of the images are added
+ */
+function loadImages(
+  value: Css.Val,
+  fetchers: TaskUtil.Fetcher<string>[],
+  crossOrigin: string | null = null,
+): void {
+  value.visit(
+    new (class extends Css.FilterVisitor {
+      override visitURL(url: Css.URL): Css.Val {
+        const image = new Image();
+        image.crossOrigin = crossOrigin;
+        fetchers.push(
+          Net.loadElement(image, Base.resolveWptResourceURL(url.url)),
+        );
+        return url;
+      }
+    })(),
+  );
+}
+
 function isFloatSide(floatSide: Css.Val | null | undefined): boolean {
   return (
     floatSide instanceof Css.SpaceList ||
@@ -1011,6 +1034,8 @@ export class ViewFactory
     "stroke",
     "mask",
   ];
+  private static svgLengthAttributeRegExp =
+    /^([xy][12]?|[cdf][xy]|f?r|r[xy]|ref[XY]|width|height|marker(Width|Height)|textLength|startOffset|baseline-shift|font-size|(letter|word)-spacing|stroke-(width|dasharray|dashoffset))$/;
   private static FOOTNOTE_CALL_OWNER_ATTR = "data-viv-footnote-call-owner";
   document: Document;
   exprContentListener: Vtree.ExprContentListener;
@@ -2294,6 +2319,7 @@ export class ViewFactory
     let node: Node | null = nodeContext.sourceNode;
     const styles: CssCascade.ElementStyle[] = [];
     const styleLanguages: (string | null)[] = [];
+    const styledElements: Element[] = [];
     let lang: string | null = null;
     const isFootnoteContentInclude =
       node instanceof Element &&
@@ -2369,6 +2395,7 @@ export class ViewFactory
           : this.styler;
         const nodeStyle = styler.getStyle(node as Element, false);
         styles.push(nodeStyle);
+        styledElements.push(node as Element);
         const nodeLanguage = Base.getLangAttribute(node as Element);
         styleLanguages.push(nodeLanguage);
         lang = lang || nodeLanguage;
@@ -2497,6 +2524,20 @@ export class ViewFactory
     let inheritedLanguage = this.context.fontLanguage;
     for (let i = styles.length - 1; i >= 0; --i) {
       let style = styles[i];
+      if (
+        styledElements[i].localName === "table" &&
+        styledElements[i].namespaceURI === Base.NS.XHTML &&
+        /^-(webkit|moz)-/i.test(
+          CssCascade.getProp(props, "text-align")?.value.toString(),
+        )
+      ) {
+        // Browsers do not let tables inherit the alignment of blocks.
+        // (Issue #2872)
+        props["text-align"] = new CssCascade.CascadeValue(
+          Css.getName("start"),
+          0,
+        );
+      }
       // Ancestors use their own view conditions, without the detached child's
       // region rules. Their computed font settings form the child's metrics.
       // Without view-conditional styles, an ancestor's flattened style is its
@@ -4434,6 +4475,16 @@ export class ViewFactory
               (url) => (url.startsWith("#") ? url : this.resolveURL(url)),
             );
           }
+          if (
+            ns === Base.NS.SVG &&
+            !attributeNS &&
+            ViewFactory.svgLengthAttributeRegExp.test(attributeName)
+          ) {
+            attributeValue = this.convertLengthsInSVGAttribute(
+              attributeValue,
+              nodeContext.vertical,
+            );
+          }
           if (attributeNS) {
             const attributePrefix = namespacePrefixMap[attributeNS];
             if (attributePrefix) {
@@ -4520,14 +4571,7 @@ export class ViewFactory
           // Without a broken image icon if it cannot be loaded (Issue #2664)
           delayedAlt ??= "";
         } else if (replacingImage) {
-          replacingImage.visit(
-            new (class extends Css.FilterVisitor {
-              override visitURL(url: Css.URL): Css.Val {
-                fetchers.push(Net.loadElement(new Image(), url.url));
-                return url;
-              }
-            })(),
-          );
+          loadImages(replacingImage, fetchers);
         }
         if (delayedSrc) {
           const image = tag === "input" ? new Image() : result;
@@ -4620,6 +4664,15 @@ export class ViewFactory
           }
         }
 
+        if (
+          (nodeContext.floatSide || isFloatSide(computedStyle["float"])) &&
+          computedStyle["shape-outside"]
+        ) {
+          // Lines are broken along the shape of the image. The browser has it
+          // at once if it was last loaded in the same mode. (Issue #2535)
+          loadImages(computedStyle["shape-outside"], fetchers, "anonymous");
+        }
+
         // Wait for the content of object, embed and iframe elements to load.
         // This ensures embedded documents (including their images and
         // resources) are fully rendered.
@@ -4654,6 +4707,14 @@ export class ViewFactory
           );
         } finally {
           this.computedStyleParentViewNodeOverride = null;
+        }
+        if (
+          nodeContext.inline &&
+          nodeContext.parent?.vertical &&
+          (LayoutHelper.REPLACED_OR_CONTROL.test(result.localName) ||
+            /^inline-/.test(Display.normalizeDisplay(display)))
+        ) {
+          LayoutHelper.keepAtomicInlineInColumn(result as HTMLElement);
         }
         if (markerHostContext?.viewNode && nodeContext.parent?.viewNode) {
           inheritMovedMarkerStyle(
@@ -5016,6 +5077,30 @@ export class ViewFactory
 
   isSVGUrlAttribute(attributeName: string): boolean {
     return ViewFactory.SVG_URL_ATTRIBUTES.includes(attributeName.toLowerCase());
+  }
+
+  /**
+   * Convert lengths relative to the font of the root element or to the page,
+   * which the browser would take from the viewer's document, to px.
+   * (Issue #2649)
+   */
+  private convertLengthsInSVGAttribute(
+    value: string,
+    vertical: boolean,
+  ): string {
+    return value.replace(
+      // not in an identifier, such as `--width2rem`
+      /(?<![-\w\\\u0080-\uffff])([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)([a-z]+)/gi,
+      (length, num: string, unit: string) => {
+        unit = unit.toLowerCase();
+        const unitSize =
+          Exprs.isRootFontRelativeLengthUnit(unit) ||
+          Exprs.isViewportRelativeLengthUnit(unit)
+            ? this.context.queryUnitSize(unit, false, vertical)
+            : NaN;
+        return isNaN(unitSize) ? length : `${parseFloat(num) * unitSize}px`;
+      },
+    );
   }
 
   modifyElemDimensionWithImageResolution(
@@ -6305,10 +6390,6 @@ export class ViewFactory
     const filter = computedStyle["filter"];
     if (filter) {
       this.addImageFetchers(filter);
-    }
-    const shapeOutside = computedStyle["shape-outside"];
-    if (shapeOutside) {
-      this.addImageFetchers(shapeOutside);
     }
     const markerContent = computedStyle["--viv-marker-content"];
     if (markerContent) {

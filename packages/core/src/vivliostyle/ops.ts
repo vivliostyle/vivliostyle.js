@@ -369,6 +369,10 @@ const MAX_REGION_RELAYOUTS = 1000;
  */
 const MAX_PAGES_WITHOUT_PROGRESS = 100;
 
+/** The at-rules that `@supports at-rule()` finds */
+const supportedAtRuleRegExp =
+  /^(counter-style|font-(face|(feature|palette)-values)|annotation|character-variant|historical-forms|ornaments|styleset|stylistic|swash|footnote|import|layer|media|namespace|page|property|supports|(top|bottom)-((left|right)(-corner)?|center)|(left|right)-(top|middle|bottom)|-adapt-footnote-area|-epubx-(define|flow|page-(master|template)|partition(-group)?|region|viewport|when))$/i;
+
 //-------------------------------------------------------------------------------
 type PageStartElements = {
   pageStartOffset: number;
@@ -870,6 +874,15 @@ export class StyleInstance
       if (/^font-(tech|format)$/i.test(name)) {
         // The browser loads the fonts
         return CSS.supports(`${name}(${value})`);
+      }
+      if (/^at-rule$/i.test(name)) {
+        const tokenizer = new CssTokenizer.Tokenizer(value, null);
+        const { type, text } = tokenizer.token();
+        return (
+          type === CssTokenizer.TokenType.AT &&
+          supportedAtRuleRegExp.test(text) &&
+          tokenizer.nthToken(1).type === CssTokenizer.TokenType.EOF
+        );
       }
       return false;
     }
@@ -4048,6 +4061,7 @@ export class StyleInstance
         cp.highestSeenOffset = this.styler.getReachedOffset();
         const triggers = this.style.store.getTriggersForDoc(this.xmldoc);
         page.finish(triggers, this.clientLayout);
+        LayoutHelper.putFloatsInSpacers(page.container, this.clientLayout);
         LayoutHelper.hideEmptyTableCells(page.container);
         if (attachedPageFloatLayoutContext) {
           releaseBreakPositions(attachedPageFloatLayoutContext);

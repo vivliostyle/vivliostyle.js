@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>align and nowrap attributes of table cells (Issue #2872)</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+        text-align: justify;
+      }
+      table {
+        white-space: normal;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The text of each cell tells its alignment. The last cell has only one line
+      (nowrap).
+    </p>
+    <table border="1" width="360">
+      <thead>
+        <tr>
+          <th align="left">Left</th>
+          <th align="center">Center</th>
+          <th align="right">Right</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td align="left">Left</td>
+          <td align="Center">Center</td>
+          <td align="right">Right</td>
+        </tr>
+        <tr align="right">
+          <td>Right</td>
+          <td align="middle">
+            <table border="1">
+              <tr>
+                <td width="60">Start</td>
+              </tr>
+            </table>
+          </td>
+          <th>Right</th>
+        </tr>
+        <tr>
+          <td align="left">Left</td>
+          <td align="Center">Center</td>
+          <td align="right">Right</td>
+        </tr>
+        <tr align="right">
+          <td>Right</td>
+          <td align="middle">
+            <table border="1">
+              <tr>
+                <td width="60">Start</td>
+              </tr>
+            </table>
+          </td>
+          <th>Right</th>
+        </tr>
+        <tr>
+          <td align="left">Left</td>
+          <td align="Center">Center</td>
+          <td align="right">Right</td>
+        </tr>
+        <tr align="right">
+          <td>Right</td>
+          <td align="middle">
+            <table border="1">
+              <tr>
+                <td width="60">Start</td>
+              </tr>
+            </table>
+          </td>
+          <th>Right</th>
+        </tr>
+        <tr>
+          <td align="left">Left</td>
+          <td align="Center">Center</td>
+          <td align="right">Right</td>
+        </tr>
+        <tr align="right">
+          <td>Right</td>
+          <td align="middle">
+            <table border="1">
+              <tr>
+                <td width="60">Start</td>
+              </tr>
+            </table>
+          </td>
+          <th>Right</th>
+        </tr>
+        <tr>
+          <td align="left">Left</td>
+          <td align="Center">Center</td>
+          <td align="right">Right</td>
+        </tr>
+        <tr align="right">
+          <td>Right</td>
+          <td align="middle">
+            <table border="1">
+              <tr>
+                <td width="60">Start</td>
+              </tr>
+            </table>
+          </td>
+          <th>Right</th>
+        </tr>
+        <tr>
+          <td align="left">Left</td>
+          <td align="Center">Center</td>
+          <td align="right">Right</td>
+        </tr>
+        <tr align="right">
+          <td>Right</td>
+          <td align="middle">
+            <table border="1">
+              <tr>
+                <td width="60">Start</td>
+              </tr>
+            </table>
+          </td>
+          <th>Right</th>
+        </tr>
+      </tbody>
+      <tbody align="right">
+        <tr>
+          <th>Right</th>
+          <td>Right</td>
+          <td style="text-align: center">Center</td>
+        </tr>
+        <tr>
+          <th>Right</th>
+          <td>
+            <table border="1">
+              <tr>
+                <th width="60">Center</th>
+              </tr>
+            </table>
+          </td>
+          <td nowrap>This is one line, on the right</td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>

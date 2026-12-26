@@ -1059,6 +1059,11 @@ export const UserAgentPageCss = `
 const rubyAnnotationWhiteSpace =
   Base.browserType === "chromium" ? "inherit" : "nowrap";
 
+/** The values of the `align` attribute of table cells, rows and row groups */
+const tableAlignValues = ["left", "center", "middle", "right", "justify"]
+  .map((value) => `[align="${value}" i]`)
+  .join(", ");
+
 /** user-agent-base.css */
 export const UserAgentBaseCss = String.raw`
 @namespace "http://www.w3.org/1999/xhtml";
@@ -1307,6 +1312,27 @@ td,
 th {
   vertical-align: inherit;
 }
+/* -webkit-*: aligns blocks, too */
+:is(thead, tbody, tfoot, tr, td, th)[align="left" i] {
+  text-align: -webkit-left;
+}
+:is(thead, tbody, tfoot, tr, td, th):is([align="center" i], [align="middle" i]) {
+  text-align: -webkit-center;
+}
+:is(thead, tbody, tfoot, tr, td, th)[align="right" i] {
+  text-align: -webkit-right;
+}
+:is(thead, tbody, tfoot, tr, td, th)[align="justify" i] {
+  text-align: justify;
+}
+/* The alignment of a row or row group applies to its header cells, too */
+:is(thead, tbody, tfoot):is(${tableAlignValues}) > tr > th:not(${tableAlignValues}),
+tr:is(${tableAlignValues}) > th:not(${tableAlignValues}) {
+  text-align: inherit;
+}
+:is(td, th)[nowrap] {
+  white-space: nowrap;
+}
 :is(thead, tbody, tfoot, tr, td, th)[valign="top" i] {
   vertical-align: top;
 }
@@ -1396,7 +1422,7 @@ ins {
   text-decoration: underline;
 }
 center {
-  text-align: center;
+  text-align: -webkit-center;
 }
 q::before {
   content: open-quote;

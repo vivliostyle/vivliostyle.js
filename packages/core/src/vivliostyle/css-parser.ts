@@ -1268,7 +1268,8 @@ export class Parser {
     let name = "";
     if (isFunc) {
       name = token.text;
-      startPosition = token.position + name.length + 1;
+      // The name can be longer in the source because of escapes.
+      startPosition = tokenizer.input.indexOf("(", token.position) + 1;
     } else if (token.type === TokenType.O_PAR) {
       const token1 = tokenizer.nthToken(1);
       const token2 = tokenizer.nthToken(2);
