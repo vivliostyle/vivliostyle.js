@@ -998,6 +998,22 @@ export function setTableCellContainerBoxes(
 }
 
 /**
+ * Remove the boxes generated around the contents of the table cells with
+ * `empty-cells: hide` whose contents take no space. With them, the browser
+ * would not take any cell for empty. It is done when the page has been laid
+ * out. (Issue #2581)
+ */
+export function hideEmptyTableCells(root: Element): void {
+  [...root.querySelectorAll<HTMLElement>(TABLE_CELL_CONTAINER)]
+    .filter(
+      (container) =>
+        (!container.offsetHeight || !container.offsetWidth) &&
+        getComputedStyle(container).emptyCells === "hide",
+    )
+    .forEach((container) => setTableCellContainerBoxes(container, false));
+}
+
+/**
  * Calculate the position of the "after" edge in the block-progression.
  * Returns the edge position in pixels if it was determined successfully,
  * and returns NaN if the position could not be determined and the node

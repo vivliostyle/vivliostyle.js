@@ -2315,6 +2315,10 @@ module.exports = [
         title: "The cellspacing attribute of tables (Issue #2444)",
       },
       {
+        file: "empty-cells.html",
+        title: "empty-cells: hide (Issue #2581)",
+      },
+      {
         file: "table/table_at_flow_root.html",
         title: "Table at flow root (PR #319)",
       },

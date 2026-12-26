@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>empty-cells: hide (Issue #2581)</title>
+    <style>
+      @page {
+        size: 400px 400px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px / 20px serif;
+      }
+      p {
+        margin: 0 0 4px;
+      }
+      table {
+        border-spacing: 4px;
+        margin-bottom: 8px;
+        empty-cells: hide;
+      }
+      th,
+      td {
+        border: 2px solid green;
+        background: #cfc;
+        padding: 2px 4px;
+        width: 60px;
+        vertical-align: top;
+      }
+      .empty {
+        border-color: red;
+        background: yellow;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      There should be no red or yellow on both pages. With collapsed borders,
+      the empty cell is shown.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th class="empty"></th>
+          <th>A</th>
+          <th>B</th>
+          <th>C</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>1</th>
+          <td class="empty"></td>
+          <td class="empty"></td>
+          <td>&nbsp;</td>
+        </tr>
+        <tr>
+          <th>2</th>
+          <td style="empty-cells: show"></td>
+          <td class="empty" style="vertical-align: middle"><!-- comment --></td>
+          <td><span></span></td>
+        </tr>
+        <tr>
+          <th rowspan="2">3</th>
+          <td class="empty"></td>
+          <td>b</td>
+          <td class="empty" style="position: relative"></td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td class="empty"><span style="display: none">x</span></td>
+          <td>c</td>
+        </tr>
+      </tbody>
+    </table>
+    <table style="border-collapse: collapse">
+      <tr>
+        <td>a</td>
+        <td></td>
+        <td>b</td>
+      </tr>
+    </table>
+    <table>
+      <thead>
+        <tr>
+          <th class="empty"></th>
+          <th>A</th>
+          <th>B</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1<br />2<br />3<br />4<br />5<br />6<br />7<br />8</td>
+          <td class="empty"></td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td class="empty"></td>
+          <td>a</td>
+          <td class="empty"></td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>
