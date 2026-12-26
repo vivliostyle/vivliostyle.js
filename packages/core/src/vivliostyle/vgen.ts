@@ -5034,7 +5034,7 @@ export class ViewFactory
    */
   private convertLengthsInSVGAttribute(value: string): string {
     return value.replace(
-      /([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)([a-z]+)/gi,
+      /(?<![\w-])([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)([a-z]+)/gi,
       (length, num: string, unit: string) => {
         unit = unit.toLowerCase();
         const unitSize =
