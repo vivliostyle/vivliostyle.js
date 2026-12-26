@@ -461,10 +461,12 @@ function hasStartBoundary(
   return false;
 }
 
-const savedRubyMargins = new WeakMap<
-  HTMLElement,
-  { value: string; priority: string }
->();
+const rubyMargins = ["margin-block-start", "margin-block-end"];
+/** The original values and priorities of rubyMargins */
+const savedRubyMargins = new WeakMap<HTMLElement, [string, string][]>();
+const inlineDisplays = ["inline", "ruby", "ruby-base"];
+/** Annotations adjusted by adjustWebkitLineSpacing(), which are not restored. */
+const lineAnnotations = new WeakSet<HTMLElement>();
 const savedColumnSizes = new WeakMap<
   HTMLElement,
   {
@@ -619,6 +621,264 @@ function annotationBases(
   return rects;
 }
 
+/**
+ * The half-leading on the block-end side of inline content.
+ * @param block the block container that has the lines
+ * @returns null if there is nothing on a line, 0 if the leading may not be free
+ */
+function inlineEndLeading(
+  node: Node,
+  block: Element,
+  layout: Vtree.ClientLayout,
+): number | null {
+  const isText = node.nodeType === 3 && /\S/.test(node.textContent);
+  if (!isText && node.nodeType !== 1) {
+    return null;
+  }
+  const element = isText ? node.parentElement : (node as Element);
+  const style = layout.getElementComputedStyle(element);
+  if (isText) {
+    return style.textEmphasisStyle !== "none" &&
+      emphasisSide(style.writingMode, style.textEmphasisPosition) === "end"
+      ? 0
+      : Infinity;
+  }
+  if (
+    element.localName === "br" ||
+    style.display === "none" ||
+    isOutOfFlow(element, style) ||
+    isStartSideAnnotation(element, layout)
+  ) {
+    return null;
+  }
+  const blockStyle = layout.getElementComputedStyle(block);
+  const fontSize = parseFloat(blockStyle.fontSize);
+  // Content that is not larger than the text around it, such as numbers in
+  // `text-combine-upright` and images of characters, does not extend beyond it.
+  const lowered = /^(sub|bottom|-)/.test(style.verticalAlign);
+  if (isAtomicInline(element, style)) {
+    const rect = layout.getElementClientRect(element);
+    const size =
+      style.writingMode === "horizontal-tb" ? rect.height : rect.width;
+    return !lowered && size < fontSize + 1 ? Infinity : 0;
+  }
+  if (!inlineDisplays.includes(style.display)) {
+    return 0;
+  }
+  const leadings = Array.from(element.childNodes)
+    .map((child) => inlineEndLeading(child, block, layout))
+    .filter((leading) => leading !== null);
+  if (!leadings.length) return null;
+  return Math.min(
+    ...leadings,
+    lowered || parseFloat(style.fontSize) > fontSize
+      ? halfLeading(style)
+      : Infinity,
+  );
+}
+
+/**
+ * The half-leading after the last line of the node and its previous siblings.
+ * @returns null if there is no line, 0 if the leading may not be free
+ */
+function precedingEndLeading(
+  last: Node | null,
+  layout: Vtree.ClientLayout,
+): number | null {
+  let result: number | null = null;
+  for (let node = last; node; node = node.previousSibling) {
+    const element = node.nodeType === 1 ? (node as HTMLElement) : null;
+    const style = element && layout.getElementComputedStyle(element);
+    if (
+      element &&
+      ["block", "list-item"].includes(style.display) &&
+      !isOutOfFlow(element, style)
+    ) {
+      if (result !== null) break;
+      const leading =
+        parseFloat(style.borderBlockEndWidth) > 0 ||
+        parseFloat(style.marginBlockEnd) < 0 ||
+        element.style.width ||
+        element.style.height ||
+        style.writingMode !==
+          layout.getElementComputedStyle(element.parentElement).writingMode
+          ? 0
+          : precedingEndLeading(element.lastChild, layout);
+      if (leading !== null) return leading;
+    } else {
+      const block = node.parentElement;
+      const leading = inlineEndLeading(node, block, layout);
+      if (leading !== null) {
+        result = Math.min(
+          leading,
+          result ?? halfLeading(layout.getElementComputedStyle(block)),
+        );
+      }
+    }
+  }
+  return result;
+}
+
+/**
+ * The half-leading before the first line of the block, at the end of the
+ * content before it, or 0 if it may not be free.
+ */
+function leadingBeforeBlock(
+  block: Element,
+  layout: Vtree.ClientLayout,
+): number {
+  for (
+    let e = block;
+    !e.hasAttribute("data-vivliostyle-column");
+    e = e.parentElement
+  ) {
+    const style = layout.getElementComputedStyle(e);
+    if (
+      !["block", "list-item"].includes(style.display) ||
+      isOutOfFlow(e, style) ||
+      parseFloat(style.borderBlockStartWidth) > 0 ||
+      parseFloat(style.marginBlockStart) < 0 ||
+      style.overflow !== "visible" ||
+      style.writingMode !==
+        layout.getElementComputedStyle(e.parentElement).writingMode
+    )
+      return 0;
+    const leading = precedingEndLeading(e.previousSibling, layout);
+    if (leading !== null) return leading;
+  }
+  return 0;
+}
+
+/**
+ * The amounts of the negative margins (start and end) of a start-side annotation
+ * in WebKit with which it does not add space if it fits between the lines, but
+ * does not overlap the previous line. WebKit places the text areas, which depend
+ * on the ascent and descent of the fonts and can be larger than the font size,
+ * next to each other.
+ * @param before the half-leading at the end of the previous line
+ */
+function webkitRubyMargins(
+  annotation: Element,
+  isFirstLine: boolean,
+  before: number,
+  layout: Vtree.ClientLayout,
+): [number, number] {
+  const style = layout.getElementComputedStyle(annotation);
+  const vertical = style.writingMode !== "horizontal-tb";
+  const size = parseFloat(style.fontSize);
+  const leading = parseFloat(annotation.getAttribute("data-viv-ruby-start"));
+  const range = annotation.ownerDocument.createRange();
+  range.selectNodeContents(annotation);
+  // How much the text areas extend beyond the font size on each side. Larger
+  // text in the base (e.g., the first letter) is not an extent of the font.
+  const extent = (rects: Vtree.ClientRect[], fontSize: number) =>
+    Math.max(
+      0,
+      ...rects
+        .map((r) => (vertical ? r.width : r.height))
+        .filter((height) => height < 1.6 * fontSize)
+        .map((height) => (height - fontSize) / 2),
+    );
+  const rubyExtent = extent(layout.getRangeClientRects(range), size);
+  const baseExtent = extent(
+    annotationBases(annotation, layout),
+    parseFloat(
+      layout.getElementComputedStyle(annotation.parentElement).fontSize,
+    ),
+  );
+  const gap = rubyExtent + baseExtent;
+  // Move the annotation toward its base if it would overlap the previous line.
+  const end =
+    parseFloat(style.marginBlockEnd) === 0
+      ? Math.max(0, Math.min(gap, gap + size - leading - before))
+      : 0;
+  // How much the annotation extends beyond the line. It may use the leading of
+  // the previous line, but not more, so that the line moves if it does not fit.
+  // 0.1px is for rounding. Do not use a much larger margin, since WebKit lets an
+  // annotation without height overhang the adjacent text.
+  const start =
+    Math.min(rubyExtent + gap + size - leading - end, rubyExtent + before) +
+    0.1;
+  // Within a block, WebKit already uses the leading, but not for the text area
+  // of the previous line.
+  return [isFirstLine ? start : start - before + baseExtent, end];
+}
+
+function setRubyMargins(
+  annotation: HTMLElement,
+  [start, end]: [number, number],
+): void {
+  if (start > 0) {
+    annotation.style.setProperty("margin-block-start", `${-start}px`);
+  }
+  if (end > 0) annotation.style.setProperty("margin-block-end", `${-end}px`);
+}
+
+/**
+ * WebKit adds space before a line with ruby if the font's ascent and descent
+ * do not fit in the leading, and on the first line of a paragraph, where it
+ * does not use the leading after the previous paragraph. Let the ruby use the
+ * leading between the lines, as Chromium does. (Issue #2891)
+ */
+function adjustWebkitLineSpacing(
+  block: HTMLElement,
+  layout: Vtree.ClientLayout,
+): void {
+  const containers = new Map<Element, HTMLElement[]>();
+  for (const annotation of block.querySelectorAll<HTMLElement>(
+    "[data-viv-ruby-start]",
+  )) {
+    if (savedRubyMargins.has(annotation) || lineAnnotations.has(annotation)) {
+      continue;
+    }
+    let container = annotation.parentElement;
+    while (
+      inlineDisplays.includes(layout.getElementComputedStyle(container).display)
+    ) {
+      container = container.parentElement;
+    }
+    if (!containers.has(container)) containers.set(container, []);
+    containers.get(container).push(annotation);
+  }
+  // Measure all annotations before the changes to avoid repeated layout.
+  const margins = new Map<HTMLElement, [number, number]>();
+  for (const [container, annotations] of containers) {
+    const first = firstBase(container as HTMLElement, layout);
+    if (!first) continue;
+    const vertical =
+      layout.getElementComputedStyle(container).writingMode !== "horizontal-tb";
+    // The part of the block in the same column of the browser's column breaking
+    const blockRect = layout
+      .getElementClientRects(container)
+      .find((rect) =>
+        vertical
+          ? rect.top <= first.rect.top && first.rect.top < rect.bottom
+          : rect.left <= first.rect.left && first.rect.left < rect.right,
+      );
+    let leadingBefore: number | null = null;
+    for (const annotation of annotations) {
+      const isFirst =
+        blockRect &&
+        annotationBases(annotation, layout).some((rect) =>
+          onFirstLine(rect, first.rect, blockRect, vertical),
+        );
+      const before = isFirst
+        ? (leadingBefore ??= leadingBeforeBlock(container, layout))
+        : parseFloat(annotation.getAttribute("data-viv-ruby-start"));
+      if (before > 0) {
+        margins.set(
+          annotation,
+          webkitRubyMargins(annotation, isFirst, before, layout),
+        );
+      }
+    }
+  }
+  for (const [annotation, amounts] of margins) {
+    setRubyMargins(annotation, amounts);
+    lineAnnotations.add(annotation);
+  }
+}
+
 /** Emphasis has no DOM annotation box; allow end leading without moving text. */
 function prepareEmphasisEnd(
   block: HTMLElement,
@@ -687,14 +947,12 @@ export function adjustAnnotationsForNodes(
       continue;
     const annotations = Array.from(
       root.querySelectorAll<HTMLElement>("[data-viv-ruby-start]"),
-    );
+    ).filter((annotation) => !lineAnnotations.has(annotation));
     for (const annotation of annotations) {
       const saved = savedRubyMargins.get(annotation);
       if (saved) {
-        annotation.style.setProperty(
-          "margin-block-start",
-          saved.value,
-          saved.priority,
+        rubyMargins.forEach((name, i) =>
+          annotation.style.setProperty(name, ...saved[i]),
         );
         savedRubyMargins.delete(annotation);
       }
@@ -722,16 +980,24 @@ export function adjustAnnotationsForNodes(
             );
           })
         : [];
-    for (const annotation of selected) {
-      savedRubyMargins.set(annotation, {
-        value: annotation.style.marginBlockStart,
-        priority: annotation.style.getPropertyPriority("margin-block-start"),
-      });
-      annotation.style.setProperty(
-        "margin-block-start",
-        `${-parseFloat(annotation.getAttribute("data-viv-ruby-start"))}px`,
+    const margins = selected.map((annotation): [number, number] => {
+      const leading = parseFloat(
+        annotation.getAttribute("data-viv-ruby-start"),
       );
-    }
+      return Base.browserType === "webkit"
+        ? webkitRubyMargins(annotation, true, leading, layout)
+        : [leading, 0];
+    });
+    selected.forEach((annotation, i) => {
+      savedRubyMargins.set(
+        annotation,
+        rubyMargins.map((name) => [
+          annotation.style.getPropertyValue(name),
+          annotation.style.getPropertyPriority(name),
+        ]),
+      );
+      setRubyMargins(annotation, margins[i]);
+    });
     for (const block of blocks) {
       // Checked only here: reading computed styles forces a style recalc,
       // which ordinary layout without annotations must not pay for.
@@ -740,6 +1006,9 @@ export function adjustAnnotationsForNodes(
         inNestedColumns(block, (e) => layout.getElementComputedStyle(e))
       )
         continue;
+      if (Base.browserType === "webkit") {
+        adjustWebkitLineSpacing(block, layout);
+      }
       prepareEmphasisEnd(block, layout);
       adjustEmphasisBlock(block, layout, !!first && block.contains(first.node));
     }
@@ -763,7 +1032,8 @@ export function adjustAnnotationsForNodes(
     ).filter(
       (e) => !inNestedColumns(e, (e) => layout.getElementComputedStyle(e)),
     );
-    // WebKit's native root fragmentation can be early even for start ruby.
+    // In vertical writing, WebKit breaks the column before a last line that has
+    // start ruby, even if the line fits.
     const amount = Math.max(
       0,
       ...ends.map((e) =>
@@ -773,9 +1043,10 @@ export function adjustAnnotationsForNodes(
             "0",
         ),
       ),
-      ...(Base.browserType === "webkit" &&
-      CssLogicalUtil.isBlockReversed(rootStyle.writingMode)
-        ? selected.map((e) => parseFloat(e.getAttribute("data-viv-ruby-start")))
+      ...(Base.browserType === "webkit" && vertical
+        ? Array.from(root.querySelectorAll("[data-viv-ruby-start]"), (e) =>
+            parseFloat(e.getAttribute("data-viv-ruby-start")),
+          )
         : []),
     );
     if (!(amount > 0)) continue;
