@@ -136,7 +136,10 @@ export const VivliostyleViewportCss = `
   /* but keep the border widths from HTML attributes and of form controls */
   [data-vivliostyle-spread-container] :where([data-viv-style~="border"]:not(
     table:is([border]:not([border="0"]), [frame], [rules]),
-    table:is([border]:not([border="0"]), [rules]) :is(colgroup, thead, tbody, tfoot, tr, td, th),
+    table:is([border]:not([border="0"]), [rules]) > :is(colgroup, thead, tbody, tfoot, tr),
+    table:is([border]:not([border="0"]), [rules]) > * > tr,
+    table:is([border]:not([border="0"]), [rules]) > tr > *,
+    table:is([border]:not([border="0"]), [rules]) > * > tr > *,
     button, fieldset, iframe, input, select, textarea
   )) {
     border-width: medium;
