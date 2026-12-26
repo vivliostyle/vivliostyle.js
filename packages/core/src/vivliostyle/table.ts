@@ -92,6 +92,8 @@ export class TableCellFragment {
     public readonly column: Layout.Column,
     pseudoColumnContainer: HTMLElement,
     public readonly cellNodeContext: Vtree.NodeContext,
+    /** Where the cell was broken on the previous page, or null */
+    public readonly startPosition: BrokenTableCellPosition | null,
   ) {
     this.pseudoColumn = new Layout.PseudoColumn(
       column,
@@ -1207,6 +1209,7 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     cell: TableCell,
     cellNodeContext: Vtree.NodeContext,
     startChunkPosition: Vtree.ChunkPosition,
+    startPosition: BrokenTableCellPosition | null,
   ): Task.Result<boolean> {
     const rowIndex = cell.rowIndex;
     const columnIndex = cell.columnIndex;
@@ -1227,6 +1230,7 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       this.column,
       pseudoColumnContainer,
       cellNodeContext,
+      startPosition,
     );
     this.formattingContext.addCellFragment(rowIndex, columnIndex, cellFragment);
     if (
@@ -1380,6 +1384,7 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
                     cell,
                     cellNodeContext,
                     breakChunkPosition,
+                    cellBreakPosition,
                   ).thenAsync(() => {
                     (cellNodeContext.viewNode as HTMLTableCellElement).rowSpan =
                       cell.rowIndex +
@@ -1574,7 +1579,12 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     }
     cont.then((startChunkPosition) => {
       Asserts.assert(nodeContext);
-      this.layoutCell(cell, nodeContext, startChunkPosition).then(() => {
+      this.layoutCell(
+        cell,
+        nodeContext,
+        startChunkPosition,
+        brokenCell?.position ?? null,
+      ).then(() => {
         this.afterNonInlineElementNode(state);
         this.currentColumnIndex++;
         frame.finish(true);
@@ -2409,6 +2419,25 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
         formattingContext.cellBreakPositions.filter(
           (p) => !cells.includes(p.cell),
         );
+      if (forceRemoveSelf) {
+        // The row does not fit on this page. Continue its cells on the next
+        // page from where they started on this page. (Issue #2882)
+        cells.forEach((cell) => {
+          const { startPosition } =
+            formattingContext.getCellFragmentOfCell(cell);
+          if (startPosition) {
+            formattingContext.cellBreakPositions.push(startPosition);
+          }
+        });
+        // Remove the rows added for the cells that span to this row, too
+        const row = nodeContext.viewNode as Element;
+        while (row.previousElementSibling?.localName === row.localName) {
+          row.previousElementSibling.remove();
+        }
+        column.clearOverflownViewNodes(nodeContext, true);
+        formattingContext.finishFragment();
+        return Task.newResult(true);
+      }
       if (cells.length) {
         const frame = Task.newFrame<boolean>(
           "TableLayoutProcessor.finishBreak",
@@ -2444,8 +2473,18 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
               cellViewNode.rowSpan = rowIndex - cell.rowIndex + 1;
             }
             if (!cellFragment.empty) {
-              cellFragment.pseudoColumn
-                .finishBreak(breakNodeContext, false, true)
+              // Remove the contents if nothing fits on this page. They are laid
+              // out again on the next page. (Issue #2882)
+              const { pseudoColumn } = cellFragment;
+              const removeAll =
+                pseudoColumn.isStartNodeContext(breakNodeContext);
+              if (removeAll && !breakNodeContext.viewNode) {
+                // The start is after a node on the previous page, e.g. <br>.
+                const parent = breakNodeContext.parent?.viewNode as Element;
+                parent?.replaceChildren();
+              }
+              pseudoColumn
+                .finishBreak(breakNodeContext, removeAll, true)
                 .then(() => {
                   adjustCellHeight(
                     cellFragment,
@@ -2459,15 +2498,7 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
             }
           })
           .then(() => {
-            if (forceRemoveSelf) {
-              // The rest of a broken row does not fit on this page. Remove the
-              // rows added for the cells that span to it, too. (Issue #2882)
-              const row = nodeContext.viewNode as Element;
-              while (row.previousElementSibling) {
-                row.previousElementSibling.remove();
-              }
-            }
-            column.clearOverflownViewNodes(nodeContext, forceRemoveSelf);
+            column.clearOverflownViewNodes(nodeContext, false);
             column.layoutContext.processFragmentedBlockEdge(
               nodeContext,
               column,

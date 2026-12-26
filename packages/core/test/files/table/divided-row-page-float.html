@@ -30,6 +30,10 @@
         width: 100%;
         background: lightblue;
       }
+      .box {
+        break-inside: avoid;
+        background: lightyellow;
+      }
       .second {
         break-before: page;
       }
@@ -54,5 +58,9 @@
         <td>b1<br />b2<br />b3<br />b4<br />b5<br />b6<br />b7<br />b8<br />b9<br />b10<br />b11<br />b12</td>
       </tr>
     </table>
+    <p class="second">The box in the second cell does not fit below the float<br />2<br />3<br />4<br />5<br />6<br />7<br />8<span class="float" style="height: 200px"></span></p>
+    <table><tr><td>a1<br />a2<br />a3<br />a4<br />a5<br />a6<br />a7<br />a8<br />a9<br />a10<br />a11<br />a12</td><td>b1<br />b2<br />b3<br />b4<div class="box">b5<br />b6<br />b7<br />b8<br />b9</div></td></tr></table>
+    <p class="second">Only a line of the first cell would fit below the float<br />2<br />3<br />4<br />5<br />6<br />7<br />8<span class="float" style="height: 200px"></span></p>
+    <table><tr><td>a1<br />a2<br />a3<br />a4<br />a5</td><td>b1<br />b2<br />b3<br />b4<div class="box">b5<br />b6<br />b7<br />b8<br />b9</div></td></tr></table>
   </body>
 </html>
