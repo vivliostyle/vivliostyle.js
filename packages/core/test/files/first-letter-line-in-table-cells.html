@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      ::first-letter and ::first-line in table cells (Issue #2507, Issue #2548)
+    </title>
+    <style>
+      @page {
+        size: 400px 340px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+        orphans: 1;
+        widows: 1;
+      }
+      table {
+        margin-bottom: 10px;
+      }
+      td,
+      th {
+        border: 1px solid;
+      }
+      .letter::first-letter {
+        color: red;
+        font-size: 150%;
+      }
+      .line::first-line {
+        background: lightgreen;
+      }
+      .quote::before {
+        content: "“";
+      }
+    </style>
+  </head>
+  <body>
+    <p>Only the first letters are red. Only the first lines are green.</p>
+    <table>
+      <thead>
+        <tr>
+          <th class="letter">Heading</th>
+          <th class="letter"><i>I</i>nline</th>
+          <th class="letter quote">Quote</th>
+        </tr>
+      </thead>
+      <tr>
+        <td class="letter">Text</td>
+        <td><p class="letter">Paragraph</p></td>
+        <td class="letter">
+          <table>
+            <tr>
+              <td class="letter">Nested</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+    <table>
+      <tr>
+        <td class="line">The first line<br />The second line</td>
+        <td class="letter line">Both<br />Neither</td>
+        <td>Other</td>
+      </tr>
+      <tr>
+        <td class="line" style="width: 120px">
+          This text wraps to several lines in a narrow cell.
+        </td>
+        <td class="letter line">
+          This cell<br />is divided<br />by a<br />page break
+        </td>
+        <td><p class="line">Paragraph<br />in a cell</p></td>
+      </tr>
+    </table>
+  </body>
+</html>
