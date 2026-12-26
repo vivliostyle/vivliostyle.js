@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>shape-outside of floats (Issue #2535)</title>
+    <style>
+      @page {
+        size: 400px 560px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 20px;
+      }
+      p + p {
+        break-before: page;
+      }
+      .circle {
+        float: left;
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: lightgreen;
+        shape-outside: circle();
+        shape-margin: 5px;
+      }
+      .right {
+        float: right;
+      }
+      .boxes {
+        float: left;
+        width: 60px;
+        height: 60px;
+        margin: 10px 30px 10px 0;
+        border: 10px solid lightblue;
+        padding: 20px;
+        border-radius: 60px;
+        background: lightgreen content-box;
+        shape-outside: border-box;
+      }
+      .polygon {
+        float: right;
+        width: 160px;
+        height: 160px;
+        background: lightgreen;
+        clip-path: polygon(100% 0, 100% 100%, 0 100%);
+        shape-outside: polygon(100% 0, 100% 100%, 0 100%);
+      }
+      .gradient {
+        float: left;
+        width: 140px;
+        height: 140px;
+        background: linear-gradient(135deg, lightgreen 50%, transparent 50%);
+        shape-outside: linear-gradient(135deg, black 50%, transparent 50%);
+      }
+      .image {
+        float: left;
+        shape-outside: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M0 0H120L0 120Z'/%3E%3C/svg%3E");
+        shape-margin: 10px;
+      }
+      .vertical {
+        height: 360px;
+        writing-mode: vertical-rl;
+      }
+      .vertical .polygon {
+        float: left;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      <span class="circle"></span>Lorem ipsum dolor sit amet, consectetur
+      adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore
+      magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco
+      laboris nisi ut aliquip ex ea commodo consequat.
+      <span class="circle right"></span>Duis aute irure dolor in reprehenderit
+      in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur
+      sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt
+      mollit anim id est laborum.
+      <span class="boxes"></span>Lorem ipsum dolor sit amet, consectetur
+      adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore
+      magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco
+      laboris nisi ut aliquip ex ea commodo consequat.
+    </p>
+    <p>
+      <span class="polygon"></span>Lorem ipsum dolor sit amet, consectetur
+      adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore
+      magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco
+      laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in
+      reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla.
+      <span class="gradient"></span>Excepteur sint occaecat cupidatat non
+      proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+      Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+      tempor incididunt ut labore et dolore. Ut
+      <img
+        class="image"
+        alt=""
+        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath fill='lightyellow' d='M0 0H120V120H0Z'/%3E%3Cpath fill='lightgreen' d='M0 0H120L0 120Z'/%3E%3C/svg%3E"
+      />enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut
+      aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit
+      in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+    </p>
+    <p class="vertical">
+      <span class="circle"></span>Lorem ipsum dolor sit amet, consectetur
+      adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore
+      magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco
+      laboris nisi ut aliquip ex ea commodo consequat.
+      <span class="polygon"></span>Duis aute irure dolor in reprehenderit in
+      voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+    </p>
+  </body>
+</html>

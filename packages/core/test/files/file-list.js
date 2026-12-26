@@ -2785,6 +2785,10 @@ module.exports = [
         title: "Floats directly in tables (Issue #2695, #2542)",
       },
       {
+        file: "float-shape-outside.html",
+        title: "Floats with shape-outside (Issue #2535)",
+      },
+      {
         file: "float-negative-margin-parent.html",
         title: "Floats in blocks with negative margins (Issue #2569)",
       },

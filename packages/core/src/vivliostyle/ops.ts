@@ -4039,6 +4039,7 @@ export class StyleInstance
         cp.highestSeenOffset = this.styler.getReachedOffset();
         const triggers = this.style.store.getTriggersForDoc(this.xmldoc);
         page.finish(triggers, this.clientLayout);
+        LayoutHelper.putFloatsInSpacers(page.container, this.clientLayout);
         LayoutHelper.hideEmptyTableCells(page.container);
         if (attachedPageFloatLayoutContext) {
           releaseBreakPositions(attachedPageFloatLayoutContext);

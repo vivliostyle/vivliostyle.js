@@ -935,6 +935,27 @@ function makeScrollContainerDivisible(
   computedStyle["display"] = Css.ident.flow_root;
 }
 
+/**
+ * Load the images in a value of a property.
+ * @param fetchers the array to which the fetchers of the images are added
+ */
+function loadImages(
+  value: Css.Val,
+  fetchers: TaskUtil.Fetcher<string>[],
+  crossOrigin: string | null = null,
+): void {
+  value.visit(
+    new (class extends Css.FilterVisitor {
+      override visitURL(url: Css.URL): Css.Val {
+        const image = new Image();
+        image.crossOrigin = crossOrigin;
+        fetchers.push(Net.loadElement(image, url.url));
+        return url;
+      }
+    })(),
+  );
+}
+
 function isFloatSide(floatSide: Css.Val | null | undefined): boolean {
   return (
     floatSide instanceof Css.SpaceList ||
@@ -4366,14 +4387,7 @@ export class ViewFactory
           // Without a broken image icon if it cannot be loaded (Issue #2664)
           delayedAlt ??= "";
         } else if (replacingImage) {
-          replacingImage.visit(
-            new (class extends Css.FilterVisitor {
-              override visitURL(url: Css.URL): Css.Val {
-                fetchers.push(Net.loadElement(new Image(), url.url));
-                return url;
-              }
-            })(),
-          );
+          loadImages(replacingImage, fetchers);
         }
         if (delayedSrc) {
           const image = tag === "input" ? new Image() : result;
@@ -4464,6 +4478,11 @@ export class ViewFactory
               fetchers.push(Net.loadElement(new Image(), v.url));
             }
           }
+        }
+
+        if (nodeContext.floatSide && computedStyle["shape-outside"]) {
+          // Lines are broken along the shape of the image (Issue #2535)
+          loadImages(computedStyle["shape-outside"], fetchers, "anonymous");
         }
 
         // Wait for the content of object, embed and iframe elements to load.

@@ -442,7 +442,24 @@ type FloatSpacer = {
   misplaced?: boolean;
   /** The smallest line height of the content beside the float */
   lineHeight: number;
+  /** The properties of the float for its `shape-outside`, or null */
+  shape: { [name: string]: string } | null;
 };
+
+/** The properties that determine the shape of a float with `shape-outside` */
+const floatShapeProps = [
+  "shape-outside",
+  "shape-margin",
+  "shape-image-threshold",
+  ...["top", "right", "bottom", "left"].flatMap((side) => [
+    `margin-${side}`,
+    `border-${side}-width`,
+    `padding-${side}`,
+  ]),
+  ...["top-left", "top-right", "bottom-right", "bottom-left"].map(
+    (corner) => `border-${corner}-radius`,
+  ),
+];
 
 /**
  * A float laid out in a column, recorded to be placed again later if its
@@ -1219,7 +1236,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * @returns false if the browser cannot put it there
    */
   private placeFloatSpacer(floatSpacer: FloatSpacer): boolean {
-    const { spacer, floatSide, clearLR, floatHorBox, lineHeight } = floatSpacer;
+    const { spacer, floatSide, clearLR, floatHorBox, lineHeight, shape } =
+      floatSpacer;
     const { style } = spacer;
     const width = floatHorBox.x2 - floatHorBox.x1;
     const height = this.fitHeightToLines(
@@ -1237,6 +1255,17 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     style.setProperty("float", this.floatSideInGeometry(floatSide));
     if (clearLR) {
       this.setCssClear(spacer, clearLR);
+    }
+    if (shape) {
+      // The boxes of the spacer are those of the float. (Issue #2535)
+      style.setProperty("box-sizing", "border-box");
+      style.setProperty("border", "0 solid transparent");
+      for (const name in shape) {
+        style.setProperty(name, shape[name]);
+      }
+      const margin = this.getComputedMargin(spacer);
+      style.width = `${parseFloat(style.width) - margin.left - margin.right}px`;
+      style.height = `${parseFloat(style.height) - margin.top - margin.bottom}px`;
     }
     return this.isSpacerInPlace(floatSpacer);
   }
@@ -1271,7 +1300,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     return parseFloat(lineHeight) || Infinity;
   }
 
-  private getHorBox(element: Element): GeometryUtil.Rect {
+  private getFloatShape(float: Element): FloatSpacer["shape"] {
+    const style = this.clientLayout.getElementComputedStyle(float);
+    return style.getPropertyValue("shape-outside") === "none"
+      ? null
+      : Object.fromEntries(
+          floatShapeProps.map((name) => [name, style.getPropertyValue(name)]),
+        );
+  }
+
+  private getHorBox(element: Element, withMargin = false): GeometryUtil.Rect {
     const { left, top, right, bottom } =
       LayoutHelper.getElementClientRectAdjusted(
         this.clientLayout,
@@ -1279,6 +1317,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         this.writingMode,
       );
     const box = new GeometryUtil.Rect(left, top, right, bottom);
+    if (withMargin) {
+      const margin = this.getComputedMargin(element);
+      box.x1 -= margin.left;
+      box.y1 -= margin.top;
+      box.x2 += margin.right;
+      box.y2 += margin.bottom;
+    }
     return this.vertical ? GeometryUtil.rotateBox(box, this.getBoxDir()) : box;
   }
 
@@ -1288,8 +1333,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       // margins of the empty parent collapse.
       return true;
     }
-    const { spacer, floatHorBox } = floatSpacer;
-    const box = this.getHorBox(spacer);
+    const { spacer, floatHorBox, shape } = floatSpacer;
+    const box = this.getHorBox(spacer, !!shape);
     return (
       Math.abs(box.x1 - floatHorBox.x1) < 1 &&
       Math.abs(box.y1 - floatHorBox.y1) < 1 &&
@@ -2160,6 +2205,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       };
       setSize("width", floatBox.x2 - floatBox.x1 - insets.left - insets.right);
       setSize("height", floatBox.y2 - floatBox.y1 - insets.top - insets.bottom);
+      const isRelative =
+        Base.getCSSProperty(element, "position") === "relative";
       Base.setCSSProperty(element, "position", "absolute");
       Asserts.assert(nodeContext.display);
       Base.setCSSProperty(element, "display", nodeContext.display);
@@ -2191,6 +2238,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           clearLR,
           floatHorBox,
           lineHeight: this.getLineHeight(spacer),
+          shape: this.getFloatShape(element),
         };
         const parentBlockStart = this.pseudoParent
           ? null
@@ -2232,6 +2280,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           floatSide,
         );
         this.floatSpacers.push(floatSpacer);
+        if (floatSpacer.shape && !isRelative) {
+          LayoutHelper.setFloatOfSpacer(spacer, element);
+        }
         if (!this.placeFloatSpacer(floatSpacer)) {
           this.avoidMisplacedFloat(floatSpacer);
         }

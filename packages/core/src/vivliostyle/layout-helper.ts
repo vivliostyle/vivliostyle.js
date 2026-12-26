@@ -1416,6 +1416,58 @@ export function isCssFloat(node: Node | null): boolean {
   return !!node && isCssOutOfFlow(node) && !isPositionedOutOfFlow(node);
 }
 
+const FLOAT_SPACER_ATTR = "data-viv-float-spacer";
+const floatsBySpacer = new WeakMap<Element, HTMLElement>();
+
+/**
+ * Set the float that putFloatsInSpacers() moves into the spacer at its place.
+ */
+export function setFloatOfSpacer(spacer: Element, float: Element): void {
+  spacer.setAttribute(FLOAT_SPACER_ATTR, "");
+  floatsBySpacer.set(spacer, float as HTMLElement);
+}
+
+/**
+ * Move floats, which are absolutely positioned during the layout, into their
+ * spacers, which are floats of the browser, when the layout of a page is
+ * finished. The browser then paints text over them, not behind them.
+ */
+export function putFloatsInSpacers(
+  container: Element,
+  clientLayout: Vtree.ClientLayout,
+): void {
+  for (const spacer of container.querySelectorAll<HTMLElement>(
+    `[${FLOAT_SPACER_ATTR}]`,
+  )) {
+    const float = floatsBySpacer.get(spacer);
+    if (!container.contains(float) || spacer.style.display === "none") {
+      // The spacer is hidden if the browser cannot put it where the float is.
+      continue;
+    }
+    const { style } = float;
+    style.display = clientLayout.getElementComputedStyle(float).display;
+    for (const size of ["width", "height"]) {
+      // The size is fixed if it depends on a percentage.
+      if (style.getPropertyValue(`min-${size}`).includes("%")) {
+        style.setProperty(`min-${size}`, "0");
+      }
+      if (style.getPropertyValue(`max-${size}`).includes("%")) {
+        style.setProperty(`max-${size}`, "none");
+      }
+    }
+    // Put the border box of the float on that of the spacer.
+    const spacerStyle = clientLayout.getElementComputedStyle(spacer);
+    for (const side of ["top", "right", "bottom", "left"]) {
+      const inset =
+        parseFloat(spacerStyle.getPropertyValue(`border-${side}-width`)) +
+        parseFloat(spacerStyle.getPropertyValue(`padding-${side}`));
+      style.setProperty(`margin-${side}`, `${-inset}px`);
+    }
+    style.position = "static";
+    spacer.appendChild(float);
+  }
+}
+
 /**
  * Check if element has position:fixed. Used to identify running elements
  * (position:running() rendered as position:fixed) without matching
