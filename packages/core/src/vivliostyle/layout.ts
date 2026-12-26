@@ -1890,6 +1890,26 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     return rect;
   }
 
+  private insertRepetitiveElementsBeforeFloat(
+    float: Element,
+  ): Task.Result<boolean> {
+    let cont = Task.newResult(true);
+    if (!this.pseudoParent) {
+      for (const constraint of this.fragmentLayoutConstraints) {
+        if (
+          RepetitiveElement.isInstanceOfRepetitiveElementsOwnerLayoutConstraint(
+            constraint,
+          )
+        ) {
+          cont = cont.thenAsync(() =>
+            constraint.insertBeforeFloat(float, this),
+          );
+        }
+      }
+    }
+    return cont;
+  }
+
   /**
    * Layout a single float element.
    */
@@ -1919,7 +1939,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         : "inline-block",
     );
     Base.setCSSProperty(element, "vertical-align", "top");
-    this.buildDeepElementView(nodeContext).then((nodeContextAfter) => {
+    const built = this.insertRepetitiveElementsBeforeFloat(element).thenAsync(
+      () => this.buildDeepElementView(nodeContext),
+    );
+    built.then((nodeContextAfter) => {
       // maybePeelOff can remove an empty ::first-letter box while building it.
       if (!element.parentNode) {
         frame.finish(nodeContextAfter);

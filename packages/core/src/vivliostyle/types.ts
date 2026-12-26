@@ -1023,6 +1023,15 @@ export namespace RepetitiveElement {
   export interface RepetitiveElementsOwnerLayoutConstraint
     extends Layout.FragmentLayoutConstraint {
     getRepetitiveElements(): RepetitiveElements | null;
+    /**
+     * Insert the repeated header and footer now instead of when the fragment
+     * ends, if the element that has them is before the float. The float is
+     * positioned absolutely and would not move with the content after them.
+     */
+    insertBeforeFloat(
+      float: Element,
+      column: Layout.Column,
+    ): Task.Result<boolean>;
   }
 
   export function isInstanceOfRepetitiveElementsOwnerLayoutConstraint(

@@ -2478,6 +2478,10 @@ module.exports = [
         title:
           "Lines past the end of a box with a specified block size in a table cell, vertical-rl (Issue #2708)",
       },
+      {
+        file: "table/float-after-repeated-header.html",
+        title: "Floats after repeated headers and footers (Issue #2833)",
+      },
     ],
   },
   {

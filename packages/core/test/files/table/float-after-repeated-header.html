@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Floats after repeated headers and footers (Issue #2833)</title>
+    <style>
+      @page {
+        size: 480px 360px;
+        margin: 30px;
+      }
+      body {
+        orphans: 1;
+        widows: 1;
+        line-height: 30px;
+      }
+      table,
+      .block,
+      p {
+        margin: 0 0 10px;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        border: 1px solid;
+        padding: 0 10px;
+      }
+      .float {
+        float: left;
+        margin-right: 10px;
+        border: 1px solid blue;
+        color: blue;
+      }
+      .header {
+        -viv-repeat-on-break: header;
+        background: #ddd;
+      }
+      .block {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <table>
+      <thead>
+        <tr>
+          <td>Header</td>
+        </tr>
+      </thead>
+      <tfoot>
+        <tr>
+          <td>Footer</td>
+        </tr>
+      </tfoot>
+      <tbody>
+        <tr>
+          <td>1</td>
+        </tr>
+        <tr>
+          <td>2</td>
+        </tr>
+        <tr>
+          <td>3</td>
+        </tr>
+        <tr>
+          <td>4</td>
+        </tr>
+        <tr>
+          <td>5</td>
+        </tr>
+        <tr>
+          <td>6</td>
+        </tr>
+        <tr>
+          <td>7</td>
+        </tr>
+        <tr>
+          <td>8</td>
+        </tr>
+        <tr>
+          <td>9</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Paragraph after the table. The float is below it.</p>
+    <div class="float">float</div>
+    <p>Text beside the float.</p>
+
+    <div class="block">
+      <div class="header">Header</div>
+      <div>1</div>
+      <div>2</div>
+      <div>3</div>
+      <div>4</div>
+      <div>5</div>
+      <div>6</div>
+      <div>7</div>
+      <div>8</div>
+      <div>9</div>
+      <div>10</div>
+      <div>11</div>
+    </div>
+    <p>
+      <span class="float">float</span>Text beside the float, after the block.
+    </p>
+  </body>
+</html>
