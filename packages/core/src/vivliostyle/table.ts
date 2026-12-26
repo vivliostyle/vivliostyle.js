@@ -346,14 +346,18 @@ export class InsideTableRowBreakPosition
   override getMinBreakPenalty(): number {
     const formattingContext = this.formattingContext;
     formattingContext.getRowByIndex(this.rowIndex);
-    let penalty = this.beforeNodeContext.breakPenalty;
+    let penalty = 0;
 
     const breakPositions = this.getAcceptableCellBreakPositions();
     const cellFragments = this.getCellFragments();
-    penalty += Math.max(
-      0,
-      ...cellFragments.map((cf) => cf.cellNodeContext.breakPenalty),
-    );
+    // `break-inside: avoid` does not prevent a forced break.
+    if (!breakPositions.some((bp) => bp.breakPosition.isForced)) {
+      penalty += this.beforeNodeContext.breakPenalty;
+      penalty += Math.max(
+        0,
+        ...cellFragments.map((cf) => cf.cellNodeContext.breakPenalty),
+      );
+    }
 
     // If there is a box break in a row-spanning cell, do not add penalty.
     // This is to prevent the cell content from disappearing due to the situation
@@ -977,6 +981,12 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     const repetitiveElements = formattingContext.getRepetitiveElements();
     if (isTableRowGrouping(display)) {
       this.endColumnsOfRow(true);
+      // The break before the first row is before the table, not between the
+      // header and the row.
+      this.rowGroupBreakBefore =
+        this.rowIndex < 0 && repetitiveElements.isHeaderRegistered()
+          ? null
+          : nodeContext.breakBefore;
     } else if (display === "table-row" && this.nextColumn > 0) {
       // End the anonymous row of the cells before this row
       this.endColumnsOfRow();
@@ -1013,14 +1023,6 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
           nodeContext.sourceNode,
         );
         return Task.newResult(true);
-      case "table-row-group":
-        // The break before the first row is before the table, not between the
-        // header and the row.
-        this.rowGroupBreakBefore =
-          this.rowIndex < 0 && repetitiveElements.isHeaderRegistered()
-            ? null
-            : nodeContext.breakBefore;
-        break;
       case "table-row":
         if (!this.inHeaderOrFooter) {
           this.inRow = true;

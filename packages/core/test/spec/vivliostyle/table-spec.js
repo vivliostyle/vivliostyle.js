@@ -276,6 +276,42 @@ describe("table", function () {
       ]);
     });
 
+    it("passes the breaks of a header group that is not repeated", function () {
+      addGroup({}, [{}], "table-header-group");
+      addGroup({}, [{}]);
+      addGroup({ before: "page" }, [{}], "table-header-group");
+      expect(breaksOfRows()).toEqual([
+        [null, null],
+        ["page", null],
+      ]);
+    });
+
+    it("does not avoid a forced break in a cell of the row", function () {
+      const penaltyOf = (isForced) => {
+        const cell = {
+          cellNodeContext: {
+            breakPenalty: 1,
+            sourceNode: document.createElement("td"),
+          },
+        };
+        const breakPosition = new table.InsideTableRowBreakPosition(
+          0,
+          { breakPenalty: 1 },
+          {
+            getRowByIndex: () => null,
+            getCellsFallingOnRow: () => [cell],
+            getCellFragmentOfCell: (c) => c,
+          },
+        );
+        breakPosition.acceptableCellBreakPositions = [
+          { breakPosition: { isForced, getMinBreakPenalty: () => 0 } },
+        ];
+        return breakPosition.getMinBreakPenalty();
+      };
+      expect(penaltyOf(true)).toBe(0);
+      expect(penaltyOf(false)).toBe(2);
+    });
+
     it("passes the break after the last row to the table", function () {
       addGroup({}, [{ after: "page" }]);
       addGroup({ after: "left" }, [{}]);

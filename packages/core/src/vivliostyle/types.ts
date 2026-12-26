@@ -107,6 +107,8 @@ export namespace Layout {
      * #2708)
      */
     isContentOverflown: boolean;
+    /** At a forced break in a table cell */
+    isForced: boolean;
     /**
      * @return break position, if found
      */

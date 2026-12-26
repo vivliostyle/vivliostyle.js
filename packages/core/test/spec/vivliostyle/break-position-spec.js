@@ -191,7 +191,8 @@ describe("break-position", function () {
         breakPenalty: 0,
       };
       removedParent.viewNode.appendChild(position.viewNode);
-      parent.breakPenalty = removedParent.breakPenalty = 0;
+      // In a box with `break-inside: avoid`
+      parent.breakPenalty = removedParent.breakPenalty = 1;
       removedParent.formattingContext = {};
       const column = createColumn(new Map());
       column.pageBreakType = "page";
@@ -205,7 +206,7 @@ describe("break-position", function () {
       return nodeContext === position;
     }
 
-    it("fits if the content before it fits", function () {
+    it("is accepted if the content before it fits, also in a box to avoid breaks in", function () {
       const first = createRect(0, 0, 100, 180);
       const last = createRect(0, 180, 100, 200);
       expect(breakAfterLines([first, last])).toBe(true);
