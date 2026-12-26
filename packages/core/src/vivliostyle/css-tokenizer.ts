@@ -46,6 +46,8 @@ export function escapeParse(str: string): string {
   );
 }
 
+const exponentRegExp = /e[+-]?\d+/iy;
+
 /**
  * @enum {number}
  */
@@ -878,10 +880,10 @@ export const actionsIdentEsc: Action[] = [
   Action.ENDIDES, // 0x00-0x07
   Action.ENDIDES,
   Action.CHKPOSS,
+  Action.CHKPOSS,
   Action.ENDIDES,
-  Action.ENDIDES,
-  Action.ENDIDES,
-  Action.ENDIDES,
+  Action.CHKPOSS,
+  Action.CHKPOSS,
   Action.ENDIDES,
   Action.ENDIDES, // 0x08-0x0F
   Action.ENDIDES,
@@ -1732,12 +1734,21 @@ export class Tokenizer {
           // just consume current char
           position++;
           continue;
-        case Action.UNIT:
+        case Action.UNIT: {
+          const number = input.substring(tokenPosition, position);
+          exponentRegExp.lastIndex = position;
+          if (!/e/i.test(number) && exponentRegExp.test(input)) {
+            // exponent, not unit, e.g. `e+2` in `3e+2px`
+            position = exponentRegExp.lastIndex;
+            actions = actionsNumber;
+            continue;
+          }
           tokenType = TokenType.NUMERIC;
-          tokenNum = parseFloat(input.substring(tokenPosition, position));
+          tokenNum = parseFloat(number);
           tokenPosition = position++;
           actions = actionsIdent;
           continue;
+        }
         case Action.PCUNIT:
           tokenType = TokenType.NUMERIC;
           tokenNum = parseFloat(input.substring(tokenPosition, position));
@@ -1960,16 +1971,16 @@ export class Tokenizer {
           actions = actionsNormal;
           break;
         case Action.CHKPOSS:
-          // space in identifier - check validity
+          // white space in identifier - check validity
           if (position - backslashPos < 9) {
             // close enough: may be valid
             if (
               input
                 .substring(backslashPos + 1, position + 1)
-                .match(/^[0-9a-fA-F]{0,6}[ \t]$/)
+                .match(/^[0-9a-fA-F]{0,6}[ \t\n\r\f]$/)
             ) {
               // valid, keep going
-              position++;
+              position += input.startsWith("\r\n", position) ? 2 : 1;
               actions = actionsIdent;
               continue;
             }
