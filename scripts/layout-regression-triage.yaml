@@ -550,6 +550,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/invalid-var-line-height.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0109"
+  category: Fonts and relative units
+  title: "@font-feature-values and @font-palette-values (Issue #2469, Issue #2480)"
+  file: font-values-rules.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2810 (Issue #2469, Issue #2480)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2469-font-values-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-values-rules.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-values-rules.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0110"
   category: Fonts and relative units
   title: "Negative computed line-height (PR #2176)"
@@ -1363,6 +1379,23 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page-em-units.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0348"
+  category: Page properties and margin boxes
+  title: "Sizes of empty page-margin boxes (Issue #2502)"
+  file: margin-boxes-empty.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2827 (Issue #2502)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2502-empty-margin-boxes-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/margin-boxes-empty.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/margin-boxes-empty.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0353"
   category: Generated content and pseudo-elements
   title: "::first-letter after punctuation in another inline element (Issue #1578, Issue #2698)"
@@ -1431,6 +1464,22 @@
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/running-elements.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0369"
+  category: Generated content and pseudo-elements
+  title: "Images that cannot be loaded in generated content (Issue #2664)"
+  file: generated-image-missing.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2826 (Issue #2664)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2664-missing-image-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/generated-image-missing.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/generated-image-missing.html&zoom=1&spread=false
   diffPages:
     - 1
 - id: "0372"
@@ -1523,6 +1572,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/pseudo-element-quotes.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0382"
+  category: Generated content and pseudo-elements
+  title: "::first-letter after images and line breaks, and in textarea (Issue #2513, Issue #2547)"
+  file: first-letter-after-atomic-inline.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2815 (Issue #2513, Issue #2547)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2513-first-line-in-62aba4-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-after-atomic-inline.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-after-atomic-inline.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0383"
   category: Generated content and pseudo-elements
   title: "::first-line when the first line is empty (Issue #2429)"
@@ -1537,6 +1602,23 @@
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-line-newline.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+- id: "0384"
+  category: Generated content and pseudo-elements
+  title: "::first-letter and ::first-line in table cells (Issue #2507, Issue #2548)"
+  file: first-letter-line-in-table-cells.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2814 (Issue #2507, Issue #2548)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2548-first-letter-64aaa5-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-line-in-table-cells.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-letter-line-in-table-cells.html&zoom=1&spread=false
   diffPages:
     - 1
     - 2
@@ -2030,26 +2112,17 @@
   file: floats-taller-than-page.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2587 (Issue #2500); one more line fits on the page beside the short float since PR #2722"
-  approvedViewer: https://vivliostyle-git-fix-exclusion-floats-in-place-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2587 (Issue #2500); one more line fits on the page beside the short float since PR #2722; boxes with overflow: hidden are divided since PR #2816"
+  approvedViewer: https://vivliostyle-git-fix-issue-2746-overflow-hidd-4d8bf8-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page.html&zoom=1&spread=false
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/floats-taller-than-page.html&zoom=1&spread=false
-  pageCountActual: 36
-  pageCountBaseline: 31
+  pageCountActual: 35
+  pageCountBaseline: 36
   diffPages:
-    - 2
-    - 3
-    - 4
-    - 5
-    - 6
-    - 7
-    - 8
-    - 9
-    - 10
     - 11
     - 12
     - 13
@@ -2071,6 +2144,31 @@
     - 29
     - 30
     - 31
+    - 32
+    - 33
+    - 34
+    - 35
+- id: "0476"
+  category: Positioning and fragmentation
+  title: "Page breaks in boxes with overflow: hidden (Issue #2746)"
+  file: overflow-hidden-page-break.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2816 (Issue #2746)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2746-overflow-hidd-4d8bf8-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/overflow-hidden-page-break.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/overflow-hidden-page-break.html&zoom=1&spread=false
+  pageCountActual: 4
+  pageCountBaseline: 5
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
 - id: "0477"
   category: Page floats
   title: "Forced break and page floats (PR #324)"
@@ -2118,6 +2216,27 @@
     - 5
     - 6
     - 7
+- id: "0477"
+  category: Positioning and fragmentation
+  title: "Page breaks in boxes with overflow: hidden in vertical writing mode (Issue #2746)"
+  file: overflow-hidden-page-break-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2816 (Issue #2746)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2746-overflow-hidd-4d8bf8-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/overflow-hidden-page-break-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/overflow-hidden-page-break-vertical.html&zoom=1&spread=false
+  pageCountActual: 4
+  pageCountBaseline: 5
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
 - id: "0478"
   category: Float and clear
   title: "Floats taller than the page, multi-column (Issue #2500)"
@@ -2358,6 +2477,22 @@
     - 17
     - 18
     - 19
+- id: "0495"
+  category: Table
+  title: "valign, bgcolor and text attributes (Issue #2556, Issue #2578, Issue #2620)"
+  file: presentational-attributes.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2822 (Issue #2556, Issue #2578, Issue #2620)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2620-valign-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/presentational-attributes.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/presentational-attributes.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0496"
   category: Float and clear
   title: "Float in a parent whose margin collapses with a following block (Issue #1292)"
@@ -2390,6 +2525,23 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-margin-collapse-through-parent-vertical.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0497"
+  category: Table
+  title: "empty-cells: hide (Issue #2581)"
+  file: empty-cells.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2825 (Issue #2581)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2581-empty-cells-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/empty-cells.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/empty-cells.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0500"
   category: Float and clear
   title: "Images with percentage width and height attributes (Issue #2694)"
@@ -2905,6 +3057,44 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-table-flex-grid-vertical.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0561"
+  category: Float and clear
+  title: "clear on br (Issue #2447)"
+  file: br-clear.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2813 (Issue #2447)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2447-br-clear-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/br-clear.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/br-clear.html&zoom=1&spread=false
+  pageCountActual: 3
+  pageCountBaseline: 2
+  diffPages:
+    - 1
+    - 2
+- id: "0562"
+  category: Float and clear
+  title: "clear on br in vertical writing mode (Issue #2447)"
+  file: br-clear-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2813 (Issue #2447)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2447-br-clear-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/br-clear-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/br-clear-vertical.html&zoom=1&spread=false
+  pageCountActual: 3
+  pageCountBaseline: 2
+  diffPages:
+    - 1
+    - 2
 - id: "0591"
   category: nth-fragment selectors
   title: "matching multiple elements in the hierarchy (PR #342)"
