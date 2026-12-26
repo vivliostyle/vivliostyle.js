@@ -566,6 +566,18 @@ function elementEndEventOffset(endOffset: number): number {
   return endOffset - 0.5;
 }
 
+class FontRelativeLengthScaler extends Css.FilterVisitor {
+  constructor(private readonly factor: number) {
+    super();
+  }
+
+  override visitNumeric(numeric: Css.Numeric): Css.Val {
+    return /^(em|ex|cap|ch|ic)$/.test(numeric.unit)
+      ? new Css.Numeric(numeric.num * this.factor, numeric.unit)
+      : numeric;
+  }
+}
+
 export class Styler implements AbstractStyler {
   root: Base.ChildElement;
   last: Base.RootBoundCursor | null;
@@ -758,31 +770,45 @@ export class Styler implements AbstractStyler {
   }
 
   /**
-   * Resolve the lengths relative to the font size of body in its background
-   * before it is moved to the page. (Issue #2617)
+   * Convert the lengths relative to the font size of body in its background,
+   * because they refer to that of the root element after it is moved to the
+   * page. (Issue #2617)
    */
-  private resolveBodyBackgroundLengths(elemStyle: CssCascade.ElementStyle) {
-    const fontSize = CssCascade.getProp(elemStyle, "font-size");
-    if (!fontSize || Css.isDefaultingValue(fontSize.value)) {
+  private convertBodyBackgroundLengths(elemStyle: CssCascade.ElementStyle) {
+    if (this.context.usesViewportUnitsInRootSizes) {
+      // The ratio of the font sizes is not known before the page layout
       return;
     }
-    const createVisitor = (style: CssCascade.ElementStyle, size: Css.Val) =>
-      new CssCascade.InheritanceVisitor(
-        { ...this.rootStyle, ...style, "font-size": fontSize.withValue(size) },
-        this.context,
-      );
-    const rootFontSize = new Css.Numeric(this.context.fontSize(), "px");
-    const fontSizeVisitor = createVisitor({}, rootFontSize);
-    fontSizeVisitor.setPropName("font-size");
-    const visitor = createVisitor(
-      elemStyle,
-      fontSize.value.visit(fontSizeVisitor),
+    const rootFontSize = this.context.fontSize();
+    const fontSize = CssCascade.getProp(elemStyle, "font-size")?.value;
+    const visitor = new CssCascade.InheritanceVisitor(
+      {
+        ...this.rootStyle,
+        "font-size": new CssCascade.CascadeValue(
+          new Css.Numeric(rootFontSize, "px"),
+          0,
+        ),
+      },
+      this.context,
     );
+    visitor.setPropName("font-size");
+    const bodyFontSize =
+      fontSize === Css.ident.initial
+        ? this.context.initialFontSize
+        : fontSize && !Css.isDefaultingValue(fontSize)
+          ? CssCascade.resolveFontSizeValueToPx(
+              this.context,
+              fontSize.visit(visitor),
+            )
+          : null;
+    if (bodyFontSize == null || bodyFontSize === rootFontSize) {
+      return;
+    }
+    const scaler = new FontRelativeLengthScaler(bodyFontSize / rootFontSize);
     for (const name in elemStyle) {
       if (name.startsWith("background-")) {
         const value = CssCascade.getProp(elemStyle, name);
-        visitor.setPropName(name);
-        elemStyle[name] = value.withValue(value.value.visit(visitor));
+        elemStyle[name] = value.withValue(value.value.visit(scaler));
       }
     }
   }
@@ -840,7 +866,7 @@ export class Styler implements AbstractStyler {
         (backgroundImage && !Css.isDefaultingValue(backgroundImage))
       ) {
         if (isBody) {
-          this.resolveBodyBackgroundLengths(elemStyle);
+          this.convertBodyBackgroundLengths(elemStyle);
         }
         // css-backgrounds-3 §2.11: the element does not paint this background.
         this.transferPropsToRoot(elemStyle, this.validatorSet.backgroundProps);
