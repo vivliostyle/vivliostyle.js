@@ -1902,13 +1902,15 @@ export class Tokenizer {
           position++; // skip ')'
           break;
         case Action.BADURL:
-          // Everything up to the closing parenthesis belongs to the invalid
-          // URL, e.g., an unclosed brace. (Issue #2845)
-          while (position < input.length && input[position] !== ")") {
-            position += input[position] === "\\" ? 2 : 1;
-          }
-          position++; // skip ')'
           tokenType = TokenType.INVALID;
+          if (!/["']/.test(input.charAt(tokenPosition - 1))) {
+            // Everything up to the closing parenthesis belongs to the invalid
+            // URL, e.g., an unclosed brace. (Issue #2845)
+            while (position < input.length && input[position] !== ")") {
+              position += input[position] === "\\" ? 2 : 1;
+            }
+            position++; // skip ')'
+          }
           tokenText = input.substring(tokenPosition, position);
           break;
         case Action.LT_BG:

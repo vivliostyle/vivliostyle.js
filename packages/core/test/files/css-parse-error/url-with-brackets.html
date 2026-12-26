@@ -12,6 +12,7 @@
       .d { background: url( {{TEMPLATE}} ); color: green; }
       .e { background: url( a b [ ( ); color: green; }
       .f { color: green; }
+      .h { background: url("a" "b)"); color: green; } .i { color: green; }
       .g {
         background: url(data:image/svg+xml,<svg\ xmlns=%22http://www.w3.org/2000/svg%22><style>rect{fill:palegreen}%3C/style><rect\ width=%22400%22\ height=%22100%22/></svg>);
         color: green;
@@ -26,6 +27,8 @@
     <p class="d">Closed braces</p>
     <p class="e">Several invalid characters</p>
     <p class="f">The rule after it</p>
+    <p class="h">Two strings</p>
+    <p class="i">The rule after it</p>
     <p class="g">With a green background</p>
   </body>
 </html>

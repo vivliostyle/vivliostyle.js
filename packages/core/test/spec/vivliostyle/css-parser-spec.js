@@ -36,7 +36,7 @@ describe("css-tokenizer", function () {
     }
   }
 
-  const { URL, IDENT, INVALID } = adapt_csstok.TokenType;
+  const { URL, IDENT, INVALID, STR, C_PAR } = adapt_csstok.TokenType;
 
   it("reads url() up to the closing parenthesis (Issue #2845)", function () {
     expect(tokensOf("url(a{b[c.png) x")).toEqual([
@@ -47,17 +47,18 @@ describe("css-tokenizer", function () {
       [URL, "{{A}}"],
       [IDENT, "x"],
     ]);
-    for (const url of [
-      "url( { test )",
-      "url(a(b)",
-      "url(a b\\) { c)",
-      "url('a' {)",
-    ]) {
+    for (const url of ["url( { test )", "url(a(b)", "url(a b\\) { c)"]) {
       expect(tokensOf(`${url} x`)).toEqual([
         [INVALID, jasmine.any(String)],
         [IDENT, "x"],
       ]);
     }
+    // Not a URL token but a function with a string
+    expect(tokensOf("url('a' 'b)') x").slice(1)).toEqual([
+      [STR, "b)"],
+      [C_PAR, jasmine.any(String)],
+      [IDENT, "x"],
+    ]);
   });
 });
 
