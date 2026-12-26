@@ -1893,7 +1893,17 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   private insertRepetitiveElementsBeforeFloat(
     float: Element,
   ): Task.Result<boolean> {
-    if (this.pseudoParent || this.fragmentLayoutConstraints.length === 0) {
+    const owners = this.pseudoParent
+      ? []
+      : this.fragmentLayoutConstraints.filter(
+          (
+            constraint,
+          ): constraint is RepetitiveElement.RepetitiveElementsOwnerLayoutConstraint =>
+            RepetitiveElement.isInstanceOfRepetitiveElementsOwnerLayoutConstraint(
+              constraint,
+            ) && constraint.needsInsertionBeforeFloat(float),
+        );
+    if (owners.length === 0) {
       return Task.newResult(true);
     }
     // The offsets at the break positions decrease by the size of the inserted
@@ -1902,14 +1912,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       .filter((bp) => bp instanceof BreakPosition.EdgeBreakPosition)
       .map((bp) => ({ bp, offset: this.getOffsetByRepetitiveElements(bp) }));
     let cont = Task.newResult(true);
-    for (const constraint of this.fragmentLayoutConstraints) {
-      if (
-        RepetitiveElement.isInstanceOfRepetitiveElementsOwnerLayoutConstraint(
-          constraint,
-        )
-      ) {
-        cont = cont.thenAsync(() => constraint.insertBeforeFloat(float, this));
-      }
+    for (const owner of owners) {
+      cont = cont.thenAsync(() => owner.insertBeforeFloat(this));
     }
     return cont.thenAsync(() => {
       for (const { bp, offset } of edges) {

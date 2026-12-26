@@ -981,6 +981,7 @@ export namespace RepetitiveElement {
     allowInsertRepeatitiveElements: boolean;
     ownerSourceNode: Element;
 
+    hasElementsToInsert(): boolean;
     setHeaderNodeContext(nodeContext: Vtree.NodeContext): void;
     setFooterNodeContext(nodeContext: Vtree.NodeContext): void;
     updateHeight(column: Layout.Column): void;
@@ -1024,14 +1025,16 @@ export namespace RepetitiveElement {
     extends Layout.FragmentLayoutConstraint {
     getRepetitiveElements(): RepetitiveElements | null;
     /**
-     * Insert the repeated header and footer now instead of when the fragment
-     * ends, if the element that has them is before the float. The float is
-     * positioned absolutely and would not move with the content after them.
+     * True if the element that has the repeated header and footer is before the
+     * float and they are not inserted yet.
      */
-    insertBeforeFloat(
-      float: Element,
-      column: Layout.Column,
-    ): Task.Result<boolean>;
+    needsInsertionBeforeFloat(float: Element): boolean;
+    /**
+     * Insert the repeated header and footer now instead of when the fragment
+     * ends. A float after them is positioned absolutely and would not move with
+     * the content after them.
+     */
+    insertBeforeFloat(column: Layout.Column): Task.Result<boolean>;
   }
 
   export function isInstanceOfRepetitiveElementsOwnerLayoutConstraint(

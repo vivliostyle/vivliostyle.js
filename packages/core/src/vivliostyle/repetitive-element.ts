@@ -310,6 +310,17 @@ export class RepetitiveElements
     });
   }
 
+  hasElementsToInsert(): boolean {
+    return (
+      (!!this.headerNodePosition &&
+        !this.isSkipHeader &&
+        !this.isHeaderInView()) ||
+      (!!this.footerNodePosition &&
+        !this.isSkipFooter &&
+        !this.isFooterInView())
+    );
+  }
+
   appendElementToFragment(
     nodePosition: Vtree.NodePosition,
     rootNodeContext: Vtree.ElementNodeContext,
@@ -752,19 +763,19 @@ export class RepetitiveElementsOwnerLayoutConstraint
   }
 
   /** @override */
-  insertBeforeFloat(
-    float: Element,
-    column: LayoutType.Column,
-  ): Task.Result<boolean> {
+  needsInsertionBeforeFloat(float: Element): boolean {
+    const root = this.nodeContext.viewNode;
+    return (
+      !!this.getRepetitiveElements()?.hasElementsToInsert() &&
+      !!root?.isConnected &&
+      !root.contains(float) &&
+      !!(root.compareDocumentPosition(float) & Node.DOCUMENT_POSITION_FOLLOWING)
+    );
+  }
+
+  /** @override */
+  insertBeforeFloat(column: LayoutType.Column): Task.Result<boolean> {
     const rootNodeContext = this.nodeContext;
-    const root = rootNodeContext.viewNode;
-    if (
-      !root?.isConnected ||
-      root.contains(float) ||
-      !(root.compareDocumentPosition(float) & Node.DOCUMENT_POSITION_FOLLOWING)
-    ) {
-      return Task.newResult(true);
-    }
     const formattingContext = getRepetitiveElementsOwnerFormattingContext(
       rootNodeContext.formattingContext,
     );
