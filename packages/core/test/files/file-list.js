@@ -1851,6 +1851,10 @@ module.exports = [
         title: "quotes: auto by language (Issue #2484)",
       },
       {
+        file: "close-quote-without-open-quote.html",
+        title: "close-quote without open-quote (Issue #2555)",
+      },
+      {
         file: "pseudo-element-quotes.html",
         title: "quotes on pseudo-elements (Issue #2476)",
       },
