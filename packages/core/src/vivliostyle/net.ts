@@ -51,6 +51,7 @@ export function decodeText(
   const [b0, b1] = new Uint8Array(buffer, 0, Math.min(2, buffer.byteLength));
   const start = new TextDecoder("latin1").decode(buffer.slice(0, 1024));
   const labels: (string | undefined)[] = [];
+  let declared: string | undefined;
   if (b0 === 0xfe && b1 === 0xff) {
     labels.push("utf-16be");
   } else if (b0 === 0xff && b1 === 0xfe) {
@@ -58,24 +59,28 @@ export function decodeText(
   } else if (start.startsWith("\u00ef\u00bb\u00bf")) {
     labels.push("utf-8");
   } else {
+    declared = (start.match(/^@charset "([^"]*)";/) ??
+      (/xml/i.test(contentType ?? "")
+        ? null
+        : start
+            .replace(/<!--[^]*?(-->|$)/g, "")
+            .match(
+              /^\s*<(?:[^]*?<)?meta\s[^>]*?charset\s*=\s*["']?([^\s"'/>;]+)/i,
+            )) ??
+      start.match(/^<\?xml\s[^>]*?\sencoding\s*=\s*["']([^"']+)/))?.[1];
     labels.push(
       contentType?.match(/;\s*charset\s*=\s*["']?([^\s"';]+)/i)?.[1],
-      (start.match(/^@charset "([^"]*)";/) ??
-        start.match(/^<\?xml\s[^>]*?\sencoding\s*=\s*["']([^"']+)/) ??
-        (/xml/i.test(contentType ?? "")
-          ? null
-          : start
-              .replace(/<!--[^]*?(-->|$)/g, "")
-              .match(
-                /^\s*<(?:[^]*?<)?meta\s[^>]*?charset\s*=\s*["']?([^\s"'/>;]+)/i,
-              )))?.[1].replace(/^utf-16(le|be)?$/i, "utf-8"), // was read as ASCII
+      declared,
       fallbackEncoding,
     );
   }
   for (const label of labels) {
     try {
       if (label) {
-        const decoder = new TextDecoder(label);
+        let decoder = new TextDecoder(label);
+        if (label === declared && decoder.encoding.startsWith("utf-16")) {
+          decoder = new TextDecoder(); // the declaration was read as ASCII
+        }
         return { text: decoder.decode(buffer), encoding: decoder.encoding };
       }
     } catch (e) {

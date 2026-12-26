@@ -533,7 +533,7 @@ export function parseXMLResource(
   }
   const xmldoc = doc ? new XMLDocHolder(store, response.url, doc) : null;
   if (xmldoc) {
-    xmldoc.encoding = response.encoding;
+    xmldoc.encoding = response.encoding ?? doc.characterSet;
   }
   return Task.newResult(xmldoc);
 }

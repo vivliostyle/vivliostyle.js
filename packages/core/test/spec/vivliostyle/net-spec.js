@@ -87,6 +87,13 @@ describe("net", function () {
       expect(lastCharacter(xml, "application/xhtml+xml")).toBe("平");
     });
 
+    it("prefers a meta element to an XML declaration in HTML", function () {
+      const prefix =
+        '<?xml version="1.0" encoding="Shift_JIS"?><meta charset="euc-jp">';
+      expect(lastCharacter(bytes(prefix, euc), "text/html")).toBe("平");
+      expect(lastCharacter(bytes(prefix, sjis), "text/xml")).toBe("平");
+    });
+
     it("skips unknown encodings", function () {
       const buffer = bytes('@charset "Shift_JIS";', sjis);
       expect(lastCharacter(buffer, "text/css; charset=x-y")).toBe("平");
@@ -117,7 +124,9 @@ describe("net", function () {
         "平",
       );
       // A file with this declaration cannot be in UTF-16
-      expect(lastCharacter(bytes('@charset "utf-16";', utf8))).toBe("平");
+      for (const label of ["utf-16", "unicode", " UTF-16BE "]) {
+        expect(lastCharacter(bytes(`@charset "${label}";`, utf8))).toBe("平");
+      }
       expect(adapt_net.decodeText(new ArrayBuffer(0), null).text).toBe("");
     });
   });
