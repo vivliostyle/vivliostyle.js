@@ -2538,6 +2538,10 @@ module.exports = [
           "Lines past the end of a box with a specified block size in a table cell, vertical-rl (Issue #2708)",
       },
       {
+        file: "table/table-cell-text-overflow-bidi.html",
+        title: "text-overflow and unicode-bidi on table cells (Issue #2619)",
+      },
+      {
         file: "table/float-after-repeated-header.html",
         title: "Floats after repeated headers and footers (Issue #2833)",
       },
