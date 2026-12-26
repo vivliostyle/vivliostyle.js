@@ -2714,6 +2714,10 @@ export class StyleInstance
     const positionAtContainerStart = this.currentLayoutPosition.clone();
     const encounteredFlowChunkCountAtContainerStart =
       this.encounteredFlowChunks.length;
+    // Each layout for balancing changes the state of a table continued from the
+    // previous page, i.e. the break positions of its cells. (Issue #2875)
+    const formattingContextStatesAtContainerStart =
+      collectFormattingContextStates(this.currentLayoutPosition);
     const regionPageFloatLayoutContext = this.getRegionPageFloatLayoutContext(
       pagePageFloatLayoutContext,
       boxInstance,
@@ -2727,6 +2731,7 @@ export class StyleInstance
         positionAtContainerStart,
         encounteredFlowChunkCountAtContainerStart,
       );
+      restoreFormattingContextStates(formattingContextStatesAtContainerStart);
       return this.layoutFlowColumns(
         page,
         boxInstance,
@@ -2744,6 +2749,9 @@ export class StyleInstance
           return Task.newResult({
             columns,
             position: this.currentLayoutPosition,
+            formattingContextStates: collectFormattingContextStates(
+              this.currentLayoutPosition,
+            ),
           });
         } else {
           return Task.newResult(null);
@@ -2786,6 +2794,7 @@ export class StyleInstance
           pagePageFloatLayoutContext.validate();
           regionPageFloatLayoutContext.unlock();
           this.currentLayoutPosition = result.position;
+          restoreFormattingContextStates(result.formattingContextStates);
           return Task.newResult(result.columns);
         });
     });
