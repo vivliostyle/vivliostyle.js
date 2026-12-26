@@ -294,6 +294,40 @@ describe("layout-helper", function () {
       }
     });
 
+    it("does not move the rects of positioned boxes", function () {
+      for (const [html, moved] of [
+        [`<div style="position: absolute; left: 230px; top: 0">a</div>`, false],
+        [
+          `<div style="position: absolute; left: 230px; top: 0"><p>a</p></div>`,
+          false,
+        ],
+        [
+          `<div style="position: absolute; left: 230px; top: 0" data-viv-float="left">a</div>`,
+          true,
+        ],
+      ]) {
+        const { layoutBox, clientLayout, multiColumn } = layoutMultiColumn({
+          writingMode: "horizontal-tb",
+          direction: "ltr",
+        });
+        multiColumn.insertAdjacentHTML("beforeend", html);
+        const box = multiColumn.lastElementChild;
+        const element = box.firstElementChild ?? box;
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        for (const rect of [
+          clientLayout.getElementClientRect(element),
+          clientLayout.getElementClientRects(element)[0],
+          clientLayout.getRangeClientRects(range)[0],
+        ]) {
+          expect(rect.left > 300)
+            .withContext(html)
+            .toBe(moved);
+        }
+        layoutBox.remove();
+      }
+    });
+
     it("does not change a smaller specified size", function () {
       for (const [css, maxBlockSize] of [
         ["", "80px"],
@@ -304,6 +338,8 @@ describe("layout-helper", function () {
         [`height: 200px;`, "80px"],
         // Its block size is the width
         ["writing-mode: vertical-rl; width: 240px; height: 60px;", ""],
+        // Not divided by the browser's column breaking
+        ["position: absolute; height: 200px;", ""],
       ]) {
         const { layoutBox, multiColumn } = layoutMultiColumn({
           writingMode: "horizontal-tb",

@@ -738,7 +738,9 @@ export function limitMultiColumnBlockSize(
     !isUsingBrowserColumnBreaking(column) ||
     node?.nodeType !== 1 ||
     !hasNonRootMultiColumnStyle(node as Element) ||
-    findAncestorNonRootMultiColumn(node.parentElement)
+    findAncestorNonRootMultiColumn(node.parentElement) ||
+    // Not divided by the browser's column breaking
+    isInPositionedBox(node as Element, column.element)
   ) {
     return;
   }
@@ -774,14 +776,28 @@ export function limitMultiColumnBlockSize(
   }
 }
 
+function isInPositionedBox(element: Element, ancestor: Element): boolean {
+  for (let e = element; e && e !== ancestor; e = e.parentElement) {
+    if (isPositionedOutOfFlow(e)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Find the element with a limit set by limitMultiColumnBlockSize() that
  * contains the content of the given element.
+ * @param measured the measured element. Positioned boxes are not in the columns.
  */
-function findLimitedMultiColumn(container: Element | null): Element | null {
-  return Base.browserType === "webkit"
-    ? (container?.closest('[style*="max-block-size"]') ?? null)
-    : null;
+function findLimitedMultiColumn(
+  container: Element | null,
+  measured: Element | null,
+): Element | null {
+  const element =
+    Base.browserType === "webkit" &&
+    container?.closest('[style*="max-block-size"]');
+  return element && !isInPositionedBox(measured, element) ? element : null;
 }
 
 /**
@@ -789,13 +805,16 @@ function findLimitedMultiColumn(container: Element | null): Element | null {
  * limitMultiColumnBlockSize() to the later columns of the browser's column
  * breaking, where the content would be without the limit.
  * @param container the element that contains the measured content
+ * @param measured the element itself if it is measured, not its content
  */
 export function moveRectsInOverflowColumns(
   container: Element | null,
   rects: Vtree.ClientRect[],
+  measured = container,
 ): Vtree.ClientRect[] {
   // There are no rects if the content is not in the view any more.
-  const element = rects.length > 0 && findLimitedMultiColumn(container);
+  const element =
+    rects.length > 0 && findLimitedMultiColumn(container, measured);
   if (!element) {
     return rects;
   }
@@ -843,12 +862,13 @@ export function moveRectsInOverflowColumns(
 export function getClientRectInLimitedMultiColumn(
   element: Element,
 ): Vtree.ClientRect | null {
-  if (!findLimitedMultiColumn(element.parentElement)) {
+  if (!findLimitedMultiColumn(element.parentElement, element)) {
     return null;
   }
   const rects = moveRectsInOverflowColumns(
     element.parentElement,
     Array.from(element.getClientRects()),
+    element,
   );
   if (!rects.length) {
     return null;

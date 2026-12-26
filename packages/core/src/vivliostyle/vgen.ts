@@ -8389,6 +8389,7 @@ export class DefaultClientLayout implements Vtree.ClientLayout {
     const rects = LayoutHelper.moveRectsInOverflowColumns(
       element.parentElement,
       Array.from(element.getClientRects()),
+      element,
     );
     const originRect = this.getOriginRect(element);
     return rects.map((rect) => this.subtractOffsets(rect, originRect));
