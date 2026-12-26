@@ -1420,6 +1420,27 @@ describe("css-validator", function () {
   });
 
   describe("typed attr() nested grammar regression", function () {
+    it("accepts attr() with a type in math functions", function (done) {
+      parseCascade(
+        `div {
+          width: max(attr(data-w type(<length>)));
+          height: min(attr(data-h px), 100px);
+          line-height: max(attr(data-n type(<number>)), 1.5);
+          flex-grow: max(sign(attr(data-a type(<angle>))), 1);
+          margin-left: max(foo-attr(1px));
+        }`,
+        done,
+        function (cascade) {
+          const style = cascade.tags.get("div").style;
+          expect(style["width"]).toBeDefined();
+          expect(style["height"]).toBeDefined();
+          expect(style["line-height"]).toBeDefined();
+          expect(style["flex-grow"]).toBeDefined();
+          expect(style["margin-left"]).toBeUndefined();
+        },
+      );
+    });
+
     it("accepts typed attr() inside string-set content lists", function (done) {
       parseCascade(
         'div { string-set: chapter attr(data-title type(<string>), "fallback"); }',

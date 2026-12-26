@@ -1071,10 +1071,40 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     return super.afterNonInlineElementNode(state);
   }
 
+  override startIgnoredTextNode(
+    state: LayoutUtil.RenderedActiveLayoutIteratorState,
+  ): void | Task.Result<boolean> {
+    return this.peelOffFirstLetter(state);
+  }
+
   override startNonElementNode(
     state: LayoutUtil.RenderedActiveLayoutIteratorState,
   ): void | Task.Result<boolean> {
     this.registerCheckPoint(state);
+    return this.peelOffFirstLetter(state);
+  }
+
+  /**
+   * End a `::first-letter` after the first letter (Issue #2548)
+   */
+  private peelOffFirstLetter(
+    state: LayoutUtil.RenderedActiveLayoutIteratorState,
+  ): Task.Result<boolean> {
+    return this.column
+      .maybePeelOff(state.nodeContext, 0)
+      .thenAsync((nodeContext) => {
+        if (nodeContext !== state.nodeContext) {
+          if (this.checkPoints.at(-1)?.viewNode.parentNode === null) {
+            // The text is moved out of ::first-letter
+            this.checkPoints.pop();
+          }
+          state.nodeContext = nodeContext;
+          if (VtreeImpl.asRenderedNodeContext(nodeContext)) {
+            this.registerCheckPoint(state);
+          }
+        }
+        return Task.newResult(true);
+      });
   }
 
   override afterNonElementNode(
@@ -1201,6 +1231,16 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     ) {
       // Contents of the cell have ended in the previous fragment
       cellFragment.empty = true;
+      const cellElement = cellNodeContext.sourceNode as Element;
+      if (
+        !cellElement.firstElementChild &&
+        !/[^ \t\r\n\f]/.test(cellElement.textContent)
+      ) {
+        // The template for table cells is not used here. Let
+        // `hideEmptyTableCells()` find the cell. (Issue #2581)
+        pseudoColumnContainer.className =
+          LayoutHelper.TABLE_CELL_CONTAINER.slice(1);
+      }
     }
     return cellFragment.pseudoColumn
       .layout(startChunkPosition, true)
@@ -2043,6 +2083,7 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
         (!tableLayoutOption ||
           !tableLayoutOption.calculateBreakPositionsInside) &&
         !this.hasForcedBreakInRows(formattingContext) &&
+        !this.hasUnfinishedFirstLine(tableElement) &&
         !this.hasContentPastPageEnd(tableElement, column, offset)
       ) {
         column.breakPositions.push(
@@ -2055,6 +2096,19 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       frame.finish(null);
     });
     return frame.result();
+  }
+
+  /**
+   * Check if a `::first-line` in the table includes more than one line. It is
+   * ended after the first line only when the cells are laid out separately.
+   * (Issue #2507)
+   */
+  private hasUnfinishedFirstLine(tableElement: Element): boolean {
+    return [
+      ...tableElement.querySelectorAll(
+        `[${PseudoElement.PSEUDO_ATTR}="first-line"]`,
+      ),
+    ].some((firstLine) => firstLine.getClientRects().length > 1);
   }
 
   /**

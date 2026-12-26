@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>clear on br (Issue #2447)</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+        orphans: 1;
+        widows: 1;
+      }
+      p {
+        margin: 0;
+        margin-block-end: 10px;
+      }
+      .left,
+      .right {
+        width: 60px;
+        height: 50px;
+        background: silver;
+      }
+      .left {
+        float: left;
+      }
+      .right {
+        float: right;
+        height: 70px;
+      }
+      .second {
+        background: lightgreen;
+      }
+      .both {
+        clear: both;
+      }
+      .clear-left {
+        clear: left;
+      }
+      .clear-end {
+        clear: inline-end;
+      }
+      .fill {
+        height: 125px;
+        background: #eee;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      <span class="left"></span><span class="right"></span>Beside both
+      boxes<br class="both" />Below both boxes
+    </p>
+    <p>
+      <span class="left"></span><span class="right"></span>Beside both
+      boxes<br class="clear-left" />Below the left box<br
+        class="clear-end"
+      />Below the right box
+    </p>
+    <p>
+      <span class="left"></span>Beside the box<br class="both" /><span
+        class="left second"
+      ></span
+      >Beside the green box, which is below the gray box
+    </p>
+    <div class="fill"></div>
+    <p>
+      <span class="right"></span>Beside the box at the end of the page<br
+        class="both"
+      />On the next page<br />Another line
+    </p>
+  </body>
+</html>

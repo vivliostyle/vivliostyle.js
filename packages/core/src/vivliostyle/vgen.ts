@@ -797,6 +797,45 @@ function isInlineWrapper(display: Css.Val): boolean {
   );
 }
 
+/**
+ * Browsers do not divide a scroll container between columns, but move it to
+ * the next column as a whole. Clip the content of an in-flow block without
+ * making it a scroll container, unless that can change its size, or hide
+ * content that is scrolled in the block direction. (Issue #2746)
+ */
+function makeScrollContainerDivisible(
+  nodeContext: Vtree.NodeContext,
+  computedStyle: { [key: string]: Css.Val },
+): void {
+  const isSpecified = (name: string) =>
+    !!computedStyle[name] && !/^(auto|none)$/.test(String(computedStyle[name]));
+  const blockSize = nodeContext.vertical ? "width" : "height";
+  if (
+    nodeContext.inline ||
+    nodeContext.floatSide ||
+    atomicInlineTags.has((nodeContext.sourceNode as Element).localName) ||
+    !["overflow-x", "overflow-y"].some((name) =>
+      /\b(hidden|auto|scroll)\b/i.test(
+        String(computedStyle[name] ?? computedStyle["overflow"]),
+      ),
+    ) ||
+    Display.isListItem(nodeContext.display) ||
+    !/^(block|flow-root)$/.test(
+      Display.normalizeDisplay(computedStyle["display"]),
+    ) ||
+    Display.isAbsolutelyPositioned(computedStyle["position"] as Css.Ident) ||
+    isFlexOrGridItem(nodeContext) ||
+    ["float", blockSize, "max-" + blockSize, "aspect-ratio"].some(isSpecified)
+  ) {
+    return;
+  }
+  for (const name of ["x", "y", "block", "inline", "clip-margin"]) {
+    delete computedStyle["overflow-" + name];
+  }
+  computedStyle["overflow"] = Css.ident.clip;
+  computedStyle["display"] = Css.ident.flow_root;
+}
+
 function isFloatSide(floatSide: Css.Val | null | undefined): boolean {
   return (
     floatSide instanceof Css.SpaceList ||
@@ -1123,8 +1162,8 @@ export class ViewFactory
 
   /**
    * Find the first box inside an element that is not a plain inline box.
-   * @return null if there is text or an atomic inline before it, or undefined
-   *     if there is no content at all
+   * @return null if there is text before it, or undefined if there is no
+   *     content at all
    */
   private findFirstBox(
     root: Element,
@@ -1150,16 +1189,19 @@ export class ViewFactory
       if (!display) {
         continue; // not displayed, or out of flow
       }
-      if (!isInlineWrapper(display)) {
+      const isAtomic =
+        atomicInlineTags.has(element.localName) &&
+        element.localName !== "picture"; // its image is the box
+      if (isAtomic && Display.normalizeDisplay(display) === "contents") {
+        continue; // not displayed
+      }
+      if (isAtomic || !isInlineWrapper(display)) {
         return { element, display };
       }
       const pseudoMap = CssCascade.getStyleMap(elementStyle, "_pseudos");
       const hasGeneratedText = (name: string) =>
         this.generatedFirstLetterText(pseudoMap?.[name], writingMode) !== null;
-      if (
-        atomicInlineTags.has(element.localName) ||
-        hasGeneratedText("before")
-      ) {
+      if (hasGeneratedText("before")) {
         return null;
       }
       const box = this.findFirstBox(element, styler, writingMode);
@@ -1403,7 +1445,12 @@ export class ViewFactory
       nodeContext,
       context,
     );
-    if (!pseudoMap) {
+    if (
+      !pseudoMap ||
+      // The value would be lost if its text were in a pseudo-element
+      // (Issue #2513)
+      element.localName === "textarea"
+    ) {
       return subShadow;
     }
     const addedNames: string[] = [];
@@ -3388,6 +3435,23 @@ export class ViewFactory
               !/^(table-.*|contents)$/.test(display.toString()))
           ) {
             nodeContext.clearSide = clearSide.toString();
+          } else if (
+            element.localName === "br" &&
+            !/^(same|column|region|page)$/.test(clearSide.toString())
+          ) {
+            // It also applies to `br`. Leave it to the browser, like the HTML
+            // `clear` attribute. (Issue #2447)
+            computedStyle["clear"] =
+              clearSide === Css.ident.both || clearSide === Css.ident.all
+                ? Css.ident.both
+                : Css.getName(
+                    PageFloats.resolveInlineFloatDirection(
+                      clearSide.toString(),
+                      nodeContext.writingMode,
+                      nodeContext.direction,
+                      this.page.side,
+                    ),
+                  );
           }
         }
       }
@@ -4171,6 +4235,8 @@ export class ViewFactory
               delayedAlt = strings.map((v) => (v as Css.Str).str).join("");
             }
           }
+          // Without a broken image icon if it cannot be loaded (Issue #2664)
+          delayedAlt ??= "";
         } else if (replacingImage) {
           replacingImage.visit(
             new (class extends Css.FilterVisitor {
@@ -4292,6 +4358,7 @@ export class ViewFactory
           this.page.fetchers.push(fetcher);
         }
 
+        makeScrollContainerDivisible(nodeContext, computedStyle);
         this.preprocessElementStyle(nodeContext, computedStyle);
         // The relative lengths of the moved marker, e.g., `font-size: 0.8em`,
         // are relative to the list item
@@ -7113,7 +7180,7 @@ export class ViewFactory
               image.setAttribute("src", rootSrc);
               span.appendChild(image);
             }
-            const fetcher = Net.loadElement(image, rootSrc);
+            const fetcher = Net.loadElement(image, rootSrc, "");
             fetchers.push(fetcher);
             this.page.fetchers.push(fetcher);
           }

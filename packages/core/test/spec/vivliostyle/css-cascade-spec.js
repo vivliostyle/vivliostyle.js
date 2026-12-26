@@ -1640,6 +1640,36 @@ describe("css-cascade", function () {
       });
     });
 
+    describe("form control states", function () {
+      it("compiles to a check of the initial state (Issue #2522)", function (done) {
+        parseCascade(
+          "input:REQUIRED { color: red } select:optional { color: red }",
+          done,
+          function (cascade) {
+            const action = cascade.tags.get("input");
+            expect(action.condition).toEqual(
+              jasmine.any(adapt_csscasc.MatchesNativeSelectorAction),
+            );
+            expect(action.condition.selector).toBe(":required");
+            expect(action.chained.specificity).toBe(257);
+            expect(cascade.tags.get("select").condition.selector).toBe(
+              ":optional",
+            );
+          },
+        );
+      });
+
+      it("voids the rule for the functional form", function (done) {
+        parseCascade(
+          ":required(x) { color: red } q { color: blue }",
+          done,
+          function (cascade) {
+            expect(Array.from(cascade.tags.keys())).toEqual(["q"]);
+          },
+        );
+      });
+    });
+
     describe(":dir()", function () {
       it("compiles to a directionality check", function (done) {
         parseCascade("p:dir(rtl) { color: red }", done, function (cascade) {
@@ -1953,6 +1983,30 @@ describe("css-cascade", function () {
       var element = doc.getElementsByTagName("p")[0];
       expect(matches(element, ":dir(rtl)")).toBe(true);
       expect(matches(element, ":dir(ltr)")).toBe(false);
+    });
+
+    it("matches the initial states of form controls (Issue #2522)", function () {
+      const doc = new DOMParser().parseFromString(
+        `<input id="a" required placeholder="x" />
+        <input id="b" placeholder="x" value="y" readonly />
+        <input id="c" type="radio" name="n" />
+        <input id="d" type="radio" name="m" checked />
+        <p id="e" contenteditable="true"></p>
+        <p id="f"></p>`,
+        "text/html",
+      );
+      const matching = (selector) =>
+        [...doc.querySelectorAll("[id]")]
+          .filter((element) => matches(element, selector))
+          .map((element) => element.id)
+          .join("");
+      expect(matching(":required")).toBe("a");
+      expect(matching(":optional")).toBe("bcd");
+      expect(matching(":placeholder-shown")).toBe("a");
+      expect(matching(":indeterminate")).toBe("c");
+      expect(matching(":default")).toBe("d");
+      expect(matching(":read-write")).toBe("ae");
+      expect(matching(":read-only")).toBe("bcdf");
     });
 
     it("hands the selector to the matcher for every element it answers for", function () {

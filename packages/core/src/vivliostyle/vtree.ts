@@ -2113,11 +2113,15 @@ export class ContentPropertyHandler extends Css.Visitor {
   }
 
   override visitURL(url: Css.URL): Css.Val | null {
+    // The empty alt prevents a broken image icon if the image cannot be loaded
+    // (Issue #2664)
     if (this.rootContentValue instanceof Css.URL) {
       this.elem.setAttribute("src", url.url);
+      this.elem.setAttribute("alt", "");
     } else {
       const img = this.elem.ownerDocument.createElementNS(Base.NS.XHTML, "img");
       img.setAttribute("src", url.url);
+      img.setAttribute("alt", "");
       this.elem.appendChild(img);
     }
     return null;
