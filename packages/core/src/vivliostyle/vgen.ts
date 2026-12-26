@@ -4483,10 +4483,11 @@ export class ViewFactory
         }
 
         if (
-          isFloatSide(computedStyle["float"]) &&
+          (nodeContext.floatSide || isFloatSide(computedStyle["float"])) &&
           computedStyle["shape-outside"]
         ) {
-          // Lines are broken along the shape of the image (Issue #2535)
+          // Lines are broken along the shape of the image. The browser has it
+          // at once if it was last loaded in the same mode. (Issue #2535)
           loadImages(computedStyle["shape-outside"], fetchers, "anonymous");
         }
 
@@ -6154,10 +6155,6 @@ export class ViewFactory
     const filter = computedStyle["filter"];
     if (filter) {
       this.addImageFetchers(filter);
-    }
-    const shapeOutside = computedStyle["shape-outside"];
-    if (shapeOutside) {
-      this.addImageFetchers(shapeOutside);
     }
     const markerContent = computedStyle["--viv-marker-content"];
     if (markerContent) {
