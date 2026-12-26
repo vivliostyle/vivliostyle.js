@@ -2782,6 +2782,10 @@ module.exports = [
         title: "Float inherits from its inline parent (Issue #1479)",
       },
       {
+        file: "float-in-inline-with-opacity.html",
+        title: "Floats in inline elements with opacity or filter (Issue #2597)",
+      },
+      {
         file: "float-in-position-relative.html",
         title: "Float in position:relative across page break (Issue #1885)",
       },
