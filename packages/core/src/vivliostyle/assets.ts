@@ -362,7 +362,6 @@ outline-offset = LENGTH;
 outline-color = COLOR | invert;
 outline-style = BORDER_SIDE_STYLE;
 outline-width = BORDER_SIDE_WIDTH;
-overflow = visible | hidden | scroll | auto | clip;
 padding-right = PPLENGTH;
 padding-left = PPLENGTH;
 padding-top = PPLENGTH;

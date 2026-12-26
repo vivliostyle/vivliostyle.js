@@ -107,7 +107,7 @@ describe("css-styler", function () {
     }
 
     it("removes the overflow of the body element", function () {
-      for (const name of ["overflow", "overflow-x", "overflow-y"]) {
+      for (const name of ["overflow-x", "overflow-y"]) {
         for (const value of ["hidden", "scroll", "auto", "clip"]) {
           expect(overflowAfterPropagation({}, { [name]: value })).toEqual([
             [],
@@ -115,34 +115,31 @@ describe("css-styler", function () {
           ]);
         }
       }
-      for (const value of [
-        "visible",
-        "VISIBLE",
-        "visible visible",
-        "initial",
-        "revert",
-      ]) {
+      for (const value of ["visible", "VISIBLE", "initial", "revert"]) {
         expect(
-          overflowAfterPropagation({ overflow: value }, { overflow: "hidden" }),
+          overflowAfterPropagation(
+            { "overflow-x": value },
+            { "overflow-x": "hidden" },
+          ),
         ).toEqual([[], []]);
       }
     });
 
     it("removes only the overflow of the root element if both have it", function () {
-      for (const name of ["overflow", "overflow-x", "overflow-y"]) {
+      for (const name of ["overflow-x", "overflow-y"]) {
         expect(
           overflowAfterPropagation(
             { [name]: "hidden" },
-            { overflow: "hidden" },
+            { "overflow-x": "hidden" },
           ),
-        ).toEqual([[], ["overflow"]]);
+        ).toEqual([[], ["overflow-x"]]);
       }
       expect(
         overflowAfterPropagation(
-          { overflow: "visible hidden" },
-          { overflow: "hidden" },
+          { "overflow-x": "visible", "overflow-y": "hidden" },
+          { "overflow-x": "hidden" },
         ),
-      ).toEqual([[], ["overflow"]]);
+      ).toEqual([[], ["overflow-x"]]);
     });
 
     it("keeps the overflow of the body element with containment", function () {
@@ -152,27 +149,37 @@ describe("css-styler", function () {
         { "content-visibility": "auto" },
       ]) {
         expect(
-          overflowAfterPropagation(containment, { overflow: "hidden" }),
-        ).toEqual([[], ["overflow"]]);
+          overflowAfterPropagation(containment, { "overflow-x": "hidden" }),
+        ).toEqual([[], ["overflow-x"]]);
         expect(
-          overflowAfterPropagation({}, { overflow: "hidden", ...containment }),
-        ).toEqual([[], ["overflow"]]);
+          overflowAfterPropagation(
+            {},
+            { "overflow-x": "hidden", ...containment },
+          ),
+        ).toEqual([[], ["overflow-x"]]);
       }
       expect(
         overflowAfterPropagation(
-          { overflow: "hidden", contain: "paint" },
+          { "overflow-x": "hidden", contain: "paint" },
           { contain: "none" },
         ),
       ).toEqual([[], []]);
       expect(
-        overflowAfterPropagation({}, { overflow: "hidden", contain: "NONE" }),
+        overflowAfterPropagation(
+          {},
+          { "overflow-x": "hidden", contain: "NONE" },
+        ),
       ).toEqual([[], []]);
     });
 
     it("keeps the overflow of an SVG root element", function () {
       expect(
-        overflowAfterPropagation({ overflow: "hidden" }, {}, Base.NS.SVG)[0],
-      ).toEqual(["overflow"]);
+        overflowAfterPropagation(
+          { "overflow-x": "hidden" },
+          {},
+          Base.NS.SVG,
+        )[0],
+      ).toEqual(["overflow-x"]);
     });
   });
 });

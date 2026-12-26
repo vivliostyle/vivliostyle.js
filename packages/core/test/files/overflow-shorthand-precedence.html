@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Precedence of overflow, overflow-x and overflow-y (Issue #2748)
+    </title>
+    <style>
+      @page {
+        size: 400px 420px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      .box {
+        width: 160px;
+        height: 30px;
+        margin-bottom: 30px;
+        border: 1px solid;
+      }
+      div.a {
+        overflow: visible;
+      }
+      .a {
+        overflow-y: scroll;
+      }
+      .b {
+        overflow: visible !important;
+      }
+      .b {
+        overflow-y: hidden;
+      }
+      .c {
+        overflow: hidden;
+      }
+      .c {
+        overflow-y: hidden;
+      }
+      .c {
+        overflow: visible;
+      }
+      div.d {
+        overflow-y: visible;
+      }
+      .d {
+        overflow: clip;
+        white-space: nowrap;
+      }
+      .e {
+        float: left;
+        width: 60px;
+        height: 60px;
+        margin-right: 10px;
+        background: lightgreen;
+      }
+      .f {
+        overflow-x: hidden;
+        background: lightblue;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="box a">Three lines<br />of text are<br />visible.</div>
+    <div class="box b">Three lines<br />of text are<br />visible.</div>
+    <div class="box c">Three lines<br />of text are<br />visible.</div>
+    <div class="box d">
+      Three lines of text that are cut off<br />on the right side,<br />but not below.
+    </div>
+    <div class="e"></div>
+    <div class="f">
+      The blue box is on the right side of the green box, not behind it, and
+      all lines of its text are aligned at the left side of the blue box.
+    </div>
+  </body>
+</html>

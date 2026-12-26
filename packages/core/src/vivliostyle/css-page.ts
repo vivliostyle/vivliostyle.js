@@ -1025,10 +1025,8 @@ export class PageRulePartition extends PageMaster.Partition<PageRulePartitionIns
       Css.ident.absolute,
       0,
     );
-    this.specified["overflow"] = new CssCascade.CascadeValue(
-      Css.ident.visible,
-      0,
-    );
+    this.specified["overflow-x"] = this.specified["overflow-y"] =
+      new CssCascade.CascadeValue(Css.ident.visible, 0);
     for (const prop in propertiesAppliedToPartition) {
       if (Object.hasOwn(propertiesAppliedToPartition, prop)) {
         this.specified[prop] = style[prop];
