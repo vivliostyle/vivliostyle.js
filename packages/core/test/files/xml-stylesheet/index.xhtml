@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/css" href="style.css"?>
+<?xml-stylesheet href='media.css' media='print'?>
+<?xml-stylesheet type="text/css" href="red.css" media="tv"?>
+<?xml-stylesheet type="text/css" href="red.css" title="Red" alternate="yes"?>
+<?xml-stylesheet type="text/plain" href="red.css"?>
+<?xml-stylesheet type="text/css" href="#embedded"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+  <head>
+    <title>Style sheets linked with xml-stylesheet (Issue #2858)</title>
+    <style id="embedded">
+      .c {
+        color: green;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="a">This text should be green.</p>
+    <p class="b">This text should be green.</p>
+    <p class="c">This text should be green.</p>
+  </body>
+</html>

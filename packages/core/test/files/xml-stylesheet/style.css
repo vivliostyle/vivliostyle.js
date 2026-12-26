@@ -1,0 +1,12 @@
+@page {
+  size: 400px 200px;
+  margin: 20px;
+}
+
+.a {
+  color: green;
+}
+
+.c {
+  color: red;
+}
