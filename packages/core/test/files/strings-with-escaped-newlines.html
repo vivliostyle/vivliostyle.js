@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Escaped newlines and unclosed strings</title>
+    <style>
+      .continued::before {
+        content: "This text is one line, \
+although it is on two lines in the style sheet.";
+      }
+      .line-break::before {
+        content: "First line,\A\
+second line";
+        white-space: pre;
+      }
+      p[title="continued \
+title"] {
+        color: green;
+      }
+    </style>
+    <!-- prettier-ignore -->
+    <style>.unclosed::before { color: green; content: "The string is not closed</style>
+  </head>
+  <body>
+    <p class="continued"></p>
+    <p class="line-break"></p>
+    <p title="continued title">This text is green.</p>
+    <p class="unclosed"></p>
+  </body>
+</html>

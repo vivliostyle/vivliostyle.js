@@ -253,6 +253,11 @@ module.exports = [
         title: "@import with supports() (Issue #2477)",
       },
       {
+        file: "strings-with-escaped-newlines.html",
+        title:
+          "Escaped newlines and unclosed strings (Issue #2531, Issue #2577)",
+      },
+      {
         file: "supports-font.html",
         title: "font-tech() and font-format() in @supports (Issue #2553)",
       },
