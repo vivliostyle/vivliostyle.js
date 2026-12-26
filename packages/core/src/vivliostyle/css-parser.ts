@@ -3370,28 +3370,29 @@ export function parseStylesheetFromURL(
   return Task.handle(
     "parseStylesheetFromURL",
     (frame) => {
-      Net.fetchFromURL(
-        url,
-        undefined,
-        undefined,
-        handler.fallbackEncoding,
-      ).then((response) => {
-        if (!response.responseText) {
-          frame.finish(true);
-        } else {
-          parseStylesheetFromText(
-            response.responseText,
-            handler,
-            url,
-            media,
-          ).then((result) => {
-            if (!result) {
-              Logging.logger.warn(`Failed to parse stylesheet from ${url}`);
-            }
+      const { fallbackEncoding } = handler;
+      Net.fetchFromURL(url, undefined, undefined, fallbackEncoding).then(
+        (response) => {
+          if (!response.responseText) {
             frame.finish(true);
-          });
-        }
-      });
+          } else {
+            // for the imported style sheets
+            handler.fallbackEncoding = response.encoding;
+            parseStylesheetFromText(
+              response.responseText,
+              handler,
+              url,
+              media,
+            ).then((result) => {
+              handler.fallbackEncoding = fallbackEncoding;
+              if (!result) {
+                Logging.logger.warn(`Failed to parse stylesheet from ${url}`);
+              }
+              frame.finish(true);
+            });
+          }
+        },
+      );
     },
     (frame, err) => {
       Logging.logger.warn(err, "Exception while fetching and parsing:", url);

@@ -50,29 +50,39 @@ export function decodeText(
 ): { text: string; encoding: string } {
   const [b0, b1] = new Uint8Array(buffer, 0, Math.min(2, buffer.byteLength));
   const start = new TextDecoder("latin1").decode(buffer.slice(0, 1024));
-  let encoding: string | undefined;
+  const labels: (string | undefined)[] = [];
   if (b0 === 0xfe && b1 === 0xff) {
-    encoding = "utf-16be";
+    labels.push("utf-16be");
   } else if (b0 === 0xff && b1 === 0xfe) {
-    encoding = "utf-16le";
+    labels.push("utf-16le");
   } else if (start.startsWith("\u00ef\u00bb\u00bf")) {
-    encoding = "utf-8";
+    labels.push("utf-8");
   } else {
-    encoding =
-      contentType?.match(/;\s*charset\s*=\s*["']?([^\s"';]+)/i)?.[1] ??
+    labels.push(
+      contentType?.match(/;\s*charset\s*=\s*["']?([^\s"';]+)/i)?.[1],
       (start.match(/^@charset "([^"]*)";/) ??
         start.match(/^<\?xml\s[^>]*?\sencoding\s*=\s*["']([^"']+)/) ??
-        start.match(
-          /^\s*<[^]*?<meta\s[^>]*?charset\s*=\s*["']?([^\s"'/>;]+)/i,
-        ))?.[1].replace(/^utf-16(le|be)?$/i, "utf-8"); // was read as ASCII
+        (/xml/i.test(contentType ?? "")
+          ? null
+          : start
+              .replace(/<!--[^]*?(-->|$)/g, "")
+              .match(
+                /^\s*<(?:[^]*?<)?meta\s[^>]*?charset\s*=\s*["']?([^\s"'/>;]+)/i,
+              )))?.[1].replace(/^utf-16(le|be)?$/i, "utf-8"), // was read as ASCII
+      fallbackEncoding,
+    );
   }
-  try {
-    const decoder = new TextDecoder(encoding ?? fallbackEncoding);
-    return { text: decoder.decode(buffer), encoding: decoder.encoding };
-  } catch (e) {
-    // unknown encoding
-    return { text: new TextDecoder().decode(buffer), encoding: "utf-8" };
+  for (const label of labels) {
+    try {
+      if (label) {
+        const decoder = new TextDecoder(label);
+        return { text: decoder.decode(buffer), encoding: decoder.encoding };
+      }
+    } catch (e) {
+      // unknown encoding
+    }
   }
+  return { text: new TextDecoder().decode(buffer), encoding: "utf-8" };
 }
 
 export function fetchFromURL(

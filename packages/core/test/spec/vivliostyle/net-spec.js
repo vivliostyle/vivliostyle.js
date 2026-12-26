@@ -79,6 +79,21 @@ describe("net", function () {
       }
     });
 
+    it("ignores comments, and meta elements in XML", function () {
+      const comment = '<!-- <meta charset="Shift_JIS"> -->';
+      const buffer = bytes(comment + '<meta charset="euc-jp">', euc);
+      expect(lastCharacter(buffer, "text/html")).toBe("平");
+      const xml = bytes('<html><meta charset="Shift_JIS"/>', utf8);
+      expect(lastCharacter(xml, "application/xhtml+xml")).toBe("平");
+    });
+
+    it("skips unknown encodings", function () {
+      const buffer = bytes('@charset "Shift_JIS";', sjis);
+      expect(lastCharacter(buffer, "text/css; charset=x-y")).toBe("平");
+      const unknown = bytes('@charset "x-y";', euc);
+      expect(lastCharacter(unknown, "text/css", "euc-jp")).toBe("平");
+    });
+
     it("prefers the HTTP header to the declaration", function () {
       const buffer = bytes('@charset "Shift_JIS";', euc);
       expect(lastCharacter(buffer, "text/css; charset=EUC-JP")).toBe("平");
