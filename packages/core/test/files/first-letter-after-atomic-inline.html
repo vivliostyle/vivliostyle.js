@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      ::first-letter after images and line breaks, and in textarea (Issue #2513,
+      Issue #2547)
+    </title>
+    <style>
+      @page {
+        size: 400px 440px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      p::first-letter,
+      textarea::first-letter {
+        color: red;
+      }
+      .line::first-line,
+      textarea::first-line {
+        background: lightgreen;
+      }
+      img,
+      svg {
+        width: 20px;
+        height: 20px;
+        background: silver;
+      }
+      .float {
+        float: left;
+      }
+      textarea {
+        display: block;
+        width: 200px;
+        height: 45px;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <p><img alt="" /> No red letter after an image</p>
+    <p>
+      <b><img alt="" /></b> No red letter after an image in an inline box
+    </p>
+    <p><svg></svg> No red letter after SVG</p>
+    <p><br />No red letter on the second line</p>
+    <p class="line"><img alt="" /> No red letter in a green line</p>
+    <p><img class="float" alt="" />A red letter after a floated image</p>
+    <p>
+      <picture><img class="float" alt="" /></picture>A red letter after a
+      floated picture
+    </p>
+    <p><img style="display: contents" alt="" />A red letter after no box</p>
+    <p><input type="hidden" />A red letter after a hidden input</p>
+    <p><b></b><i>A</i> red letter in an inline box</p>
+    <textarea>
+The first line
+The second line</textarea
+    >
+  </body>
+</html>
