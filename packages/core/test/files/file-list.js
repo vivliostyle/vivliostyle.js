@@ -237,6 +237,10 @@ module.exports = [
     category: "CSS parsing",
     files: [
       {
+        file: "stylesheet-encodings.html",
+        title: "Encodings of style sheets (Issue #2525)",
+      },
+      {
         file: "css-parse-error/gradient-background-image.html",
         title: "Gradient background-image (PR #142)",
       },

@@ -4362,6 +4362,8 @@ export type StyleSource = StyleSheetParam & {
   // URL of the document that embeds the style sheet text, against which
   // fragment-only URLs are resolved (see CssParser.Parser.documentURL)
   documentURL?: string;
+  // Encoding of a style sheet file that does not declare it
+  encoding?: string;
 };
 
 function toStyleSource(
@@ -4664,6 +4666,7 @@ export class OPSDocStore extends Net.ResourceStore<XmlDoc.XMLDocHolder> {
               flavor: CssParser.StylesheetFlavor.AUTHOR,
               media,
               documentURL: url,
+              encoding: xmldoc.encoding,
             });
           } else if (localName == "link") {
             const href = elem.getAttribute("href");
@@ -4688,6 +4691,7 @@ export class OPSDocStore extends Net.ResourceStore<XmlDoc.XMLDocHolder> {
                 text: null,
                 media,
                 flavor: CssParser.StylesheetFlavor.AUTHOR,
+                encoding: elem.getAttribute("charset") || xmldoc.encoding,
               });
             }
           } else if (
@@ -4752,6 +4756,8 @@ export class OPSDocStore extends Net.ResourceStore<XmlDoc.XMLDocHolder> {
         key += sources[i].documentURL;
       }
       key += "^";
+      key += sources[i].encoding ?? "";
+      key += "^";
     }
     const style = this.styleByKey[key];
     if (style) {
@@ -4767,6 +4773,7 @@ export class OPSDocStore extends Net.ResourceStore<XmlDoc.XMLDocHolder> {
           .loop(() => {
             if (index < sources.length) {
               const source = sources[index++];
+              sph.fallbackEncoding = source.encoding;
               sph.startStylesheet(source.flavor);
               if (source.text != null) {
                 return CssParser.parseStylesheetFromText(

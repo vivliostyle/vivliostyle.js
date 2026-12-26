@@ -37,10 +37,49 @@ export enum FetchResponseType {
 
 export type FetchResponse = Net.FetchResponse;
 
+/**
+ * Decode a text file in the encoding of its byte order mark, the HTTP header,
+ * or the declaration in a style sheet, XML or HTML document. (Issue #2525)
+ * @param contentType the value of the Content-Type header
+ * @param fallbackEncoding used if there is none of them
+ */
+export function decodeText(
+  buffer: ArrayBuffer,
+  contentType: string | null,
+  fallbackEncoding?: string,
+): { text: string; encoding: string } {
+  const [b0, b1] = new Uint8Array(buffer, 0, Math.min(2, buffer.byteLength));
+  const start = new TextDecoder("latin1").decode(buffer.slice(0, 1024));
+  let encoding: string | undefined;
+  if (b0 === 0xfe && b1 === 0xff) {
+    encoding = "utf-16be";
+  } else if (b0 === 0xff && b1 === 0xfe) {
+    encoding = "utf-16le";
+  } else if (start.startsWith("\u00ef\u00bb\u00bf")) {
+    encoding = "utf-8";
+  } else {
+    encoding =
+      contentType?.match(/;\s*charset\s*=\s*["']?([^\s"';]+)/i)?.[1] ??
+      (start.match(/^@charset "([^"]*)";/) ??
+        start.match(/^<\?xml\s[^>]*?\sencoding\s*=\s*["']([^"']+)/) ??
+        start.match(
+          /^\s*<[^]*?<meta\s[^>]*?charset\s*=\s*["']?([^\s"'/>;]+)/i,
+        ))?.[1].replace(/^utf-16(le|be)?$/i, "utf-8"); // was read as ASCII
+  }
+  try {
+    const decoder = new TextDecoder(encoding ?? fallbackEncoding);
+    return { text: decoder.decode(buffer), encoding: decoder.encoding };
+  } catch (e) {
+    // unknown encoding
+    return { text: new TextDecoder().decode(buffer), encoding: "utf-8" };
+  }
+}
+
 export function fetchFromURL(
   url: string,
   opt_type?: FetchResponseType,
   opt_method?: string,
+  fallbackEncoding?: string,
 ): Task.Result<FetchResponse> {
   const frame: Task.Frame<FetchResponse> = Task.newFrame("fetchFromURL");
   const requestInit: RequestInit = {
@@ -89,6 +128,7 @@ export function fetchFromURL(
       ) {
         response.contentType = "text/html";
         return res.arrayBuffer().then((buffer) => {
+          response.encoding = "shift_jis";
           const decoder = new TextDecoder("Shift_JIS");
           const text = decoder.decode(buffer);
           return text;
@@ -99,7 +139,15 @@ export function fetchFromURL(
         response.contentType = "text/html";
       }
 
-      return res.text();
+      return res.arrayBuffer().then((buffer) => {
+        const { text, encoding } = decodeText(
+          buffer,
+          res.headers.get("Content-Type"),
+          fallbackEncoding,
+        );
+        response.encoding = encoding;
+        return text;
+      });
     })
     .then((fetchedContent) => {
       if (
