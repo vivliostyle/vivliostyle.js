@@ -2320,6 +2320,10 @@ module.exports = [
           "valign, bgcolor and text attributes (Issue #2556, Issue #2578, Issue #2620)",
       },
       {
+        file: "table/rules-attribute.html",
+        title: "rules and border attributes of tables (Issue #2515)",
+      },
+      {
         file: "table/cellspacing.html",
         title: "The cellspacing attribute of tables (Issue #2444)",
       },

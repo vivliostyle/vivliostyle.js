@@ -133,7 +133,12 @@ export const VivliostyleViewportCss = `
     transform: scale(calc(var(--viv-outputScale,1) * var(--viv-devicePixelRatio,1) / var(--viv-outputPixelRatio,1)));
   }
   /* Workaround for Chromium's default border etc. widths not zoomed but scaled down */
-  [data-vivliostyle-spread-container] :where([data-viv-style~="border"]) {
+  /* but keep the border widths from HTML attributes and of form controls */
+  [data-vivliostyle-spread-container] :where([data-viv-style~="border"]:not(
+    table:is([border]:not([border="0"]), [frame], [rules]),
+    table:is([border]:not([border="0"]), [rules]) :is(colgroup, thead, tbody, tfoot, tr, td, th),
+    button, fieldset, iframe, input, select, textarea
+  )) {
     border-width: medium;
   }
   [data-vivliostyle-spread-container] :where([data-viv-style~="outline"]) {
@@ -1269,6 +1274,10 @@ table {
   border-spacing: 2px;
   border-collapse: separate;
   text-indent: initial;
+}
+/* the borders of the rules attribute are left to the browser */
+table:is([rules="none" i], [rules="groups" i], [rules="rows" i], [rules="cols" i], [rules="all" i]) {
+  border-collapse: collapse;
 }
 table[cellspacing]:not([cellspacing*="-"]) {
   /* a number, or a length such as "0px" */

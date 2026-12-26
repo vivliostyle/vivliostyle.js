@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>rules and border attributes of tables (Issue #2515)</title>
+    <style>
+      @page {
+        size: 480px 480px;
+        margin: 30px;
+      }
+      table {
+        float: left;
+        margin: 0 20px 20px 0;
+      }
+      td {
+        padding: 4px 8px;
+      }
+      .blue > * {
+        border-block-end-color: blue;
+      }
+      .no-top td {
+        border-top: none;
+      }
+      .separate {
+        border-collapse: separate;
+      }
+      .divided {
+        clear: left;
+        float: none;
+      }
+      .divided td {
+        line-height: 40px;
+      }
+    </style>
+  </head>
+  <body>
+    <table rules="groups">
+      <caption>
+        groups
+      </caption>
+      <thead>
+        <tr>
+          <td>A</td>
+          <td>B</td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+      </tbody>
+    </table>
+    <table rules="rows">
+      <caption>
+        rows
+      </caption>
+      <thead>
+        <tr>
+          <td>A</td>
+          <td>B</td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+      </tbody>
+    </table>
+    <table rules="cols">
+      <caption>
+        cols
+      </caption>
+      <thead>
+        <tr>
+          <td>A</td>
+          <td>B</td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+      </tbody>
+    </table>
+    <table rules="all">
+      <caption>
+        all
+      </caption>
+      <thead>
+        <tr>
+          <td>A</td>
+          <td>B</td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+      </tbody>
+    </table>
+    <table rules="none">
+      <caption>
+        none
+      </caption>
+      <thead>
+        <tr>
+          <td>A</td>
+          <td>B</td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+      </tbody>
+    </table>
+    <table rules="GROUPS" border="1">
+      <caption>
+        groups, border
+      </caption>
+      <thead>
+        <tr>
+          <td>A</td>
+          <td>B</td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+      </tbody>
+    </table>
+    <table rules="groups" class="blue">
+      <caption>
+        blue
+      </caption>
+      <thead>
+        <tr>
+          <td>A</td>
+          <td>B</td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+      </tbody>
+    </table>
+    <table border="1" class="no-top">
+      <caption>
+        border="1"
+      </caption>
+      <thead>
+        <tr>
+          <td>A</td>
+          <td>B</td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+      </tbody>
+    </table>
+    <table rules="groups" class="separate">
+      <caption>
+        no lines
+      </caption>
+      <thead>
+        <tr>
+          <td>A</td>
+          <td>B</td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+      </tbody>
+    </table>
+    <table rules="rows" class="divided">
+      <caption>
+        divided
+      </caption>
+      <thead>
+        <tr>
+          <td>A</td>
+          <td>B</td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+        <tr>
+          <td>a</td>
+          <td>b</td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>
