@@ -443,10 +443,6 @@ border-outside-width = BORDER_SIDE_WIDTH;
 inside = APLENGTH;
 outside = APLENGTH;
 
-SHAPE = auto | rectangle( PLENGTH{4} ) |  ellipse( PLENGTH{4} ) |  circle( PLENGTH{3} ) |
-    polygon( SPACE(PLENGTH+)+ );
-[epubx]shape-inside = SHAPE;
-[epubx,webkit]shape-outside = SHAPE;
 [epubx]wrap-flow = auto | both | start | end | maximum | clear | around /* epub al */;
 
 TRANSFORM_FUNCTION = matrix(NUM{6}) | translate(PLENGTH{1,2}) | translateX(PLENGTH) | translateY(PLENGTH) |
@@ -659,16 +655,22 @@ dominant-baseline = auto | use-script | no-change | reset-size | ideographic | a
 mask = none | URI;
 
 /* css-masking-1 */
-SHAPE_RADIUS = PLENGTH | closest-side | farthest-side;
+SHAPE_RADIUS = PPLENGTH | closest-side | farthest-side;
 FILL_RULE = nonzero | evenodd;
 SHAPE_BOX = BOX | margin-box;
 GEOMETRY_BOX = SHAPE_BOX | fill-box | stroke-box | view-box;
 BASIC_SHAPE =
     inset( SPACE( PLENGTH{1,4} [ round PLENGTH{1,4} [ SLASH PLENGTH{1,4} ]? ]? ) )
-  | circle(  SPACE( [SHAPE_RADIUS]?    [at BG_POSITION_TERM{1,4}]? ) )
-  | ellipse( SPACE( SHAPE_RADIUS{2}? [at BG_POSITION_TERM{1,4}]? ) )
+  | circle(  SPACE( [SHAPE_RADIUS]?    [at BG_POSITION_TERM{1,4}]? )? )
+  | ellipse( SPACE( SHAPE_RADIUS{2}? [at BG_POSITION_TERM{1,4}]? )? )
   | polygon( FILL_RULE? COMMA( SPACE( PLENGTH{2} )+ )+ );
 [webkit]clip-path = none | URI | [ BASIC_SHAPE || GEOMETRY_BOX ];
+
+SHAPE = auto | rectangle( PLENGTH{4} ) |  ellipse( PLENGTH{4} ) |  circle( PLENGTH{3} ) |
+    polygon( SPACE(PLENGTH+)+ ) | BASIC_SHAPE;
+[epubx]shape-inside = SHAPE;
+[epubx,webkit]shape-outside = SHAPE;
+
 clip-rule = nonzero | evenodd;
 
 /* filters */

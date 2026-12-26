@@ -700,6 +700,10 @@ module.exports = [
         skipLayoutRegression: true,
       },
       {
+        file: "page-partition-shape.html",
+        title: "Standard shape syntax for page partitions (Issue #1425)",
+      },
+      {
         file: "adaptive-viewport-page-boxes.html",
         title: "Browser viewport units in adaptive page boxes (PR #2198)",
         // Older viewers cannot render NaN page geometry; use the local reftest.
@@ -2411,6 +2415,10 @@ module.exports = [
           "column-fill: auto in non-root multicol (Issue #1720, #1758, #1773)",
       },
       {
+        file: "multi-column/multicol-tall-avoid-break-box.html",
+        title: "Tall unbreakable box in a multi-column box (Issue #2435)",
+      },
+      {
         file: "multi-column/column-rule-page-floats-footnotes.html",
         title: "Column rule with page floats and footnotes (Issue #1493)",
       },
@@ -2439,12 +2447,20 @@ module.exports = [
           "Tables with ruby or emphasis marks under the text (Issue #2880)",
       },
       {
+        file: "table/row-break-column-balancing.html",
+        title: "Broken table row and column balancing (Issue #2875)",
+      },
+      {
         file: "table/align-attribute.html",
         title: "align and nowrap attributes of table cells (Issue #2872)",
       },
       {
         file: "center-element.html",
         title: "Blocks in center elements (Issue #2871)",
+      },
+      {
+        file: "table/divided-row-page-float.html",
+        title: "Divided table row below a page float (Issue #2882)",
       },
       {
         file: "table/rules-attribute.html",

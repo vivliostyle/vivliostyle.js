@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Standard shape syntax for page partitions (Issue #1425)</title>
+    <style>
+      @-epubx-page-template {
+        @-epubx-page-master {
+          @-epubx-partition body {
+            -epubx-flow-from: body;
+            inset: 20px;
+            z-index: 1;
+          }
+          @-epubx-partition ellipse {
+            -epubx-flow-from: ellipse;
+            left: 20px;
+            top: 60px;
+            width: 160px;
+            height: 160px;
+            -epubx-shape-outside: ellipse(44% 40% at 51% 54%);
+          }
+        }
+      }
+      @page {
+        size: 400px 300px;
+        margin: 0;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      .ellipse {
+        -epubx-flow-into: ellipse;
+        height: 160px;
+        background: lightgreen;
+        clip-path: ellipse(44% 40% at 51% 54%);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="ellipse"></div>
+    The lines wrap around the green ellipse. Lorem ipsum dolor sit amet,
+    consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et
+    dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation
+    ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure
+    dolor in reprehenderit in voluptate velit.
+  </body>
+</html>

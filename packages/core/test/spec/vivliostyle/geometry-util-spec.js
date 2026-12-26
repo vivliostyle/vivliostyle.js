@@ -2,6 +2,35 @@
 import * as Geometry from "../../../src/vivliostyle/geometry-util";
 
 describe("geometry-util", () => {
+  describe("clipShape", () => {
+    const clip = (points, ...rect) =>
+      Geometry.clipShape(
+        new Geometry.Shape(points.map(([x, y]) => new Geometry.Point(x, y))),
+        new Geometry.Rect(...rect),
+      ).points.map(({ x, y }) => [x, y]);
+
+    it("adds points at the edges of the rectangle", () => {
+      const diamond = [
+        [50, -20],
+        [120, 50],
+        [50, 120],
+        [-20, 50],
+      ];
+      expect(clip(diamond, 0, 0, 100, 100)).toEqual([
+        [70, 0],
+        [100, 30],
+        [100, 70],
+        [70, 100],
+        [30, 100],
+        [0, 70],
+        [0, 30],
+        [30, 0],
+      ]);
+      expect(clip(diamond, -20, -20, 120, 120)).toEqual(diamond);
+      expect(clip(diamond, 200, 0, 300, 100)).toEqual([]);
+    });
+  });
+
   describe("positionFloat", () => {
     const box = new Geometry.Rect(0, 0, 260, 260);
     // A left float, 60px wide and 40px tall

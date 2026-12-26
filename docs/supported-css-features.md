@@ -815,10 +815,10 @@ Note: This spec is not on a W3C standards track. Future version of Vivliostyle m
 - [-epubx-required-partitions](http://www.idpf.org/epub/pgt/#prop-required-partitions)
 - [-epubx-shape-outside](http://www.idpf.org/epub/pgt/#prop-shape-outside)
   - Only effective when specified to EPUB Adaptive Layout partitions.
-  - Note: only [old syntaxes from 3 May 2012 Working Draft](https://www.w3.org/TR/2012/WD-css3-exclusions-20120503/#supported-svg-shapes) are supported.
+  - Supports the [`circle()`, `ellipse()`, `inset()` (without rounded corners) and `polygon()` functions of CSS Shapes](https://www.w3.org/TR/css-shapes-1/#basic-shape-functions), and the [old syntaxes from 3 May 2012 Working Draft](https://www.w3.org/TR/2012/WD-css3-exclusions-20120503/#supported-svg-shapes).
 - [-epubx-shape-inside](http://www.idpf.org/epub/pgt/#prop-shape-inside)
   - Only effective when specified to EPUB Adaptive Layout partitions.
-  - Note: only [old syntaxes from 3 May 2012 Working Draft](https://www.w3.org/TR/2012/WD-css3-exclusions-20120503/#supported-svg-shapes) are supported.
+  - Supports the [`circle()`, `ellipse()`, `inset()` (without rounded corners) and `polygon()` functions of CSS Shapes](https://www.w3.org/TR/css-shapes-1/#basic-shape-functions), and the [old syntaxes from 3 May 2012 Working Draft](https://www.w3.org/TR/2012/WD-css3-exclusions-20120503/#supported-svg-shapes).
 - [-epubx-snap-height](http://www.idpf.org/epub/pgt/#prop-snap-height)
 - [-epubx-snap-width](http://www.idpf.org/epub/pgt/#prop-snap-width)
 - [-epubx-text-zoom](http://www.idpf.org/epub/pgt/#prop-text-zoom)

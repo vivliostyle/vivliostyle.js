@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Broken table row and column balancing (Issue #2875)</title>
+    <style>
+      @page {
+        size: 400px 240px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+        column-count: 2;
+        column-gap: 20px;
+        orphans: 1;
+        widows: 1;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-spacing: 0;
+      }
+      th,
+      td {
+        width: 50%;
+        padding: 0;
+        vertical-align: top;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The table has all of the lines 1 to 5.</p>
+    <p>Text</p>
+    <p>Text</p>
+    <p>Text</p>
+    <p>Text</p>
+    <p>Text</p>
+    <p>Text</p>
+    <p>Text</p>
+    <p>Text</p>
+    <p>Text</p>
+    <p>Text</p>
+    <p>Text</p>
+    <p>Text</p>
+    <p>Text</p>
+    <p>Text</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Header</th>
+          <th>Header</th>
+        </tr>
+      </thead>
+      <tr>
+        <td>First row</td>
+        <td>First row</td>
+      </tr>
+      <tr>
+        <td>Line 1<br />Line 2</td>
+        <td>Line 1<br />Line 2<br />Line 3<br />Line 4<br />Line 5</td>
+      </tr>
+      <tr>
+        <td>Last row</td>
+        <td>Last row</td>
+      </tr>
+    </table>
+  </body>
+</html>
