@@ -1482,8 +1482,8 @@ export class Tokenizer {
     public input: string,
     public readonly handler: TokenizerHandler | null,
   ) {
-    // A form feed is a newline in CSS
-    this.input = input.replace(/\f/g, "\n");
+    // A form feed is a newline in CSS, and CR before it is another one
+    this.input = input.replace(/\r(?!\n)|\f/g, "\n");
     this.indexMask = INITIAL_INDEX_MASK;
     this.buffer = Array(this.indexMask + 1);
     for (let i = 0; i <= this.indexMask; i++) {

@@ -37,6 +37,7 @@ describe("css-tokenizer", function () {
     expect(stringOf('"a\\\\b\\"c"')).toBe('a\\b"c');
     expect(stringOf('"a\\\fb"')).toBe("ab");
     expect(stringOf('"a\nb"')).toBe(null);
+    expect(stringOf('"a\\\r\fb"')).toBe(null);
     expect(stringOf('"a\\\\\nb"')).toBe(null);
   });
 
