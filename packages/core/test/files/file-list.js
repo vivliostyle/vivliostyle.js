@@ -2459,6 +2459,11 @@ module.exports = [
         title: "Blocks in center elements (Issue #2871)",
       },
       {
+        file: "table/header-more-columns.html",
+        title:
+          "Divided tables whose header has more columns than the rows (Issue #2884)",
+      },
+      {
         file: "table/divided-row-page-float.html",
         title: "Divided table row below a page float (Issue #2882)",
       },

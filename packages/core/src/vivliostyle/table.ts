@@ -427,7 +427,8 @@ export class TableFormattingContext
   formattingContextType: FormattingContextType = "Table";
   writingMode: string = "horizontal-tb";
   vertical: boolean = false;
-  columnCount: number = -1;
+  /** Number of columns, including those only in the header or footer */
+  columnCount: number = 0;
   tableWidth: number = 0;
   captions: (TableCaptionView | null)[] = [];
   colGroups: DocumentFragment | null = null;
@@ -600,17 +601,6 @@ export class TableFormattingContext
       this.cellFragments[cell.rowIndex] &&
       this.cellFragments[cell.rowIndex][cell.columnIndex]
     );
-  }
-
-  getColumnCount(): number {
-    if (this.columnCount < 0) {
-      this.columnCount = Math.max(
-        ...this.rows.map((row) =>
-          row.cells.reduce((sum, c) => sum + c.colSpan, 0),
-        ),
-      );
-    }
-    return this.columnCount;
   }
 
   /**
@@ -867,6 +857,9 @@ function skipNestedTable(
   }
   const isNestedTable =
     isNestedInlineTable ||
+    (isTableRowGrouping(display) &&
+      !isTableRoot(parentDisplay) &&
+      parentDisplay !== "contents") ||
     (display === "table-row" && !isValidParentOfTableRow(parentDisplay)) ||
     (display === "table-cell" &&
       parentDisplay !== "table-row" &&
@@ -917,6 +910,10 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
   inRow: boolean = false;
   checkPoints: Vtree.RenderedNodeContext[] = [];
   inHeaderOrFooter: boolean = false;
+  // To count the columns: the next column in the row, and how many rows the
+  // cells of previous rows still span in each column
+  private nextColumn: number = 0;
+  private remainingRowSpans: number[] = [];
   violatesLayoutConstraint: boolean = false;
 
   constructor(
@@ -943,6 +940,12 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     }
     const display = nodeContext.display;
     const repetitiveElements = formattingContext.getRepetitiveElements();
+    if (isTableRowGrouping(display)) {
+      this.endColumnsOfRow(true);
+    } else if (display === "table-row" && this.nextColumn > 0) {
+      // End the anonymous row of the cells before this row
+      this.endColumnsOfRow();
+    }
     switch (display) {
       case "table":
         formattingContext.inlineBorderSpacing = nodeContext.inlineBorderSpacing;
@@ -1021,6 +1024,11 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
         (state.lastAfterNodeContext.sourceNode as Element);
       state.break = true;
     } else {
+      if (isTableRowGrouping(display)) {
+        this.endColumnsOfRow(true);
+      } else if (display === "table-row") {
+        this.endColumnsOfRow();
+      }
       switch (display) {
         case "table-header-group":
         case "table-footer-group":
@@ -1071,10 +1079,45 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
               }
             }
           }
+          this.countColumns(nodeContext);
           break;
       }
     }
     return super.afterNonInlineElementNode(state);
+  }
+
+  private endColumnsOfRow(endOfRowGroup = false) {
+    this.nextColumn = 0;
+    this.remainingRowSpans = endOfRowGroup
+      ? []
+      : this.remainingRowSpans.map((n) => n - 1);
+  }
+
+  /**
+   * Update the number of columns for a cell. (Issue #2884)
+   */
+  private countColumns(cellNodeContext: Vtree.NodeContext) {
+    const { colSpan = 1, rowSpan = 1 } =
+      cellNodeContext.viewNode as HTMLTableCellElement;
+    while (this.remainingRowSpans[this.nextColumn] > 0) {
+      this.nextColumn++;
+    }
+    // Columns that are only in the span of a header, as with colspan="100",
+    // have no width in the automatic table layout.
+    const countOnlyFirst =
+      colSpan > 1 &&
+      this.inHeaderOrFooter &&
+      this.column.clientLayout.getElementComputedStyle(
+        this.formattingContext.getRootViewNode(cellNodeContext) as Element,
+      ).tableLayout !== "fixed";
+    this.formattingContext.columnCount = Math.max(
+      this.formattingContext.columnCount,
+      this.nextColumn + (countOnlyFirst ? 1 : colSpan),
+    );
+    for (let i = 0; i < colSpan; i++) {
+      // rowspan="0" is for the rest of the row group.
+      this.remainingRowSpans[this.nextColumn++] = rowSpan || Infinity;
+    }
   }
 
   override startIgnoredTextNode(
@@ -1398,7 +1441,7 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
             });
           });
           return cont1.thenAsync(() => {
-            addDummyCellUntil(formattingContext.getColumnCount());
+            addDummyCellUntil(formattingContext.columnCount);
             spanningCellRowIndex++;
             return Task.newResult(true);
           });
@@ -1911,6 +1954,8 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
     const dummyCells: HTMLTableCellElement[] = [];
     for (let i = 0; i < columnCount; i++) {
       const cell = doc.createElement("td");
+      // Columns that are only in the span of a header can have no width
+      cell.style.padding = "0";
       dummyRow.appendChild(cell);
       dummyCells.push(cell);
     }
@@ -2009,7 +2054,7 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
     const fragment = doc.createDocumentFragment();
 
     // Count columns
-    const columnCount = formattingContext.getColumnCount();
+    const columnCount = formattingContext.columnCount;
     if (!(columnCount > 0)) {
       formattingContext.colGroups = fragment;
       return;
@@ -2032,10 +2077,11 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
 
     // Assign width to col elements
     cols.forEach((col, i) => {
+      // WebKit gives columns with 0px a width of 16px in some cases.
       Base.setCSSProperty(
         col,
         vertical ? "height" : "width",
-        `${colWidths[i]}px`,
+        `${colWidths[i] === 0 ? 0.01 : colWidths[i]}px`,
       );
     });
     colGroups.forEach((colGroup) => {
