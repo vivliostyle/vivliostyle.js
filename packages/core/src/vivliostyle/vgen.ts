@@ -711,7 +711,7 @@ function getBlockEdgeSize(
 function getMaxContentBoxSize(elem: Element | null, vertical: boolean): number {
   const style = elem && elem.ownerDocument.defaultView?.getComputedStyle(elem);
   const maxSize = style?.[vertical ? "maxHeight" : "maxWidth"];
-  if (!maxSize?.endsWith("px") || /^(inline|contents)$/.test(style.display)) {
+  if (!maxSize?.endsWith("px")) {
     return Infinity;
   }
   const minSize = style[vertical ? "minHeight" : "minWidth"];
@@ -727,7 +727,7 @@ function getMaxContentBoxSize(elem: Element | null, vertical: boolean): number {
 /**
  * Limit the inline size of an orthogonal flow in the view so that its margin
  * box fits in the page area, and its text wraps there. (Issue #2647, #2550)
- * The maximum size of its parent limits it too. (Issue #2594)
+ * The maximum size of its containing block limits it too. (Issue #2594)
  */
 export function limitOrthogonalSize(
   elem: Element,
@@ -752,7 +752,7 @@ export function limitOrthogonalSize(
     ? pageAreaSize
     : Math.min(
         pageAreaSize,
-        getMaxContentBoxSize(elem.parentElement, vertical),
+        getMaxContentBoxSize(getContainingBlockElement(elem), vertical),
       );
   for (const margin of vertical
     ? ["margin-top", "margin-bottom"]

@@ -12,9 +12,13 @@
         margin: 10px 0;
         border: 1px solid;
       }
-      .parent > div {
+      .parent > div,
+      .contents > div {
         writing-mode: vertical-rl;
         background: silver;
+      }
+      .contents {
+        display: contents;
       }
       .vertical {
         writing-mode: vertical-rl;
@@ -28,6 +32,11 @@
   <body>
     <div class="parent" style="max-height: 90px">
       <div>The text wraps at the maximum height of the parent</div>
+    </div>
+    <div class="parent" style="max-height: 90px">
+      <span class="contents">
+        <div>The text wraps also in an element without a box</div>
+      </span>
     </div>
     <div class="parent" style="max-height: 50px; min-height: 90px">
       <div>The minimum height is larger than the maximum height</div>
