@@ -7,7 +7,7 @@
     </title>
     <style>
       @page {
-        size: 400px 340px;
+        size: 400px 370px;
         margin: 20px;
       }
       body {
@@ -58,6 +58,13 @@
         <td dir="rtl" class="override">SSAP SSAP</td>
         <td dir="rtl" class="plaintext">Left aligned.</td>
         <td dir="rtl">.Right aligned</td>
+      </tr>
+      <tr>
+        <td class="ellipsis" style="overflow: visible hidden">
+          This text is cut off with an ellipsis
+        </td>
+        <td></td>
+        <td class="ellipsis" style="overflow: initial">This text is not cut off</td>
       </tr>
     </table>
     <div class="cell ellipsis">This text is cut off with an ellipsis</div>

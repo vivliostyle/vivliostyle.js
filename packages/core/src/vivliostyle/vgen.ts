@@ -7554,16 +7554,18 @@ export class ViewFactory
     container: HTMLElement,
     vertical: boolean,
   ): void {
-    const style = container.closest<HTMLElement>(
+    const cell = container.closest<HTMLElement>(
       "[style*='display: table-cell']",
-    )?.style;
-    if (style?.unicodeBidi) {
-      Base.setCSSProperty(container, "unicode-bidi", style.unicodeBidi);
+    );
+    if (cell?.style.unicodeBidi) {
+      Base.setCSSProperty(container, "unicode-bidi", cell.style.unicodeBidi);
     }
-    if (style?.textOverflow) {
+    if (cell?.style.textOverflow) {
       const overflowProp = vertical ? "overflow-y" : "overflow-x";
-      if (!/^(visible)?$/.test(style.getPropertyValue(overflowProp))) {
-        Base.setCSSProperty(container, "text-overflow", style.textOverflow);
+      const { textOverflow, overflowX, overflowY } =
+        this.viewport.window.getComputedStyle(cell);
+      if ((vertical ? overflowY : overflowX) !== "visible") {
+        Base.setCSSProperty(container, "text-overflow", textOverflow);
         Base.setCSSProperty(container, overflowProp, "clip");
       }
     }
