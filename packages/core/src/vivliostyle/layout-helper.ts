@@ -1073,16 +1073,32 @@ export function hideEmptyTableCells(root: Element): void {
 }
 
 /**
+ * Check if the node is, or is directly in, an inline element that is raised,
+ * e.g. with `vertical-align: super`. It ends above the end of its line.
+ */
+export function isInRaisedInline(node: Node): boolean {
+  const element = node.nodeType === 1 ? (node as Element) : node.parentElement;
+  const style = (element as HTMLElement | null)?.style;
+  return (
+    !!style &&
+    Display.isInlineLevel(style.display) &&
+    /^([\d\.]|super|(text-)?top)/.test(style.verticalAlign)
+  );
+}
+
+/**
  * Calculate the position of the "after" edge in the block-progression.
  * Returns the edge position in pixels if it was determined successfully,
  * and returns NaN if the position could not be determined and the node
  * should be considered zero-height.
+ * @param includeRaised return the edge of a raised inline, too, instead of NaN
  */
 export function calculateEdge(
   nodeContext: Vtree.NodeContext,
   clientLayout: Vtree.ClientLayout,
   extraOffset: number,
   writingMode: boolean | string,
+  includeRaised = false,
 ): number {
   const vertical =
     typeof writingMode === "boolean"
@@ -1138,12 +1154,9 @@ export function calculateEdge(
 
   const element = node.nodeType === 1 ? (node as Element) : node.parentElement;
   if (element && element.namespaceURI === Base.NS.XHTML) {
-    const style = (element as HTMLElement).style;
     if (
       element.localName === "wbr" ||
-      (style &&
-        Display.isInlineLevel(style.display) &&
-        /^([\d\.]|super|(text-)?top)/.test(style.verticalAlign))
+      (!includeRaised && isInRaisedInline(node))
     ) {
       // Avoid incorrect edge calculation at WBR element,
       // or inline element with positive vertical-align (issue #811).

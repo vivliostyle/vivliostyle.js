@@ -1736,6 +1736,33 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     }
     nodeContext = checkPoints[index];
     let offset = boxOffset - nodeContext.boxOffset;
+    if (LayoutHelper.isInRaisedInline(nodeContext.viewNode)) {
+      // It ends above the end of its line, so use the edge of the content
+      // before it (Issue #811), unless it is on a later line. (Issue #2888)
+      const raisedEdge = LayoutHelper.calculateEdge(
+        nodeContext,
+        this.clientLayout,
+        offset,
+        this.writingMode,
+        true,
+      );
+      const previous = checkPoints[index - 1];
+      const previousEdge = previous
+        ? this.calculateEdge(
+            null,
+            checkPoints,
+            index - 1,
+            previous.boxOffset +
+              (previous.viewNode.nodeType === 1
+                ? 0
+                : previous.viewNode.textContent.length),
+          )
+        : this.beforeEdge;
+      return isNaN(raisedEdge) ||
+        this.getBoxDir() * raisedEdge < this.getBoxDir() * previousEdge
+        ? previousEdge
+        : raisedEdge;
+    }
     while (true) {
       edge = LayoutHelper.calculateEdge(
         nodeContext,
