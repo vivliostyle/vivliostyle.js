@@ -77,6 +77,31 @@ describe("table", function () {
     });
   });
 
+  it("skips the contents of captions in the layout of a divided table (Issue #2910)", function () {
+    const formattingContext = new table.TableFormattingContext(
+      null,
+      document.createElement("table"),
+    );
+    const strategy = new table.TableLayoutStrategy(formattingContext, {});
+    const root = document.createElement("table");
+    const caption = root.appendChild(document.createElement("caption"));
+    const nodeContext = new vtree.NodeContext(
+      caption,
+      null,
+      0,
+      formattingContext,
+    );
+    nodeContext.viewNode = caption;
+    nodeContext.display = "table-caption";
+    nodeContext.inline = false;
+    const state = { nodeContext };
+
+    strategy.startNonInlineElementNode(state);
+    expect(state.nodeContext.sourceNode).toBe(caption);
+    expect(state.nodeContext.after).toBe(true);
+    expect(root.childNodes.length).toBe(0);
+  });
+
   describe("row overflow from cell layout constraints", function () {
     var formattingContext, column, strategy, rowContext, checkPoint, cell;
 

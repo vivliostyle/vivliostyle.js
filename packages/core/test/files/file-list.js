@@ -3430,6 +3430,10 @@ module.exports = [
         title: "Footnote area max-block-size vertical (Issue #1878)",
       },
       {
+        file: "footnotes/footnote-in-table-caption.html",
+        title: "Footnotes in captions of divided tables (Issue #2910)",
+      },
+      {
         file: "footnotes/footnote-marker-with-float.html",
         title: "Footnote marker with float:left overflow (Issue #1956)",
       },
