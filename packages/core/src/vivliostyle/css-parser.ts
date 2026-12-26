@@ -2463,7 +2463,12 @@ export class Parser {
           continue;
         case Action.EXPR_NUMERIC:
           text = token.text;
-          if (text == "%") {
+          if (
+            text == "%" &&
+            // Percentages are invalid in media queries (Issue #2848)
+            this.exprContext !== ExprContext.MEDIA &&
+            this.exprContext !== ExprContext.IMPORT
+          ) {
             if (this.propName && this.propName.match(/height|^(top|bottom)$/)) {
               text = "vh";
             } else {
