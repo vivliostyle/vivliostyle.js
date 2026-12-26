@@ -245,6 +245,10 @@ module.exports = [
         title: "Encodings of style sheets (Issue #2525)",
       },
       {
+        file: "xml-stylesheet/index.xhtml",
+        title: "Style sheets linked with xml-stylesheet (Issue #2858)",
+      },
+      {
         file: "css-parse-error/gradient-background-image.html",
         title: "Gradient background-image (PR #142)",
       },

@@ -4401,6 +4401,33 @@ export function parseOPSResource(
   return (store as OPSDocStore).parseOPSResource(response);
 }
 
+/**
+ * Get the CSS style sheets linked with `<?xml-stylesheet?>` (Issue #2858).
+ * The pseudo-attributes are the attributes of the returned elements.
+ */
+function getXMLStyleSheetLinks(document: Document): Element[] {
+  const links: Element[] = [];
+  for (const node of document.childNodes) {
+    if (node === document.documentElement) {
+      break;
+    }
+    if (node.nodeName === "xml-stylesheet") {
+      const link = new DOMParser().parseFromString(
+        `<link ${node.nodeValue}/>`,
+        "text/xml",
+      ).documentElement;
+      if (
+        /^\s*(text\/css\s*(;|$)|$)/i.test(link.getAttribute("type") ?? "") &&
+        // A style element in the document
+        !link.getAttribute("href")?.startsWith("#")
+      ) {
+        links.push(link);
+      }
+    }
+  }
+  return links;
+}
+
 export class OPSDocStore extends Net.ResourceStore<XmlDoc.XMLDocHolder> {
   styleByKey: { [key: string]: Style } = {};
   styleFetcherByKey: { [key: string]: TaskUtil.Fetcher<Style> } = {};
@@ -4660,6 +4687,26 @@ export class OPSDocStore extends Net.ResourceStore<XmlDoc.XMLDocHolder> {
       // URLs of the style sheets linked from the document, including
       // alternate style sheets
       const linkedStyleSheetURLs = new Set<string>();
+      const addLinkedStyleSheet = (link: Element, isAlternate: boolean) => {
+        const href = link.getAttribute("href");
+        if (!href) {
+          return;
+        }
+        const src = xmldoc.resolveURL(href);
+        linkedStyleSheetURLs.add(src);
+        if (!isAlternate) {
+          docSources.push({
+            url: src,
+            text: null,
+            media: link.getAttribute("media"),
+            flavor: CssParser.StylesheetFlavor.AUTHOR,
+            encoding: link.getAttribute("charset") || xmldoc.encoding,
+          });
+        }
+      };
+      for (const link of getXMLStyleSheetLinks(xmldoc.document)) {
+        addLinkedStyleSheet(link, link.getAttribute("alternate") === "yes");
+      }
       const elemList = xmldoc.document.querySelectorAll("style, link, meta");
       const isHTML = xmldoc.root.namespaceURI == Base.NS.XHTML;
       for (const elem of elemList) {
@@ -4681,30 +4728,14 @@ export class OPSDocStore extends Net.ResourceStore<XmlDoc.XMLDocHolder> {
               encoding: xmldoc.encoding,
             });
           } else if (localName == "link") {
-            const href = elem.getAttribute("href");
             // Link types are ASCII case-insensitive
             const rel = elem
               .getAttribute("rel")
               ?.trim()
               .toLowerCase()
               .split(/\s+/);
-            const media = elem.getAttribute("media");
-            if (href && rel?.includes("stylesheet")) {
-              linkedStyleSheetURLs.add(xmldoc.resolveURL(href));
-            }
-            if (
-              href &&
-              rel?.includes("stylesheet") &&
-              !rel.includes("alternate")
-            ) {
-              const src = xmldoc.resolveURL(href);
-              docSources.push({
-                url: src,
-                text: null,
-                media,
-                flavor: CssParser.StylesheetFlavor.AUTHOR,
-                encoding: elem.getAttribute("charset") || xmldoc.encoding,
-              });
+            if (rel?.includes("stylesheet")) {
+              addLinkedStyleSheet(elem, rel.includes("alternate"));
             }
           } else if (
             localName == "meta" &&
