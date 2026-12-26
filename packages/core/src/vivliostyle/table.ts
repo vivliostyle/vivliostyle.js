@@ -1941,6 +1941,8 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
     const dummyCells: HTMLTableCellElement[] = [];
     for (let i = 0; i < columnCount; i++) {
       const cell = doc.createElement("td");
+      // Columns that are only in the span of a header can have no width
+      cell.style.padding = "0";
       dummyRow.appendChild(cell);
       dummyCells.push(cell);
     }
