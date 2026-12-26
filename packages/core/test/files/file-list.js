@@ -2442,6 +2442,10 @@ module.exports = [
           "valign, bgcolor and text attributes (Issue #2556, Issue #2578, Issue #2620)",
       },
       {
+        file: "table/row-break-column-balancing.html",
+        title: "Broken table row and column balancing (Issue #2875)",
+      },
+      {
         file: "table/align-attribute.html",
         title: "align and nowrap attributes of table cells (Issue #2872)",
       },
@@ -2452,6 +2456,10 @@ module.exports = [
       {
         file: "table/rowspan-past-row-group.html",
         title: "Cells that span past the end of their row group (Issue #2886)",
+      },
+      {
+        file: "table/divided-row-page-float.html",
+        title: "Divided table row below a page float (Issue #2882)",
       },
       {
         file: "table/rules-attribute.html",
