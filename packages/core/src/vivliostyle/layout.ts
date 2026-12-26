@@ -7195,6 +7195,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                   );
                 }
               }
+              LayoutHelper.limitMultiColumnBlockSize(
+                nodeContext.viewNode,
+                this,
+              );
               // Check break opportunity between anonymous block box and block-level box
               // (Issue #611)
               const floatsBefore: Element[] = [];
@@ -8043,6 +8047,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // ------ start the column -----------
     this.openAllViews(chunkPosition.primary).then((nodeContext) => {
       let initialNodeContext: Vtree.NodeContext | null = null;
+      for (let nc = nodeContext; nc; nc = nc.parent) {
+        LayoutHelper.limitMultiColumnBlockSize(nc.viewNode, this);
+      }
       if (nodeContext.viewNode) {
         initialNodeContext = nodeContext.copy();
       } else {

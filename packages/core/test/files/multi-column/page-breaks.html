@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page breaks in multi-column elements</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px 20px 30px;
+        @bottom-center {
+          content: counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        font:
+          14px/20px Arial,
+          sans-serif;
+        counter-reset: p;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      .m {
+        column-count: 2;
+        column-gap: 20px;
+        column-rule: 1px solid;
+      }
+      .m p::before {
+        counter-increment: p;
+        content: counter(p) ". ";
+      }
+      .m.box {
+        box-sizing: border-box;
+        width: 300px;
+        margin-bottom: 10px;
+        padding: 10px;
+        border: 2px solid blue;
+      }
+      h2 {
+        column-span: all;
+        margin: 5px 0;
+        font-size: 16px;
+        line-height: 20px;
+        background: #ddd;
+      }
+      .footnote {
+        float: footnote;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Issue #1821: the numbers must be in order, page by page, and in each
+      page the first column comes before the second one. No text must overlap
+      or run out of a page.
+    </p>
+    <div class="m">
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>
+        This paragraph has two or three lines of text and a footnote.<span class="footnote"
+          >This footnote is below the columns.</span
+        >
+      </p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <h2>A heading that spans the columns</h2>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+    </div>
+    <div class="m box">
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+      <p>This paragraph has two or three lines of text.</p>
+    </div>
+    <p>Text after the columns.</p>
+  </body>
+</html>

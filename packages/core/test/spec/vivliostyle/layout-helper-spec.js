@@ -15,7 +15,9 @@
  * along with Vivliostyle.js.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import * as Base from "../../../src/vivliostyle/base";
 import * as adapt_layouthelper from "../../../src/vivliostyle/layout-helper";
+import * as Vgen from "../../../src/vivliostyle/vgen";
 import * as DomUtil from "../../util/dom";
 
 function createClientLayout({ lineHeight = "20px" } = {}) {
@@ -165,6 +167,124 @@ describe("layout-helper", function () {
           "horizontal-tb",
         ),
       ).toBe(false);
+    });
+  });
+
+  describe("limitMultiColumnBlockSize (Issue #1821)", function () {
+    // A page of 300 x 100 with 10 lines of 20px after the first line, in two
+    // columns of 100px
+    function layoutMultiColumn({ writingMode, direction, css = "" }) {
+      const vertical = writingMode !== "horizontal-tb";
+      const layoutBox = document.createElement("div");
+      layoutBox.style.cssText = `position: absolute; left: 0; top: 0; inline-size: 300px; block-size: 100px; font: 10px/20px Arial; writing-mode: ${writingMode}; direction: ${direction};`;
+      layoutBox.innerHTML = `<div>first</div>
+        <div style="column-count: 2; column-gap: 10px; inline-size: 210px; ${css}">${"<div>line</div>".repeat(10)}</div>`;
+      document.body.appendChild(layoutBox);
+      const clientLayout = new Vgen.DefaultClientLayout({
+        layoutBox,
+        window,
+        pixelRatio: 1,
+        scaleRatio: 1,
+        layoutUnitPerPixel: 1,
+      });
+      const width = vertical ? 100 : 300;
+      const boxDir = writingMode === "vertical-rl" ? -1 : 1;
+      const column = {
+        element: layoutBox,
+        clientLayout,
+        vertical,
+        writingMode,
+        width,
+        height: vertical ? 300 : 100,
+        beforeEdge: boxDir < 0 ? width : 0,
+        getBoxDir: () => boxDir,
+        getBeforeEdge: (rect) =>
+          vertical ? (boxDir < 0 ? rect.right : rect.left) : rect.top,
+      };
+      adapt_layouthelper.setAsRootColumn(column);
+      adapt_layouthelper.setBrowserColumnBreaking(column);
+      const multiColumn = layoutBox.lastElementChild;
+      adapt_layouthelper.limitMultiColumnBlockSize(multiColumn, column);
+      return { layoutBox, clientLayout, column, multiColumn };
+    }
+
+    for (const writingMode of ["horizontal-tb", "vertical-rl", "vertical-lr"]) {
+      for (const direction of ["ltr", "rtl"]) {
+        it(`divides the lines into pages in the order of the columns (${writingMode}, ${direction})`, function () {
+          const { layoutBox, clientLayout, column, multiColumn } =
+            layoutMultiColumn({ writingMode, direction });
+          const lines = Array.from(multiColumn.children);
+          const range = document.createRange();
+          for (const getRect of [
+            (line) => clientLayout.getElementClientRect(line),
+            (line) => clientLayout.getElementClientRects(line)[0],
+            (line) => {
+              range.selectNodeContents(line);
+              return clientLayout.getRangeClientRects(range)[0];
+            },
+          ]) {
+            const pages = lines.map((line) =>
+              adapt_layouthelper.checkIfBeyondColumnBreaks(
+                getRect(line),
+                writingMode,
+              ),
+            );
+            expect(pages).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 1, 1]);
+          }
+
+          // Break before the ninth line
+          lines.slice(8).forEach((line) => line.remove());
+          adapt_layouthelper.finishBrowserColumnBreaking(column);
+          expect(multiColumn.style.maxBlockSize).toBe("");
+          expect(
+            parseFloat(getComputedStyle(multiColumn).blockSize),
+          ).toBeLessThan(82);
+          layoutBox.remove();
+        });
+      }
+    }
+
+    if (Base.browserType !== "webkit") {
+      return;
+    }
+
+    it("removes the margins at the page end only", function () {
+      for (const [content, margins] of [
+        ["<div><p>a</p><p>b</p> </div>\n", ["", "0px"]],
+        ["<div><p>a</p><p>b</p></div>text", ["", ""]],
+      ]) {
+        const { layoutBox, multiColumn, column } = layoutMultiColumn({
+          writingMode: "horizontal-tb",
+          direction: "ltr",
+        });
+        multiColumn.innerHTML = `<div style="height: 400px"></div>${content}`;
+        adapt_layouthelper.finishBrowserColumnBreaking(column);
+        expect(
+          Array.from(multiColumn.querySelectorAll("p")).map(
+            (p) => p.style.marginBlockEnd,
+          ),
+        ).toEqual(margins);
+        layoutBox.remove();
+      }
+    });
+
+    it("does not change a smaller specified size", function () {
+      for (const [css, maxBlockSize] of [
+        ["", "80px"],
+        ["padding: 5px;", "75px"],
+        ["padding: 5px; box-sizing: border-box;", "85px"],
+        [`height: 60px;`, ""],
+        [`max-height: 60px;`, ""],
+        [`height: 200px;`, "80px"],
+      ]) {
+        const { layoutBox, multiColumn } = layoutMultiColumn({
+          writingMode: "horizontal-tb",
+          direction: "ltr",
+          css,
+        });
+        expect(multiColumn.style.maxBlockSize).toBe(maxBlockSize);
+        layoutBox.remove();
+      }
     });
   });
 

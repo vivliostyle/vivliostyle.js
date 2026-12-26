@@ -8347,11 +8347,15 @@ export class DefaultClientLayout implements Vtree.ClientLayout {
 
   /** @override */
   getRangeClientRects(range: Range): Vtree.ClientRect[] {
-    const rects = range.getClientRects();
-    const originRect = this.getOriginRect(range.commonAncestorContainer);
-    return Array.from(rects).map((rect) =>
-      this.subtractOffsets(rect, originRect),
+    const container = range.commonAncestorContainer;
+    const rects = LayoutHelper.moveRectsInOverflowColumns(
+      container.nodeType === 1
+        ? (container as Element)
+        : container.parentElement,
+      Array.from(range.getClientRects()),
     );
+    const originRect = this.getOriginRect(container);
+    return rects.map((rect) => this.subtractOffsets(rect, originRect));
   }
 
   /** @override */
@@ -8369,7 +8373,10 @@ export class DefaultClientLayout implements Vtree.ClientLayout {
       return rect;
     }
     const originRect = this.getOriginRect(element);
-    return this.subtractOffsets(rect, originRect);
+    return this.subtractOffsets(
+      LayoutHelper.getClientRectInLimitedMultiColumn(element) ?? rect,
+      originRect,
+    );
   }
 
   /**
@@ -8379,11 +8386,12 @@ export class DefaultClientLayout implements Vtree.ClientLayout {
    * @override
    */
   getElementClientRects(element: Element): Vtree.ClientRect[] {
-    const rects = element.getClientRects();
-    const originRect = this.getOriginRect(element);
-    return Array.from(rects).map((rect) =>
-      this.subtractOffsets(rect, originRect),
+    const rects = LayoutHelper.moveRectsInOverflowColumns(
+      element.parentElement,
+      Array.from(element.getClientRects()),
     );
+    const originRect = this.getOriginRect(element);
+    return rects.map((rect) => this.subtractOffsets(rect, originRect));
   }
 
   /** @override */
