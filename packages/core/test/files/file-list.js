@@ -57,6 +57,10 @@ module.exports = [
         file: "filename%23hash.html",
         title: "Reserved character in filename (Issue #2076)",
       },
+      {
+        file: "content-language.html",
+        title: "Language in a meta element (Issue #2530)",
+      },
       // The script items fail in the layout regression test on CI:
       // raw.githubusercontent.com serves .js as text/plain with nosniff.
       {
