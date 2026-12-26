@@ -4050,7 +4050,7 @@ export class ViewFactory
         ns === Base.NS.XHTML &&
         !custom &&
         !/^(html|body)$/.test(originalTag) &&
-        !/^table-/.test(display?.toString())
+        !/^(table-|contents$)/i.test(display?.toString())
           ? Vtree.getReplacingImage(computedStyle["content"])
           : null;
       if (
