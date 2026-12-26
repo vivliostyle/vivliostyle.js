@@ -1800,6 +1800,10 @@ module.exports = [
         title: "::first-line when the first line is empty (Issue #2429)",
       },
       {
+        file: "close-quote-without-open-quote.html",
+        title: "close-quote without open-quote (Issue #2555)",
+      },
+      {
         file: "pseudo-element-quotes.html",
         title: "quotes on pseudo-elements (Issue #2476)",
       },

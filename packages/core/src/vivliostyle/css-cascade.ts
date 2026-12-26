@@ -4350,6 +4350,8 @@ function getInitialListItemCount(list: HTMLOListElement): number {
 export class ContentPropVisitor extends Css.FilterVisitor {
   /** Whether content(first-letter) is being evaluated */
   private inFirstLetter = false;
+  /** Evaluating a pseudo-element's content apart from what precedes it. */
+  private inSeparateContent = false;
 
   override visitSpaceList(list: Css.SpaceList): Css.Val {
     // Alternative text after a slash is not displayed. It is kept for the
@@ -4437,8 +4439,11 @@ export class ContentPropVisitor extends Css.FilterVisitor {
     }
     // Snapshot quoteDepth to avoid leaking state changes from this evaluation.
     const originalQuoteDepth = this.cascade.quoteDepth;
+    const originalInSeparateContent = this.inSeparateContent;
+    this.inSeparateContent = true;
     // Visit the value to resolve counter() and other functions
     const resolvedVal = val.visit(this);
+    this.inSeparateContent = originalInSeparateContent;
     // Convert to string, evaluating any Css.Expr objects
     const result = getStringValueFromCssContentVal(
       resolvedVal,
@@ -4463,6 +4468,10 @@ export class ContentPropVisitor extends Css.FilterVisitor {
       case "close-quote":
         if (cascade.quoteDepth > 0) {
           cascade.quoteDepth--;
+        } else if (!this.inSeparateContent) {
+          // No quotation mark to close (Issue #2555). For content(after), the
+          // mark may be opened in the ::before, which is not evaluated yet.
+          return new Css.Str("");
         }
         return quotes[2 * Math.min(maxDepth, cascade.quoteDepth) + 1];
       case "no-open-quote":
