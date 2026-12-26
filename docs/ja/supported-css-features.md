@@ -163,6 +163,10 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 
 - [@supports selector()](https://www.w3.org/TR/css-conditional-4/#at-supports-ext)
 
+### [CSS Conditional Rules 5](https://drafts.csswg.org/css-conditional-5/)
+
+- [@supports font-tech(), font-format(), at-rule()](https://drafts.csswg.org/css-conditional-5/#at-supports-ext)
+
 ### [CSS Paged Media 3](https://www.w3.org/TR/css-page-3/)
 
 - [@page](https://www.w3.org/TR/css-page-3/#at-page-rule)
