@@ -270,6 +270,10 @@ module.exports = [
         title: "font-tech() and font-format() in @supports (Issue #2553)",
       },
       {
+        file: "supports-at-rule.html",
+        title: "at-rule() in @supports (Issue #2659)",
+      },
+      {
         file: "css-parse-error/forgiving-selector-list.html",
         title: "Syntax error in a forgiving selector list (PR #2083)",
       },
@@ -385,6 +389,10 @@ module.exports = [
       {
         file: "svg-in-hidden-elements.html",
         title: "SVG definitions in elements with display: none (Issue #2640)",
+      },
+      {
+        file: "svg-attribute-units.html",
+        title: "Units in SVG attributes (Issue #2649)",
       },
       { file: "compositing.html", title: "Compositing and Blending (PR #313)" },
       { file: "content-url-element.html", title: "Content URL (PR #213)" },
@@ -1569,6 +1577,10 @@ module.exports = [
         title: "Orthogonal blocks in parents with a maximum size (Issue #2594)",
       },
       {
+        file: "writing-mode/vertical-tall-inline-boxes.html",
+        title: "Tall inline boxes in vertical writing mode (Issue #2778)",
+      },
+      {
         file: "writing-mode/orthogonal-inline-sizing.html",
         title: "Orthogonal intrinsic and percentage sizing (PR #2240)",
       },
@@ -2427,6 +2439,14 @@ module.exports = [
           "Tables with ruby or emphasis marks under the text (Issue #2880)",
       },
       {
+        file: "table/align-attribute.html",
+        title: "align and nowrap attributes of table cells (Issue #2872)",
+      },
+      {
+        file: "center-element.html",
+        title: "Blocks in center elements (Issue #2871)",
+      },
+      {
         file: "table/rules-attribute.html",
         title: "rules and border attributes of tables (Issue #2515)",
       },
@@ -2853,6 +2873,19 @@ module.exports = [
       {
         file: "float-in-table.html",
         title: "Floats directly in tables (Issue #2695, #2542)",
+      },
+      {
+        file: "float-shape-outside.html",
+        title: "Floats with shape-outside (Issue #2535)",
+      },
+      {
+        file: "float-percentages.html",
+        title: "Percentages of floats in a narrow box (Issue #2865)",
+      },
+      {
+        file: "float-as-in-browsers.html",
+        title:
+          "Painting order and containing block of floats (Issue #2566, #2568, #2571, #2637, #2670, #2674)",
       },
       {
         file: "float-negative-margin-parent.html",

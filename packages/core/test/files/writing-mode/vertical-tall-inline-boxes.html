@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tall inline boxes in vertical writing mode (Issue #2778)</title>
+    <style>
+      @page {
+        size: 420px 320px;
+        margin: 20px;
+      }
+      html {
+        writing-mode: vertical-rl;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      section + section {
+        break-before: page;
+      }
+      .leader::before {
+        content: leader(dotted);
+      }
+      .box {
+        display: inline flow-root;
+        height: 200px;
+        background: lightblue;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <p>Eleven lines on this page</p>
+      <p>1 <span class="leader">End</span></p>
+      <p>2 <span class="leader">End</span></p>
+      <p>3 <span class="leader">End</span></p>
+      <p>4 <span class="leader">End</span></p>
+      <p>5 <span class="leader">End</span></p>
+      <p>6 <span class="leader">End</span></p>
+      <p>7 <span class="leader">End</span></p>
+      <p>8 <span class="leader">End</span></p>
+      <p>9 <span class="leader">End</span></p>
+      <p>10 <span class="leader">End</span></p>
+    </section>
+    <section>
+      <p>An image, a box and an image</p>
+      <p>
+        <img
+          alt=""
+          style="isolation: auto"
+          src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='200'><rect width='150' height='200' fill='lightgreen'/></svg>"
+        />
+      </p>
+      <p>An inline block:</p>
+      <p><span class="box">Text</span></p>
+      <p>
+        <img
+          alt=""
+          src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='200'><rect width='60' height='200' fill='lightgreen'/></svg>"
+        />
+      </p>
+    </section>
+  </body>
+</html>

@@ -5269,6 +5269,9 @@ const postLayoutBlockLeader: Plugin.PostLayoutBlockHook = (
     }
 
     const vertical = CssLogicalUtil.isVertical(writingMode);
+    if (vertical) {
+      LayoutHelper.keepAtomicInlineInColumn(pseudoElem);
+    }
     const [inlineLowSide, inlineHighSide] = vertical
       ? (["top", "bottom"] as const)
       : (["left", "right"] as const);

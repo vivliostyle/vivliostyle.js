@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Units in SVG attributes (Issue #2649)</title>
+    <style>
+      @page {
+        size: 400px 600px;
+        margin: 50px;
+      }
+      html {
+        font: 10px/2 sans-serif;
+      }
+      body {
+        font-size: 14px;
+      }
+      svg {
+        display: block;
+        background: red;
+      }
+      .reference {
+        height: 20px;
+        margin-bottom: 10px;
+        background: green;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The bars in each pair have the same width, without red. The root element
+      has a font size of 10px, and the page area is 300px × 500px.
+    </p>
+    <svg width="10rem" height="2rem">
+      <rect width="10rem" height="2rem" fill="green" />
+    </svg>
+    <div class="reference" style="width: 100px"></div>
+    <svg width="5rlh" height="1rlh">
+      <rect x="-2.5e0rem" width="12.5REM" height="20" fill="green" />
+    </svg>
+    <div class="reference" style="width: 100px"></div>
+    <svg width="50vw" height="4vh">
+      <rect width="50vmin" height="4vh" fill="green" />
+    </svg>
+    <div class="reference" style="width: 150px"></div>
+    <svg width="20vi" height="4vb" style="writing-mode: vertical-rl">
+      <rect width="100" height="12" fill="green" />
+    </svg>
+    <div class="reference" style="width: 100px"></div>
+    <svg width="calc(10rem + 20px)" height="20">
+      <line
+        y1="1rem"
+        x2="12rem"
+        y2="1rem"
+        stroke="green"
+        style="--é2rem: 20px"
+        stroke-width="var(--é\000032rem)"
+        stroke-dasharray="4rem 0"
+      />
+    </svg>
+    <div class="reference" style="width: 120px"></div>
+    <p>The letters have the same size and position in both lines.</p>
+    <svg width="200" height="30" style="background: none">
+      <text x="0 3rem 6rem" y="2rem" font-size="2rem">ABC</text>
+    </svg>
+    <svg width="200" height="30" style="background: none">
+      <text x="0 30 60" y="20" font-size="20">ABC</text>
+    </svg>
+  </body>
+</html>
