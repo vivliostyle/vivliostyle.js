@@ -214,6 +214,9 @@ describe("css-parser", function () {
           "not (min-width: calc(50%))": false,
           "(width >= calc(1px + 1%))": false,
           "(resolution >= calc(sign(50%) * 1dpi))": false,
+          "(50%)": false,
+          "not (50%)": false,
+          "not (0)": false,
         }).forEach(([query, expected]) => {
           const { expression, mediaScope } = parseMediaQuery(query);
           const context = new adapt_exprs.Context(mediaScope, 800, 600, 16, 20);
