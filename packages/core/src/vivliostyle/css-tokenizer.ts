@@ -40,8 +40,9 @@ export function escapeParseSingle(str: string): string {
 }
 
 export function escapeParse(str: string): string {
+  // An escaped newline in a string is removed (Issue #2531)
   return str.replace(
-    /\\([0-9a-fA-F]{1,6}(\r\n|[ \n\r\t\f])?|[^0-9a-fA-F\n\r])/g,
+    /\\([0-9a-fA-F]{1,6}(\r\n|[ \n\r\t\f])?|\r\n|[^0-9a-fA-F])/g,
     escapeParseSingle,
   );
 }
@@ -1534,8 +1535,13 @@ export class Tokenizer {
         case Action.INVALID:
           if (isNaN(charCode)) {
             tokenText = input.substring(tokenPosition, position);
-            // unclosed comment `/***[EOF]`, unclosed string `"**[EOF]`
-            tokenType = TokenType.EOF;
+            if (tokenType === TokenType.STR) {
+              // unclosed string `"**[EOF]` ends here (Issue #2576, #2577)
+              tokenText = escapeParse(tokenText);
+            } else {
+              // unclosed comment `/***[EOF]`
+              tokenType = TokenType.EOF;
+            }
           } else if (actions === actionsNormal && tokenType === TokenType.EOF) {
             tokenType = TokenType.INVALID;
             tokenPosition = position;
