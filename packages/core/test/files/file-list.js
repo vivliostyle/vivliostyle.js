@@ -1801,6 +1801,11 @@ module.exports = [
         title: "::first-line line-height on the first line box (PR #2203)",
       },
       {
+        file: "first-line-in-undivided-boxes.html",
+        title:
+          "::first-line in inline-block, float, flex, grid and table (Issue #2499)",
+      },
+      {
         file: "first-line-next-block-pushed.html",
         title:
           "Block after ::first-line is not pushed to the next page (PR #2205)",

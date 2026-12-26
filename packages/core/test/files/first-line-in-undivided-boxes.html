@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>::first-line in inline-block, float, flex, grid and table (Issue #2499)</title>
+    <style>
+      @page {
+        size: 480px 720px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      td,
+      th {
+        padding: 0 8px 0 0;
+        text-align: left;
+      }
+      table {
+        clear: both;
+        margin-bottom: 8px;
+      }
+      .line::first-line,
+      .lines p::first-line {
+        color: red;
+        font-size: 125%;
+      }
+      .letter::first-letter {
+        color: blue;
+        font-size: 200%;
+      }
+      .narrow {
+        width: 130px;
+      }
+      .inline-block {
+        display: inline-block;
+      }
+      .flex {
+        display: flex;
+      }
+      .grid {
+        display: grid;
+      }
+      .float {
+        float: left;
+      }
+      .absolute {
+        position: absolute;
+        top: 32px;
+        right: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <p>In each box only the first line is red and large.</p>
+    <p>Text <span class="inline-block line">first<br />second</span> text</p>
+    <p>
+      <span class="inline-block narrow line letter">first words in an inline block</span>
+      text
+    </p>
+    <p>
+      <span class="inline-block line">
+        first <span style="font-size: 1.5em">1.5em</span><br />
+        second <span style="font-size: 1.5em">1.5em</span>
+      </span>
+    </p>
+    <div class="float line">first<br />second</div>
+    <div class="float narrow lines">
+      <p>first words in a float</p>
+      <p>first words in a float</p>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th class="narrow line">First words in a header</th>
+          <th class="line">First<br />second</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="narrow line">first words in a cell</td>
+          <td class="lines"><p>first<br />second</p></td>
+        </tr>
+        <tr>
+          <td class="line" style="height: 60px">
+            first<br />second
+            <div style="height: 20%; background: #ddd"></div>
+          </td>
+          <td class="line">first<br />second</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="flex">
+      <div class="line letter">first<br />second</div>
+      <div class="narrow lines">
+        <p>first words in a flex item</p>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="narrow line">first words in a grid item</div>
+    </div>
+    <div class="absolute narrow line"><b>first</b> words in a positioned box</div>
+  </body>
+</html>

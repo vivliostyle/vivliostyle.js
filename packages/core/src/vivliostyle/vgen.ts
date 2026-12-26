@@ -3695,7 +3695,11 @@ export class ViewFactory
           ? footnotePolicy
           : null;
       const firstPseudo = computedStyle["x-first-pseudo"] as Css.Int;
-      if (firstPseudo) {
+      if (
+        firstPseudo &&
+        // The browser finds the first line in such a box (Issue #2499)
+        !(firstPseudo.num > 0 && LayoutHelper.isInUndividedBox(nodeContext))
+      ) {
         const outerPseudo = nodeContext.parent
           ? nodeContext.parent.firstPseudo
           : null;
@@ -5308,6 +5312,9 @@ export class ViewFactory
               this.viewNode as HTMLElement,
               parent as HTMLElement,
             );
+            if (LayoutHelper.isInUndividedBox(nodeContext)) {
+              LayoutHelper.useNativeFirstLine(this.viewNode as HTMLElement);
+            }
           }
 
           // Fix overflow caused by forced column breaks
@@ -6944,6 +6951,10 @@ export class ViewFactory
     // Inline ancestors can be reused outside ::first-letter. Keep the
     // relative unit so each fragment resolves it against its own parent.
     if (this.nodeContext?.parent?.firstPseudo?.count === 0) return null;
+    // The font size may differ between the first line and the others.
+    if (LayoutHelper.hasNativeFirstLine(this.nodeContext?.parent?.viewNode)) {
+      return null;
+    }
     const parentStyle = this.getParentViewStyle();
     const parentFontSize = this.getParentComputedMetrics(parentStyle).fontSize;
 

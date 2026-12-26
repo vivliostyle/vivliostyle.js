@@ -1031,6 +1031,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     }
     let checkPoints: Vtree.RenderedNodeContext[] = [];
     const sourceNode = position.sourceNode;
+    const viewNode = position.viewNode;
     const frame: Task.Frame<Vtree.NodeContext> = Task.newFrame(
       "buildDeepElementView",
     );
@@ -1117,6 +1118,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       .then(() => {
         if (checkPoints.length > 0) {
           this.postLayoutBlock(position, checkPoints);
+        }
+        if (viewNode.nodeType === 1) {
+          LayoutHelper.useNativeFirstLinesIn(viewNode as Element);
         }
         frame.finish(position);
       });
