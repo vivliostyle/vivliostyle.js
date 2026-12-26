@@ -2721,6 +2721,15 @@ module.exports = [
         file: "float-in-table.html",
         title: "Floats directly in tables (Issue #2695, #2542)",
       },
+      {
+        file: "float-negative-margin-parent.html",
+        title: "Floats in blocks with negative margins (Issue #2569)",
+      },
+      {
+        file: "float-negative-margin-parent-vertical.html",
+        title:
+          "Floats in blocks with negative margins in vertical writing mode (Issue #2569)",
+      },
     ],
   },
   {
