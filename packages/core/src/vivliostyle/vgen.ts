@@ -2501,6 +2501,7 @@ export class ViewFactory
       let style = styles[i];
       if (
         styledElements[i].localName === "table" &&
+        styledElements[i].namespaceURI === Base.NS.XHTML &&
         /^-(webkit|moz)-/i.test(
           CssCascade.getProp(props, "text-align")?.value.toString(),
         )
