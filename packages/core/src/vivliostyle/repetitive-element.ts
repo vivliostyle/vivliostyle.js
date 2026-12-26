@@ -135,6 +135,8 @@ export class RepetitiveElements
   enableSkippingFooter: boolean = true;
   enableSkippingHeader: boolean = true;
   doneInitialLayout: boolean = false;
+  /** Whether the header is not repeated because it is too tall */
+  isHeaderReleased: boolean = false;
   firstContentSourceNode: Element | null = null;
   lastContentSourceNode: Element | null = null;
   private affectedNodeCache: {
@@ -193,6 +195,33 @@ export class RepetitiveElements
       );
       this.footerViewNode = null;
     }
+  }
+
+  /**
+   * Treat the header as normal rows, not repeated, if it is taller than half of
+   * the page or column. Otherwise there can be no space for the first row, and
+   * all rows are lost. (Issue #2890)
+   * @returns whether the table has to be laid out again as a whole
+   */
+  releaseTallHeader(column: LayoutType.Column): boolean {
+    const columnHeight = Math.abs(column.afterEdge - column.beforeEdge);
+    if (
+      !this.headerNodePosition ||
+      this.headerHeight <= columnHeight / 2 ||
+      // As a normal row, it would not be at the start of the table.
+      this.firstContentSourceNode?.compareDocumentPosition(
+        this.headerSourceNode,
+      ) === Node.DOCUMENT_POSITION_FOLLOWING
+    ) {
+      return false;
+    }
+    this.isHeaderReleased = true;
+    this.headerNodePosition = null;
+    this.headerSourceNode = null;
+    this.headerHeight = 0;
+    this.firstContentSourceNode = null;
+    this.doneInitialLayout = false;
+    return true;
   }
 
   prepareLayoutFragment() {

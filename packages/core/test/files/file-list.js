@@ -2458,6 +2458,10 @@ module.exports = [
         title: "Divided table row below a page float (Issue #2882)",
       },
       {
+        file: "table/tall-header.html",
+        title: "Tables with a tall header (Issue #2890)",
+      },
+      {
         file: "table/rules-attribute.html",
         title: "rules and border attributes of tables (Issue #2515)",
       },

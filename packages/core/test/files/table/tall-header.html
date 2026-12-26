@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tables with a tall header (Issue #2890)</title>
+    <style>
+      @page {
+        size: 260px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .next {
+        break-before: page;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid;
+        padding: 2px;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+  <body>
+    <table>
+      <thead><tr><th>h1<br />h2<br />h3<br />h4<br />h5<br />h6<br />h7<br />h8<br />h9<br />h10<br />h11<br />h12</th></tr></thead>
+      <tbody><tr><td>a1<br />a2<br />a3</td></tr><tr><td>b1<br />b2<br />b3</td></tr></tbody>
+    </table>
+    <p>The header leaves no space for a row.</p>
+    <p class="next">The header is taller than the page, and there is a footer.</p>
+    <table>
+      <thead><tr><th>Head</th></tr><tr><th>h1<br />h2<br />h3<br />h4<br />h5<br />h6<br />h7<br />h8<br />h9<br />h10<br />h11<br />h12<br />h13<br />h14<br />h15<br />h16<br />h17<br />h18</th></tr></thead>
+      <tfoot><tr><td>Foot</td></tr></tfoot>
+      <tbody><tr><td>a1<br />a2<br />a3</td></tr><tr><td>b1<br />b2<br />b3</td></tr></tbody>
+    </table>
+    <p class="next">This header is repeated.</p>
+    <table>
+      <thead><tr><th>h1<br />h2<br />h3<br />h4</th></tr></thead>
+      <tbody><tr><td>a1<br />a2<br />a3<br />a4<br />a5<br />a6<br />a7<br />a8<br />a9<br />a10<br />a11<br />a12</td></tr><tr><td>b1<br />b2<br />b3</td></tr></tbody>
+    </table>
+  </body>
+</html>

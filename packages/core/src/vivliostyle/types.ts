@@ -978,6 +978,7 @@ export namespace RepetitiveElement {
     enableSkippingFooter: boolean;
     enableSkippingHeader: boolean;
     doneInitialLayout: boolean;
+    isHeaderReleased: boolean;
     firstContentSourceNode: Element | null;
     lastContentSourceNode: Element | null;
     allowInsertRepeatitiveElements: boolean;
@@ -987,6 +988,7 @@ export namespace RepetitiveElement {
     setHeaderNodeContext(nodeContext: Vtree.NodeContext): void;
     setFooterNodeContext(nodeContext: Vtree.NodeContext): void;
     updateHeight(column: Layout.Column): void;
+    releaseTallHeader(column: Layout.Column): boolean;
     prepareLayoutFragment(): void;
     appendHeaderToFragment(
       rootNodeContext: Vtree.ElementNodeContext,
