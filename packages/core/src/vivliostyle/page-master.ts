@@ -184,10 +184,8 @@ export class PageMaster<
       Css.ident.relative,
       0,
     );
-    this.specified["overflow"] = new CssCascade.CascadeValue(
-      Css.ident.visible,
-      0,
-    );
+    this.specified["overflow-x"] = this.specified["overflow-y"] =
+      new CssCascade.CascadeValue(Css.ident.visible, 0);
   }
 
   override createInstance(
@@ -1957,7 +1955,8 @@ export const passPreProperties = [
   "outline-color",
   "outline-width",
   "outline-offset",
-  "overflow",
+  "overflow-x",
+  "overflow-y",
   "visibility",
 ];
 

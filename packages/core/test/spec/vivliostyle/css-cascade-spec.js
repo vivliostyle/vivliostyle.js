@@ -3613,6 +3613,22 @@ describe("css-cascade", function () {
       }
     });
 
+    it("keeps an engine expression in overflow (Issue #2748)", function () {
+      const expression = '-epubx-expr(page-number == 1 ? "visible" : "hidden")';
+      const style = {
+        overflow: createCascadeValue(`var(--missing, ${expression})`),
+      };
+      applyVarFilter(
+        style,
+        document.createElement("div"),
+        null,
+        adapt_cssvalid.baseValidatorSet(),
+      );
+      for (const name of ["overflow-x", "overflow-y"]) {
+        expect(style[name].value.toString()).toMatch(/^-epubx-expr\(/);
+      }
+    });
+
     describe("@property (Issue #2607)", function () {
       function register() {
         const validatorSet = adapt_cssvalid.baseValidatorSet();
@@ -4042,8 +4058,6 @@ describe("css-cascade", function () {
       var style = {
         "--pos": createCascadeValue("15mm 12.6mm"),
         "background-position": createCascadeValue("var(--pos)"),
-        overflow: createCascadeValue("var(--ov)"),
-        "--ov": createCascadeValue("hidden"),
       };
 
       applyVarFilter(style, element, null, validatorSet);
@@ -4052,10 +4066,6 @@ describe("css-cascade", function () {
       expect(style["background-position"].value.toString()).toBe("15mm 12.6mm");
       expect(style["background-position-x"]).toBeUndefined();
       expect(style["background-position-y"]).toBeUndefined();
-      expect(style.overflow).toBeDefined();
-      expect(style.overflow.value.toString()).toBe("hidden");
-      expect(style["overflow-x"]).toBeUndefined();
-      expect(style["overflow-y"]).toBeUndefined();
     });
   });
 

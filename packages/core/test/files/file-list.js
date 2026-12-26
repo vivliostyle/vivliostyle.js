@@ -2315,6 +2315,11 @@ module.exports = [
         title: "Clipped content that is longer than the page (Issue #2441)",
       },
       {
+        file: "overflow-shorthand-precedence.html",
+        title:
+          "Precedence of overflow, overflow-x and overflow-y (Issue #2748)",
+      },
+      {
         file: "overflow-hidden-page-break.html",
         title: "Page breaks in boxes with overflow: hidden (Issue #2746)",
       },

@@ -1835,7 +1835,6 @@ export class Styler implements AbstractStyler {
 export const columnProps = ["column-count", "column-width", "column-fill"];
 
 const overflowProps = [
-  "overflow",
   "overflow-x",
   "overflow-y",
   "overflow-block",

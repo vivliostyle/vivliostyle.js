@@ -339,7 +339,7 @@ function markerElementTarget(
       return null;
     }
     if (
-      ["overflow", "overflow-x", "overflow-y"].some(
+      ["overflow-x", "overflow-y"].some(
         (name) =>
           (value(style, name) ?? Css.ident.visible) !== Css.ident.visible,
       )
@@ -926,6 +926,12 @@ function giveWayToFirstLetter(
   }
 }
 
+function isScrollContainer(computedStyle: { [key: string]: Css.Val }): boolean {
+  return ["overflow-x", "overflow-y"].some((name) =>
+    /^(hidden|auto|scroll|overlay)$/i.test(String(computedStyle[name])),
+  );
+}
+
 /**
  * Browsers do not divide a scroll container between columns, but move it to
  * the next column as a whole. Clip the content of an in-flow block without
@@ -943,11 +949,7 @@ function makeScrollContainerDivisible(
     nodeContext.inline ||
     nodeContext.floatSide ||
     atomicInlineTags.has((nodeContext.sourceNode as Element).localName) ||
-    !["overflow-x", "overflow-y"].some((name) =>
-      /\b(hidden|auto|scroll)\b/i.test(
-        String(computedStyle[name] ?? computedStyle["overflow"]),
-      ),
-    ) ||
+    !isScrollContainer(computedStyle) ||
     Display.isListItem(nodeContext.display) ||
     !/^(block|flow-root)$/.test(
       Display.normalizeDisplay(computedStyle["display"]),
@@ -3534,7 +3536,7 @@ export class ViewFactory
         display,
         position,
         floatSide,
-        computedStyle["overflow"] as Css.Ident,
+        isScrollContainer(computedStyle) ? Css.ident.hidden : null,
         writingMode,
         parentWritingMode,
         isMultiColumn || isFlowRoot,
