@@ -296,6 +296,10 @@ module.exports = [
         file: "css-parse-error/url-escaped-quotes.html",
         title: "Escaped quotation marks in url() (Issue #2785)",
       },
+      {
+        file: "css-parse-error/comment-delimiters.html",
+        title: "<!-- and --> in style sheets (Issue #2563)",
+      },
     ],
   },
   {
