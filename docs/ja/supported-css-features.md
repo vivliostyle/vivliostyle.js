@@ -498,6 +498,14 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
   - `img`、`input[type=image]`、`video`（ポスター画像に適用）要素と before/after 擬似要素のコンテンツのみサポートします。背景画像、リスト画像、ボーダー画像などはサポートしません。
   - ベクター画像（SVG など）にもラスター画像と同様に適用されます。この挙動は仕様記載と異なります。
 
+### [CSS Shapes 1](https://www.w3.org/TR/css-shapes-1/)
+
+- [shape-outside](https://www.w3.org/TR/css-shapes-1/#shape-outside-property)
+  - 画像を使う場合、その画像がビューアーと異なるサーバーにあるときは、ビューアーからの利用がそのサーバーで許可されている（CORS）必要があります。
+  - フロートがページまたは段より高い場合や、ブラウザが置く位置とフロートの位置が異なる場合、テキストは形状ではなくフロートのボックスに沿って回り込みます。
+- [shape-margin](https://www.w3.org/TR/css-shapes-1/#shape-margin-property)
+- [shape-image-threshold](https://www.w3.org/TR/css-shapes-1/#shape-image-threshold-property)
+
 ### [CSS Fonts 3](https://www.w3.org/TR/css-fonts-3/)
 
 - [font-family](https://www.w3.org/TR/css-fonts-3/#propdef-font-family)

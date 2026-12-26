@@ -498,6 +498,14 @@ See also: [Values - Supported color values](#values)
   - Only supported for content of `img`, `input[type=image]` and `video` (applied to poster images) elements and before/after pseudoelements. Other images such as background images, list images or border images are not supported.
   - The property is applied to vector images such as SVG, as well as raster images. This behavior is different from what the spec specifies.
 
+### [CSS Shapes 1](https://www.w3.org/TR/css-shapes-1/)
+
+- [shape-outside](https://www.w3.org/TR/css-shapes-1/#shape-outside-property)
+  - The server of an image has to allow its use by the viewer (CORS), if it is not the server of the viewer.
+  - Text wraps around the box of the float instead of the shape if the float is taller than the page or column, or if the browser would place it at a different position.
+- [shape-margin](https://www.w3.org/TR/css-shapes-1/#shape-margin-property)
+- [shape-image-threshold](https://www.w3.org/TR/css-shapes-1/#shape-image-threshold-property)
+
 ### [CSS Fonts 3](https://www.w3.org/TR/css-fonts-3/)
 
 - [font-family](https://www.w3.org/TR/css-fonts-3/#propdef-font-family)

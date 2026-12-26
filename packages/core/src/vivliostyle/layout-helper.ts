@@ -1418,6 +1418,53 @@ export function isCssFloat(node: Node | null): boolean {
   return !!node && isCssOutOfFlow(node) && !isPositionedOutOfFlow(node);
 }
 
+const FLOAT_SPACER_ATTR = "data-viv-float-spacer";
+const floatsBySpacer = new WeakMap<Element, HTMLElement>();
+
+/**
+ * Set the float that putFloatsInSpacers() moves into the spacer at its place.
+ */
+export function setFloatOfSpacer(spacer: Element, float: Element): void {
+  spacer.setAttribute(FLOAT_SPACER_ATTR, "");
+  floatsBySpacer.set(spacer, float as HTMLElement);
+}
+
+/**
+ * Move floats, which are absolutely positioned during the layout, into their
+ * spacers, which are floats of the browser, when the layout of a page is
+ * finished. The browser then paints text over them, not behind them.
+ */
+export function putFloatsInSpacers(
+  container: Element,
+  clientLayout: Vtree.ClientLayout,
+): void {
+  for (const spacer of container.querySelectorAll<HTMLElement>(
+    `[${FLOAT_SPACER_ATTR}]`,
+  )) {
+    const float = floatsBySpacer.get(spacer);
+    if (!container.contains(float) || spacer.style.display === "none") {
+      // The spacer is hidden if the browser cannot put it where the float is.
+      continue;
+    }
+    const { style } = float;
+    if (spacer.style.getPropertyValue("shape-outside")) {
+      // The border box of the spacer is that of the float, not its margin box.
+      const spacerStyle = clientLayout.getElementComputedStyle(spacer);
+      for (const side of ["top", "right", "bottom", "left"]) {
+        const inset =
+          parseFloat(spacerStyle.getPropertyValue(`border-${side}-width`)) +
+          parseFloat(spacerStyle.getPropertyValue(`padding-${side}`));
+        style.setProperty(`margin-${side}`, `${-inset}px`);
+      }
+    }
+    style.setProperty("position", "static");
+    style.setProperty("float", "left");
+    spacer.appendChild(float);
+    // The spacer has content of the document now.
+    spacer.removeAttribute(SPECIAL_ATTR);
+  }
+}
+
 /**
  * Check if element has position:fixed. Used to identify running elements
  * (position:running() rendered as position:fixed) without matching
