@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Font-relative lengths in the background of the body (Issue #2617)
+    </title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      html {
+        font-size: 20px;
+      }
+      body {
+        margin: 0;
+        font-size: 200%;
+        line-height: 1;
+        background: linear-gradient(lime, lime) no-repeat;
+        background-position: 0 2em;
+        background-size: 100% calc(1em + 0px);
+      }
+      p {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <p>First line</p>
+    <p>Second line</p>
+    <p>Green line</p>
+    <p>Fourth line</p>
+  </body>
+</html>

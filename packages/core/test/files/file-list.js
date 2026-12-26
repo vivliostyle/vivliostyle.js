@@ -346,6 +346,11 @@ module.exports = [
         title:
           "background-position longhands on the root background (Issue #2116)",
       },
+      {
+        file: "body-background-font-relative.html",
+        title:
+          "Font-relative lengths in the background of the body (Issue #2617)",
+      },
       { file: "filter_property.html", title: "Filter property (Issue #220)" },
       { file: "image-resolution.html", title: "image-resolution (PR #260)" },
       { file: "svg_properties.html", title: "SVG properties (PR #296)" },
