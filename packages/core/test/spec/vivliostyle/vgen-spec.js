@@ -170,7 +170,12 @@ describe("vgen", function () {
         ["<p id=a class=inline-block>A</p>", false],
         ["text <p id=a class=block>A</p>", true],
         ["<b>text</b><ruby id=a class=ruby>A</ruby>", true],
-        ["<img><p id=a class=block>A</p>", true],
+        ["<img><p id=a class=block>A</p>", false],
+        ["<b><img></b>text", false],
+        ["<br>text", false],
+        ["<img class=contents>text", true],
+        ["<picture class=inline><img></picture>text", false],
+        ["<picture class=inline><img class=inline/left></picture>text", true],
         ["<p id=a class=block/left>F</p>text", true],
         ["<q data-before=x><ruby id=a class=ruby>A</ruby></q>", true],
         ["<b data-after=x></b><ruby id=a class=ruby>A</ruby>", true],
@@ -216,6 +221,7 @@ describe("vgen", function () {
         ["text <p id=a class=block>A</p>", true, []],
         ["<ruby id=a class=ruby>A<rt>a</rt></ruby>", true, []],
         ["<b id=a class=inline-block>A</b>", true, []],
+        ["<img>text", true, []],
       ]) {
         expect(getFirstPseudoBoxes("first-line", html))
           .withContext(html)

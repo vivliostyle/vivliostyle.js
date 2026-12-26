@@ -461,6 +461,11 @@ module.exports = [
         file: "font-variation-settings.html",
         title: "font-variation-settings in @font-face (PR #1694)",
       },
+      {
+        file: "font-values-rules.html",
+        title:
+          "@font-feature-values and @font-palette-values (Issue #2469, Issue #2480)",
+      },
       { file: "font_property.html", title: "Font property (PR #301)" },
       {
         file: "relative-font-keywords-root.html",
@@ -1749,19 +1754,29 @@ module.exports = [
           "::first-letter after punctuation in another inline element (Issue #1578, Issue #2698)",
       },
       {
-        file: "first-letter-nested.html",
-        title:
-          "::first-letter inside a nested block or ruby (Issue #2431, Issue #2623)",
-      },
-      {
         file: "first-letter-in-inline.html",
         title:
           "::first-letter in inline elements with their own style (Issue #2514)",
       },
       {
+        file: "first-letter-nested.html",
+        title:
+          "::first-letter inside a nested block or ruby (Issue #2431, Issue #2623)",
+      },
+      {
+        file: "first-letter-after-atomic-inline.html",
+        title:
+          "::first-letter after images and line breaks, and in textarea (Issue #2513, Issue #2547)",
+      },
+      {
         file: "first-line-nested.html",
         title:
           "::first-line inside a nested block or starting with ruby (Issue #2432, Issue #2486)",
+      },
+      {
+        file: "first-letter-line-in-table-cells.html",
+        title:
+          "::first-letter and ::first-line in table cells (Issue #2507, Issue #2548)",
       },
       {
         file: "env-doc-title.html",
@@ -2206,6 +2221,15 @@ module.exports = [
         file: "clipped-content.html",
         title: "Clipped content that is longer than the page (Issue #2441)",
       },
+      {
+        file: "overflow-hidden-page-break.html",
+        title: "Page breaks in boxes with overflow: hidden (Issue #2746)",
+      },
+      {
+        file: "overflow-hidden-page-break-vertical.html",
+        title:
+          "Page breaks in boxes with overflow: hidden in vertical writing mode (Issue #2746)",
+      },
     ],
   },
   {
@@ -2563,6 +2587,14 @@ module.exports = [
         file: "clear-after-wrapped-text-vertical.html",
         title:
           "Clearance after text wrapped beside a float in vertical writing mode (Issue #2800)",
+      },
+      {
+        file: "br-clear.html",
+        title: "clear on br (Issue #2447)",
+      },
+      {
+        file: "br-clear-vertical.html",
+        title: "clear on br in vertical writing mode (Issue #2447)",
       },
       {
         file: "clearance-margins.html",

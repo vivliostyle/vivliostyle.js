@@ -15,6 +15,7 @@
  * along with Vivliostyle.js.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import * as task from "../../../src/vivliostyle/task";
 import * as layout from "../../../src/vivliostyle/layout";
 import * as layoutHelper from "../../../src/vivliostyle/layout-helper";
 import * as table from "../../../src/vivliostyle/table";
@@ -38,6 +39,7 @@ describe("table", function () {
       );
       checkPoint.viewNode = checkPoint.sourceNode;
       column = {
+        maybePeelOff: (nodeContext) => task.newResult(nodeContext),
         postLayoutBlock: jasmine.createSpy("postLayoutBlock"),
         layoutConstraint: {
           allowLayout: jasmine.createSpy("allowLayout").and.returnValue(true),
