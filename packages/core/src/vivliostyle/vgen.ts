@@ -823,6 +823,7 @@ function giveWayToFirstLetter(
   const isUnset = (name: string, noneValue: string) =>
     !letterStyle[name] ||
     CssCascade.hasKeywordName(letterStyle[name], "initial") ||
+    CssCascade.hasKeywordName(letterStyle[name], "unset") ||
     CssCascade.hasKeywordName(letterStyle[name], noneValue);
   const hasBackground =
     !isUnset("background-color", "transparent") ||
