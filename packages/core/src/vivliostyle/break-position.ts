@@ -30,7 +30,7 @@ export abstract class AbstractBreakPosition
   implements Layout.AbstractBreakPosition
 {
   isContentOverflown: boolean = false;
-  isForced: boolean = false;
+  forcedBreakType: string | null = null;
 
   abstract findAcceptableBreak(
     column: Layout.Column,
@@ -110,7 +110,7 @@ export class EdgeBreakPosition
     if (!this.isEdgeUpdated) {
       throw new Error("EdgeBreakPosition.prototype.updateEdge not called");
     }
-    if (this.isForced) {
+    if (this.forcedBreakType) {
       return this.overflows ? 3 : 0;
     }
     const preferDropping =
@@ -129,7 +129,7 @@ export class EdgeBreakPosition
     );
     const edgeAtForcedBreak = this.calculateEdgeAtForcedBreak(column);
     if (!isNaN(edgeAtForcedBreak)) {
-      this.isForced = true;
+      this.forcedBreakType = column.pageBreakType;
       this.edge = edgeAtForcedBreak + clonedPaddingBorder;
       this.isEdgeUpdated = true;
       return;

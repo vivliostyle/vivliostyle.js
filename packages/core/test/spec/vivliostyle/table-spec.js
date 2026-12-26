@@ -286,30 +286,43 @@ describe("table", function () {
       ]);
     });
 
+    /** The break in a row whose cells are broken at the forced breaks */
+    function createBreakInRow(...forcedBreakTypes) {
+      const cells = forcedBreakTypes.map((forcedBreakType) => ({
+        cellNodeContext: {
+          breakPenalty: 1,
+          sourceNode: document.createElement("td"),
+        },
+        findAcceptableBreakPosition: () => ({
+          breakPosition: { forcedBreakType, getMinBreakPenalty: () => 0 },
+        }),
+      }));
+      return new table.InsideTableRowBreakPosition(
+        0,
+        { breakPenalty: 1 },
+        {
+          getRowByIndex: () => null,
+          getCellsFallingOnRow: () => cells,
+          getCellFragmentOfCell: (cell) => cell,
+        },
+      );
+    }
+
     it("does not avoid a forced break in a cell of the row", function () {
-      const penaltyOf = (isForced) => {
-        const cell = {
-          cellNodeContext: {
-            breakPenalty: 1,
-            sourceNode: document.createElement("td"),
-          },
-        };
-        const breakPosition = new table.InsideTableRowBreakPosition(
-          0,
-          { breakPenalty: 1 },
-          {
-            getRowByIndex: () => null,
-            getCellsFallingOnRow: () => [cell],
-            getCellFragmentOfCell: (c) => c,
-          },
-        );
-        breakPosition.acceptableCellBreakPositions = [
-          { breakPosition: { isForced, getMinBreakPenalty: () => 0 } },
-        ];
-        return breakPosition.getMinBreakPenalty();
+      expect(createBreakInRow("page", null).getMinBreakPenalty()).toBe(0);
+      expect(createBreakInRow(null, null).getMinBreakPenalty()).toBe(2);
+    });
+
+    it("tells the column the strongest forced break in the cells", function () {
+      const breakTypeInCells = (...forcedBreakTypes) => {
+        const column = { pageBreakTypeInCells: null };
+        createBreakInRow(...forcedBreakTypes).breakPositionChosen(column);
+        return column.pageBreakTypeInCells;
       };
-      expect(penaltyOf(true)).toBe(0);
-      expect(penaltyOf(false)).toBe(2);
+      expect(breakTypeInCells(null, null)).toBeNull();
+      expect(breakTypeInCells(null, "column")).toBe("column");
+      expect(breakTypeInCells("page", "column", null)).toBe("page");
+      expect(breakTypeInCells("column", "recto")).toBe("recto");
     });
 
     it("passes the break after the last row to the table", function () {

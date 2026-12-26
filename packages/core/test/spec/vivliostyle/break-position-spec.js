@@ -203,6 +203,7 @@ describe("break-position", function () {
       const bp = new BreakPosition.EdgeBreakPosition(position, null, false, 0);
       const nodeContext = bp.findAcceptableBreak(column, 0);
       expect(bp.overflows).toBe(nodeContext === null);
+      expect(bp.forcedBreakType).toBe("page");
       return nodeContext === position;
     }
 

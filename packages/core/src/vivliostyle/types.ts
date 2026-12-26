@@ -107,8 +107,8 @@ export namespace Layout {
      * #2708)
      */
     isContentOverflown: boolean;
-    /** At a forced break in a table cell */
-    isForced: boolean;
+    /** The value of the forced break, if in a table cell */
+    forcedBreakType: string | null;
     /**
      * @return break position, if found
      */
@@ -184,6 +184,8 @@ export namespace Layout {
     overflown: boolean;
     breakPositions: BreakPosition[];
     pageBreakType: string | null;
+    /** The value of the forced break in the cells of the broken table row */
+    pageBreakTypeInCells: string | null;
     forceNonfitting: boolean;
     pushedOutByStartMargin: boolean;
     leftFloatEdge: number;

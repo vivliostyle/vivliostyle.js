@@ -533,6 +533,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   overflown: boolean = false;
   breakPositions: BreakPosition.BreakPosition[] = [];
   pageBreakType: string | null = null;
+  pageBreakTypeInCells: string | null = null;
   forceNonfitting: boolean = true;
   pushedOutByStartMargin: boolean = false;
   leftFloatEdge: number = 0; // bottom of the bottommost left float
@@ -8204,6 +8205,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
 
     // ------ init backtracking list -----
     this.breakPositions = [];
+    this.pageBreakTypeInCells = null;
     this.nodeContextOverflowingDueToRepetitiveElements = null;
 
     // ------- fill the column -------------

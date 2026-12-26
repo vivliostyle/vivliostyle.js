@@ -191,6 +191,17 @@ export class TableCaptionView {
   ) {}
 }
 
+/**
+ * The value of the forced break that the cells are broken at, if any
+ */
+function getForcedBreakTypeInCells(
+  cellBreakPositions: Layout.BreakPositionAndNodeContext[],
+): string | null {
+  return cellBreakPositions
+    .map((bp) => bp.breakPosition.forcedBreakType)
+    .reduce(Break.resolveEffectiveBreakValue, null);
+}
+
 export class BetweenTableRowBreakPosition
   extends BreakPosition.EdgeBreakPosition
 {
@@ -278,6 +289,12 @@ export class BetweenTableRowBreakPosition
     return this.acceptableCellBreakPositions;
   }
 
+  override breakPositionChosen(column: Layout.Column): void {
+    column.pageBreakTypeInCells = getForcedBreakTypeInCells(
+      this.getAcceptableCellBreakPositions(),
+    );
+  }
+
   private getRowIndex(): number {
     if (this.rowIndex != null) {
       return this.rowIndex;
@@ -350,8 +367,9 @@ export class InsideTableRowBreakPosition
 
     const breakPositions = this.getAcceptableCellBreakPositions();
     const cellFragments = this.getCellFragments();
+    this.forcedBreakType = getForcedBreakTypeInCells(breakPositions);
     // `break-inside: avoid` does not prevent a forced break.
-    if (!breakPositions.some((bp) => bp.breakPosition.isForced)) {
+    if (!this.forcedBreakType) {
       penalty += this.beforeNodeContext.breakPenalty;
       penalty += Math.max(
         0,
@@ -405,6 +423,12 @@ export class InsideTableRowBreakPosition
       );
     }
     return this.acceptableCellBreakPositions;
+  }
+
+  override breakPositionChosen(column: Layout.Column): void {
+    column.pageBreakTypeInCells = getForcedBreakTypeInCells(
+      this.getAcceptableCellBreakPositions(),
+    );
   }
 
   private getCellFragments() {
