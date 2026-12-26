@@ -48,6 +48,11 @@ describe("css-tokenizer", function () {
       ["NUM", 10, ""],
       ["NUM", 0.5, ""],
     ]);
+    // Not an exponent without a digit after the dot, and invalid in `An+B`
+    expect(tokensOf("3.e+2px")[0]).toEqual(["NUMERIC", 3, "e"]);
+    expect(tokensOf("3.e2px")).toEqual([["NUMERIC", 3, "e2px"]]);
+    expect(tokensOf("1e0n")).toEqual([["NUMERIC", 1, "e0n"]]);
+    expect(tokensOf("1e10n")).toEqual([["NUMERIC", 1, "e10n"]]);
     expect(tokensOf("2em")).toEqual([["NUMERIC", 2, "em"]]);
     expect(tokensOf("2e+x")[0]).toEqual(["NUMERIC", 2, "e"]);
   });

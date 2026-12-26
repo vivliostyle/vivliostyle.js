@@ -48,7 +48,8 @@ export function escapeParse(str: string): string {
   );
 }
 
-const exponentRegExp = /e[+-]?\d+/iy;
+/** An exponent, but not in `1e0n`, which is not an integer in `An+B` */
+const exponentRegExp = /e[+-]?\d+(?![\dn])/iy;
 
 /**
  * @enum {number}
@@ -1746,7 +1747,7 @@ export class Tokenizer {
         case Action.UNIT: {
           const number = input.substring(tokenPosition, position);
           exponentRegExp.lastIndex = position;
-          if (!/e/i.test(number) && exponentRegExp.test(input)) {
+          if (!/e|\.$/i.test(number) && exponentRegExp.test(input)) {
             // exponent, not unit, e.g. `e+2` in `3e+2px`
             position = exponentRegExp.lastIndex;
             actions = actionsNumber;
