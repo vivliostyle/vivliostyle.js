@@ -354,6 +354,16 @@ describe("layout-helper", function () {
         `<span style="white-space: nowrap">${"long".repeat(20)} <b>text</b></span>`,
         false,
       ],
+      [
+        "raw text after an inline box that overflows",
+        `<b style="white-space: pre">${"long".repeat(20)}</b>text`,
+        false,
+      ],
+      [
+        "a forced break",
+        `a<div style="break-before: column">b</div><div style="break-before: column">c</div>`,
+        true,
+      ],
     ]) {
       it(`measures the end of a box with ${name}`, function () {
         const { layoutBox, clientLayout, multiColumn } = layoutMultiColumn({
@@ -377,6 +387,22 @@ describe("layout-helper", function () {
         layoutBox.remove();
       });
     }
+
+    it("measures a float that continues after its block", function () {
+      const { layoutBox, clientLayout, multiColumn } = layoutMultiColumn({
+        writingMode: "horizontal-tb",
+        direction: "ltr",
+      });
+      multiColumn.innerHTML = `${"<div>line</div>".repeat(5)}
+        <div><span style="float: left">${"line<br>".repeat(6)}</span>text</div>`;
+      expect(
+        adapt_layouthelper.checkIfBeyondColumnBreaks(
+          clientLayout.getElementClientRect(multiColumn.querySelector("span")),
+          "horizontal-tb",
+        ),
+      ).toBe(1);
+      layoutBox.remove();
+    });
 
     it("does not change a smaller specified size", function () {
       for (const [css, maxBlockSize] of [

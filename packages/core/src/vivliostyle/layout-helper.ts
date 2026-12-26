@@ -793,10 +793,10 @@ function isInPositionedBox(element: Element, ancestor: Element): boolean {
 function findLimitedMultiColumn(
   container: Element | null,
   measured: Element | null,
-): Element | null {
+): HTMLElement | null {
   const element =
     Base.browserType === "webkit" &&
-    container?.closest('[style*="max-block-size"]');
+    container?.closest<HTMLElement>('[style*="max-block-size"]');
   return element && !isInPositionedBox(measured, element) ? element : null;
 }
 
@@ -819,6 +819,15 @@ export function moveRectsInOverflowColumns(
     return rects;
   }
   const style = element.ownerDocument.defaultView.getComputedStyle(element);
+  if (
+    parseFloat(style.blockSize) + 1 < parseFloat(element.style.maxBlockSize) &&
+    !element.querySelector(
+      '[style*="break-before: column"], [style*="break-after: column"]',
+    )
+  ) {
+    // All content fits, so there are no columns beside the element.
+    return rects;
+  }
   const vertical = CssLogicalUtil.isVertical(style.writingMode);
   const reversed = CssLogicalUtil.isInlineReversed(
     style.writingMode,
@@ -847,9 +856,11 @@ export function moveRectsInOverflowColumns(
     const offset = startOf(rect) - contentStart;
     return offset > BIG_GAP / 2 ? 0 : Math.floor((offset + gap / 2) / pitch);
   };
-  // Content that overflows a line, e.g. in `pre`, is not in a later column.
+  // Content that overflows a line, e.g. in `pre`, is not in a later column than
+  // the block with the line. A float can continue after the end of its block.
   let lastIndex = Infinity;
   for (let e = measured; e && e !== element; e = e.parentElement) {
+    if (isCssOutOfFlow(e)) break;
     if (e.parentElement === element) {
       const indexes = Array.from(e.getClientRects()).map(indexOf);
       if (indexes.length > 0) lastIndex = Math.max(...indexes);
@@ -871,11 +882,9 @@ export function moveRectsInOverflowColumns(
  * element, moved to the later columns.
  */
 function getLastContentRects(multiColumn: Element): Vtree.ClientRect[] {
-  const range = multiColumn.ownerDocument.createRange();
   let node = multiColumn.lastChild;
   for (; node; node = node.previousSibling) {
-    range.selectNode(node);
-    const rects = Array.from(range.getClientRects());
+    const rects = Array.from(RangeClientRects.getClientRectsOfNode(node));
     if (rects.length > 0 && !isPositionedOutOfFlow(node)) {
       const measured = node.nodeType === 1 ? (node as Element) : multiColumn;
       return moveRectsInOverflowColumns(multiColumn, rects, measured);
