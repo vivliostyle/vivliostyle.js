@@ -949,7 +949,9 @@ function loadImages(
       override visitURL(url: Css.URL): Css.Val {
         const image = new Image();
         image.crossOrigin = crossOrigin;
-        fetchers.push(Net.loadElement(image, url.url));
+        fetchers.push(
+          Net.loadElement(image, Base.resolveWptResourceURL(url.url)),
+        );
         return url;
       }
     })(),

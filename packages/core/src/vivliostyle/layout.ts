@@ -2180,8 +2180,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       const insets = this.getComputedInsets(element);
       // Keep an auto or fixed block size. Percentages in the content must not be
       // resolved against the measured size (Issue #2713), and the block size of
-      // a table does not include its caption. A percentage of a specified size
-      // or its limits must not be resolved again after the box is positioned.
+      // a table does not include its caption. Percentages must not be resolved
+      // again after the box is positioned. (Issue #2865)
       const blockSizeProp =
         nodeContext.vertical !== this.vertical ||
         LayoutHelper.REPLACED_OR_CONTROL.test(element.localName)
@@ -2191,18 +2191,29 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             : "height";
       const setSize = (prop: string, size: number) => {
         const specified = Base.getCSSProperty(element, prop);
+        const relativeLimits = [`min-${prop}`, `max-${prop}`].filter((name) =>
+          Base.getCSSProperty(element, name).includes("%"),
+        );
         if (
           prop !== blockSizeProp ||
           (!/^(auto)?$/.test(specified) &&
-            [
-              specified,
-              Base.getCSSProperty(element, `min-${prop}`),
-              Base.getCSSProperty(element, `max-${prop}`),
-            ].some((value) => value.includes("%")))
+            (specified.includes("%") || relativeLimits.length > 0))
         ) {
           Base.setCSSProperty(element, prop, `${size}px`);
         }
+        for (const name of relativeLimits) {
+          Base.setCSSProperty(element, name, `${size}px`);
+        }
       };
+      const { style } = element as HTMLElement;
+      const computedStyle = this.clientLayout.getElementComputedStyle(element);
+      for (const side of ["top", "right", "bottom", "left"]) {
+        for (const name of [`margin-${side}`, `padding-${side}`]) {
+          if (style.getPropertyValue(name).includes("%")) {
+            style.setProperty(name, computedStyle.getPropertyValue(name));
+          }
+        }
+      }
       setSize("width", floatBox.x2 - floatBox.x1 - insets.left - insets.right);
       setSize("height", floatBox.y2 - floatBox.y1 - insets.top - insets.bottom);
       const isRelative =

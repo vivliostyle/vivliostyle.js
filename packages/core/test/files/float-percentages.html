@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Percentages of floats in a narrow box (Issue #2865)</title>
+    <style>
+      @page {
+        size: 400px 640px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      div {
+        width: 200px;
+        height: 80px;
+        margin-bottom: 20px;
+        background: lightgray;
+      }
+      .float {
+        float: left;
+        width: 60px;
+        background: lightgreen;
+      }
+      p {
+        margin: 20px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div>
+      <span class="float" style="margin: 10%">margin</span>Gray on all sides of
+      the green box
+    </div>
+    <div>
+      <span class="float" style="padding: 10%">padding</span>The green box is
+      half as wide as the gray one
+    </div>
+    <div>
+      <span class="float" style="min-width: 50%">min-width</span>The green box is
+      half as wide as the gray one
+    </div>
+    <div>
+      <span class="float" style="min-height: 50%">min-height</span>The green box
+      is half as high as the gray one
+    </div>
+    <div>
+      <span class="float" style="height: 100px; max-height: 50%"
+        >max-height</span
+      >The green box is half as high as the gray one
+    </div>
+    <div>
+      <span class="float" style="padding: 5%; shape-outside: border-box"
+        ><p>Text</p></span
+      >The green box is as high as the gray one
+    </div>
+  </body>
+</html>

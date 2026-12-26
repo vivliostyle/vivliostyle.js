@@ -1445,16 +1445,6 @@ export function putFloatsInSpacers(
       continue;
     }
     const { style } = float;
-    style.display = clientLayout.getElementComputedStyle(float).display;
-    for (const size of ["width", "height"]) {
-      // The size is fixed if it depends on a percentage.
-      if (style.getPropertyValue(`min-${size}`).includes("%")) {
-        style.setProperty(`min-${size}`, "0");
-      }
-      if (style.getPropertyValue(`max-${size}`).includes("%")) {
-        style.setProperty(`max-${size}`, "none");
-      }
-    }
     // Put the border box of the float on that of the spacer.
     const spacerStyle = clientLayout.getElementComputedStyle(spacer);
     for (const side of ["top", "right", "bottom", "left"]) {
@@ -1463,7 +1453,8 @@ export function putFloatsInSpacers(
         parseFloat(spacerStyle.getPropertyValue(`padding-${side}`));
       style.setProperty(`margin-${side}`, `${-inset}px`);
     }
-    style.position = "static";
+    style.setProperty("position", "static");
+    style.setProperty("float", "left");
     spacer.appendChild(float);
   }
 }
