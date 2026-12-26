@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page breaks in boxes with overflow: hidden (Issue #2746)</title>
+    <style>
+      @page {
+        size: 340px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p,
+      pre {
+        margin: 0;
+      }
+      pre {
+        font: inherit;
+        background: #eee;
+        overflow: auto;
+        border-radius: 10px;
+      }
+      .hidden {
+        overflow: hidden;
+        background: lightgreen;
+      }
+      .overflow-x {
+        overflow-x: auto;
+        background: silver;
+      }
+      .limited {
+        max-height: 40px;
+        overflow: auto;
+        background: pink;
+      }
+      .float {
+        float: left;
+        width: 80px;
+        height: 70px;
+        margin: 5px;
+        background: gray;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The boxes are divided and leave no gap at the end of the pages.</p>
+    <p>Before</p>
+    <div class="hidden">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+      <p>Line 9</p>
+      <p>Line 10</p>
+      <p>Line 11</p>
+      <p>Line 12</p>
+      <p>Line 13</p>
+      <p>Line 14</p>
+    </div>
+    <pre>
+Code 1
+Code 2 with a long line that does not fit in the page and is clipped at the edge
+Code 3
+Code 4
+Code 5
+Code 6
+Code 7
+Code 8
+Code 9
+Code 10</pre
+    >
+    <div class="hidden">
+      <div class="float"></div><div class="float"></div><div class="float"></div><div class="float"></div><div class="float"></div><div class="float"></div>
+    </div>
+    <div class="overflow-x">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+      <p>Line 5</p>
+      <p>Line 6</p>
+      <p>Line 7</p>
+      <p>Line 8</p>
+    </div>
+    <p>The next box is not divided.</p>
+    <div class="limited">
+      <p>Line 1</p>
+      <p>Line 2</p>
+      <p>Line 3</p>
+      <p>Line 4</p>
+    </div>
+  </body>
+</html>

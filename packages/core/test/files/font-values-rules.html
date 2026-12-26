@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>@font-palette-values and @font-feature-values</title>
+    <style>
+      /* A font made for this test: "A" is a square in the color of the
+         palette (red, green, blue), and ss01 replaces it with a small one. */
+      @font-face {
+        font-family: "Square Font";
+        src: url(data:font/ttf;base64,AAEAAAANAIAAAwBQQ09MUgACACUAAADcAAAAGENQQUwCAv+3AAAA9AAAAB5HU1VCuAZ8vgAAARQAAABET1MvMmcJZGsAAAFYAAAAYGNtYXAADAB0AAABuAAAACxnbHlmBxgNXAAAAeQAAABIaGVhZGL+RGoAAAIsAAAANmhoZWEHbgO6AAACZAAAACRobXR4B9AAZAAAAogAAAAMbG9jYQAAAGwAAAKUAAAAEG1heHAABQAGAAACpAAAACBuYW1lD6YndwAAAsQAAADocG9zdP+fADIAAAOsAAAAIAAAAAEAAAAOAAAAFAABAAEAAAABAAEAAAAAAAEAAwADAAAAEgAAAAEAAgAA//8AoAD//wAA/wAAAAEAAAAKAB4ALAABREZMVAAIAAQAAAAA//8AAQAAAAFzczAxAAgAAAABAAAAAQAEAAEAAAABAAgAAQAGAAEAAQABAAEABANBAZAABQAAAooCWAAAAEsCigJYAAABXgAyASwAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAVklWIABAAEEAQQOE/5wAAAOEAGQAAAABAAAAAAH0A4QAAAAgAAEAAAABAAMAAQAAAAwABAAgAAAABAAEAAEAAABB//8AAABB////wAABAAAAAAABADIAAAO2A4QAAwAAAQEBAQAyAAADhAAAAAADhAAA/HwAAAABADIAAAHCAZAAAwAAAQEBAQAyAAABkAAAAAABkAAA/nAAAAABAAAAAQAAhCPtp18PPPUAAwPoAAAAAAAAAAAAAAAAAAAAAAAyAAADtgOEAAAACAACAAEAAAAAAAEAAAOE/5wAAAPoADIAMgO2AAEAAAAAAAAAAAAAAAAAAAADAfQAAAPoADIB9AAyAAAAAAAAAAAAAAAkAAAASAABAAAAAwAEAAEAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAABgBOAAMAAQQJAAEAEgAAAAMAAQQJAAIADgASAAMAAQQJAAMAIgAgAAMAAQQJAAQAIgBCAAMAAQQJAAUAFgBkAAMAAQQJAAYAIAB6AFYAaQB2ACAAQwBvAGwAbwByAFIAZQBnAHUAbABhAHIAVgBpAHYAIABDAG8AbABvAHIAIABSAGUAZwB1AGwAYQByAFYAaQB2ACAAQwBvAGwAbwByACAAUgBlAGcAdQBsAGEAcgBWAGUAcgBzAGkAbwBuACAAMQAuADAAVgBpAHYAQwBvAGwAbwByAC0AUgBlAGcAdQBsAGEAcgADAAAAAAAA/5wAMgAAAAAAAAAAAAAAAAAAAAAAAAAA) format("truetype");
+      }
+      @font-palette-values --green {
+        font-family: "Square Font";
+        base-palette: 1;
+      }
+      @media print {
+        @font-palette-values --custom {
+          font-family: Other, "square font";
+          override-colors: 0 orange;
+        }
+      }
+      @font-feature-values "Square Font" {
+        @styleset {
+          small: 1;
+        }
+      }
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      b {
+        font: 24px "Square Font";
+      }
+    </style>
+  </head>
+  <body>
+    <p><b>AAA</b> The default palette: red</p>
+    <p><b style="font-palette: --green">AAA</b> A named palette: green</p>
+    <p><b style="font-palette: --custom">AAA</b> A changed color: orange</p>
+    <p>
+      <b style="font-variant-alternates: styleset(small)">AAA</b> Small black
+      squares
+    </p>
+    <p>
+      <b style="font-family: SQUARE FONT; font-palette: --green">AAA</b> The
+      font name in upper case: green
+    </p>
+  </body>
+</html>
