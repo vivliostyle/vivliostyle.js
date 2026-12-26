@@ -751,6 +751,9 @@ export function limitMultiColumnBlockSize(
     return;
   }
   const style = clientLayout.getElementComputedStyle(element);
+  if (CssLogicalUtil.isVertical(style.writingMode) !== vertical) {
+    return;
+  }
   const columnStyle = clientLayout.getElementComputedStyle(column.element);
   const start = getBorderAndPadding(style, "Block", "Start");
   const contentLimit =

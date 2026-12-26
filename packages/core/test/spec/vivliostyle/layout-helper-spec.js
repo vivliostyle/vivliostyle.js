@@ -302,6 +302,8 @@ describe("layout-helper", function () {
         [`height: 60px;`, ""],
         [`max-height: 60px;`, ""],
         [`height: 200px;`, "80px"],
+        // Its block size is the width
+        ["writing-mode: vertical-rl; width: 240px; height: 60px;", ""],
       ]) {
         const { layoutBox, multiColumn } = layoutMultiColumn({
           writingMode: "horizontal-tb",
