@@ -1107,6 +1107,7 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     } else {
       if (isTableRowGrouping(display)) {
         this.endColumnsOfRow(true);
+        this.rowGroupBreakBefore = null;
         let parent = nodeContext.parent;
         while (parent?.display === "contents") {
           parent = parent.parent;
@@ -1604,12 +1605,19 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
 
         // Check for forced break before this row
         if (!state.leadingEdge && Break.isForcedBreakValue(breakAtEdge)) {
+          const { breakPositions } = this.column;
+          const previousBreakPosition = breakPositions.at(-1);
           this.column.checkOverflowAndSaveEdgeAndBreakPosition(
             state.lastAfterNodeContext,
             null,
             true,
             breakAtEdge,
           );
+          const breakPosition = breakPositions.at(-1);
+          if (breakPosition !== previousBreakPosition) {
+            // For the outer cell if this is a nested table
+            breakPosition.forcedBreakType = breakAtEdge;
+          }
           nodeContext.viewNode?.remove();
           // Set block-end box-break flags on the table and its ancestors
           // since doFinishBreak skips finishBreak when pageBreakType is set

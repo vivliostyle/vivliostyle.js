@@ -173,6 +173,27 @@ describe("table", function () {
       expect(column.breakPositions.at(-1).isContentOverflown).toBe(true);
     });
 
+    it("marks the position of a forced break before a row (Issue #2904)", function () {
+      const row = document.createElement("tr");
+      rowContext.sourceNode.after(row);
+      formattingContext.addRow(1, new table.TableRow(1, row));
+      formattingContext.rows[1].breakBefore = "page";
+      const nodeContext = new vtree.NodeContext(row, null, 0);
+      nodeContext.viewNode = row;
+      const beforeRow = { forcedBreakType: null };
+      column.breakPositions.push({ forcedBreakType: null });
+      column.checkOverflowAndSaveEdgeAndBreakPosition = () =>
+        column.breakPositions.push(beforeRow);
+      column.layoutContext = { processFragmentedBlockEdge: () => {} };
+      const state = { nodeContext, lastAfterNodeContext: rowContext };
+      strategy.startTableRow(state).get();
+
+      expect(state.break).toBe(true);
+      expect(column.pageBreakType).toBe("page");
+      expect(beforeRow.forcedBreakType).toBe("page");
+      expect(column.breakPositions[0].forcedBreakType).toBeNull();
+    });
+
     it("continues to the last row that a cell with a forced break spans", function () {
       column.layoutConstraint.allowLayout.and.returnValue(true);
       cellFragment.hasForcedBreak = true;
@@ -274,6 +295,12 @@ describe("table", function () {
         [null, null],
         ["page", null],
       ]);
+    });
+
+    it("does not pass the break of the repeated header to a row without a group", function () {
+      addGroup({ before: "page" }, [{}], "table-header-group");
+      layOut(contextOf("table-row", tableContext));
+      expect(breaksOfRows()).toEqual([[null, null]]);
     });
 
     it("passes the breaks of a header group that is not repeated", function () {
