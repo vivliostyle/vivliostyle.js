@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Nested tables on many pages (Issue #2906)</title>
+    <style>
+      @page {
+        size: 320px 240px;
+        margin: 30px 20px;
+        @top-center {
+          content: "Page " counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+        orphans: 1;
+        widows: 1;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        border: 1px solid;
+        padding: 2px 6px;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Two levels: the numbers go from 1 to 25.</p>
+    <table>
+      <tr>
+        <td>
+          <table>
+            <tr>
+              <td>
+                1<br />2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />10<br />11<br />12<br />13<br />14<br />15<br />16<br />17<br />18<br />19<br />20<br />21<br />22<br />23<br />24<br />25
+              </td>
+              <td>Short</td>
+            </tr>
+          </table>
+        </td>
+        <td>Short</td>
+      </tr>
+    </table>
+    <p>Three levels: the numbers go from 1 to 25.</p>
+    <table>
+      <tr>
+        <td>
+          <table>
+            <tr>
+              <td>
+                <table>
+                  <tr>
+                    <td>
+                      1<br />2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />10<br />11<br />12<br />13<br />14<br />15<br />16<br />17<br />18<br />19<br />20<br />21<br />22<br />23<br />24<br />25
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+    <p>The end</p>
+  </body>
+</html>

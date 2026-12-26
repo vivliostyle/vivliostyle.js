@@ -324,10 +324,9 @@ export class InsideTableRowBreakPosition
     const foundBreakInsideCell = acceptableCellBreakPositions.some(
       (bp, index) => {
         const pseudoColumn = cellFragments[index].pseudoColumn;
-        const nodeContext = bp.nodeContext;
         return (
-          !pseudoColumn.isStartNodeContext(nodeContext) &&
-          !pseudoColumn.isLastAfterNodeContext(nodeContext)
+          !isBrokenAtStart(pseudoColumn, bp) &&
+          !pseudoColumn.isLastAfterNodeContext(bp.nodeContext)
         );
       },
     );
@@ -409,6 +408,21 @@ export class InsideTableRowBreakPosition
         this.formattingContext,
       );
   }
+}
+
+/**
+ * Whether the break is before all contents of the cell in this fragment. If
+ * they start with a broken row of a nested table and the row is broken again,
+ * the node is the same, but the break is inside the row.
+ */
+function isBrokenAtStart(
+  pseudoColumn: Layout.PseudoColumn,
+  { breakPosition, nodeContext }: Layout.BreakPositionAndNodeContext,
+): boolean {
+  return (
+    pseudoColumn.isStartNodeContext(nodeContext) &&
+    !(breakPosition instanceof InsideTableRowBreakPosition)
+  );
 }
 
 export type BrokenTableCellPosition = {
@@ -2557,8 +2571,9 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
             }
             const cell = cells[i++];
             const cellFragment = formattingContext.getCellFragmentOfCell(cell);
-            const breakNodeContext =
-              cellFragment.findAcceptableBreakPosition().nodeContext;
+            const cellBreakPosition =
+              cellFragment.findAcceptableBreakPosition();
+            const breakNodeContext = cellBreakPosition.nodeContext;
             const cellNodeContext = cellFragment.cellNodeContext;
             const cellNodePosition = cellNodeContext.toNodePosition();
             const breakChunkPosition = new VtreeImpl.ChunkPosition(
@@ -2582,8 +2597,10 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
               // Remove the contents if nothing fits on this page. They are laid
               // out again on the next page. (Issue #2882)
               const { pseudoColumn } = cellFragment;
-              const removeAll =
-                pseudoColumn.isStartNodeContext(breakNodeContext);
+              const removeAll = isBrokenAtStart(
+                pseudoColumn,
+                cellBreakPosition,
+              );
               if (removeAll && !breakNodeContext.viewNode) {
                 // The start is after a node on the previous page, e.g. <br>.
                 const parent = breakNodeContext.parent?.viewNode as Element;
@@ -3086,7 +3103,9 @@ export class LayoutFragmentedTable
  * compared in the shadow tree of the table (e.g. included content): a position
  * in a pseudo-element counts by the element that owns it, and is not after the
  * table if that element is the table or contains it. A position outside the
- * shadow tree of the table is not after the table.
+ * shadow tree of the table is not after the table, unless it is at the end of a
+ * shadow element that contains the table, e.g. the container of the contents of
+ * a table cell.
  */
 export function isAfterTable(
   nodeContext: Vtree.NodeContext,
@@ -3095,6 +3114,18 @@ export function isAfterTable(
 ): boolean {
   const tableShadow = tableNodeContext?.shadowContext ?? null;
   const sourceNode = nodeContext.sourceNode;
+  for (
+    let ancestor = tableNodeContext?.parent;
+    ancestor;
+    ancestor = ancestor.parent
+  ) {
+    if (
+      ancestor.sourceNode === sourceNode &&
+      ancestor.shadowContext?.owner === nodeContext.shadowContext?.owner
+    ) {
+      return nodeContext.after;
+    }
+  }
   let node = sourceNode;
   let shadow = nodeContext.shadowContext ?? null;
   while (shadow && shadow !== tableShadow) {
