@@ -1108,12 +1108,16 @@ export class PageMarginBoxPartition extends PageMaster.Partition<PageMarginBoxPa
       const ownVal = ownStyle[prop] as CssCascade.CascadeValue;
       if (
         CssCascade.inheritedProps[prop] ||
-        (ownVal && ownVal.value === Css.ident.inherit)
+        (prop !== "position" && ownVal && ownVal.value === Css.ident.inherit)
       ) {
         this.specified[prop] = val;
       }
     }
     for (const prop in ownStyle) {
+      if (prop === "position") {
+        // Margin boxes are always absolutely positioned. (Issue #2503)
+        continue;
+      }
       if (Object.hasOwn(ownStyle, prop)) {
         const val = ownStyle[prop] as CssCascade.CascadeValue;
         if (

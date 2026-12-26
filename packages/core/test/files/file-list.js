@@ -1649,6 +1649,10 @@ module.exports = [
         title: "Content in page margin box (PR #316)",
       },
       {
+        file: "margin-boxes-position.html",
+        title: "position property on page-margin boxes (Issue #2503)",
+      },
+      {
         file: "quotes-in-page-margin-box.html",
         title: "Quotes in page margin boxes (Issue #567)",
       },

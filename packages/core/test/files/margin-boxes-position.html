@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>position property on page-margin boxes (Issue #2503)</title>
+    <style>
+      @page {
+        size: 500px 400px;
+        margin: 70px;
+        @top-left-corner {
+          content: "relative";
+          position: relative;
+          background: lightblue;
+        }
+        @top-center {
+          content: "static";
+          position: static;
+          background: orange;
+        }
+        @right-middle {
+          content: "relative";
+          position: relative;
+          background: lightgreen;
+        }
+        @bottom-left {
+          content: "relative";
+          position: relative;
+          background: lightblue;
+        }
+        @bottom-right {
+          content: "sticky";
+          position: sticky;
+          background: orange;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The colored page-margin boxes are in the margins around this page area, as
+      without the position property, and none of them covers this text.
+    </p>
+  </body>
+</html>

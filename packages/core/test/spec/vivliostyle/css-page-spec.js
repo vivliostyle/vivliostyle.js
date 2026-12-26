@@ -268,6 +268,25 @@ describe("css-page", function () {
     expect(marginBoxes[1].specified.quotes).toBe(localQuotes);
   });
 
+  it("ignores the position property on page-margin boxes (Issue #2503)", function () {
+    const value = (val) => new adapt_csscasc.CascadeValue(val, 1);
+    const { relative, inherit } = adapt_css.ident;
+    const partition = Object.create(module.PageMarginBoxPartition.prototype);
+    for (const position of [relative, inherit]) {
+      partition.marginBoxName = "top-left";
+      partition.specified = {};
+      partition.applySpecified({
+        position: value(relative),
+        "z-index": value(new adapt_css.Int(1)),
+        [module.marginBoxesKey]: {
+          "top-left": { position: value(position), "z-index": value(inherit) },
+        },
+      });
+      expect(partition.specified["position"]).toBeUndefined();
+      expect(partition.specified["z-index"].value.num).toBe(1);
+    }
+  });
+
   describe("math functions in page boxes (Issue #2738)", function () {
     function evaluate(name, text) {
       const scope = new adapt_exprs.LexicalScope(null);
