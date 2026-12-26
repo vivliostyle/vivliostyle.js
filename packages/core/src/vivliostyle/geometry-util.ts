@@ -110,6 +110,15 @@ export class Shape {
     }
     return new Shape(points);
   }
+
+  /** Whether the bounding box of the shape has an area */
+  hasArea(): boolean {
+    const [first] = this.points;
+    return (
+      this.points.some(({ x }) => x !== first.x) &&
+      this.points.some(({ y }) => y !== first.y)
+    );
+  }
 }
 
 export function shapeForEllipse(
