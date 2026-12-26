@@ -6816,6 +6816,17 @@ export class CascadeInstance {
       this.applyVarFilter([baseStyle], element);
     }
 
+    if (isRoot && this.isDocumentCascade) {
+      this.context.usesViewportUnitsInRootSizes = [
+        "font-size",
+        "line-height",
+      ].some((name) =>
+        /\dp?v([whib]|min|max)\b/i.test(
+          getProp(baseStyle, name)?.value.toString(),
+        ),
+      );
+    }
+
     // Calculate calc()
     this.applyCalcFilter(baseStyle, this.context);
 
@@ -7843,13 +7854,22 @@ export class CascadeInstance {
   /**
    * Calculate all calc() in property values in elementStyle
    */
-  applyCalcFilter(elementStyle: ElementStyle, context: Exprs.Context): void {
+  /**
+   * @param isPageStyle true for the style of a page and its margin boxes
+   */
+  applyCalcFilter(
+    elementStyle: ElementStyle,
+    context: Exprs.Context,
+    isPageStyle?: boolean,
+  ): void {
     const visitor = new CalcFilterVisitor(context);
+    visitor.leavesRootUnits =
+      !isPageStyle && context.usesViewportUnitsInRootSizes;
     for (const name in elementStyle) {
       if (isMapName(name)) {
         const pseudoMap = getStyleMap(elementStyle, name);
         for (const pseudoName in pseudoMap) {
-          this.applyCalcFilter(pseudoMap[pseudoName], context);
+          this.applyCalcFilter(pseudoMap[pseudoName], context, isPageStyle);
         }
       } else if (isPropName(name) && !Css.isCustomPropName(name)) {
         const cascVal = getProp(elementStyle, name);
@@ -10198,6 +10218,12 @@ export class CalcFilterVisitor extends Css.FilterVisitor {
    */
   evaluatedToNaN = false;
 
+  /**
+   * Leave root font relative units until the page area is determined, when the
+   * root sizes depend on it.
+   */
+  leavesRootUnits = false;
+
   constructor(
     public context: Exprs.Context,
     public resolveViewportUnit?: boolean,
@@ -10267,18 +10293,8 @@ export class CalcFilterVisitor extends Css.FilterVisitor {
     return value;
   }
 
-  /**
-   * Root font relative units are left until the page area is determined when
-   * the root sizes depend on it.
-   */
-  private leavesRootUnits(): boolean {
-    return (
-      !this.resolveViewportUnit && this.context.usesViewportUnitsInRootSizes
-    );
-  }
-
   protected hasUnresolvableUnit(exprText: string): boolean {
-    if (this.leavesRootUnits() && /\dr(em|lh)\W/i.test(exprText)) {
+    if (this.leavesRootUnits && /\dr(em|lh)\W/i.test(exprText)) {
       return true;
     }
     // The browser resolves sv*/lv*/dv* units, including inside calculations.
@@ -10293,7 +10309,7 @@ export class CalcFilterVisitor extends Css.FilterVisitor {
 
   override visitNumeric(numeric: Css.Numeric): Css.Val {
     if (
-      this.leavesRootUnits() &&
+      this.leavesRootUnits &&
       Exprs.isRootFontRelativeLengthUnit(numeric.unit)
     ) {
       return numeric;

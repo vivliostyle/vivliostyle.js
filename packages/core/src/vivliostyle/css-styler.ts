@@ -676,12 +676,6 @@ export class Styler implements AbstractStyler {
       rootFontSize: context.rootFontSize,
       rootLineHeight: context.rootLineHeight,
     };
-    context.usesViewportUnitsInRootSizes = ["font-size", "line-height"].some(
-      (name) =>
-        /\dp?v([whib]|min|max)\b/i.test(
-          (style[name] as CssCascade.CascadeValue)?.value.toString(),
-        ),
-    );
     switch (this.root.namespaceURI) {
       case Base.NS.XHTML:
         this.bodyReached = false;
@@ -860,7 +854,11 @@ export class Styler implements AbstractStyler {
     }
     const { style, rootFontSize, rootLineHeight } = this.initialRootSizes;
     if (inPageArea) {
+      this.context.rootFontSize = null; // for rem in the root font size
       this.determineRootSizes(style);
+      // The root element uses this size: rem in its font size must not be
+      // resolved with the new one.
+      this.context.isRelativeRootFontSize = true;
     } else {
       this.context.rootFontSize = rootFontSize;
       this.context.rootLineHeight = rootLineHeight;

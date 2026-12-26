@@ -615,7 +615,7 @@ export class StyleInstance
       }
 
       // Calculate calc()
-      this.styler.cascade.applyCalcFilter(pageStyle, this.styler.context);
+      this.styler.cascade.applyCalcFilter(pageStyle, this.styler.context, true);
 
       // Convert device-cmyk() to color(srgb ...)
       this.styler.cascade.applyCmykFilter(pageStyle);
@@ -3811,7 +3811,11 @@ export class StyleInstance
     CssPage.resolveEmInPageStyle(cascadedPageStyle, this);
 
     // Calculate calc()
-    this.styler.cascade.applyCalcFilter(cascadedPageStyle, this.styler.context);
+    this.styler.cascade.applyCalcFilter(
+      cascadedPageStyle,
+      this.styler.context,
+      true,
+    );
 
     // Convert device-cmyk() to color(srgb ...)
     this.styler.cascade.applyCmykFilter(cascadedPageStyle);
