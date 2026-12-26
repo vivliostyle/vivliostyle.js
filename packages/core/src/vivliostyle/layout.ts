@@ -6019,9 +6019,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
-   * Whether only empty elements that take no space come before the break. Such
-   * a break would leave a blank page, and the content after it does not get
-   * more space on the next one. (Issue #1495)
+   * Whether only empty elements that take no space come before the break, and
+   * the boxes around it do not have a margin, border or padding at the start.
+   * Such a break would leave a blank page, and the content after it does not
+   * get more space on the next one. (Issue #1495)
    */
   private isBreakAfterEmptyElements(bp: Layout.BreakPosition): boolean {
     if (this.pseudoParent) {
@@ -6039,7 +6040,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       // All the inline content has to be empty.
       viewNode = node = bp.checkPoints.at(-1)?.viewNode;
     }
-    let parent = viewNode?.parentNode;
+    const blockStart = (insets: GeometryUtil.Insets) =>
+      !this.vertical
+        ? insets.top
+        : this.getBoxDir() < 0
+          ? insets.right
+          : insets.left;
+    let parent = viewNode?.parentElement;
     while (parent) {
       for (; node; node = node.previousSibling) {
         if (!this.isEmptyWithoutSpace(node)) {
@@ -6049,15 +6056,28 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       if (parent === this.element) {
         return true;
       }
+      if (
+        blockStart(this.getComputedMargin(parent)) ||
+        blockStart(this.getComputedPaddingBorder(parent))
+      ) {
+        return false;
+      }
       node = parent.previousSibling;
-      parent = parent.parentNode;
+      parent = parent.parentElement;
     }
     return false;
   }
 
   private isEmptyWithoutSpace(node: Node): boolean {
+    const { clientLayout } = this;
     if (node.nodeType !== 1) {
-      return node.nodeType === 8 || !/[^ \t\r\n\f]/.test(node.textContent);
+      const { whiteSpace } = clientLayout.getElementComputedStyle(
+        node.parentElement,
+      );
+      return VtreeImpl.canIgnore(
+        node,
+        VtreeImpl.whitespaceFromPropertyValue(whiteSpace),
+      );
     }
     const element = node as Element;
     if (
@@ -6070,10 +6090,14 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (LayoutHelper.isPositionedOutOfFlow(element)) {
       return true;
     }
-    const rect = this.clientLayout.getElementClientRect(element);
+    const { width, height } = clientLayout.getElementClientRect(element);
+    const { display } = clientLayout.getElementComputedStyle(element);
     const margin = this.getComputedMargin(element);
     return (
-      (rect.width === 0 || rect.height === 0) &&
+      // An empty inline box has the height of the font.
+      (display === "inline"
+        ? !width || !height
+        : !(this.vertical ? width : height)) &&
       (this.vertical
         ? !margin.left && !margin.right
         : !margin.top && !margin.bottom) &&

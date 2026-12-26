@@ -628,11 +628,14 @@ describe("layout", function () {
     });
 
     // Whether only empty elements come before the break at `.b`
-    function isAfterEmpty(html, { after = false, inCell, inline } = {}) {
+    function isAfterEmpty(
+      html,
+      { after = false, inCell, inline, vertical = false } = {},
+    ) {
       root.innerHTML = html;
       const column = Object.create(adapt_layout.Column.prototype);
       column.element = root;
-      column.vertical = false;
+      column.vertical = vertical;
       column.pseudoParent = inCell ? {} : null;
       column.clientLayout = new Vgen.DefaultClientLayout({
         layoutBox: root,
@@ -669,7 +672,10 @@ describe("layout", function () {
       "<br>",
       '<div style="height: 1px"></div>',
       '<div style="margin-top: 1px"></div>',
+      '<div style="width: 0; height: 1px"></div>',
       '<div style="height: 0">overflow</div>',
+      '<span style="display: inline-block; height: 1px"></span>',
+      '<div style="white-space: pre">\n</div>',
       '<div style="float: left"></div>',
       '<span data-adapt-spec="1"></span>',
     ]) {
@@ -679,6 +685,32 @@ describe("layout", function () {
         expect(isAfterEmpty(`${content}<section>${box}</section>`)).toBe(false);
       });
     }
+
+    it("checks the block size in vertical writing", function () {
+      root.style.writingMode = "vertical-rl";
+      const vertical = true;
+      const lines = (style) => `<div style="${style}"></div>${box}`;
+      expect(isAfterEmpty(lines("height: 1px"), { vertical })).toBe(true);
+      expect(isAfterEmpty(lines("width: 1px"), { vertical })).toBe(false);
+    });
+
+    it("returns false for preserved white space", function () {
+      root.style.whiteSpace = "pre-wrap";
+      expect(isAfterEmpty(`<div></div>\n${box}`)).toBe(false);
+      root.style.whiteSpace = "pre-line";
+      expect(isAfterEmpty(`<div></div>\n${box}`)).toBe(false);
+      expect(isAfterEmpty(`<div></div> ${box}`)).toBe(true);
+    });
+
+    it("returns false if a box around the break has space at the start", function () {
+      const inBox = (style) =>
+        `<section style="${style}"><div></div><div>${box}</div></section>`;
+      expect(isAfterEmpty(inBox(""))).toBe(true);
+      expect(isAfterEmpty(inBox("padding-bottom: 9px"))).toBe(true);
+      expect(isAfterEmpty(inBox("padding-top: 9px"))).toBe(false);
+      expect(isAfterEmpty(inBox("border-top: 1px solid"))).toBe(false);
+      expect(isAfterEmpty(inBox("margin-top: 9px"))).toBe(false);
+    });
 
     it("checks the element itself for a break after it", function () {
       const empty = '<div class="b"></div>';
