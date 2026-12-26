@@ -797,6 +797,45 @@ function isInlineWrapper(display: Css.Val): boolean {
   );
 }
 
+/**
+ * Browsers do not divide a scroll container between columns, but move it to
+ * the next column as a whole. Clip the content of an in-flow block without
+ * making it a scroll container, unless that can change its size, or hide
+ * content that is scrolled in the block direction. (Issue #2746)
+ */
+function makeScrollContainerDivisible(
+  nodeContext: Vtree.NodeContext,
+  computedStyle: { [key: string]: Css.Val },
+): void {
+  const isSpecified = (name: string) =>
+    !!computedStyle[name] && !/^(auto|none)$/.test(String(computedStyle[name]));
+  const blockSize = nodeContext.vertical ? "width" : "height";
+  if (
+    nodeContext.inline ||
+    nodeContext.floatSide ||
+    atomicInlineTags.has((nodeContext.sourceNode as Element).localName) ||
+    !["overflow-x", "overflow-y"].some((name) =>
+      /\b(hidden|auto|scroll)\b/i.test(
+        String(computedStyle[name] ?? computedStyle["overflow"]),
+      ),
+    ) ||
+    Display.isListItem(nodeContext.display) ||
+    !/^(block|flow-root)$/.test(
+      Display.normalizeDisplay(computedStyle["display"]),
+    ) ||
+    Display.isAbsolutelyPositioned(computedStyle["position"] as Css.Ident) ||
+    isFlexOrGridItem(nodeContext) ||
+    ["float", blockSize, "max-" + blockSize, "aspect-ratio"].some(isSpecified)
+  ) {
+    return;
+  }
+  for (const name of ["x", "y", "block", "inline", "clip-margin"]) {
+    delete computedStyle["overflow-" + name];
+  }
+  computedStyle["overflow"] = Css.ident.clip;
+  computedStyle["display"] = Css.ident.flow_root;
+}
+
 function isFloatSide(floatSide: Css.Val | null | undefined): boolean {
   return (
     floatSide instanceof Css.SpaceList ||
@@ -4317,6 +4356,7 @@ export class ViewFactory
           this.page.fetchers.push(fetcher);
         }
 
+        makeScrollContainerDivisible(nodeContext, computedStyle);
         this.preprocessElementStyle(nodeContext, computedStyle);
         // The relative lengths of the moved marker, e.g., `font-size: 0.8em`,
         // are relative to the list item
