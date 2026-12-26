@@ -1645,7 +1645,7 @@
     - 1
     - 2
 - id: "0351"
-  category: Writing Mode
+  category: Writing modes
   title: "Layout features in vertical-lr (Issue #1480)"
   file: writing-mode/vertical-lr-features.html
   type: difference
