@@ -3799,6 +3799,7 @@ export class ViewFactory
 
       // Create the view element
       let custom = false;
+      let isInOtherNamespace = false;
       let inner: Element | null = null;
       const fetchers: TaskUtil.Fetcher<string>[] = [];
       let ns = element.namespaceURI;
@@ -3843,6 +3844,7 @@ export class ViewFactory
         if (ns !== Base.NS.SVG && ns !== Base.NS.MATHML) {
           // An element in another namespace cannot have styles in the view
           // (Issue #2492)
+          isInOtherNamespace = true;
           ns = Base.NS.XHTML;
           tag = "span";
         }
@@ -4092,6 +4094,9 @@ export class ViewFactory
           let attributeName = attribute.localName;
           let attributeValue = attribute.value;
           if (!attributeNS) {
+            if (isInOtherNamespace && !/^(id|class)$/.test(attributeName)) {
+              continue; // it must not act as an HTML attribute, like `hidden`
+            }
             if (!Scripts.allowScripts && attributeName.startsWith("on")) {
               continue; // don't propagate JavaScript code
             }
