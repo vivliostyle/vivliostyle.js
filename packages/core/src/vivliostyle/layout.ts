@@ -6452,6 +6452,45 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * The margins of an empty block with clearance collapse with those after it,
+   * but not with the block-end margin of its parent. If there is only empty
+   * content after the block, add a box that separates them. (Issue #2595)
+   */
+  private keepMarginAfterClearance(parent: HTMLElement): void {
+    const clearance = this.pendingClearances
+      .filter(
+        ({ element, spacer }) =>
+          element.parentNode === parent && spacer.style.display !== "none",
+      )
+      .pop();
+    if (!clearance) {
+      return;
+    }
+    for (
+      let element: Element | null = clearance.element;
+      element;
+      element = element.nextElementSibling
+    ) {
+      if (LayoutHelper.isCssOutOfFlow(element)) {
+        continue;
+      }
+      const { display, overflowX } =
+        this.clientLayout.getElementComputedStyle(element);
+      if (
+        this.getBoxSize(this.clientLayout.getElementClientRect(element)) > 0 ||
+        // Margins do not collapse through a block formatting context.
+        /^(flow-root|table|flex|grid)$/.test(display) ||
+        !/^(visible|clip)$/.test(overflowX)
+      ) {
+        return;
+      }
+    }
+    const separator = parent.ownerDocument.createElement("div");
+    separator.style.display = "flow-root";
+    parent.appendChild(separator);
+  }
+
+  /**
    * Adjust the clearance of the blocks whose in-flow content is reached, for
    * the margins of their children that collapse with theirs. (Issue #2618)
    */
@@ -7265,6 +7304,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 breakAtTheEdge = null;
               }
               onStartEdges = false; // we are now on end edges.
+              this.keepMarginAfterClearance(viewElement);
               if (this.isFloatPlacedByBrowser(nodeContext)) {
                 if (viewElement.contains(lastAfterNodeContext?.viewNode)) {
                   // The end of the contents of the float is not in the flow.
