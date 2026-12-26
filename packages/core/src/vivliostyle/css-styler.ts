@@ -801,7 +801,12 @@ export class Styler implements AbstractStyler {
               fontSize.visit(visitor),
             )
           : null;
-    if (bodyFontSize == null || bodyFontSize === rootFontSize) {
+    if (
+      bodyFontSize == null ||
+      bodyFontSize === rootFontSize ||
+      // No ratio, the lengths stay 0
+      rootFontSize === 0
+    ) {
       return;
     }
     const scaler = new FontRelativeLengthScaler(bodyFontSize / rootFontSize);
