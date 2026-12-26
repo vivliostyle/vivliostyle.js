@@ -35,6 +35,7 @@ describe("css-tokenizer", function () {
     expect(stringOf("'a\\\r\nb\\\r c'")).toBe("ab c");
     expect(stringOf('"a\\a\nb"')).toBe("a\nb");
     expect(stringOf('"a\\\\b\\"c"')).toBe('a\\b"c');
+    expect(stringOf('"a\\\fb"')).toBe("ab");
     expect(stringOf('"a\nb"')).toBe(null);
     expect(stringOf('"a\\\\\nb"')).toBe(null);
   });
@@ -44,6 +45,7 @@ describe("css-tokenizer", function () {
     expect(stringOf("'a\\\n b")).toBe("a b");
     expect(stringOf('"a\\')).toBe("a");
     expect(stringOf('"a\\\\')).toBe("a\\");
+    expect(stringOf('"a\fb')).toBe(null);
   });
 });
 
