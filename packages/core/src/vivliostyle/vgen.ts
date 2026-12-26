@@ -3840,6 +3840,12 @@ export class ViewFactory
         tag = nodeContext.inline ? "span" : "div";
       } else {
         custom = true;
+        if (ns !== Base.NS.SVG && ns !== Base.NS.MATHML) {
+          // An element in another namespace cannot have styles in the view
+          // (Issue #2492)
+          ns = Base.NS.XHTML;
+          tag = "span";
+        }
       }
       if (isListItem) {
         // `content: none` alone hides the native ::marker, and keeps the
