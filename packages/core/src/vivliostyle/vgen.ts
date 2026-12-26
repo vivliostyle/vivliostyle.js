@@ -583,6 +583,26 @@ export function initIFrame(iframe: HTMLIFrameElement): void {
   );
 }
 
+/**
+ * Chromium does not apply the zoom of the page containers, which emulates a
+ * high pixel ratio, to embedded documents when it prints them. Set the same
+ * zoom in the document. (Issue #2726)
+ */
+export function zoomEmbeddedDocumentInPrint(
+  element: HTMLIFrameElement | HTMLObjectElement,
+  zoom: number,
+): void {
+  element.addEventListener("load", () => {
+    // null if the document is of another origin
+    const doc = element.contentDocument;
+    if (doc?.documentElement) {
+      const style = doc.createElementNS(Base.NS.XHTML, "style");
+      style.textContent = `@media print { :root { zoom: ${zoom} !important } }`;
+      (doc.head ?? doc.documentElement).appendChild(style);
+    }
+  });
+}
+
 export interface StylerProducer {
   getStylerForDoc(xmldoc: XmlDoc.XMLDocHolder): CssStyler.AbstractStyler;
 }
@@ -3910,6 +3930,17 @@ export class ViewFactory
           result.namespaceURI == Base.NS.XHTML
         ) {
           initIFrame(result as HTMLIFrameElement);
+        }
+        if (
+          /^(iframe|object)$/.test(result.localName) &&
+          result.namespaceURI == Base.NS.XHTML &&
+          this.viewport.pixelRatio > 0 &&
+          Base.browserType === "chromium"
+        ) {
+          zoomEmbeddedDocumentInPrint(
+            result as HTMLIFrameElement | HTMLObjectElement,
+            this.viewport.pixelRatio,
+          );
         }
         const imageResolution = nodeContext.inheritedProps[
           "image-resolution"
