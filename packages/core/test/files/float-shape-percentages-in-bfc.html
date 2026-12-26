@@ -8,7 +8,7 @@
     </title>
     <style>
       @page {
-        size: 400px 560px;
+        size: 400px 640px;
         margin: 20px;
       }
       body {
@@ -28,6 +28,12 @@
         width: 100px;
         height: 100px;
         background: lime;
+      }
+      .margin {
+        height: 80px;
+        margin-bottom: 20px;
+        shape-outside: polygon(0 20%, 100% 20%, 100% 80%, 0 80%);
+        clip-path: inset(20px 0 0 0);
       }
       .polygon {
         shape-outside: polygon(0 20%, 100% 20%, 100% 80%, 0 80%);
@@ -50,6 +56,10 @@
     </p>
     <div class="box">
       <div class="float polygon"></div>
+      <p>Above<br />beside<br />beside<br />beside<br />below<br />below</p>
+    </div>
+    <div class="box">
+      <div class="float margin"></div>
       <p>Above<br />beside<br />beside<br />beside<br />below<br />below</p>
     </div>
     <div class="box">
