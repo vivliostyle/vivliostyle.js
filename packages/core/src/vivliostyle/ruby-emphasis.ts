@@ -624,25 +624,33 @@ function annotationBases(
 /**
  * The half-leading on the block-end side of inline content.
  * @param block the block container that has the lines
- * @returns null if there is nothing on a line, 0 if the leading may not be free
+ * @param isOnLastLine whether any of the rects is on the last line of the block
+ * @returns null if there is nothing on a line, 0 if the leading may not be
+ *     free, or Infinity if the content does not limit it
  */
 function inlineEndLeading(
   node: Node,
   block: Element,
   layout: Vtree.ClientLayout,
+  isOnLastLine: (rects: Vtree.ClientRect[]) => boolean,
 ): number | null {
-  const isText = node.nodeType === 3 && /\S/.test(node.textContent);
-  if (!isText && node.nodeType !== 1) {
-    return null;
+  if (node.nodeType !== 1) {
+    if (node.nodeType !== 3 || !/\S/.test(node.textContent)) {
+      return null;
+    }
+    const style = layout.getElementComputedStyle(node.parentElement);
+    if (
+      style.textEmphasisStyle === "none" ||
+      emphasisSide(style.writingMode, style.textEmphasisPosition) !== "end"
+    ) {
+      return Infinity;
+    }
+    const range = node.ownerDocument.createRange();
+    range.selectNodeContents(node);
+    return isOnLastLine(layout.getRangeClientRects(range)) ? 0 : Infinity;
   }
-  const element = isText ? node.parentElement : (node as Element);
+  const element = node as Element;
   const style = layout.getElementComputedStyle(element);
-  if (isText) {
-    return style.textEmphasisStyle !== "none" &&
-      emphasisSide(style.writingMode, style.textEmphasisPosition) === "end"
-      ? 0
-      : Infinity;
-  }
   if (
     element.localName === "br" ||
     style.display === "none" ||
@@ -651,30 +659,36 @@ function inlineEndLeading(
   ) {
     return null;
   }
-  const blockStyle = layout.getElementComputedStyle(block);
-  const fontSize = parseFloat(blockStyle.fontSize);
-  // Content that is not larger than the text around it, such as numbers in
-  // `text-combine-upright` and images of characters, does not extend beyond it.
+  const fontSize = parseFloat(layout.getElementComputedStyle(block).fontSize);
   const lowered = /^(sub|bottom|-)/.test(style.verticalAlign);
+  let leading = Infinity;
   if (isAtomicInline(element, style)) {
+    // Content that is not larger than the text around it, such as numbers in
+    // `text-combine-upright` and images of characters, does not extend beyond
+    // it.
     const rect = layout.getElementClientRect(element);
     const size =
       style.writingMode === "horizontal-tb" ? rect.height : rect.width;
-    return !lowered && size < fontSize + 1 ? Infinity : 0;
+    if (lowered || size >= fontSize + 1) leading = 0;
+  } else if (
+    !inlineDisplays.includes(style.display) ||
+    parseFloat(style.borderBlockEndWidth) > 0
+  ) {
+    leading = 0;
+  } else {
+    const leadings = Array.from(element.childNodes)
+      .map((child) => inlineEndLeading(child, block, layout, isOnLastLine))
+      .filter((leading) => leading !== null);
+    if (!leadings.length) return null;
+    if (lowered || parseFloat(style.fontSize) > fontSize) {
+      leadings.push(halfLeading(style));
+    }
+    leading = Math.min(...leadings);
   }
-  if (!inlineDisplays.includes(style.display)) {
-    return 0;
-  }
-  const leadings = Array.from(element.childNodes)
-    .map((child) => inlineEndLeading(child, block, layout))
-    .filter((leading) => leading !== null);
-  if (!leadings.length) return null;
-  return Math.min(
-    ...leadings,
-    lowered || parseFloat(style.fontSize) > fontSize
-      ? halfLeading(style)
-      : Infinity,
-  );
+  return leading === Infinity ||
+    isOnLastLine(layout.getElementClientRects(element))
+    ? leading
+    : Infinity;
 }
 
 /**
@@ -685,6 +699,22 @@ function precedingEndLeading(
   last: Node | null,
   layout: Vtree.ClientLayout,
 ): number | null {
+  if (!last) return null;
+  const block = last.parentElement;
+  const blockStyle = layout.getElementComputedStyle(block);
+  const { writingMode } = blockStyle;
+  const vertical = writingMode !== "horizontal-tb";
+  const reversed = CssLogicalUtil.isBlockReversed(writingMode);
+  let line: Vtree.ClientRect | undefined;
+  const isOnLastLine = (rects: Vtree.ClientRect[]) =>
+    !line ||
+    rects.some((rect) =>
+      vertical
+        ? reversed
+          ? rect.left < (line.left + line.right) / 2
+          : rect.right > (line.left + line.right) / 2
+        : rect.bottom > (line.top + line.bottom) / 2,
+    );
   let result: number | null = null;
   for (let node = last; node; node = node.previousSibling) {
     const element = node.nodeType === 1 ? (node as HTMLElement) : null;
@@ -695,24 +725,23 @@ function precedingEndLeading(
       !isOutOfFlow(element, style)
     ) {
       if (result !== null) break;
+      const [size, maxSize] = vertical
+        ? [element.style.width, element.style.maxWidth]
+        : [element.style.height, element.style.maxHeight];
       const leading =
         parseFloat(style.borderBlockEndWidth) > 0 ||
         parseFloat(style.marginBlockEnd) < 0 ||
-        element.style.width ||
-        element.style.height ||
-        style.writingMode !==
-          layout.getElementComputedStyle(element.parentElement).writingMode
+        (size && size !== "auto") ||
+        (maxSize && maxSize !== "none") ||
+        style.writingMode !== writingMode
           ? 0
           : precedingEndLeading(element.lastChild, layout);
       if (leading !== null) return leading;
     } else {
-      const block = node.parentElement;
-      const leading = inlineEndLeading(node, block, layout);
+      line ??= baseRects(node, layout).at(-1);
+      const leading = inlineEndLeading(node, block, layout, isOnLastLine);
       if (leading !== null) {
-        result = Math.min(
-          leading,
-          result ?? halfLeading(layout.getElementComputedStyle(block)),
-        );
+        result = Math.min(leading, result ?? halfLeading(blockStyle));
       }
     }
   }
