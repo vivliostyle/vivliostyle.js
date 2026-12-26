@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Floats in inline elements with opacity or filter (Issue #2597)
+    </title>
+    <style>
+      @page {
+        size: 400px 420px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 20px;
+      }
+      .float {
+        float: left;
+        width: 60px;
+        height: 60px;
+        margin-right: 10px;
+        background: green;
+      }
+      .half {
+        opacity: 0.5;
+      }
+      .gray {
+        filter: grayscale(1);
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      <a class="half"><span class="float"></span>Light green box</a><br />and
+      the text of the link has the same opacity<br />in this paragraph.
+    </p>
+    <p>
+      <a class="half"
+        ><b class="half"
+          ><span class="float half"></span>Very light green box</b
+        ></a
+      ><br />because the opacity applies<br />three times.
+    </p>
+    <p>
+      <a class="gray"><span class="float"></span>Gray box</a><br />because of
+      the filter<br />on the link.
+    </p>
+    <p>
+      <a class="gray"
+        ><b class="half"><span class="float"></span>Light gray box</b></a
+      ><br />because of the filter<br />and the opacity.
+    </p>
+  </body>
+</html>

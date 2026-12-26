@@ -1932,6 +1932,35 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * Apply the opacity and the filters of the inline ancestors to a float that
+   * is moved out of them. (Issue #2597)
+   */
+  private applyInlineEffects(
+    float: Element,
+    inline: Vtree.NodeContext,
+    blockParent: Vtree.NodeContext,
+  ): void {
+    const { opacity, filter } =
+      this.clientLayout.getElementComputedStyle(float);
+    let usedOpacity = Number(opacity);
+    const filters = [filter];
+    for (let p = inline; p !== blockParent; p = p.parent) {
+      const style = this.clientLayout.getElementComputedStyle(
+        p.viewNode as Element,
+      );
+      usedOpacity *= Number(style.opacity);
+      filters.push(style.filter);
+    }
+    const usedFilter = filters.filter((value) => value !== "none").join(" ");
+    if (usedOpacity !== Number(opacity)) {
+      Base.setCSSProperty(float, "opacity", String(usedOpacity));
+    }
+    if (usedFilter && usedFilter !== filter) {
+      Base.setCSSProperty(float, "filter", usedFilter);
+    }
+  }
+
+  /**
    * Layout a single float element.
    */
   layoutFloat(
@@ -2076,6 +2105,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           if (nodeContext.lang && nodeContext.lang !== parent.lang) {
             element.setAttribute("lang", nodeContext.lang);
           }
+          this.applyInlineEffects(element, floatParent, parent);
           parentViewNode.appendChild(element);
 
           // Mark the moved float box so that it is not removed wrongly
