@@ -81,6 +81,71 @@ describe("css-styler", function () {
     });
   });
 
+  describe("columns of the root and body elements (Issue #2461)", function () {
+    // The elements that keep their columns, which are not moved to the page
+    function elementsWithColumns(html, body) {
+      const styler = Object.create(CssStyler.Styler.prototype);
+      styler.root = { namespaceURI: Base.NS.XHTML };
+      styler.context = {};
+      styler.rootStyle = {};
+      styler.bodyPropagatedStyle = {};
+      styler.validatorSet = {
+        backgroundProps: new Map(),
+        layoutProps: new Map([["column-count", Css.ident.auto]]),
+      };
+      const elements = [html, body].map((declarations, index) => {
+        const style = {};
+        for (const [name, value] of Object.entries(declarations)) {
+          style[name] = new CssCascade.CascadeValue(value, 0);
+        }
+        styler.postprocessTopStyle(style, index === 1);
+        return !!style["column-count"];
+      });
+      expect(!!styler.rootStyle["column-count"]).toBe(!elements.includes(true));
+      return elements;
+    }
+    const columns = { "column-count": new Css.Int(2) };
+    const px = new Css.Numeric(300, "px");
+
+    it("moves the columns to the page", function () {
+      expect(elementsWithColumns({}, columns)).toEqual([false, false]);
+      expect(elementsWithColumns(columns, {})).toEqual([false, false]);
+      for (const width of [
+        Css.ident.auto,
+        Css.ident.inherit,
+        new Css.Numeric(100, "%"),
+      ]) {
+        expect(elementsWithColumns({}, { ...columns, width })).toEqual([
+          false,
+          false,
+        ]);
+      }
+      expect(elementsWithColumns({}, { ...columns, height: px })).toEqual([
+        false,
+        false,
+      ]);
+    });
+
+    it("keeps the columns of elements with a specified inline size", function () {
+      for (const size of [
+        { width: px },
+        { width: new Css.Numeric(60, "%") },
+        { "inline-size": px },
+        { height: px, "writing-mode": Css.getName("vertical-rl") },
+      ]) {
+        expect(elementsWithColumns({}, { ...columns, ...size })).toEqual([
+          false,
+          true,
+        ]);
+        expect(elementsWithColumns({ ...columns, ...size }, {})).toEqual([
+          true,
+          false,
+        ]);
+        expect(elementsWithColumns(size, columns)).toEqual([false, true]);
+      }
+    });
+  });
+
   describe("overflow of the root and body elements (Issue #2633)", function () {
     function overflowAfterPropagation(html, body, namespaceURI) {
       const styler = Object.create(CssStyler.Styler.prototype);

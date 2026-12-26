@@ -25,6 +25,7 @@ import * as CmykStore from "./cmyk-store";
 import * as CounterStyle from "./counter-style";
 import * as Css from "./css";
 import * as CssCascade from "./css-cascade";
+import * as CssLogicalUtil from "./css-logical-util";
 import * as CssParser from "./css-parser";
 import * as CssProp from "./css-prop";
 import * as CssValidator from "./css-validator";
@@ -894,16 +895,37 @@ export class Styler implements AbstractStyler {
       }
     }
     if (!this.rootLayoutAssigned) {
-      for (let i = 0; i < columnProps.length; i++) {
-        if (
-          this.hasProp(elemStyle, this.validatorSet.layoutProps, columnProps[i])
-        ) {
-          this.transferPropsToRoot(elemStyle, this.validatorSet.layoutProps);
-          this.rootLayoutAssigned = true;
-          break;
-        }
+      if (this.hasSpecifiedInlineSize(elemStyle)) {
+        // Its columns, and those of the body element in it, are not as wide as
+        // the columns of the page would be. (Issue #2461)
+        this.rootLayoutAssigned = true;
+      } else if (
+        columnProps.some((name) =>
+          this.hasProp(elemStyle, this.validatorSet.layoutProps, name),
+        )
+      ) {
+        this.transferPropsToRoot(elemStyle, this.validatorSet.layoutProps);
+        this.rootLayoutAssigned = true;
       }
     }
+  }
+
+  private hasSpecifiedInlineSize(elemStyle: CssCascade.ElementStyle): boolean {
+    const writingMode = CssCascade.resolveWritingMode(
+      this.rootStyle as { [key: string]: CssCascade.CascadeValue },
+      this.context,
+      "horizontal-tb",
+    );
+    const vertical = CssLogicalUtil.isVertical(writingMode);
+    return ["inline-size", vertical ? "height" : "width"].some((name) => {
+      const value = CssCascade.getProp(elemStyle, name)?.evaluate(
+        this.context,
+        name,
+      );
+      return (
+        !!value && !(value instanceof Css.Ident) && value.toString() !== "100%"
+      );
+    });
   }
 
   /**
