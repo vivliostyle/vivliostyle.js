@@ -2942,6 +2942,8 @@ export class LayoutEntireTable extends RepetitiveElementImpl.LayoutEntireBlock {
 }
 
 export class EntireTableBreakPosition extends BreakPosition.EdgeBreakPosition {
+  override readonly isInside = true;
+
   constructor(tableNodeContext: Vtree.NodeContext) {
     super(tableNodeContext, null, tableNodeContext.overflow, 0);
   }

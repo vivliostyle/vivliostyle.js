@@ -18,6 +18,7 @@
 import * as Base from "../../../src/vivliostyle/base";
 import * as BreakPosition from "../../../src/vivliostyle/break-position";
 import * as adapt_diff from "../../../src/vivliostyle/diff";
+import * as Table from "../../../src/vivliostyle/table";
 import * as adapt_layout from "../../../src/vivliostyle/layout";
 import * as adapt_layoutprocessor from "../../../src/vivliostyle/layout-processor";
 import * as Vgen from "../../../src/vivliostyle/vgen";
@@ -610,6 +611,104 @@ describe("layout", function () {
         true,
       );
       expect(parent.childNodes.length).toBe(2);
+    });
+  });
+
+  describe("Column#isBreakAfterEmptyElements", function () {
+    let root;
+
+    beforeEach(function () {
+      root = document.createElement("div");
+      root.style.cssText = "width: 300px; position: absolute";
+      document.body.appendChild(root);
+    });
+
+    afterEach(function () {
+      root.remove();
+    });
+
+    // Whether only empty elements come before the break at `.b`
+    function isAfterEmpty(html, { after = false, inCell, inline } = {}) {
+      root.innerHTML = html;
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.element = root;
+      column.vertical = false;
+      column.pseudoParent = inCell ? {} : null;
+      column.clientLayout = new Vgen.DefaultClientLayout({
+        layoutBox: root,
+        window,
+      });
+      const position = { viewNode: root.querySelector(".b"), after };
+      return column.isBreakAfterEmptyElements(
+        inline
+          ? new adapt_layout.BoxBreakPosition([position], 0)
+          : new BreakPosition.EdgeBreakPosition(position, null, false, 0),
+      );
+    }
+
+    const box = '<div class="b">box</div>';
+
+    for (const empty of [
+      "<div></div>",
+      "<span></span>",
+      '<a id="a"></a> <!-- comment -->',
+      '<p style="margin: 0"><span></span></p>',
+      '<div></div><div style="position: absolute">absolute</div>',
+    ]) {
+      it(`returns true after ${empty}`, function () {
+        expect(isAfterEmpty(empty + box)).toBe(true);
+        expect(isAfterEmpty(`${empty}<section>${box}</section>`)).toBe(true);
+        expect(isAfterEmpty(`<section>${empty}</section>${box}`)).toBe(true);
+      });
+    }
+
+    for (const content of [
+      "<p>text</p>",
+      "text",
+      "&nbsp;",
+      "<br>",
+      '<div style="height: 1px"></div>',
+      '<div style="margin-top: 1px"></div>',
+      '<div style="height: 0">overflow</div>',
+      '<div style="float: left"></div>',
+      '<span data-adapt-spec="1"></span>',
+    ]) {
+      it(`returns false after ${content}`, function () {
+        expect(isAfterEmpty(content + box)).toBe(false);
+        expect(isAfterEmpty(`${content}<div></div>${box}`)).toBe(false);
+        expect(isAfterEmpty(`${content}<section>${box}</section>`)).toBe(false);
+      });
+    }
+
+    it("checks the element itself for a break after it", function () {
+      const empty = '<div class="b"></div>';
+      expect(isAfterEmpty(empty, { after: true })).toBe(true);
+      expect(isAfterEmpty(box, { after: true })).toBe(false);
+    });
+
+    it("checks all the inline content for a break in it", function () {
+      const empty = '<span></span><span class="b"></span>';
+      expect(isAfterEmpty(empty, { inline: true })).toBe(true);
+      expect(isAfterEmpty(`text${empty}`, { inline: true })).toBe(false);
+      expect(
+        isAfterEmpty('<span class="b">text</span>', { inline: true }),
+      ).toBe(false);
+    });
+
+    it("returns false in a table cell", function () {
+      expect(isAfterEmpty(`<div></div>${box}`, { inCell: true })).toBe(false);
+    });
+
+    it("returns false for the break position of an entire table, which is for a break in the table", function () {
+      root.innerHTML = '<table class="b"></table>';
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.element = root;
+      const position = { viewNode: root.firstChild, after: false };
+      expect(
+        column.isBreakAfterEmptyElements(
+          new Table.EntireTableBreakPosition(position),
+        ),
+      ).toBe(false);
     });
   });
 

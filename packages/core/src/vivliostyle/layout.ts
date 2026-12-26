@@ -5632,7 +5632,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       nextPenalty = Number.MAX_VALUE;
       for (let i = this.breakPositions.length - 1; i >= 0 && !found; --i) {
         const bp = this.breakPositions[i];
-        if (this.isBreakBesideCssFloat(bp)) {
+        if (
+          this.isBreakBesideCssFloat(bp) ||
+          this.isBreakAfterEmptyElements(bp)
+        ) {
           // Skip it before findAcceptableBreak(), which sets
           // computedBlockSize for the break.
           continue;
@@ -6013,6 +6016,69 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     }
     edge *= this.vertical && boxDir < 0 ? -1 : 1;
     return Number.isFinite(edge) ? edge : null;
+  }
+
+  /**
+   * Whether only empty elements that take no space come before the break. Such
+   * a break would leave a blank page, and the content after it does not get
+   * more space on the next one. (Issue #1495)
+   */
+  private isBreakAfterEmptyElements(bp: Layout.BreakPosition): boolean {
+    if (this.pseudoParent) {
+      return false;
+    }
+    let viewNode: Node | null = null;
+    let node: Node | null = null;
+    if (bp instanceof BreakPosition.EdgeBreakPosition) {
+      if (bp.isInside) {
+        return false;
+      }
+      viewNode = bp.position.viewNode;
+      node = bp.position.after ? viewNode : viewNode?.previousSibling;
+    } else if (bp instanceof BoxBreakPosition) {
+      // All the inline content has to be empty.
+      viewNode = node = bp.checkPoints.at(-1)?.viewNode;
+    }
+    let parent = viewNode?.parentNode;
+    while (parent) {
+      for (; node; node = node.previousSibling) {
+        if (!this.isEmptyWithoutSpace(node)) {
+          return false;
+        }
+      }
+      if (parent === this.element) {
+        return true;
+      }
+      node = parent.previousSibling;
+      parent = parent.parentNode;
+    }
+    return false;
+  }
+
+  private isEmptyWithoutSpace(node: Node): boolean {
+    if (node.nodeType !== 1) {
+      return node.nodeType === 8 || !/[^ \t\r\n\f]/.test(node.textContent);
+    }
+    const element = node as Element;
+    if (
+      element.localName === "br" ||
+      LayoutHelper.isSpecial(element) ||
+      LayoutHelper.isCssFloat(element)
+    ) {
+      return false;
+    }
+    if (LayoutHelper.isPositionedOutOfFlow(element)) {
+      return true;
+    }
+    const rect = this.clientLayout.getElementClientRect(element);
+    const margin = this.getComputedMargin(element);
+    return (
+      (rect.width === 0 || rect.height === 0) &&
+      (this.vertical
+        ? !margin.left && !margin.right
+        : !margin.top && !margin.bottom) &&
+      [...element.childNodes].every((child) => this.isEmptyWithoutSpace(child))
+    );
   }
 
   /**
