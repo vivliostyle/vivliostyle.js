@@ -2883,7 +2883,7 @@ export class CheckNSTagAction extends CheckLocalNameAction {
 
   override matches(cascadeInstance: ElementCascadeInstance): boolean {
     return (
-      cascadeInstance.instance.currentNamespace === this.ns &&
+      (cascadeInstance.instance.currentNamespace ?? "") === this.ns &&
       super.matches(cascadeInstance)
     );
   }
@@ -2947,7 +2947,7 @@ export class CheckNamespaceAction extends ChainedAction {
   }
 
   override matches(cascadeInstance: StyledCascadeInstance): boolean {
-    return cascadeInstance.instance.currentNamespace == this.ns;
+    return (cascadeInstance.instance.currentNamespace ?? "") === this.ns;
   }
 }
 
@@ -6852,10 +6852,7 @@ export class CascadeInstance {
     this.currentElementOffset = elementOffset;
     this.currentNamespace = element.namespaceURI;
     this.currentLocalName = element.localName;
-    const prefix =
-      this.currentNamespace !== null
-        ? this.code.nsPrefix.get(this.currentNamespace)
-        : undefined;
+    const prefix = this.code.nsPrefix.get(this.currentNamespace ?? "");
     if (prefix) {
       this.currentNSTag = prefix + this.currentLocalName;
     } else {
@@ -8481,8 +8478,9 @@ export class CascadeParserHandler
     return false;
   }
 
+  // The namespace is null for any and "" for no namespace
   override tagSelector(ns: string | null, name: string | null): void {
-    if (!name && !ns) {
+    if (!name && ns == null) {
       return;
     }
     if (this.invalidContinuationAfterPseudoelement(name ? name : "*")) {
@@ -8491,12 +8489,12 @@ export class CascadeParserHandler
     if (name) {
       this.specificity += 1;
     }
-    if (name && ns) {
+    if (name && ns != null) {
       this.chain.push(new CheckNSTagAction(ns, name));
     } else if (name) {
       this.chain.push(new CheckLocalNameAction(name));
     } else {
-      this.chain.push(new CheckNamespaceAction(ns as string));
+      this.chain.push(new CheckNamespaceAction(ns));
     }
   }
 

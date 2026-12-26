@@ -235,6 +235,10 @@ module.exports = [
         title:
           "Case sensitivity of attribute values of HTML elements (Issue #2654)",
       },
+      {
+        file: "xml-namespace-elements.xhtml",
+        title: "Elements in other XML namespaces (Issue #2492)",
+      },
     ],
   },
   {

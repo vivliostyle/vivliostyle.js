@@ -3940,6 +3940,7 @@ export class ViewFactory
 
       // Create the view element
       let custom = false;
+      let isInOtherNamespace = false;
       let inner: Element | null = null;
       const fetchers: TaskUtil.Fetcher<string>[] = [];
       let ns = element.namespaceURI;
@@ -3981,6 +3982,13 @@ export class ViewFactory
         tag = nodeContext.inline ? "span" : "div";
       } else {
         custom = true;
+        if (ns !== Base.NS.SVG && ns !== Base.NS.MATHML) {
+          // An element in another namespace cannot have styles in the view
+          // (Issue #2492)
+          isInOtherNamespace = true;
+          ns = Base.NS.XHTML;
+          tag = "span";
+        }
       }
       if (isListItem) {
         // `content: none` alone hides the native ::marker, and keeps the
@@ -4156,7 +4164,7 @@ export class ViewFactory
           // the text-indent of its first line. (Issue #2616)
           result.setAttribute("data-viv-contain-margin", "");
         }
-        if (tag == "a") {
+        if (tag == "a" || (isInOtherNamespace && originalTag === "a")) {
           result.addEventListener("click", this.page.hrefHandler, false);
         }
         if (inner) {
@@ -4227,6 +4235,9 @@ export class ViewFactory
           let attributeName = attribute.localName;
           let attributeValue = attribute.value;
           if (!attributeNS) {
+            if (isInOtherNamespace && !/^(id|class)$/.test(attributeName)) {
+              continue; // it must not act as an HTML attribute, like `hidden`
+            }
             if (!Scripts.allowScripts && attributeName.startsWith("on")) {
               continue; // don't propagate JavaScript code
             }
