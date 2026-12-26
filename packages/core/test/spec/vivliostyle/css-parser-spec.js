@@ -338,6 +338,16 @@ describe("css-parser", function () {
     });
 
     describe("css nesting", function () {
+      it("does not count brackets in url() without quotes (Issue #2845)", function () {
+        expect(
+          adapt_cssnesting.expandNesting(
+            ".a { @media all { color: red; } } .b { src: url(a}b.png); } .c { src: url( { x ); } .d { color: red; }",
+          ),
+        ).toBe(
+          "@media all { .a { color: red; } }\n.b { src: url(a}b.png); }\n.c { src: url( { x ); }\n.d { color: red; }",
+        );
+      });
+
       it("expands nested selectors using :is() semantics", function () {
         expect(
           adapt_cssnesting.expandNesting(

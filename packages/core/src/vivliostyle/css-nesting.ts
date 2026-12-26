@@ -230,7 +230,7 @@ function containsPseudoElement(selector: string): boolean {
       index = escaped;
       continue;
     }
-    const skipped = skipQuotedStringOrComment(selector, index, selector.length);
+    const skipped = skipStringUrlOrComment(selector, index, selector.length);
     if (skipped != null) {
       index = skipped;
       continue;
@@ -270,7 +270,7 @@ function replaceAmpersands(
       index = escaped;
       continue;
     }
-    const skipped = skipQuotedStringOrComment(selector, index, selector.length);
+    const skipped = skipStringUrlOrComment(selector, index, selector.length);
     if (skipped != null) {
       result += selector.slice(index, skipped);
       index = skipped;
@@ -322,7 +322,7 @@ function containsHasPseudoClass(selector: string): boolean {
       index = escaped;
       continue;
     }
-    const skipped = skipQuotedStringOrComment(selector, index, selector.length);
+    const skipped = skipStringUrlOrComment(selector, index, selector.length);
     if (skipped != null) {
       index = skipped;
       continue;
@@ -358,7 +358,7 @@ function splitTopLevel(input: string, separator: string): string[] {
       index = escaped;
       continue;
     }
-    const skipped = skipQuotedStringOrComment(input, index, input.length);
+    const skipped = skipStringUrlOrComment(input, index, input.length);
     if (skipped != null) {
       index = skipped;
       continue;
@@ -646,7 +646,7 @@ function findTopLevelTerminator(
   let bracketDepth = 0;
   let braceDepth = 0;
   while (index < end) {
-    const skipped = skipQuotedStringOrComment(input, index, end);
+    const skipped = skipStringUrlOrComment(input, index, end);
     if (skipped != null) {
       index = skipped;
       continue;
@@ -711,7 +711,7 @@ function findMatchingBrace(
   let index = openIndex + 1;
   let depth = 1;
   while (index < end) {
-    const skipped = skipQuotedStringOrComment(input, index, end);
+    const skipped = skipStringUrlOrComment(input, index, end);
     if (skipped != null) {
       index = skipped;
       continue;
@@ -755,7 +755,7 @@ function skipComment(input: string, start: number, end: number): number {
   return closeIndex + 2;
 }
 
-function skipQuotedStringOrComment(
+function skipStringUrlOrComment(
   input: string,
   start: number,
   end: number,
@@ -766,6 +766,18 @@ function skipQuotedStringOrComment(
   }
   if (char === "/" && input[start + 1] === "*") {
     return skipComment(input, start, end);
+  }
+  if (/u/i.test(char) && !/[-\w]/.test(input[start - 1])) {
+    // A URL without quotes can contain braces etc. (Issue #2845)
+    const urlStart = /url\(\s*(?!["'\s])/iy;
+    urlStart.lastIndex = start;
+    if (urlStart.test(input)) {
+      let index = urlStart.lastIndex;
+      while (index < end && input[index] !== ")") {
+        index += input[index] === "\\" ? 2 : 1;
+      }
+      return Math.min(index + 1, end);
+    }
   }
   return null;
 }
@@ -813,7 +825,7 @@ function compactWhitespace(text: string): string {
   let pendingSpace = false;
 
   while (index < text.length) {
-    const skipped = skipQuotedStringOrComment(text, index, text.length);
+    const skipped = skipStringUrlOrComment(text, index, text.length);
     if (skipped != null && text[index] !== "/") {
       if (pendingSpace && result.length > 0) {
         result += " ";
