@@ -426,6 +426,8 @@ export class TableFormattingContext
   writingMode: string = "horizontal-tb";
   vertical: boolean = false;
   columnCount: number = -1;
+  /** Number of columns in the header and footer, which are not in `rows` */
+  repeatedRowsColumnCount: number = 0;
   tableWidth: number = 0;
   captions: (TableCaptionView | null)[] = [];
   colGroups: DocumentFragment | null = null;
@@ -602,10 +604,11 @@ export class TableFormattingContext
 
   getColumnCount(): number {
     if (this.columnCount < 0) {
+      // Include the columns of cells that span from previous rows, and those
+      // only in the header or footer. (Issue #2884)
       this.columnCount = Math.max(
-        ...this.rows.map((row) =>
-          row.cells.reduce((sum, c) => sum + c.colSpan, 0),
-        ),
+        this.repeatedRowsColumnCount,
+        ...this.rows.map((_, rowIndex) => this.getRowSlots(rowIndex).length),
       );
     }
     return this.columnCount;
@@ -915,6 +918,8 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
   inRow: boolean = false;
   checkPoints: Vtree.RenderedNodeContext[] = [];
   inHeaderOrFooter: boolean = false;
+  /** Rows that the cells in the header or footer still span, by column */
+  remainingRowSpans: number[] = [];
   violatesLayoutConstraint: boolean = false;
 
   constructor(
@@ -956,12 +961,14 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       case "table-header-group":
         if (!repetitiveElements.isHeaderRegistered()) {
           this.inHeaderOrFooter = true;
+          this.remainingRowSpans = [];
           repetitiveElements.setHeaderNodeContext(nodeContext);
         }
         return Task.newResult(true);
       case "table-footer-group":
         if (!repetitiveElements.isFooterRegistered()) {
           this.inHeaderOrFooter = true;
+          this.remainingRowSpans = [];
           repetitiveElements.setFooterNodeContext(nodeContext);
         }
         return Task.newResult(true);
@@ -983,6 +990,9 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
             repetitiveElements.firstContentSourceNode =
               nodeContext.sourceNode as Element;
           }
+        } else {
+          this.columnIndex = 0;
+          this.remainingRowSpans = this.remainingRowSpans.map((n) => n - 1);
         }
         break;
     }
@@ -1068,11 +1078,30 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
                 );
               }
             }
+          } else {
+            this.countColumnsOfRepeatedRows(
+              nodeContext.viewNode as HTMLTableCellElement,
+            );
           }
           break;
       }
     }
     return super.afterNonInlineElementNode(state);
+  }
+
+  private countColumnsOfRepeatedRows(cell: HTMLTableCellElement) {
+    while (this.remainingRowSpans[this.columnIndex] > 0) {
+      this.columnIndex++;
+    }
+    // Do not count columns after the last cell that are only in its span, as
+    // with colspan="100". The browser gives them no width.
+    this.formattingContext.repeatedRowsColumnCount = Math.max(
+      this.formattingContext.repeatedRowsColumnCount,
+      this.columnIndex + 1,
+    );
+    for (let i = cell.colSpan || 1; i > 0; i--) {
+      this.remainingRowSpans[this.columnIndex++] = cell.rowSpan || 1;
+    }
   }
 
   override startIgnoredTextNode(

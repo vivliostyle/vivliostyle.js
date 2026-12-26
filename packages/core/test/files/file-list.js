@@ -2450,6 +2450,11 @@ module.exports = [
         title: "Blocks in center elements (Issue #2871)",
       },
       {
+        file: "table/header-more-columns.html",
+        title:
+          "Divided tables whose header has more columns than the rows (Issue #2884)",
+      },
+      {
         file: "table/rules-attribute.html",
         title: "rules and border attributes of tables (Issue #2515)",
       },
