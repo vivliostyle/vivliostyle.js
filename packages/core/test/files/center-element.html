@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Blocks in center elements (Issue #2871)</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      .box {
+        width: 200px;
+        background: lightgreen;
+      }
+      td {
+        width: 120px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The tables and the green boxes are in the center.</p>
+    <center>
+      Text in a center element
+      <table border="1">
+        <tr>
+          <td>Row 1</td>
+        </tr>
+        <tr>
+          <td>Row 2</td>
+        </tr>
+        <tr>
+          <td>Row 3</td>
+        </tr>
+        <tr>
+          <td>Row 4</td>
+        </tr>
+        <tr>
+          <td>Row 5</td>
+        </tr>
+        <tr>
+          <td>Row 6</td>
+        </tr>
+        <tr>
+          <td>Row 7</td>
+        </tr>
+        <tr>
+          <td>Row 8</td>
+        </tr>
+      </table>
+      <div class="box">Box</div>
+      <p>Paragraph</p>
+    </center>
+    <center style="text-align: left">
+      <div class="box">At the left</div>
+    </center>
+    <div align="center">
+      <div class="box">In a div with align="center"</div>
+    </div>
+  </body>
+</html>

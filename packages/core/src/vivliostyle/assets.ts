@@ -1307,6 +1307,25 @@ td,
 th {
   vertical-align: inherit;
 }
+/* -webkit-*: aligns blocks, too */
+:is(thead, tbody, tfoot, tr, td, th)[align="left" i] {
+  text-align: -webkit-left;
+}
+:is(thead, tbody, tfoot, tr, td, th):is([align="center" i], [align="middle" i]) {
+  text-align: -webkit-center;
+}
+:is(thead, tbody, tfoot, tr, td, th)[align="right" i] {
+  text-align: -webkit-right;
+}
+:is(thead, tbody, tfoot, tr, td, th)[align="justify" i] {
+  text-align: justify;
+}
+:is(thead, tbody, tfoot, tr)[align] th:not([align]) {
+  text-align: inherit;
+}
+:is(td, th)[nowrap] {
+  white-space: nowrap;
+}
 :is(thead, tbody, tfoot, tr, td, th)[valign="top" i] {
   vertical-align: top;
 }
@@ -1396,7 +1415,7 @@ ins {
   text-decoration: underline;
 }
 center {
-  text-align: center;
+  text-align: -webkit-center;
 }
 q::before {
   content: open-quote;

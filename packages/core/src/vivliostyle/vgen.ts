@@ -2294,6 +2294,7 @@ export class ViewFactory
     let node: Node | null = nodeContext.sourceNode;
     const styles: CssCascade.ElementStyle[] = [];
     const styleLanguages: (string | null)[] = [];
+    const styledElements: Element[] = [];
     let lang: string | null = null;
     const isFootnoteContentInclude =
       node instanceof Element &&
@@ -2369,6 +2370,7 @@ export class ViewFactory
           : this.styler;
         const nodeStyle = styler.getStyle(node as Element, false);
         styles.push(nodeStyle);
+        styledElements.push(node as Element);
         const nodeLanguage = Base.getLangAttribute(node as Element);
         styleLanguages.push(nodeLanguage);
         lang = lang || nodeLanguage;
@@ -2497,6 +2499,16 @@ export class ViewFactory
     let inheritedLanguage = this.context.fontLanguage;
     for (let i = styles.length - 1; i >= 0; --i) {
       let style = styles[i];
+      if (
+        styledElements[i].localName === "table" &&
+        /^-webkit-/.test(
+          CssCascade.getProp(props, "text-align")?.value.toString(),
+        )
+      ) {
+        // Browsers do not let tables inherit the alignment of blocks.
+        // (Issue #2872)
+        delete props["text-align"];
+      }
       // Ancestors use their own view conditions, without the detached child's
       // region rules. Their computed font settings form the child's metrics.
       // Without view-conditional styles, an ancestor's flattened style is its

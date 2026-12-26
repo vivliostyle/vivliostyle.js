@@ -2418,6 +2418,14 @@ module.exports = [
           "valign, bgcolor and text attributes (Issue #2556, Issue #2578, Issue #2620)",
       },
       {
+        file: "table/align-attribute.html",
+        title: "align and nowrap attributes of table cells (Issue #2872)",
+      },
+      {
+        file: "center-element.html",
+        title: "Blocks in center elements (Issue #2871)",
+      },
+      {
         file: "table/rules-attribute.html",
         title: "rules and border attributes of tables (Issue #2515)",
       },
