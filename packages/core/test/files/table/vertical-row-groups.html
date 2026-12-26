@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Vertical tables with row groups</title>
+    <style>
+      @page {
+        size: 300px 240px;
+        margin: 20px;
+        @bottom-center {
+          content: counter(page);
+          font-size: 12px;
+        }
+      }
+      html {
+        writing-mode: vertical-rl;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/20px Arial,
+          sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .description {
+        block-size: 100%;
+      }
+      table {
+        border-collapse: collapse;
+        margin-block: 10px;
+      }
+      th,
+      td {
+        border: 1px solid;
+        padding: 0 4px;
+        text-align: left;
+      }
+      th,
+      caption {
+        background: #eee;
+      }
+      section {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="description">
+      Issue #2893: The tables on the following pages have 15 rows each, which
+      must all be displayed, with a border at the end of each part of the table.
+      In Safari (WebKit), rows were cut off at the page end, or the pages were
+      not filled.
+    </p>
+
+    <section>
+      <table>
+        <tbody>
+          <tr><td>Row 1</td><td>First group</td></tr>
+          <tr><td>Row 2</td><td>First group</td></tr>
+          <tr><td>Row 3</td><td>First group</td></tr>
+        </tbody>
+        <tbody>
+          <tr><td>Row 4</td><td>Second group</td></tr>
+          <tr><td>Row 5</td><td>Second group</td></tr>
+          <tr><td>Row 6</td><td>Second group</td></tr>
+          <tr><td>Row 7</td><td>Second group</td></tr>
+          <tr><td>Row 8</td><td>Second group</td></tr>
+        </tbody>
+        <tbody>
+          <tr><td>Row 9</td><td>Third group</td></tr>
+          <tr><td>Row 10</td><td>Third group</td></tr>
+          <tr><td>Row 11</td><td>Third group</td></tr>
+          <tr><td>Row 12</td><td>Third group</td></tr>
+          <tr><td>Row 13</td><td>Third group</td></tr>
+          <tr><td>Row 14</td><td>Third group</td></tr>
+          <tr><td>Row 15</td><td>Third group</td></tr>
+        </tbody>
+      </table>
+      <p>Text after the table.</p>
+    </section>
+
+    <section>
+      <table>
+        <caption>Caption</caption>
+        <thead>
+          <tr><th>No.</th><th>With a<br />header</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Row 1</td><td>One line</td></tr>
+          <tr><td>Row 2</td><td>One line</td></tr>
+          <tr><td>Row 3</td><td>Two<br />lines</td></tr>
+          <tr><td>Row 4</td><td>One line</td></tr>
+          <tr><td>Row 5</td><td>Two<br />lines</td></tr>
+          <tr><td>Row 6</td><td>One line</td></tr>
+          <tr><td>Row 7</td><td>One line</td></tr>
+          <tr><td>Row 8</td><td>Two<br />lines</td></tr>
+          <tr><td>Row 9</td><td>One line</td></tr>
+          <tr><td>Row 10</td><td>Two<br />lines</td></tr>
+          <tr><td>Row 11</td><td>One line</td></tr>
+          <tr><td>Row 12</td><td>One line</td></tr>
+          <tr><td>Row 13</td><td>One line</td></tr>
+          <tr><td>Row 14</td><td>One line</td></tr>
+          <tr><td>Row 15</td><td>One line</td></tr>
+        </tbody>
+      </table>
+      <p>Text after the table.</p>
+    </section>
+  </body>
+</html>
