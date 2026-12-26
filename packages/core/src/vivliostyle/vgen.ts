@@ -7015,12 +7015,10 @@ export class ViewFactory
           child.shadowContext = pn.shadowContext;
           child.nodeShadow = pn.nodeShadow;
           child.shadowSibling = pn.shadowSibling ?? shadowSibling;
-          if (
-            firstPseudo?.count === 0 &&
-            child.shadowSibling?.firstPseudo === firstPseudo
-          ) {
+          if (firstPseudo && child.shadowSibling?.firstPseudo === firstPseudo) {
             // Resume generated content under the rebuilt parent. Returning
-            // to the old ::first-letter here can lose the next text node.
+            // to the old ::first-letter or ::first-line here can lose the next
+            // text node or put the content before it.
             const old = child.shadowSibling;
             const sibling = Vtree.NodeContext.siblingOf(
               old.sourceNode,

@@ -1796,6 +1796,10 @@ module.exports = [
           "Block after ::first-line is not pushed to the next page (PR #2205)",
       },
       {
+        file: "first-line-with-after.html",
+        title: "::after of a block with ::first-line (Issue #2485)",
+      },
+      {
         file: "first-line-newline.html",
         title: "::first-line when the first line is empty (Issue #2429)",
       },
