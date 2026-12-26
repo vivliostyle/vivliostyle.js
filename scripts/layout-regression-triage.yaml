@@ -1644,6 +1644,22 @@
   diffPages:
     - 1
     - 2
+- id: "0351"
+  category: Writing Mode
+  title: "Layout features in vertical-lr (Issue #1480)"
+  file: writing-mode/vertical-lr-features.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Text is painted over the float as in browsers since PR #2867 (Issue #2674). Differs only with the fonts on CI (Linux)."
+  approvedViewer: https://vivliostyle-git-fix-issue-2674-floats-in-spacers-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/vertical-lr-features.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/vertical-lr-features.html&zoom=1&spread=false
+  diffPages:
+    - 2
 - id: "0353"
   category: Generated content and pseudo-elements
   title: "::first-letter after punctuation in another inline element (Issue #1578, Issue #2698)"
@@ -3445,6 +3461,25 @@
     - 1
     - 2
     - 3
+- id: "0523"
+  category: Multi-column
+  title: "Multi-column body with a specified width (Issue #2461)"
+  file: multi-column/body-width.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2895 (Issue #2461)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2461-multicol-body-width-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/body-width.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/body-width.html&zoom=1&spread=false
+  pageCountActual: 3
+  pageCountBaseline: 2
+  diffPages:
+    - 1
+    - 2
 - id: "0524"
   category: Table
   title: "Blocks in center elements (Issue #2871)"
@@ -3614,6 +3649,26 @@
     - 7
     - 8
     - 9
+- id: "0532"
+  category: Table
+  title: "Cells that span past the end of their row group (Issue #2886)"
+  file: table/rowspan-past-row-group.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2887 (Issue #2886)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2886-rowspan-row-group-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/rowspan-past-row-group.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/rowspan-past-row-group.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
 - id: "0545"
   category: Table
   title: "Table repeating header/footer (PR #319)"
