@@ -23,6 +23,44 @@ import * as adapt_exprs from "../../../src/vivliostyle/exprs";
 import * as adapt_task from "../../../src/vivliostyle/task";
 
 describe("css-tokenizer", function () {
+  function tokensOf(text) {
+    const tokenizer = new adapt_csstok.Tokenizer(text, { error: () => {} });
+    const tokens = [];
+    for (;;) {
+      const token = tokenizer.token();
+      if (token.type === adapt_csstok.TokenType.EOF) {
+        return tokens;
+      }
+      tokens.push([token.type, token.text]);
+      tokenizer.consume();
+    }
+  }
+
+  const { URL, IDENT, INVALID, STR, C_PAR } = adapt_csstok.TokenType;
+
+  it("reads url() up to the closing parenthesis (Issue #2845)", function () {
+    expect(tokensOf("url(a{b[c.png) x")).toEqual([
+      [URL, "a{b[c.png"],
+      [IDENT, "x"],
+    ]);
+    expect(tokensOf("url( {{A}} ) x")).toEqual([
+      [URL, "{{A}}"],
+      [IDENT, "x"],
+    ]);
+    for (const url of ["url( { test )", "url(a(b)", "url(a b\\) { c)"]) {
+      expect(tokensOf(`${url} x`)).toEqual([
+        [INVALID, jasmine.any(String)],
+        [IDENT, "x"],
+      ]);
+    }
+    // Not a URL token but a function with a string
+    expect(tokensOf("url('a' 'b)') x").slice(1)).toEqual([
+      [STR, "b)"],
+      [C_PAR, jasmine.any(String)],
+      [IDENT, "x"],
+    ]);
+  });
+
   function stringOf(text) {
     const token = new adapt_csstok.Tokenizer(text, {
       error: () => {},
@@ -347,6 +385,24 @@ describe("css-parser", function () {
     });
 
     describe("css nesting", function () {
+      it("does not count brackets in url() without quotes (Issue #2845)", function () {
+        expect(
+          adapt_cssnesting.expandNesting(
+            ".a { @media all { color: red; } } .b { src: url(a}b.png); } .c { src: url( { x ); } .d { color: red; }",
+          ),
+        ).toBe(
+          "@media all { .a { color: red; } }\n.b { src: url(a}b.png); }\n.c { src: url( { x ); }\n.d { color: red; }",
+        );
+        // `#url` and `@url` are not functions
+        for (const value of ['#url(a, ")")', '@url(a, ")")']) {
+          expect(
+            adapt_cssnesting.expandNesting(
+              `.a { --x: ${value}; & b { color: red; } }`,
+            ),
+          ).toBe(`.a { --x: ${value}; }\n:is(.a) b { color: red; }`);
+        }
+      });
+
       it("expands nested selectors using :is() semantics", function () {
         expect(
           adapt_cssnesting.expandNesting(
