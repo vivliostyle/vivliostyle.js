@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Superscript that wraps at the end of a page (Issue #2888)</title>
+    <style>
+      @page {
+        size: 360px 306px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+        orphans: 1;
+        widows: 1;
+      }
+      p {
+        margin: 0;
+      }
+      p + p {
+        break-before: page;
+      }
+      .raised {
+        vertical-align: 4px;
+        font-size: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      1<br />2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />10<br />11<br />12<br />
+      This line is the last line that fits on this<sup>(superscript that wraps to the next line)</sup>, page. More text on the
+      next page, and even more text on the next page.
+    </p>
+    <p>
+      1<br />2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />10<br />11<br />12<br />
+      This line is the last line that fits on this<sup>(superscript that wraps to the next line and is so long that it has a third line, too, where it ends)</sup>, page. More text on the
+      next page, and even more text on the next page.
+    </p>
+    <p>
+      1<br />2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />10<br />11<br />12<br />
+      This line is the last line that fits on this<span class="raised">(raised text that wraps to the next line)</span>, page. More text on the
+      next page, and even more text on the next page.
+    </p>
+    <p>
+      1<br />2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />10<br />11<br />12<br />
+      This line is the last line that fits on i i i <sup>(superscript &#32; that &#32; wraps &#32; to &#32; the &#32; next &#32; line) &#32; </sup> page. More text on the page.
+    </p>
+    <p>
+      1<br />2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />10<br />11<br />
+      This line is the last line that fits on <sup>(superscript that wraps to the next line and is so long that it has a third line, too, where it ends) </sup><wbr /><wbr /> page. More text on the page.
+    </p>
+  </body>
+</html>

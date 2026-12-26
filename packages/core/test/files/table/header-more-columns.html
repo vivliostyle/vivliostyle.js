@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Divided tables whose header has more columns than the rows (Issue #2884)</title>
+    <style>
+      @page {
+        size: 260px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .next {
+        break-before: page;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .fixed {
+        table-layout: fixed;
+      }
+      td,
+      th {
+        border: 1px solid;
+        padding: 2px;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Header with three cells<br />2<br />3<br />4<br />5</p>
+    <table>
+<thead><tr><th>Item</th><th>Description</th><th>Remarks</th></tr></thead><tbody><tr><td>one w1 two w2 three w3 four w4 five w5 six w6 seven w7 eight w8 nine w9 ten w10 eleven w11 twelve w12</td></tr></tbody>    </table>
+    <p class="next">Header with two rows<br />2<br />3<br />4<br />5</p>
+    <table>
+<thead><tr><th rowspan="2">Item</th><th colspan="2">Values</th></tr><tr><th>First</th><th>Second</th></tr></thead><tbody><tr><td>one w1 two w2 three w3 four w4 five w5 six w6 seven w7 eight w8 nine w9 ten w10 eleven w11 twelve w12</td></tr></tbody>    </table>
+    <p class="next">Footer with three cells<br />2<br />3<br />4<br />5</p>
+    <table>
+<tfoot><tr><td>Item</td><td>Description</td><td>Remarks</td></tr></tfoot><tbody><tr><td>one w1 two w2 three w3 four w4 five w5 six w6 seven w7 eight w8 nine w9 ten w10 eleven w11 twelve w12</td></tr></tbody>    </table>
+    <p class="next">Fixed table layout<br />2<br />3<br />4<br />5</p>
+    <table class="fixed"><thead><tr><th colspan="3">Items</th></tr></thead><tbody><tr><td>one w1 two w2 three w3 four w4 five w5 six w6 seven w7 eight w8</td></tr></tbody></table>
+    <p class="next">Header with rowspan="0"<br />2<br />3<br />4<br />5</p>
+    <table><thead><tr><th rowspan="0">Item</th><th>Values</th></tr><tr><th>First</th><th>Second</th></tr></thead><tbody><tr><td>one w1 two w2 three w3 four w4 five w5 six w6 seven w7 eight w8 nine w9 ten w10 eleven w11 twelve w12</td></tr></tbody></table>
+    <p class="next">Header with colspan="10"<br />2<br />3<br />4<br />5</p>
+    <table><thead><tr><th colspan="10">Items</th><th>Remarks</th></tr></thead><tbody><tr><td>one w1 two w2 three w3 four w4 five w5 six w6 seven w7 eight w8 nine w9 ten w10 eleven w11 twelve w12 one w1 two w2 three w3 four w4 five w5 six w6 seven w7 eight w8 nine w9 ten w10 eleven w11 twelve w12 one w1 two w2 three w3 four w4 five w5 six w6 seven w7 eight w8 nine w9 ten w10 eleven w11 twelve w12</td></tr></tbody></table>
+    <p class="next">Rows in a cell without a table<br />2<br />3<br />4<br />5</p>
+    <table><tbody><tr><td><div style="display: table-row-group"><div style="display: table-row">Rows</div></div>one w1 two w2 three w3 four w4 five w5 six w6 seven w7 eight w8 nine w9 ten w10 eleven w11 twelve w12 one w1 two w2 three w3 four w4 five w5 six w6 seven w7 eight w8 nine w9 ten w10 eleven w11 twelve w12</td><td>Second</td></tr></tbody></table>
+  </body>
+</html>

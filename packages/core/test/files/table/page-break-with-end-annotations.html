@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tables with ruby or emphasis marks under the text (Issue #2880)</title>
+    <style>
+      @page {
+        size: 360px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/24px serif;
+      }
+      p {
+        margin: 0;
+      }
+      em {
+        font-style: normal;
+        text-emphasis: dot;
+        text-emphasis-position: under right;
+      }
+      ruby {
+        ruby-position: under;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        border: 1px solid;
+        padding: 0 4px;
+      }
+      .second {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p>表格前有<em>着重号</em>。（1–9）</p>
+    <table>
+      <tr>
+        <td>1</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>6</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>7</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>8</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>9</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+    </table>
+    <p class="second">表格中有注音。（1–9）</p>
+    <table>
+      <tr>
+        <td>1</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>第一行<ruby>拼音<rt>pīnyīn</rt></ruby><br />第二行</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>6</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>7</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>8</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+      <tr>
+        <td>9</td>
+        <td>第一行<br />第二行</td>
+      </tr>
+    </table>
+  </body>
+</html>

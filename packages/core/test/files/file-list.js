@@ -2007,6 +2007,10 @@ module.exports = [
         title: "break values (PR #127)",
       },
       {
+        file: "superscript-page-break.html",
+        title: "Superscript that wraps at the end of a page (Issue #2888)",
+      },
+      {
         file: "inline-block-page-break.html",
         title: "Page break between lines of inline-blocks (PR #2281)",
       },
@@ -2442,6 +2446,11 @@ module.exports = [
           "valign, bgcolor and text attributes (Issue #2556, Issue #2578, Issue #2620)",
       },
       {
+        file: "table/page-break-with-end-annotations.html",
+        title:
+          "Tables with ruby or emphasis marks under the text (Issue #2880)",
+      },
+      {
         file: "table/row-break-column-balancing.html",
         title: "Broken table row and column balancing (Issue #2875)",
       },
@@ -2458,8 +2467,17 @@ module.exports = [
         title: "Cells that span past the end of their row group (Issue #2886)",
       },
       {
+        file: "table/header-more-columns.html",
+        title:
+          "Divided tables whose header has more columns than the rows (Issue #2884)",
+      },
+      {
         file: "table/divided-row-page-float.html",
         title: "Divided table row below a page float (Issue #2882)",
+      },
+      {
+        file: "table/tall-header.html",
+        title: "Tables with a tall header (Issue #2890)",
       },
       {
         file: "table/rules-attribute.html",
@@ -2545,6 +2563,10 @@ module.exports = [
         file: "table/table-caption-order.html",
         title:
           "Table caption order when table breaks across pages (Issue #2137)",
+      },
+      {
+        file: "table/vertical-row-groups.html",
+        title: "Vertical tables with row groups (Issue #2893)",
       },
       {
         file: "table/table-header-repeat-multicol.html",
