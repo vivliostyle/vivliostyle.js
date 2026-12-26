@@ -762,14 +762,18 @@ function leadingBeforeBlock(
     e = e.parentElement
   ) {
     const style = layout.getElementComputedStyle(e);
+    const parentStyle = layout.getElementComputedStyle(e.parentElement);
     if (
       !["block", "list-item"].includes(style.display) ||
+      // Flex and grid items can be placed beside the previous one.
+      !/^(block|list-item|flow-root|table-cell|inline-block)$/.test(
+        parentStyle.display,
+      ) ||
       isOutOfFlow(e, style) ||
       parseFloat(style.borderBlockStartWidth) > 0 ||
       parseFloat(style.marginBlockStart) < 0 ||
       style.overflow !== "visible" ||
-      style.writingMode !==
-        layout.getElementComputedStyle(e.parentElement).writingMode
+      style.writingMode !== parentStyle.writingMode
     )
       return 0;
     const leading = precedingEndLeading(e.previousSibling, layout);
@@ -862,7 +866,9 @@ function adjustWebkitLineSpacing(
     }
     let container = annotation.parentElement;
     while (
-      inlineDisplays.includes(layout.getElementComputedStyle(container).display)
+      [...inlineDisplays, "contents"].includes(
+        layout.getElementComputedStyle(container).display,
+      )
     ) {
       container = container.parentElement;
     }
@@ -873,7 +879,12 @@ function adjustWebkitLineSpacing(
   const margins = new Map<HTMLElement, [number, number]>();
   for (const [container, annotations] of containers) {
     const first = firstBase(container as HTMLElement, layout);
-    if (!first) continue;
+    if (
+      !first ||
+      inNestedColumns(container, (e) => layout.getElementComputedStyle(e))
+    ) {
+      continue;
+    }
     const vertical =
       layout.getElementComputedStyle(container).writingMode !== "horizontal-tb";
     // The part of the block in the same column of the browser's column breaking

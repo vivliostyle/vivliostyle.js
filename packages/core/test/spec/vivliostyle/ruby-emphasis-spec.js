@@ -856,6 +856,49 @@ describe("ruby and emphasis boundary leading", () => {
     });
   }
 
+  // Returns the margins of the ruby on two lines after another paragraph.
+  function marginsInBox(boxStyle, wrapperStyle = "") {
+    const root = column();
+    root.style.lineHeight = "34px";
+    root.innerHTML = `<p style="margin: 0">前の行</p>
+      <section><div><p style="margin: 0">前の行</p>
+        <p style="margin: 0"><span></span></p></div></section>`;
+    const box = root.querySelector("div");
+    const block = box.lastElementChild;
+    const wrapper = block.firstChild;
+    wrapper.style.cssText = wrapperStyle;
+    const first = addRuby(wrapper);
+    wrapper.appendChild(document.createElement("br"));
+    const second = addRuby(wrapper);
+    // The annotations are prepared before the style of the box is known.
+    box.style.cssText = boxStyle;
+    for (const element of [block, box, box.parentElement]) {
+      RubyEmphasis.adjustAnnotationsForNodes(nodes(element), actualLayout());
+    }
+    return [first, second].map((ruby) => ruby.lastChild.style.marginBlockStart);
+  }
+
+  it("does not use the leading of a flex or grid item beside the paragraph (Issue #2891)", () => {
+    for (const style of [
+      "display: flex",
+      "display: grid; grid-template-columns: 1fr 1fr",
+    ]) {
+      expect(marginsInBox(style)).withContext(style).toEqual(["", lineMargin]);
+    }
+  });
+
+  it("does not change ruby in nested columns of a block (Issue #2891)", () => {
+    expect(marginsInBox("column-count: 2")).toEqual(["", ""]);
+  });
+
+  it("finds the first line in a wrapper with `display: contents` (Issue #2891)", () => {
+    const margins = marginsInBox("");
+    expect(margins[0]).toEqual(
+      Base.browserType === "webkit" ? negativeMargin : "",
+    );
+    expect(marginsInBox("", "display: contents")).toEqual(margins);
+  });
+
   it("adds space only if ruby does not fit between the lines (Issue #2891)", () => {
     // The other browsers depend on the ascent and descent of the font.
     if (Base.browserType !== "webkit") return;
