@@ -76,12 +76,15 @@ function expandBlock(
       break;
     }
 
-    if (!parentSelector) {
-      // The parser ignores `<!--` and `-->` between rules (Issue #2563)
-      const delimiter = /^(<!--|-->)/.exec(input.slice(index, index + 4));
+    if (start === 0) {
+      // The parser ignores `<!--` and `-->` between the rules at the top level
+      // (Issue #2563)
+      const delimiter = ["<!--", "-->"].find((text) =>
+        input.startsWith(text, index),
+      );
       if (delimiter) {
-        statements.push(delimiter[0]);
-        index += delimiter[0].length;
+        statements.push(delimiter);
+        index += delimiter.length;
         continue;
       }
     }

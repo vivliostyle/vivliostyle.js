@@ -360,6 +360,11 @@ describe("css-parser", function () {
         ).toBe(
           "<!--\n:is(.foo) .bar { color: red; }\n-->\n.baz { color: red; }\n<!--",
         );
+        expect(
+          adapt_cssnesting.expandNesting(
+            "@media print { <!-- .foo { .bar { color: red; } } }",
+          ),
+        ).not.toContain(":is(.foo) .bar");
       });
 
       it("parses nested rules without reporting syntax errors", function (done) {
