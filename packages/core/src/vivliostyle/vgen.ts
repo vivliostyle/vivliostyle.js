@@ -798,6 +798,81 @@ function isInlineWrapper(display: Css.Val): boolean {
 }
 
 /**
+ * Whether the property on `::first-letter` takes priority over the same
+ * property on the inline boxes that the first letter is in.
+ */
+function isOverriddenByFirstLetter(name: string): boolean {
+  return CssCascade.isInherited(name) && !name.startsWith("--");
+}
+
+/**
+ * Override the properties of an inline box that `::first-letter` specifies.
+ * `::first-letter` is inside the inline boxes that the first letter is in, but
+ * its view is outside them. (Issue #2514)
+ */
+function giveWayToFirstLetter(
+  computedStyle: { [key: string]: Css.Val },
+  letterStyle: { [key: string]: Css.Val },
+): void {
+  if (
+    Display.isAbsolutelyPositioned(computedStyle["position"] as Css.Ident) ||
+    isFloatSide(computedStyle["float"])
+  ) {
+    return; // not in the first letter
+  }
+  const isUnset = (name: string, noneValue: string) =>
+    !letterStyle[name] ||
+    CssCascade.hasKeywordName(letterStyle[name], "initial") ||
+    CssCascade.hasKeywordName(letterStyle[name], "unset") ||
+    CssCascade.hasKeywordName(letterStyle[name], noneValue);
+  const hasBackground =
+    !isUnset("background-color", "transparent") ||
+    !isUnset("background-image", "none");
+  for (const name of Object.keys(computedStyle)) {
+    if (name.startsWith("background-")) {
+      if (hasBackground) {
+        computedStyle[name] = Css.ident.initial;
+      }
+      continue;
+    }
+    const letterValue = letterStyle[name];
+    if (
+      !letterValue ||
+      !isOverriddenByFirstLetter(name) ||
+      CssCascade.isInheritingValue(name, letterValue) ||
+      (Css.isDefaultingValue(letterValue) &&
+        !CssCascade.hasKeywordName(letterValue, "initial"))
+    ) {
+      continue;
+    }
+    if (name === "font-size") {
+      const value = computedStyle[name];
+      const isRelative = (val: Css.Val) =>
+        val instanceof Css.Numeric
+          ? /^(%|em|ex|cap|ch|ic|lh)$/.test(val.unit)
+          : val instanceof Css.Ident
+            ? /^(larger|smaller)$/i.test(val.name)
+            : !(val instanceof Css.Num); // not `0`
+      if (isRelative(letterValue)) {
+        if (
+          letterValue instanceof Css.Numeric &&
+          /^(%|em)$/.test(letterValue.unit) &&
+          value instanceof Css.Numeric &&
+          !isRelative(value)
+        ) {
+          const ratio =
+            letterValue.unit === "%" ? letterValue.num / 100 : letterValue.num;
+          computedStyle[name] = new Css.Numeric(value.num * ratio, value.unit);
+        }
+        continue;
+      }
+    }
+    // Set the value: a link or <b> has a style of the browser to override
+    computedStyle[name] = Css.ident.inherit;
+  }
+}
+
+/**
  * Browsers do not divide a scroll container between columns, but move it to
  * the next column as a whole. Clip the content of an in-flow block without
  * making it a scroll container, unless that can change its size, or hide
@@ -2814,16 +2889,26 @@ export class ViewFactory
           );
         }
       }
+      const styler = p.shadowContext?.styler ?? this.styler;
+      const style = CssCascade.flattenCascadedStyle(
+        styler.getStyle(p.sourceNode as Element, false),
+        this.context,
+        this.regionIds,
+        this.isFootnote,
+      );
+      // Restore the properties that ::first-letter overrides in the original
+      for (const name of Object.keys(letter.firstPseudo.style)) {
+        let value =
+          isOverriddenByFirstLetter(name) &&
+          style[name]?.evaluate(this.context, name);
+        if (value && name === "font-family") {
+          value = this.docFaces.filterFontFamily(value);
+        }
+        if (value) wrapper.style.setProperty(name, value.toString());
+      }
       if (p.containingBlockForAbsolute) {
         // Resolve em offsets against the wrapper's own font, not the
         // enlarged first-letter font of the original fragment.
-        const styler = p.shadowContext?.styler ?? this.styler;
-        const style = CssCascade.flattenCascadedStyle(
-          styler.getStyle(p.sourceNode as Element, false),
-          this.context,
-          this.regionIds,
-          this.isFootnote,
-        );
         for (const name of Object.keys(
           Vtree.delayedPropsIfRelativePositioned,
         )) {
@@ -3110,6 +3195,9 @@ export class ViewFactory
       cascadedMargins,
     );
     nodeContext.vertical = nodeContext.writingMode !== "horizontal-tb";
+    if (nodeContext.parent?.firstPseudo?.count === 0) {
+      giveWayToFirstLetter(computedStyle, nodeContext.parent.firstPseudo.style);
+    }
     if (
       floatReference &&
       PageFloats.isPageFloat(floatReference) &&
@@ -3615,6 +3703,7 @@ export class ViewFactory
           outerPseudo,
           /** Css.Int */
           firstPseudo.num,
+          computedStyle,
         );
       }
       if (!nodeContext.inline) {

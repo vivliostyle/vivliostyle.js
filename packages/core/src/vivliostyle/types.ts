@@ -1384,9 +1384,11 @@ export namespace Vtree {
   /**
    * Information about :first-letter or :first-line pseudoelements
    * @param count 0 - first-letter, 1 or more - first line(s)
+   * @param style computed style of the pseudoelement
    */
   export interface FirstPseudo {
     readonly outer: FirstPseudo | null;
+    readonly style: { [key: string]: Css.Val };
     readonly count: number;
   }
 

@@ -1763,6 +1763,11 @@ module.exports = [
           "::first-letter after punctuation in another inline element (Issue #1578, Issue #2698)",
       },
       {
+        file: "first-letter-in-inline.html",
+        title:
+          "::first-letter in inline elements with their own style (Issue #2514)",
+      },
+      {
         file: "first-letter-nested.html",
         title:
           "::first-letter inside a nested block or ruby (Issue #2431, Issue #2623)",
