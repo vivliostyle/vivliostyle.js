@@ -25,6 +25,7 @@ import * as CmykStore from "./cmyk-store";
 import * as CounterStyle from "./counter-style";
 import * as Css from "./css";
 import * as CssCascade from "./css-cascade";
+import * as CssLogicalUtil from "./css-logical-util";
 import * as CssParser from "./css-parser";
 import * as CssProp from "./css-prop";
 import * as CssValidator from "./css-validator";
@@ -609,6 +610,8 @@ export class Styler implements AbstractStyler {
   primaryStack = [] as boolean[];
   rootBackgroundAssigned: boolean = false;
   rootLayoutAssigned: boolean = false;
+  /** Styles of the root element and of the body element */
+  private topElementStyles: CssCascade.ElementStyle[] = [];
   /** The root sizes that were determined without a page area. */
   private initialRootSizes: {
     style: CssCascade.ElementStyle;
@@ -893,17 +896,50 @@ export class Styler implements AbstractStyler {
         this.rootBackgroundAssigned = true;
       }
     }
-    if (!this.rootLayoutAssigned) {
-      for (let i = 0; i < columnProps.length; i++) {
-        if (
-          this.hasProp(elemStyle, this.validatorSet.layoutProps, columnProps[i])
-        ) {
-          this.transferPropsToRoot(elemStyle, this.validatorSet.layoutProps);
-          this.rootLayoutAssigned = true;
-          break;
-        }
+    this.topElementStyles.push(elemStyle);
+    if (
+      !this.rootLayoutAssigned &&
+      columnProps.some((name) =>
+        this.hasProp(elemStyle, this.validatorSet.layoutProps, name),
+      )
+    ) {
+      // In an element with a specified inline size, the columns are not as wide
+      // as the columns of the page would be. (Issue #2461)
+      if (
+        !this.topElementStyles.some((style) =>
+          this.hasSpecifiedInlineSize(style),
+        )
+      ) {
+        this.transferPropsToRoot(elemStyle, this.validatorSet.layoutProps);
       }
+      this.rootLayoutAssigned = true;
     }
+  }
+
+  private hasSpecifiedInlineSize(elemStyle: CssCascade.ElementStyle): boolean {
+    const writingMode = [this.rootStyle, elemStyle].reduce(
+      (inherited, style) =>
+        CssCascade.resolveWritingMode(
+          style as { [key: string]: CssCascade.CascadeValue },
+          this.context,
+          inherited,
+        ),
+      "horizontal-tb",
+    );
+    const logical = CssCascade.getProp(elemStyle, "inline-size");
+    const physical = CssCascade.getProp(
+      elemStyle,
+      CssLogicalUtil.isVertical(writingMode) ? "height" : "width",
+    );
+    const value = (
+      logical &&
+      (!physical || CssCascade.comparePriority(logical, physical) > 0)
+        ? logical
+        : physical
+    )?.evaluate(this.context, "inline-size");
+    return (
+      !!value && !(value instanceof Css.Ident) && value.toString() !== "100%"
+    );
   }
 
   /**
