@@ -3121,7 +3121,10 @@ export function isAfterTable(
   ) {
     if (
       ancestor.sourceNode === sourceNode &&
-      ancestor.shadowContext?.owner === nodeContext.shadowContext?.owner
+      VtreeImpl.isSameShadowContext(
+        ancestor.shadowContext,
+        nodeContext.shadowContext,
+      )
     ) {
       return nodeContext.after;
     }

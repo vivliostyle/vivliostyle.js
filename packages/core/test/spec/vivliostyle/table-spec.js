@@ -652,9 +652,9 @@ describe("table", function () {
         cellContainer,
         shadowOf(container, null),
       );
-      var isAfter = (owner, after) =>
+      var isAfter = (owner, after, parentShadow = null) =>
         table.isAfterTable(
-          nodeContextOf(cellContainer, shadowOf(owner, null), after),
+          nodeContextOf(cellContainer, shadowOf(owner, parentShadow), after),
           tableContext,
           sourceTable,
         );
@@ -662,6 +662,8 @@ describe("table", function () {
       expect(isAfter(container, false)).toBe(false);
       // The container of another cell, which has the same source node
       expect(isAfter(sourceRow, true)).toBe(false);
+      // The container of the same cell in another copy of included content
+      expect(isAfter(container, true, shadowOf(host, null))).toBe(false);
     });
 
     it("counts a position in a pseudo-element by the element that owns it", function () {
