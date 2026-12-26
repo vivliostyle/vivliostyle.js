@@ -243,10 +243,11 @@ export function clipsBlockOverflow(
   { display, overflowX, overflowY, contain }: CSSStyleDeclaration,
   vertical: boolean,
 ): boolean {
+  const overflow = vertical ? overflowX : overflowY;
   return (
     !/^(inline|contents)$/.test(display) &&
-    (/^(hidden|clip)$/.test(vertical ? overflowX : overflowY) ||
-      /paint|content|strict/.test(contain))
+    (/^(hidden|clip)$/.test(overflow) ||
+      (overflow === "visible" && /paint|content|strict/.test(contain)))
   );
 }
 
