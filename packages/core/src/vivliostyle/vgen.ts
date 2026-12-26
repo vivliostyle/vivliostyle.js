@@ -2187,11 +2187,12 @@ export class ViewFactory
   private isBoxInInline(
     element: Element,
     style: CssCascade.ElementStyle,
+    writingMode: string,
   ): boolean {
     if (atomicInlineTags.has(element.localName)) {
       return element.localName in Base.mediaTags;
     }
-    const display = this.getNormalFlowDisplay(style);
+    const display = this.getNormalFlowDisplay(style, writingMode);
     return (
       !display ||
       !(isInlineWrapper(display) || display.toString().startsWith("ruby"))
@@ -2224,9 +2225,14 @@ export class ViewFactory
     firstLine: Vtree.NodeContext,
   ): void {
     const getStyle = (p: Vtree.NodeContext) =>
-      (p.shadowContext?.styler ?? this.styler).getStyle(
-        p.sourceNode as Element,
-        false,
+      CssCascade.flattenCascadedStyle(
+        (p.shadowContext?.styler ?? this.styler).getStyle(
+          p.sourceNode as Element,
+          false,
+        ),
+        this.context,
+        this.regionIds,
+        this.isFootnote,
       );
     for (const name in getStyle(firstLine)) {
       if (CssCascade.isInherited(name) && !elementStyle[name]) {
@@ -2244,8 +2250,7 @@ export class ViewFactory
         value.value === Css.ident.inherit
       ) {
         elementStyle[name] = value.withValue(
-          CssCascade.getProp(getStyle(firstLine.parent), name)?.value ??
-            Css.ident.initial,
+          getStyle(firstLine.parent)[name]?.value ?? Css.ident.initial,
         );
       }
     }
@@ -3220,9 +3225,14 @@ export class ViewFactory
       };
     if (PseudoElement.getPseudoName(element) === "first-line") {
       elementStyle = Object.fromEntries(
-        Object.entries(elementStyle).filter(
-          ([name]) => !notFirstLineProps.test(name),
-        ),
+        Object.entries(
+          CssCascade.flattenCascadedStyle(
+            elementStyle,
+            this.context,
+            this.regionIds,
+            this.isFootnote,
+          ),
+        ).filter(([name]) => !notFirstLineProps.test(name)),
       );
     }
     if (!nodeContext.parent) {
@@ -3277,7 +3287,7 @@ export class ViewFactory
     const firstLine =
       styleInInline &&
       floatInInline !== Css.ident.footnote &&
-      this.isBoxInInline(element, styleInInline)
+      this.isBoxInInline(element, styleInInline, nodeContext.parent.writingMode)
         ? this.getFirstLineContext(nodeContext)
         : null;
     if (

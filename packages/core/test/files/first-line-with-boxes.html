@@ -5,7 +5,7 @@
     <title>Boxes in the ::first-line (Issue #2846)</title>
     <style>
       @page {
-        size: 500px 560px;
+        size: 500px 720px;
         margin: 30px;
       }
       body {
@@ -27,7 +27,8 @@
         border: 5px solid red;
         writing-mode: vertical-rl;
       }
-      .hidden::first-line {
+      .hidden::first-line,
+      section::nth-fragment(1) .hidden-in-fragment::first-line {
         display: none;
       }
       .box {
@@ -54,6 +55,12 @@
         margin-right: 0.5em;
         background: palegreen;
       }
+      .vertical {
+        writing-mode: vertical-rl;
+      }
+      section::nth-fragment(1) .spaced::first-line {
+        word-spacing: 1em;
+      }
       em {
         color: brown;
       }
@@ -79,5 +86,10 @@
     </p>
     <p class="number">With a numbered box<br />second line</p>
     <p class="hidden">Not hidden<br />second line</p>
+    <p>Text <span class="vertical">vertical</span></p>
+    <section>
+      <p class="hidden-in-fragment">Not hidden<br />second line</p>
+      <p class="spaced">Large space <span class="box">not large in</span></p>
+    </section>
   </body>
 </html>
