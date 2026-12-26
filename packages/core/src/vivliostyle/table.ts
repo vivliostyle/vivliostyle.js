@@ -857,6 +857,9 @@ function skipNestedTable(
   }
   const isNestedTable =
     isNestedInlineTable ||
+    (isTableRowGrouping(display) &&
+      !isTableRoot(parentDisplay) &&
+      parentDisplay !== "contents") ||
     (display === "table-row" && !isValidParentOfTableRow(parentDisplay)) ||
     (display === "table-cell" &&
       parentDisplay !== "table-row" &&
