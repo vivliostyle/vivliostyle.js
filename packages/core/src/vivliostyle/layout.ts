@@ -624,7 +624,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     this.exclusionBands = this.measure();
     this.floatSpacers = [];
     this.createFloats();
-    this.bands = this.cloneBands(this.exclusionBands);
+    this.bands = this.getInitialFloatBands();
   }
 
   getTopEdge(): number {
@@ -1346,14 +1346,18 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (misplacedFloats.length > 0) {
       bands = this.cloneBands(bands);
       const bandsBox = this.getFloatBandsBox();
-      for (const { floatHorBox, floatSide } of misplacedFloats) {
-        GeometryUtil.addFloatToBands(
-          bandsBox,
-          bands,
-          floatHorBox,
-          null,
-          floatSide,
-        );
+      for (const { spacer, floatHorBox, floatSide } of misplacedFloats) {
+        const { x1, y1, x2, y2 } = floatHorBox;
+        const box = new GeometryUtil.Rect(x1, y1, x2, y2);
+        const parentBox = this.getHorBox(spacer.parentElement);
+        // The lines of a block that extends beyond the column (Issue #2569)
+        // avoid the floats in the column only. Smaller widths are ignored below.
+        if (floatSide === "left" && parentBox.x1 < bandsBox.x1 - 1) {
+          box.x2 = Math.max(x2, bandsBox.x1 + 2);
+        } else if (floatSide === "right" && parentBox.x2 > bandsBox.x2 + 1) {
+          box.x1 = Math.min(x1, bandsBox.x2 - 2);
+        }
+        GeometryUtil.addFloatToBands(bandsBox, bands, box, null, floatSide);
       }
     }
     const x1 = this.vertical ? this.getTopEdge() : this.getLeftEdge();
@@ -2665,6 +2669,21 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    */
   private getRectBeforeEdge(rect: GeometryUtil.Rect): number {
     return this.vertical ? (this.getBoxDir() < 0 ? rect.x2 : rect.x1) : rect.y1;
+  }
+
+  /**
+   * The bands between the exclusions, not limited by the edges of the column.
+   */
+  private getInitialFloatBands(): GeometryUtil.Band[] {
+    const { x1, x2 } = this.getFloatBandsBox();
+    const bands = this.cloneBands(this.exclusionBands);
+    for (const band of bands) {
+      if (band.x1 < band.x2) {
+        band.x1 = band.x1 <= x1 ? -Infinity : band.x1;
+        band.x2 = band.x2 >= x2 ? Infinity : band.x2;
+      }
+    }
+    return bands;
   }
 
   /**
@@ -7684,7 +7703,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     this.exclusionBands = this.measure();
     this.floatSpacers = [];
     this.createFloats();
-    this.bands = this.cloneBands(this.exclusionBands);
+    this.bands = this.getInitialFloatBands();
     this.computedBlockSize = 0;
     this.overflown = false;
     this.pageBreakType = null;
