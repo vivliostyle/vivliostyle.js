@@ -44,6 +44,7 @@ import { FontMetrics } from "./font-metrics";
 import * as GeometryUtil from "./geometry-util";
 import * as Layout from "./layout";
 import * as LayoutHelper from "./layout-helper";
+import * as LayoutUtil from "./layout-util";
 import * as LayoutProcessor from "./layout-processor";
 import * as Logging from "./logging";
 import * as Net from "./net";
@@ -263,59 +264,17 @@ function collectFormattingContextStates(
   layoutPosition: Vtree.LayoutPosition,
   nodePositions: Vtree.NodePosition[] = [],
 ): Map<Vtree.FormattingContext, any> {
-  const states = new Map<Vtree.FormattingContext, any>();
-  const collectFromStep = (step: Vtree.NodePositionStep): void => {
-    const fc = step.formattingContext;
-    if (fc && !states.has(fc)) {
-      states.set(fc, fc.saveState());
-      // The state can hold positions with the formatting contexts of nested
-      // boxes, e.g. a nested table broken in a broken table cell (#2313).
-      for (const chunkPosition of fc.getStateChunkPositions?.() ?? []) {
-        collectFromChunkPosition(chunkPosition);
-      }
-    }
-    if (step.shadowSibling) {
-      collectFromStep(step.shadowSibling);
-    }
-  };
-  const collectFromChunkPosition = (
-    chunkPosition: Vtree.ChunkPosition,
-  ): void => {
-    for (const step of chunkPosition.primary.steps) {
-      collectFromStep(step);
-    }
-    for (const floatPos of chunkPosition.floats ?? []) {
-      for (const step of floatPos.steps) {
-        collectFromStep(step);
-      }
-    }
-  };
+  const states: LayoutUtil.FormattingContextStates = new Map();
   for (const name in layoutPosition.flowPositions) {
     const flowPos = layoutPosition.flowPositions[name];
     for (const fcp of flowPos.positions) {
-      collectFromChunkPosition(fcp.chunkPosition);
+      LayoutUtil.saveStatesInChunkPosition(fcp.chunkPosition, states);
     }
   }
   for (const nodePosition of nodePositions) {
-    for (const step of nodePosition.steps) {
-      collectFromStep(step);
-    }
+    LayoutUtil.saveStatesInNodePosition(nodePosition, states);
   }
   return states;
-}
-
-/**
- * Restore all formatting context states previously saved by
- * collectFormattingContextStates(). (Issue #1663)
- */
-function restoreFormattingContextStates(
-  states: Map<Vtree.FormattingContext, any>,
-): void {
-  for (const [fc, state] of states) {
-    if (state !== undefined) {
-      fc.restoreState(state);
-    }
-  }
 }
 
 function releaseBreakPositions(
@@ -2744,7 +2703,9 @@ export class StyleInstance
         positionAtContainerStart,
         encounteredFlowChunkCountAtContainerStart,
       );
-      restoreFormattingContextStates(formattingContextStatesAtContainerStart);
+      LayoutUtil.restoreFormattingContextStates(
+        formattingContextStatesAtContainerStart,
+      );
       return this.layoutFlowColumns(
         page,
         boxInstance,
@@ -2807,7 +2768,9 @@ export class StyleInstance
           pagePageFloatLayoutContext.validate();
           regionPageFloatLayoutContext.unlock();
           this.currentLayoutPosition = result.position;
-          restoreFormattingContextStates(result.formattingContextStates);
+          LayoutUtil.restoreFormattingContextStates(
+            result.formattingContextStates,
+          );
           return Task.newResult(result.columns);
         });
     });
@@ -2920,7 +2883,7 @@ export class StyleInstance
             );
             // Restore formatting context states on region-level retry
             // (Issue #1663)
-            restoreFormattingContextStates(savedRegionFCStates);
+            LayoutUtil.restoreFormattingContextStates(savedRegionFCStates);
             regionPageFloatLayoutContext.validate();
             if (regionPageFloatLayoutContext.isLocked()) {
               columns = null;
@@ -3727,7 +3690,7 @@ export class StyleInstance
       // The page may be laid out again after the following pages have changed
       // the states of the formatting contexts at its start (Issue #2313).
       if (cp.formattingContextStates) {
-        restoreFormattingContextStates(cp.formattingContextStates);
+        LayoutUtil.restoreFormattingContextStates(cp.formattingContextStates);
       }
       this.currentLayoutPosition = cp.clone();
       this.styler.replayFlowElementsFromOffset(cp.highestSeenOffset);
@@ -4003,7 +3966,7 @@ export class StyleInstance
             );
             // Restore formatting context states on page-level retry
             // (Issue #1663)
-            restoreFormattingContextStates(savedPageFCStates);
+            LayoutUtil.restoreFormattingContextStates(savedPageFCStates);
             // The values of string() and element() evaluated for the
             // discarded attempt, e.g. from a heading that moves to the next
             // page, must be evaluated again for the margin boxes (#2315).
