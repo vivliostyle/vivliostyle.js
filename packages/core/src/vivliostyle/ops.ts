@@ -4417,7 +4417,7 @@ function getXMLStyleSheetLinks(document: Document): Element[] {
         "text/xml",
       ).documentElement;
       if (
-        /^(text\/css\b|$)/i.test(link.getAttribute("type") ?? "") &&
+        /^\s*(text\/css\s*(;|$)|$)/i.test(link.getAttribute("type") ?? "") &&
         // A style element in the document
         !link.getAttribute("href")?.startsWith("#")
       ) {
