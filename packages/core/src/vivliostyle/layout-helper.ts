@@ -107,7 +107,11 @@ export function finishBrowserColumnBreaking(column: Layout.Column): void {
       // WebKit would add an empty column for the margin past the page end.
       let node = element.lastChild;
       while (node) {
-        if (node.nodeType === 3 && !(node as Text).data.trim()) {
+        const whitespace = VtreeImpl.whitespaceFromPropertyValue(
+          column.clientLayout.getElementComputedStyle(node.parentElement)
+            .whiteSpace,
+        );
+        if (VtreeImpl.canIgnore(node, whitespace)) {
           node = node.previousSibling;
         } else {
           (node as HTMLElement).style?.setProperty("margin-block-end", "0");
@@ -806,7 +810,10 @@ export function moveRectsInOverflowColumns(
       : reversed
         ? -rect.right
         : rect.left;
-  const gap = parseFloat(style.columnGap) || 0;
+  // The used value of `normal` is 1em.
+  const gap = parseFloat(
+    style.columnGap === "normal" ? style.fontSize : style.columnGap,
+  );
   const start = getBorderAndPadding(style, "Inline", "Start");
   const paddingInSize =
     style.boxSizing === "border-box"

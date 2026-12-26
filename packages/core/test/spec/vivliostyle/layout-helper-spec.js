@@ -244,6 +244,30 @@ describe("layout-helper", function () {
       }
     }
 
+    for (const [css, gap] of [
+      ["column-gap: normal;", 10],
+      ["column-gap: 0;", 0],
+      ["column-gap: 30px;", 30],
+    ]) {
+      it(`finds the columns with "${css}"`, function () {
+        const { layoutBox, clientLayout, multiColumn } = layoutMultiColumn({
+          writingMode: "horizontal-tb",
+          direction: "ltr",
+          css: `${css} inline-size: ${20 + gap}px;`,
+        });
+        // Two columns of 10px on each of the two pages
+        multiColumn.innerHTML = "<div>x</div>".repeat(16);
+        const pages = Array.from(multiColumn.children, (line) =>
+          adapt_layouthelper.checkIfBeyondColumnBreaks(
+            clientLayout.getElementClientRect(line),
+            "horizontal-tb",
+          ),
+        );
+        expect(pages).toEqual([...Array(8).fill(0), ...Array(8).fill(1)]);
+        layoutBox.remove();
+      });
+    }
+
     if (Base.browserType !== "webkit") {
       return;
     }
@@ -252,6 +276,8 @@ describe("layout-helper", function () {
       for (const [content, margins] of [
         ["<div><p>a</p><p>b</p> </div>\n", ["", "0px"]],
         ["<div><p>a</p><p>b</p></div>text", ["", ""]],
+        ["<div><p>a</p><p>b</p></div>&nbsp;", ["", ""]],
+        [`<div style="white-space: pre"><p>a</p><p>b</p>\n</div>`, ["", ""]],
       ]) {
         const { layoutBox, multiColumn, column } = layoutMultiColumn({
           writingMode: "horizontal-tb",
