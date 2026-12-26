@@ -79,6 +79,7 @@ describe("table", function () {
 
   describe("row overflow from cell layout constraints", function () {
     var formattingContext, column, strategy, rowContext, checkPoint, cell;
+    var cellFragment;
 
     beforeEach(function () {
       var sourceTable = document.createElement("table");
@@ -114,7 +115,7 @@ describe("table", function () {
         layoutConstraint: layoutConstraint,
         nodeContextOverflowingDueToRepetitiveElements: null,
       };
-      formattingContext.addCellFragment(0, 0, {
+      cellFragment = {
         cellNodeContext: { viewNode: sourceCell },
         pseudoColumn: {
           getColumn: function () {
@@ -124,7 +125,8 @@ describe("table", function () {
             };
           },
         },
-      });
+      };
+      formattingContext.addCellFragment(0, 0, cellFragment);
       strategy = new table.TableLayoutStrategy(formattingContext, column);
       strategy.currentRowIndex = 0;
     });
@@ -160,6 +162,132 @@ describe("table", function () {
       expect(rowContext.overflow).toBe(false);
       expect(state.break).toBe(false);
       expect(column.stopAtOverflow).toBe(false);
+    });
+
+    it("stops after a row with a forced break in a cell (Issue #2904)", function () {
+      column.layoutConstraint.allowLayout.and.returnValue(true);
+      cellFragment.hasForcedBreak = true;
+
+      expect(finishRow().break).toBe(true);
+      expect(rowContext.overflow).toBe(true);
+      expect(column.breakPositions.at(-1).isContentOverflown).toBe(true);
+    });
+
+    it("continues to the last row that a cell with a forced break spans", function () {
+      column.layoutConstraint.allowLayout.and.returnValue(true);
+      cellFragment.hasForcedBreak = true;
+      cell.rowSpan = 2;
+      formattingContext.addRow(
+        1,
+        new table.TableRow(1, rowContext.sourceNode.cloneNode()),
+      );
+      rowContext.sourceNode.after(formattingContext.rows[1].sourceNode);
+
+      expect(finishRow().break).toBe(false);
+    });
+  });
+
+  describe("forced breaks (Issue #2904)", function () {
+    let formattingContext, strategy, tableContext;
+
+    function contextOf(display, parent, breaks = {}) {
+      const element = document.createElement("div");
+      parent?.sourceNode.appendChild(element);
+      const nodeContext = new vtree.NodeContext(
+        element,
+        parent,
+        0,
+        formattingContext,
+      );
+      nodeContext.display = display;
+      nodeContext.inline = false;
+      nodeContext.viewNode = element;
+      nodeContext.breakBefore = breaks.before ?? null;
+      nodeContext.breakAfter = breaks.after ?? null;
+      return nodeContext;
+    }
+
+    function layOut(nodeContext, contents) {
+      const state = { nodeContext, leadingEdgeContexts: [] };
+      nodeContext.after = false;
+      strategy.startNonInlineElementNode(state);
+      contents?.();
+      nodeContext.after = true;
+      strategy.afterNonInlineElementNode(state);
+    }
+
+    function addGroup(breaks, rows, display = "table-row-group") {
+      const group = contextOf(display, tableContext, breaks);
+      layOut(group, () =>
+        rows.forEach((rowBreaks) =>
+          layOut(contextOf("table-row", group, rowBreaks)),
+        ),
+      );
+    }
+
+    const breaksOfRows = () =>
+      formattingContext.rows.map(({ breakBefore, breakAfter }) => [
+        breakBefore,
+        breakAfter,
+      ]);
+
+    beforeEach(function () {
+      const sourceTable = document.createElement("div");
+      formattingContext = new table.TableFormattingContext(null, sourceTable);
+      formattingContext.initializeRepetitiveElements("horizontal-tb");
+      tableContext = contextOf("table", null);
+      tableContext.sourceNode = sourceTable;
+      strategy = new table.EntireTableLayoutStrategy(formattingContext, {
+        layoutConstraint: { allowLayout: () => true },
+      });
+    });
+
+    it("passes the breaks of a row group to its first and last rows", function () {
+      addGroup({ before: "page", after: "left" }, [{}, {}, {}]);
+      addGroup({ before: "recto" }, [{}]);
+      addGroup({}, [{}]);
+      expect(breaksOfRows()).toEqual([
+        ["page", null],
+        [null, null],
+        [null, "left"],
+        ["recto", null],
+        [null, null],
+      ]);
+    });
+
+    it("combines the breaks of the row group and the row", function () {
+      addGroup({ before: "avoid", after: "page" }, [
+        { before: "page" },
+        { after: "avoid" },
+      ]);
+      expect(breaksOfRows()).toEqual([
+        ["page", null],
+        [null, "page"],
+      ]);
+    });
+
+    it("ignores the break between the header and the first row", function () {
+      addGroup({}, [{}], "table-header-group");
+      addGroup({ before: "page" }, [{}]);
+      addGroup({ before: "page" }, [{}]);
+      expect(breaksOfRows()).toEqual([
+        [null, null],
+        ["page", null],
+      ]);
+    });
+
+    it("passes the break after the last row to the table", function () {
+      addGroup({}, [{ after: "page" }]);
+      addGroup({ after: "left" }, [{}]);
+      formattingContext.propagateBreakAfter(tableContext);
+      expect(tableContext.breakAfter).toBe("left");
+    });
+
+    it("does not pass the break before the footer to the table", function () {
+      addGroup({ after: "page" }, [{}]);
+      addGroup({}, [{}], "table-footer-group");
+      formattingContext.propagateBreakAfter(tableContext);
+      expect(tableContext.breakAfter).toBeNull();
     });
   });
 

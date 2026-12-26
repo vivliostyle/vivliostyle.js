@@ -20,6 +20,7 @@ import * as BreakPosition from "../../../src/vivliostyle/break-position";
 import * as adapt_diff from "../../../src/vivliostyle/diff";
 import * as adapt_layout from "../../../src/vivliostyle/layout";
 import * as adapt_layoutprocessor from "../../../src/vivliostyle/layout-processor";
+import * as Task from "../../../src/vivliostyle/task";
 import * as Vgen from "../../../src/vivliostyle/vgen";
 import * as adapt_vtree from "../../../src/vivliostyle/vtree";
 import * as adapt_css from "../../../src/vivliostyle/css";
@@ -848,6 +849,48 @@ describe("layout", function () {
 
     it("prefers not losing contents to avoiding a break", function () {
       expect(findBreak([110, 130, 150], [1, 0, 0])).toBe(0);
+    });
+  });
+
+  describe("Column#doLayout at a forced break (Issue #2904)", function () {
+    async function layOutToForcedBreak(display, tableCell) {
+      const next = new adapt_vtree.NodeContext(
+        document.createElement("p"),
+        null,
+        0,
+      );
+      next.display = display;
+      const column = Object.create(adapt_layout.Column.prototype);
+      Object.assign(column, {
+        tableCell,
+        pageFloatLayoutContext: { isInvalidated: () => false },
+        getOffsetByRepetitiveElements: () => 0,
+        computedBlockSize: 0,
+        layoutNext() {
+          this.pageBreakType = "page";
+          return Task.newResult(next);
+        },
+      });
+      const { nodeContext } = await new Promise((resolve) => {
+        Task.start(() =>
+          column.doLayout(next.copy(), true).thenAsync((result) => {
+            resolve(result);
+            return Task.newResult(true);
+          }),
+        );
+      });
+      expect(nodeContext).toBe(next);
+      return column.breakPositions.map((bp) => bp.position.sourceNode);
+    }
+
+    it("saves the position in a table cell, where the row is broken", async function () {
+      const cell = document.createElement("td");
+      expect((await layOutToForcedBreak("block", cell)).length).toBe(1);
+      expect(await layOutToForcedBreak("table-row", cell)).toEqual([]);
+    });
+
+    it("does not save the position outside table cells", async function () {
+      expect(await layOutToForcedBreak("block", null)).toEqual([]);
     });
   });
 

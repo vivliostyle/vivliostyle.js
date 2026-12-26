@@ -87,6 +87,8 @@ export class TableSlot {
 export class TableCellFragment {
   pseudoColumn: Layout.PseudoColumn;
   empty: boolean = false;
+  /** Whether the contents continue after a forced break */
+  hasForcedBreak: boolean = false;
 
   constructor(
     public readonly column: Layout.Column,
@@ -499,6 +501,19 @@ export class TableFormattingContext
 
   override getParent(): Vtree.FormattingContext | null {
     return this.parent;
+  }
+
+  /**
+   * The break after the last row is after the table, unless the footer comes
+   * after the row.
+   */
+  propagateBreakAfter(tableNodeContext: Vtree.NodeContext) {
+    if (!this.getRepetitiveElements()?.isFooterRegistered()) {
+      tableNodeContext.breakAfter = Break.resolveEffectiveBreakValue(
+        this.rows.at(-1)?.breakAfter,
+        tableNodeContext.breakAfter,
+      );
+    }
   }
 
   finishFragment() {
@@ -933,6 +948,7 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
   // cells of previous rows still span in each column
   private nextColumn: number = 0;
   private remainingRowSpans: number[] = [];
+  private rowGroupBreakBefore: string | null = null;
   violatesLayoutConstraint: boolean = false;
 
   constructor(
@@ -997,6 +1013,14 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
           nodeContext.sourceNode,
         );
         return Task.newResult(true);
+      case "table-row-group":
+        // The break before the first row is before the table, not between the
+        // header and the row.
+        this.rowGroupBreakBefore =
+          this.rowIndex < 0 && repetitiveElements.isHeaderRegistered()
+            ? null
+            : nodeContext.breakBefore;
+        break;
       case "table-row":
         if (!this.inHeaderOrFooter) {
           this.inRow = true;
@@ -1006,11 +1030,14 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
             this.rowIndex,
             new TableRow(this.rowIndex, nodeContext.sourceNode),
           );
-          // Capture row's own breakBefore for forced break detection
-          if (nodeContext.breakBefore) {
-            formattingContext.rows[this.rowIndex].breakBefore =
-              nodeContext.breakBefore;
-          }
+          // Capture the breakBefore of the row, and of the row group if this is
+          // its first row, for forced break detection
+          formattingContext.rows[this.rowIndex].breakBefore =
+            Break.resolveEffectiveBreakValue(
+              this.rowGroupBreakBefore,
+              nodeContext.breakBefore,
+            );
+          this.rowGroupBreakBefore = null;
           if (!repetitiveElements.firstContentSourceNode) {
             repetitiveElements.firstContentSourceNode =
               nodeContext.sourceNode as Element;
@@ -1049,6 +1076,7 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       formattingContext.getRepetitiveElements().lastContentSourceNode =
         state.lastAfterNodeContext &&
         (state.lastAfterNodeContext.sourceNode as Element);
+      formattingContext.propagateBreakAfter(nodeContext);
       state.break = true;
     } else {
       if (isTableRowGrouping(display)) {
@@ -1063,6 +1091,13 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
           parent?.sourceNode === formattingContext.tableSourceNode
         ) {
           formattingContext.clipRowSpans(this.rowIndex);
+          const lastRow = formattingContext.rows[this.rowIndex];
+          if (lastRow && nodeContext.breakAfter) {
+            lastRow.breakAfter = Break.resolveEffectiveBreakValue(
+              lastRow.breakAfter,
+              nodeContext.breakAfter,
+            );
+          }
         }
       } else if (display === "table-row") {
         this.endColumnsOfRow();
@@ -1336,7 +1371,9 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     }
     return cellFragment.pseudoColumn
       .layout(startChunkPosition, true)
-      .thenAsync(() => {
+      .thenAsync((endPosition) => {
+        const { pageBreakType } = cellFragment.pseudoColumn.getColumn();
+        cellFragment.hasForcedBreak = !!endPosition && !!pageBreakType;
         fixTableCellWrapperForBaseline(cellViewNode);
         return Task.newResult(true);
       });
@@ -1808,6 +1845,7 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
         nodeContext,
         null,
       );
+      this.formattingContext.propagateBreakAfter(nodeContext);
       this.resetColumn();
       state.break = true;
     } else if (display === "table-row" && !this.inHeader && !this.inFooter) {
@@ -1843,9 +1881,10 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
                 this.formattingContext.getCellFragmentOfCell(cell);
               const pseudoColumn = fragment?.pseudoColumn.getColumn();
               if (
-                pseudoColumn?.breakPositions.some(
-                  (bp) => bp.isContentOverflown,
-                ) &&
+                (fragment?.hasForcedBreak ||
+                  pseudoColumn?.breakPositions.some(
+                    (bp) => bp.isContentOverflown,
+                  )) &&
                 endsInThisRow(cell)
               ) {
                 // For the outer cell if this is a nested table
@@ -2197,6 +2236,7 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
         (!tableLayoutOption ||
           !tableLayoutOption.calculateBreakPositionsInside) &&
         !this.hasForcedBreakInRows(formattingContext) &&
+        !this.hasForcedBreakInCells(tableElement) &&
         !this.hasUnfinishedFirstLine(tableElement) &&
         !this.hasContentPastPageEnd(tableElement, column, offset)
       ) {
@@ -2278,6 +2318,17 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       }
     }
     return false;
+  }
+
+  /**
+   * Check if the content of any cell has a forced break, which is `column` in
+   * the view (see ViewFactory.createElementView()).
+   */
+  private hasForcedBreakInCells(tableElement: Element): boolean {
+    const inCell = `${LayoutHelper.TABLE_CELL_CONTAINER} [style*="break-`;
+    return !!tableElement.querySelector(
+      `${inCell}before: column"], ${inCell}after: column"]`,
+    );
   }
 
   /**
