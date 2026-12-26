@@ -390,6 +390,10 @@ module.exports = [
         file: "svg-in-hidden-elements.html",
         title: "SVG definitions in elements with display: none (Issue #2640)",
       },
+      {
+        file: "svg-attribute-units.html",
+        title: "Units in SVG attributes (Issue #2649)",
+      },
       { file: "compositing.html", title: "Compositing and Blending (PR #313)" },
       { file: "content-url-element.html", title: "Content URL (PR #213)" },
       {
