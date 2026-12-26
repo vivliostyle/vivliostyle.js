@@ -371,7 +371,7 @@ const MAX_PAGES_WITHOUT_PROGRESS = 100;
 
 /** The at-rules that `@supports at-rule()` finds */
 const supportedAtRuleRegExp =
-  /^(counter-style|font-(face|(feature|palette)-values)|footnote|import|layer|media|namespace|page|property|supports|(top|bottom)-((left|right)(-corner)?|center)|(left|right)-(top|middle|bottom)|-adapt-footnote-area|-epubx-(define|flow|page-(master|template)|partition(-group)?|region|viewport|when))$/i;
+  /^(counter-style|font-(face|(feature|palette)-values)|annotation|character-variant|historical-forms|ornaments|styleset|stylistic|swash|footnote|import|layer|media|namespace|page|property|supports|(top|bottom)-((left|right)(-corner)?|center)|(left|right)-(top|middle|bottom)|-adapt-footnote-area|-epubx-(define|flow|page-(master|template)|partition(-group)?|region|viewport|when))$/i;
 
 //-------------------------------------------------------------------------------
 type PageStartElements = {

@@ -5,7 +5,7 @@
     <title>at-rule() in @supports (Issue #2659)</title>
     <style>
       @page {
-        size: 400px 300px;
+        size: 400px 400px;
         margin: 20px;
       }
       p {
@@ -26,8 +26,13 @@
           color: green;
         }
       }
-      @supports at-rule(@support\73) {
+      @supports at-rule(@support\73) and at-rul\65(@media) {
         .escape {
+          color: green;
+        }
+      }
+      @supports at-rule(@styleset) and at-rule(@swash) {
+        .font-features {
           color: green;
         }
       }
@@ -53,7 +58,8 @@
     <p class="media">Green: at-rule(@media)</p>
     <p class="page">Green: at-rule(@page) and at-rule(@top-left-corner)</p>
     <p class="layer">Green: at-rule(@layer) and (color: green)</p>
-    <p class="escape">Green: at-rule() with an escaped character</p>
+    <p class="escape">Green: at-rule() with escaped characters</p>
+    <p class="font-features">Green: at-rule(@styleset) and at-rule(@swash)</p>
     <p class="epub">Green: at-rule(@-epubx-flow)</p>
     <p class="unknown">Green: not for unknown at-rules and @charset</p>
     <p class="invalid">Green: not for other arguments</p>
