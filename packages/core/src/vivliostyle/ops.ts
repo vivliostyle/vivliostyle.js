@@ -47,6 +47,7 @@ import * as LayoutHelper from "./layout-helper";
 import * as LayoutProcessor from "./layout-processor";
 import {
   FormattingContextStates,
+  getContinuedFormattingContexts,
   restoreFormattingContextStates,
   saveStatesInChunkPosition,
   saveStatesInNodePosition,
@@ -2711,7 +2712,6 @@ export class StyleInstance
       flowNameStr,
     );
     let isFirstTime = true;
-    const previousColumns: LayoutType.Column[] = [];
 
     const layoutColumns = () => {
       this.currentLayoutPosition = this.restoreLayoutPosition(
@@ -2719,9 +2719,6 @@ export class StyleInstance
         encounteredFlowChunkCountAtContainerStart,
       );
       restoreFormattingContextStates(formattingContextStatesAtContainerStart);
-      for (const fc of formattingContextStatesAtContainerStart.keys()) {
-        fc.keepFragments?.(previousColumns);
-      }
       return this.layoutFlowColumns(
         page,
         boxInstance,
@@ -2736,7 +2733,6 @@ export class StyleInstance
         isFirstTime,
       ).thenAsync((columns) => {
         if (columns) {
-          previousColumns.push(...columns);
           return Task.newResult({
             columns,
             position: this.currentLayoutPosition,
@@ -2786,9 +2782,6 @@ export class StyleInstance
           regionPageFloatLayoutContext.unlock();
           this.currentLayoutPosition = result.position;
           restoreFormattingContextStates(result.formattingContextStates);
-          for (const fc of formattingContextStatesAtContainerStart.keys()) {
-            fc.restoreFragments?.(result.columns);
-          }
           return Task.newResult(result.columns);
         });
     });
@@ -4011,6 +4004,16 @@ export class StyleInstance
       })
       .then(() => {
         page.pageFloatLayoutContext = attachedPageFloatLayoutContext;
+        for (const formattingContext of getContinuedFormattingContexts([
+          ...Object.values(this.currentLayoutPosition.flowPositions)
+            .flatMap(({ positions }) => positions)
+            .map(({ chunkPosition }) => chunkPosition),
+          ...this.getPageFloatContinuationsDeferredToNextPage().map(
+            ({ nodePosition }) => new Vtree.ChunkPosition(nodePosition),
+          ),
+        ])) {
+          formattingContext.removeContentForLastFragment?.();
+        }
         // Size the margin boxes with the values of the targets laid out so
         // far, including those on this page, in their running elements.
         // (Issue #2342)
