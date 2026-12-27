@@ -77,6 +77,59 @@ describe("table", function () {
     });
   });
 
+  describe("captions in the state of a table (Issue #2912)", function () {
+    let formattingContext, caption;
+
+    beforeEach(function () {
+      formattingContext = new table.TableFormattingContext(
+        null,
+        document.createElement("table"),
+      );
+      const viewNode = document.createElement("caption");
+      viewNode.textContent = "Caption";
+      document.createElement("table").appendChild(viewNode);
+      caption = new table.TableCaptionView(viewNode, "bottom");
+      formattingContext.captions = [caption, null];
+    });
+
+    it("are restored", function () {
+      const state = formattingContext.saveState();
+      formattingContext.captions[0] = null;
+      formattingContext.restoreState(state);
+      expect(formattingContext.captions).toEqual([caption, null]);
+      formattingContext.captions[0] = null;
+      formattingContext.restoreState(state);
+      expect(formattingContext.captions).toEqual([caption, null]);
+    });
+
+    it("are copied to keep the fragments laid out so far", function () {
+      const fragment = caption.viewNode.parentNode;
+      formattingContext.keepFragments();
+      const [copy, noCaption] = formattingContext.captions;
+      expect(noCaption).toBe(null);
+      expect(copy.viewNode).not.toBe(caption.viewNode);
+      expect(copy.viewNode.textContent).toBe("Caption");
+      expect(copy.side).toBe("bottom");
+      expect(caption.viewNode.parentNode).toBe(fragment);
+    });
+
+    it("are kept when the table is laid out again in the same place", function () {
+      const column = { breakPositions: [], fragmentLayoutConstraints: [] };
+      const nodeContext = new vtree.NodeContext(
+        formattingContext.tableSourceNode,
+        null,
+        0,
+        formattingContext,
+      );
+      const retryer = new table.LayoutRetryer(formattingContext, null);
+      formattingContext.captions = [];
+      retryer.saveState(nodeContext, column);
+      formattingContext.captions = [caption];
+      retryer.restoreState(nodeContext, column);
+      expect(formattingContext.captions).toEqual([caption]);
+    });
+  });
+
   describe("row overflow from cell layout constraints", function () {
     var formattingContext, column, strategy, rowContext, checkPoint, cell;
 
@@ -259,7 +312,7 @@ describe("table", function () {
           },
         ];
         position.formattingContextStates = new Map([
-          [outer, cellBreakPositions],
+          [outer, { cellBreakPositions }],
         ]);
         return position;
       }
@@ -296,7 +349,11 @@ describe("table", function () {
         position.formattingContextStates = new Map([
           [
             formattingContext,
-            [{ breakChunkPosition: new vtree.ChunkPosition(nodePosition) }],
+            {
+              cellBreakPositions: [
+                { breakChunkPosition: new vtree.ChunkPosition(nodePosition) },
+              ],
+            },
           ],
         ]);
         return position;

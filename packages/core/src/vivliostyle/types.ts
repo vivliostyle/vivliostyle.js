@@ -1253,6 +1253,11 @@ export namespace Vtree {
      */
     getStateChunkPositions?(state?: any): ChunkPosition[];
     /**
+     * Called before the content is laid out again while the view nodes of the
+     * layout so far are kept, as they may be used.
+     */
+    keepFragments?(): void;
+    /**
      * Returns if the content after a break in this formatting context is laid
      * out the same as after the same break in the other one, a formatting
      * context of the same box in an earlier layout, e.g. a table laid out

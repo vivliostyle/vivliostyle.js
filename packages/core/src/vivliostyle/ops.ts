@@ -2745,6 +2745,11 @@ export class StyleInstance
         encounteredFlowChunkCountAtContainerStart,
       );
       restoreFormattingContextStates(formattingContextStatesAtContainerStart);
+      if (!isFirstTime) {
+        for (const fc of formattingContextStatesAtContainerStart.keys()) {
+          fc.keepFragments?.();
+        }
+      }
       return this.layoutFlowColumns(
         page,
         boxInstance,

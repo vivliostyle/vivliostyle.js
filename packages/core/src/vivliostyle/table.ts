@@ -417,6 +417,11 @@ export type BrokenTableCellPosition = {
   cell: TableCell;
 };
 
+type TableState = {
+  cellBreakPositions: BrokenTableCellPosition[];
+  captions: (TableCaptionView | null)[];
+};
+
 /**
  * @param tableSourceNode Source node of the table
  */
@@ -738,8 +743,11 @@ export class TableFormattingContext
     });
   }
 
-  override saveState(): any {
-    return [...this.cellBreakPositions];
+  override saveState(): TableState {
+    return {
+      cellBreakPositions: [...this.cellBreakPositions],
+      captions: [...this.captions],
+    };
   }
 
   /**
@@ -766,17 +774,30 @@ export class TableFormattingContext
    * contexts of nested tables broken in them (Issue #2313).
    * @param state A state saved by saveState(); the current state if omitted
    */
-  getStateChunkPositions(state?: any): Vtree.ChunkPosition[] {
-    const cellBreakPositions =
-      (state as BrokenTableCellPosition[] | undefined) ??
-      this.cellBreakPositions;
-    return cellBreakPositions.map((p) => p.breakChunkPosition);
+  getStateChunkPositions(state?: TableState): Vtree.ChunkPosition[] {
+    return (state ?? this).cellBreakPositions.map((p) => p.breakChunkPosition);
   }
 
-  override restoreState(state: any) {
+  override restoreState(state: TableState) {
     // Create a fresh copy to prevent the saved state from being mutated
     // during subsequent layout attempts (issue #1667).
-    this.cellBreakPositions = [...(state as BrokenTableCellPosition[])];
+    this.cellBreakPositions = [...state.cellBreakPositions];
+    this.captions = [...state.captions];
+  }
+
+  /**
+   * A caption at the bottom is moved from fragment to fragment. Leave it in the
+   * fragments laid out so far. (Issue #2912)
+   */
+  keepFragments() {
+    this.captions = this.captions.map(
+      (caption) =>
+        caption &&
+        new TableCaptionView(
+          caption.viewNode.cloneNode(true) as Element,
+          caption.side,
+        ),
+    );
   }
 }
 
@@ -2904,7 +2925,10 @@ export class LayoutRetryer extends LayoutRetryers.AbstractLayoutRetryer {
   }
 
   override restoreState(nodeContext: Vtree.NodeContext, column: Layout.Column) {
+    // The captions can have been found since then.
+    const { captions } = this.tableFormattingContext;
     super.restoreState(nodeContext, column);
+    this.tableFormattingContext.captions = captions;
     this.tableFormattingContext.finishFragment();
   }
 }

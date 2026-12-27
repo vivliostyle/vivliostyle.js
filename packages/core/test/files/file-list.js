@@ -2660,6 +2660,10 @@ module.exports = [
         title: "text-overflow and unicode-bidi on table cells (Issue #2619)",
       },
       {
+        file: "table/bottom-caption-in-columns.html",
+        title: "Bottom table captions in balanced columns (Issue #2912)",
+      },
+      {
         file: "table/float-after-repeated-header.html",
         title: "Floats after repeated headers and footers (Issue #2833)",
       },
