@@ -1883,6 +1883,47 @@ describe("page-floats", function () {
         ]);
       });
 
+      it("retries the footnotes deferred only because of a float that has moved to the next page (Issue #2935)", function () {
+        const footnotes = [1, 2, 3].map(() => {
+          const footnote = new PageFloat(
+            dummyNodePosition(),
+            FloatReference.COLUMN,
+            "footnote",
+            null,
+            "body",
+          );
+          footnote.footnotePolicy = null;
+          context.addPageFloat(footnote);
+          context.deferPageFloat(new PageFloatContinuation(footnote, {}));
+          return footnote;
+        });
+        context.removeFloatDeferredToNext(float3);
+        context.isAnchorAlreadyAppeared.and.callFake(
+          (floatId) => floatId !== footnotes[0].getId(),
+        );
+        context.finish();
+
+        expect(context.isInvalidated()).toBe(true);
+        expect(context.getPageFloatContinuationsDeferredToNext()).toEqual([]);
+        expect(context.hasPrecedingFloatsDeferredToNext(footnotes[1])).toBe(
+          false,
+        );
+
+        // Not again, if there is no space for them
+        context.validate();
+        footnotes.forEach((footnote) =>
+          context.deferPageFloat(new PageFloatContinuation(footnote, {})),
+        );
+        context.finish();
+        expect(context.isInvalidated()).toBe(false);
+        expect(
+          context
+            .getPageFloatContinuationsDeferredToNext()
+            .map((c) => footnotes.indexOf(c.float))
+            .filter((i) => i >= 0),
+        ).toEqual([1, 2]);
+      });
+
       it("Removes the last fragment whose anchor have not appeared", function () {
         context.isAnchorAlreadyAppeared.and.callFake(function (floatId) {
           return floatId === float2.getId();

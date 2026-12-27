@@ -3497,10 +3497,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     pageFloatFragment?: PageFloats.PageFloatFragment | null,
   ): Task.Result<SinglePageFloatLayoutResult> {
     const context = this.pageFloatLayoutContext;
-    const originalContinuations = pageFloatFragment
-      ? pageFloatFragment.continuations
-      : [];
-    continuations = originalContinuations.concat(continuations);
+    if (pageFloatFragment) {
+      const followingFloats = this.getFollowingFloats(
+        continuations[0].float,
+        pageFloatFragment,
+      );
+      continuations = pageFloatFragment.continuations
+        .filter(({ float }) => !followingFloats.includes(float))
+        .concat(continuations);
+    }
     const firstFloat = continuations[0].float;
     const condition = context.getPageFloatPlacementCondition(
       firstFloat,
@@ -3653,6 +3658,30 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         });
     });
     return frame.result();
+  }
+
+  /**
+   * The floats in the fragment that come after the float, but have been placed
+   * before it, e.g. footnotes with calls in the first lines of table cells after
+   * a cell that has the call of this footnote in a later line. They are taken
+   * off the page, and are placed after it when the layout comes to their calls.
+   * (Issue #2935)
+   */
+  private getFollowingFloats(
+    float: PageFloats.PageFloat,
+    { continuations }: PageFloats.PageFloatFragment,
+  ): PageFloats.PageFloat[] {
+    const deferredFloats = this.pageFloatLayoutContext
+      .getDeferredPageFloatContinuations()
+      .map((c) => c.float);
+    return continuations
+      .map((c) => c.float)
+      .filter(
+        (f) =>
+          f.getOrder() > float.getOrder() &&
+          f.parentPageFloat === float.parentPageFloat &&
+          !deferredFloats.includes(f),
+      );
   }
 
   layoutPageFloatInner(

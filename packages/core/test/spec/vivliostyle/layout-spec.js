@@ -30,6 +30,25 @@ import * as adapt_csscasc from "../../../src/vivliostyle/css-cascade";
 import * as vivliostyle_matchers from "../../../src/vivliostyle/matchers";
 
 describe("layout", function () {
+  it("finds the footnotes that have been placed before a preceding one (Issue #2935)", function () {
+    const createFloat = (order, parentPageFloat = null) => ({
+      parentPageFloat,
+      getOrder: () => order,
+    });
+    const pageFloat = createFloat(0);
+    const [first, second, third, deferred] = [1, 2, 3, 4].map((order) =>
+      createFloat(order),
+    );
+    const inPageFloat = createFloat(5, pageFloat);
+    const column = Object.create(adapt_layout.Column.prototype);
+    column.pageFloatLayoutContext = {
+      getDeferredPageFloatContinuations: () => [{ float: deferred }],
+    };
+    const floats = [first, third, deferred, inPageFloat];
+    const fragment = { continuations: floats.map((float) => ({ float })) };
+    expect(column.getFollowingFloats(second, fragment)).toEqual([third]);
+  });
+
   describe("leading white space and comments", function () {
     it("ignores comment data even when white space is preserved", function () {
       const mode = adapt_vtree.Whitespace.PRESERVE;

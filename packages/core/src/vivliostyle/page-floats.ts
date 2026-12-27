@@ -532,6 +532,8 @@ type PageFloatContextState = {
    * Like footnoteAnchorsSeen, this set survives invalidate(). (Issue #2024)
    */
   readonly lineFootnoteFinishInvalidatedOnce: Set<PageFloatID>;
+  /** The deferred floats whose anchors have moved to the next page. */
+  readonly floatsOfNextPage: Set<PageFloatID>;
 };
 
 /** Unchanged by attachment, which is why identity-keyed walks ignore it. */
@@ -643,6 +645,7 @@ export abstract class PageFloatLayoutContext
       lineFootnoteInvalidationMaxBlockSize: new Map(),
       staleSplitFootnotesRetried: new Set(),
       lineFootnoteFinishInvalidatedOnce: new Set(),
+      floatsOfNextPage: new Set(),
     };
   }
 
@@ -989,7 +992,10 @@ export abstract class PageFloatLayoutContext
     const order = float.getOrder();
     const hasPrecedingFloatsDeferredToNext =
       this.state.floatsDeferredToNext.some(
-        (c) => c.float.getOrder() < order && !float.isAllowedToPrecede(c.float),
+        (c) =>
+          c.float.getOrder() < order &&
+          !float.isAllowedToPrecede(c.float) &&
+          !this.state.floatsOfNextPage.has(c.float.getId()),
       );
     if (hasPrecedingFloatsDeferredToNext) {
       return true;
@@ -1806,6 +1812,7 @@ export class AttachedPageFloatLayoutContext
         return;
       }
     }
+    const newFloatsOfNextPage: PageFloat[] = [];
     for (let i = this.state.floatsDeferredToNext.length - 1; i >= 0; i--) {
       const continuation = this.state.floatsDeferredToNext[i];
       if (!continuation.float.isAllowedOnContext(this)) {
@@ -1814,7 +1821,15 @@ export class AttachedPageFloatLayoutContext
           return;
         }
         this.state.floatsDeferredToNext.splice(i, 1);
+        const { float } = continuation;
+        if (!this.state.floatsOfNextPage.has(float.getId())) {
+          this.state.floatsOfNextPage.add(float.getId());
+          newFloatsOfNextPage.push(float);
+        }
       }
+    }
+    if (this.retryFootnotesAfter(newFloatsOfNextPage)) {
+      return;
     }
     this.state.floatsDeferredFromPrevious.forEach((continuation) => {
       if (
@@ -1829,6 +1844,34 @@ export class AttachedPageFloatLayoutContext
       }
       this.state.floatsDeferredToNext.push(continuation);
     });
+  }
+
+  /**
+   * Lay out the page again if footnotes were deferred only because of the given
+   * floats, whose anchors have moved to the next page, e.g. in the table cell
+   * before. (Issue #2935)
+   */
+  private retryFootnotesAfter(floatsOfNextPage: PageFloat[]): boolean {
+    let retry = false;
+    this.state.floatsDeferredToNext
+      .map((c) => c.float)
+      .sort((f1, f2) => f1.getOrder() - f2.getOrder())
+      .forEach((float) => {
+        if (
+          "footnotePolicy" in float &&
+          floatsOfNextPage.some((f) => f.getOrder() < float.getOrder()) &&
+          !this.isForbidden(float) &&
+          !this.findPageFloatFragment(float) &&
+          !this.hasPrecedingFloatsDeferredToNext(float)
+        ) {
+          this.removeFloatDeferredToNext(float);
+          retry = true;
+        }
+      });
+    if (retry) {
+      this.invalidate();
+    }
+    return retry;
   }
 
   restoreStashedFragments(floatReference: FloatReference) {

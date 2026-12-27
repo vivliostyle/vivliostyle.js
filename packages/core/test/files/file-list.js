@@ -3493,6 +3493,10 @@ module.exports = [
         title: "Footnote after long text in a nested table (Issue #2925)",
       },
       {
+        file: "footnotes/footnote-order-in-divided-row.html",
+        title: "Order of footnotes in a divided table row (Issue #2935)",
+      },
+      {
         file: "footnotes/footnote-marker-with-float.html",
         title: "Footnote marker with float:left overflow (Issue #1956)",
       },
