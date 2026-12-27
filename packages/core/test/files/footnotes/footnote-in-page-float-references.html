@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Footnotes in page floats of the page, a region, or a column (Issue #2921)</title>
+    <style>
+      @page {
+        size: 440px 300px;
+        margin: 30px 20px;
+        @top-center {
+          content: "Page " counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        columns: 2;
+        column-gap: 20px;
+        font: 13px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .new-page {
+        break-before: page;
+      }
+      .figure {
+        float: top;
+        margin-bottom: 10px;
+        background: #def;
+      }
+      .tall {
+        padding-bottom: 60px;
+      }
+      .column {
+        float-reference: column;
+      }
+      .region {
+        float-reference: region;
+      }
+      .page {
+        float-reference: page;
+      }
+      .footnote {
+        float: footnote;
+        font-size: 11px;
+        line-height: 14px;
+      }
+      .line-policy .footnote {
+        footnote-policy: line;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The notes are on the<br />
+      pages of the figures.
+    </p>
+    <p>
+      Column line 1<br />
+      Column line 2<br />
+      Column line 3
+    </p>
+    <div class="figure column">
+      Figure 1
+      <p>Caption 1<span class="footnote">Note of figure 1</span></p>
+    </div>
+    <p>
+      Column line 4<br />
+      Column line 5<br />
+      Column line 6<br />
+      Column line 7<br />
+      Column line 8<br />
+      Column line 9
+    </p>
+    <div class="figure column">
+      Figure 2
+      <p>Caption 2<span class="footnote">Note of figure 2</span></p>
+    </div>
+    <p>
+      Column line 10<br />
+      Column line 11<br />
+      Column line 12<br />
+      Column line 13<br />
+      Column line 14<br />
+      Column line 15<br />
+      Column line 16<br />
+      Column line 17<br />
+      Column line 18<br />
+      Column line 19<br />
+      Column line 20<br />
+      Column line 21<br />
+      Column line 22<br />
+      Column line 23<br />
+      Column line 24
+    </p>
+    <p class="new-page">
+      Two figures that do not<br />
+      fit on one page<span class="footnote">Note of the text</span>
+    </p>
+    <p>
+      Region line 1<br />
+      Region line 2
+    </p>
+    <div class="figure region tall">
+      Figure 3
+      <p>Caption 3<span class="footnote">Note of figure 3</span></p>
+    </div>
+    <div class="figure region tall">
+      Figure 4
+      <p>Caption 4<span class="footnote">Note of figure 4</span></p>
+    </div>
+    <p>
+      Region line 3<br />
+      Region line 4<br />
+      Region line 5<br />
+      Region line 6<br />
+      Region line 7<br />
+      Region line 8<br />
+      Region line 9<br />
+      Region line 10<br />
+      Region line 11<br />
+      Region line 12<br />
+      Region line 13<br />
+      Region line 14<br />
+      Region line 15<br />
+      Region line 16<br />
+      Region line 17<br />
+      Region line 18<br />
+      Region line 19<br />
+      Region line 20
+    </p>
+    <section class="line-policy">
+      <p class="new-page">With footnote-policy: line</p>
+      <p>
+        Line line 1<br />
+        Line line 2
+      </p>
+      <div class="figure region tall">
+        Figure 5
+        <p>Caption 5<span class="footnote">Note of figure 5</span></p>
+      </div>
+      <div class="figure region tall">
+        Figure 6
+        <p>Caption 6<span class="footnote">Note of figure 6</span></p>
+      </div>
+      <p>
+        Line line 3<br />
+        Line line 4<br />
+        Line line 5<br />
+        Line line 6<br />
+        Line line 7<br />
+        Line line 8
+      </p>
+      <div class="figure column">
+        Figure 7
+        <p>Caption 7<span class="footnote">Note of figure 7</span></p>
+      </div>
+      <p>
+        Line line 9<br />
+        Line line 10<br />
+        Line line 11<br />
+        Line line 12<br />
+        Line line 13<br />
+        Line line 14<br />
+        Line line 15<br />
+        Line line 16<br />
+        Line line 17<br />
+        Line line 18<br />
+        Line line 19<br />
+        Line line 20
+      </p>
+    </section>
+    <p class="new-page">A page float in another one</p>
+    <p>
+      Nested line 1<br />
+      Nested line 2
+    </p>
+    <div class="figure page">
+      Figure 8
+      <div class="figure column">
+        Figure 9
+        <p>Caption 9<span class="footnote">Note of figure 9</span></p>
+      </div>
+      <p>Caption 8<span class="footnote">Note of figure 8</span></p>
+    </div>
+    <p>
+      Nested line 3<br />
+      Nested line 4<br />
+      Nested line 5<br />
+      Nested line 6<br />
+      Nested line 7<br />
+      Nested line 8
+    </p>
+  </body>
+</html>

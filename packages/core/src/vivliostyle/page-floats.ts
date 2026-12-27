@@ -154,6 +154,12 @@ export class PageFloat implements PageFloats.PageFloat {
    */
   parentPageFloat: PageFloat | null = null;
 
+  /**
+   * The references of the footnotes and page floats inside this float that were
+   * placed in its last layout and not before
+   */
+  readonly newReferencesInside = new Set<FloatReference>();
+
   constructor(
     public readonly nodePosition: Vtree.NodePosition,
     public readonly floatReference: FloatReference,
@@ -190,15 +196,19 @@ export class PageFloat implements PageFloats.PageFloat {
     // checkAndForbidNotAllowedFloat), this float should also be removed
     // to avoid orphaned fragments on the page. (Issue #1675)
     if (this.insidePageFloatArea && this.parentPageFloat) {
-      return !!pageFloatLayoutContext.findPageFloatFragment(
-        this.parentPageFloat,
-      );
+      return pageFloatLayoutContext.hasPageFloatFragment(this.parentPageFloat);
     }
     return false;
   }
 
   isAllowedToPrecede(other: PageFloat): boolean {
     return false;
+  }
+
+  /** Whether the float is in the area of the other float. */
+  isInside(other: PageFloats.PageFloat): boolean {
+    const parent = this.parentPageFloat;
+    return !!parent && (parent === other || parent.isInside(other));
   }
 }
 
@@ -815,14 +825,16 @@ export abstract class PageFloatLayoutContext
   }
 
   isForbidden(float: PageFloat): boolean {
-    const id = float.getId();
-    const floatReference = float.floatReference;
-    if (floatReference === this.floatReference) {
-      return this.state.forbiddenFloats.includes(id);
-    } else {
-      const parent = this.getParent(floatReference);
-      return parent.isForbidden(float);
+    let context: PageFloatLayoutContext | null = this.getPageFloatLayoutContext(
+      float.floatReference,
+    );
+    while (context) {
+      if (context.state.forbiddenFloats.includes(float.getId())) {
+        return true;
+      }
+      context = context.effectiveParent;
     }
+    return false;
   }
 
   findPageFloatFragment(float: PageFloat): PageFloatFragment | null {
@@ -1432,6 +1444,14 @@ export class AttachedPageFloatLayoutContext
   }
 
   private forbid(float: PageFloat) {
+    const { parentPageFloat } = float;
+    if (parentPageFloat && !this.hasPageFloatFragment(parentPageFloat)) {
+      // The page float that contains it has been moved to the next page. Keep
+      // it there: the contexts of the region and the columns, where it can be
+      // forbidden, are new when the page is laid out again.
+      this.state.forbiddenFloats.push(parentPageFloat.getId());
+      return;
+    }
     const id = float.getId();
     const floatReference = float.floatReference;
     if (floatReference === this.floatReference) {
@@ -1489,6 +1509,16 @@ export class AttachedPageFloatLayoutContext
             this.state.lineFootnoteInvalidationMaxBlockSize.delete(
               float.getId(),
             );
+            // A footnote in a page float is placed when the page float is laid
+            // out, so the page float must be laid out again, too.
+            const parentFragment =
+              float.parentPageFloat &&
+              this.floatFragments.find((f) =>
+                f.hasFloat(float.parentPageFloat),
+              );
+            if (parentFragment) {
+              this.removePageFloatFragment(parentFragment, true);
+            }
           }
           this.invalidate();
         }
@@ -1502,6 +1532,35 @@ export class AttachedPageFloatLayoutContext
       return false;
     }
     return this.container.element.contains(anchorViewNode);
+  }
+
+  /**
+   * Whether a fragment of the float is in this context, in one around it, or
+   * in one inside it, e.g. for the parent of a footnote on the page, which can
+   * be in a column.
+   */
+  hasPageFloatFragment(float: PageFloat): boolean {
+    let context: AttachedPageFloatLayoutContext | null = this;
+    while (context && !context.containsPageFloatFragment(float)) {
+      context = context.attachedParent ?? context.attachedOuter;
+    }
+    return !!context;
+  }
+
+  private containsPageFloatFragment(float: PageFloat): boolean {
+    // A page float in the column of another page float is in the context of its
+    // area, which is not a child.
+    const areaContexts = this.floatFragments.map(
+      ({ area }) =>
+        (area as LayoutType.PageFloatArea).pageFloatLayoutContext as
+          AttachedPageFloatLayoutContext | undefined,
+    );
+    return (
+      this.floatFragments.some((fragment) => fragment.hasFloat(float)) ||
+      [...this.state.children, ...areaContexts].some((context) =>
+        context?.containsPageFloatFragment(float),
+      )
+    );
   }
 
   isAnchorAlreadyAppeared(floatId: PageFloatID) {
@@ -1580,6 +1639,7 @@ export class AttachedPageFloatLayoutContext
             notAllowedFloat.footnotePolicy === Css.ident.line;
           const retryFootnoteSizing =
             isFootnote &&
+            !notAllowedFloat.insidePageFloatArea &&
             this.state.footnoteAnchorsSeen.has(notAllowedFloat.getId()) &&
             (isLinePolicyFootnote || this.hasMultiColumnFootnoteContext());
           if (retryFootnoteSizing) {
@@ -1652,7 +1712,9 @@ export class AttachedPageFloatLayoutContext
         return (
           "footnotePolicy" in float &&
           float.footnotePolicy === Css.ident.line &&
-          !this.hasCurrentAnchor(float.getId()) &&
+          !(float.insidePageFloatArea
+            ? float.isAllowedOnContext(this)
+            : this.hasCurrentAnchor(float.getId())) &&
           !this.state.floatsDeferredFromPrevious.some(
             (previous) => previous.float === float,
           )
@@ -1685,9 +1747,7 @@ export class AttachedPageFloatLayoutContext
         // have been placed. Keep those calls out of the retry so it cannot
         // place and discard the same area indefinitely.
         for (const { float } of fragment.continuations) {
-          if (!float.insidePageFloatArea) {
-            this.forbid(float);
-          }
+          this.forbid(float);
         }
         this.removePageFloatFragment(fragment);
         return;
@@ -2919,7 +2979,6 @@ export class NormalPageFloatLayoutStrategy implements PageFloatLayoutStrategy {
     let floatReference = nodeContext.floatReference;
     const floatSide = nodeContext.floatSide;
     const nodePosition = nodeContext.toNodePosition();
-    const insidePageFloat = !!pageFloatLayoutContext.generatingNodePosition;
     return column
       .resolveFloatReferenceFromColumnSpan(
         floatReference,
@@ -2927,7 +2986,20 @@ export class NormalPageFloatLayoutStrategy implements PageFloatLayoutStrategy {
         nodeContext,
       )
       .thenAsync((ref) => {
-        floatReference = ref;
+        const parentNodePos = pageFloatLayoutContext.generatingNodePosition;
+        const parentPageFloat =
+          parentNodePos &&
+          pageFloatLayoutContext.findPageFloatByNodePosition(parentNodePos);
+        // A page float inside another one is placed when that one is laid out,
+        // which stays in place when a smaller area is laid out again.
+        const references = Object.values(FloatReference);
+        floatReference =
+          references[
+            Math.max(
+              references.indexOf(ref),
+              references.indexOf(parentPageFloat?.floatReference),
+            )
+          ];
         Asserts.assert(pageFloatLayoutContext.flowName);
         const float = new PageFloat(
           nodePosition,
@@ -2937,14 +3009,8 @@ export class NormalPageFloatLayoutStrategy implements PageFloatLayoutStrategy {
           pageFloatLayoutContext.flowName,
           nodeContext.floatMinWrapBlock,
         );
-        float.insidePageFloatArea = insidePageFloat;
-        if (insidePageFloat) {
-          const parentNodePos = pageFloatLayoutContext.generatingNodePosition;
-          if (parentNodePos) {
-            float.parentPageFloat =
-              pageFloatLayoutContext.findPageFloatByNodePosition(parentNodePos);
-          }
-        }
+        float.insidePageFloatArea = !!parentNodePos;
+        float.parentPageFloat = parentPageFloat;
         pageFloatLayoutContext.addPageFloat(float);
         return Task.newResult(float);
       });

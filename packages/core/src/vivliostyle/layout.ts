@@ -3332,7 +3332,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           floatSide,
           anchorEdge,
           true,
-          area.isFootnote || !floatLayoutContext.hasFloatFragments(),
+          area.isFootnote || area.forceNonfitting,
           condition,
         );
         if (fitWithinContainer) {
@@ -3459,8 +3459,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       this.flowRootFormattingContext,
     );
     floatArea.isFloat = true;
-    floatArea.forceNonfitting =
-      !this.pageFloatLayoutContext.hasFloatFragments();
+    floatArea.forceNonfitting = !this.hasOtherFloatFragments(float);
     return this.setupFloatArea(
       floatArea,
       float.floatReference,
@@ -3475,6 +3474,17 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         return Task.newResult(null);
       }
     });
+  }
+
+  /**
+   * Whether other floats than the footnotes and page floats inside the float
+   * are on the page. If not, the float is divided if it does not fit.
+   */
+  private hasOtherFloatFragments(float: PageFloats.PageFloat): boolean {
+    return this.pageFloatLayoutContext.hasFloatFragments(
+      (fragment) =>
+        !fragment.continuations.every((c) => c.float.isInside(float)),
+    );
   }
 
   layoutSinglePageFloatFragment(
@@ -3660,24 +3670,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       !!pageFloatFragment &&
       !pageFloatFragment.hasFloat(float);
 
-    // Snapshot insidePageFloatArea fragments before the layout attempt.
-    // If this float's layout is cancelled, any NEW insidePageFloatArea
-    // fragments (from nested page floats or footnotes inside the page float
-    // area) need to be cleaned up from ancestor contexts. (Issue #1675)
-    const savedInsideFragments = new Set<PageFloats.PageFloatFragment>();
-    for (
-      let ctx: PageFloats.PageFloatLayoutContext | null =
-        context as PageFloats.PageFloatLayoutContext;
-      ctx;
-      ctx = ctx.effectiveParent
-    ) {
-      for (const frag of ctx.floatFragments) {
-        if (frag.continuations.some((c) => c.float.insidePageFloatArea)) {
-          savedInsideFragments.add(frag);
-        }
-      }
-    }
-
+    float.newReferencesInside.clear();
     if (!layoutLineFootnoteSeparately) {
       context.stashEndFloatFragments(float);
     }
@@ -3693,6 +3686,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       // page float area's content layout. These fragments were added to
       // ancestor contexts (e.g. PAGE level) but the parent page float that
       // contains them was cancelled, so they are orphaned. (Issue #1675)
+      // An area with other footnotes, too, is removed at the end of the page
+      // layout, which is done again (see checkAndForbidNotAllowedFloat).
       const fragmentsToRemove: PageFloats.PageFloatFragment[] = [];
       for (
         let ctx: PageFloats.PageFloatLayoutContext | null =
@@ -3701,10 +3696,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         ctx = ctx.effectiveParent
       ) {
         for (const frag of ctx.floatFragments) {
-          if (
-            !savedInsideFragments.has(frag) &&
-            frag.continuations.some((c) => c.float.insidePageFloatArea)
-          ) {
+          if (frag.continuations.every((c) => c.float.isInside(float))) {
             fragmentsToRemove.push(frag);
           }
         }
@@ -3721,7 +3713,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       [continuation],
       float.floatSide,
       float.clearSide,
-      isFootnote || !context.hasFloatFragments(),
+      isFootnote || !this.hasOtherFloatFragments(float),
       strategy,
       anchorEdge,
       layoutLineFootnoteSeparately ? null : pageFloatFragment,
@@ -3798,6 +3790,20 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               fragmentForContext,
               isInsidePageFloat || alreadyInvalidatedForLineFootnote,
             );
+            if (isInsidePageFloat) {
+              const outerReferences =
+                float.parentPageFloat?.newReferencesInside;
+              outerReferences?.add(float.floatReference);
+              float.newReferencesInside.forEach((reference) =>
+                outerReferences?.add(reference),
+              );
+            } else {
+              // E.g. a footnote of a page float in a column takes space from
+              // the columns before it, too. (Issue #2921)
+              float.newReferencesInside.forEach((reference) =>
+                context.getPageFloatLayoutContext(reference).invalidate(),
+              );
+            }
             if (
               isLineFootnoteForInvalidation &&
               !alreadyInvalidatedForLineFootnote

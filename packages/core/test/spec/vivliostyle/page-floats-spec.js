@@ -18,6 +18,7 @@
 
 import * as adapt_css from "../../../src/vivliostyle/css";
 import * as vivliostyle_pagefloat from "../../../src/vivliostyle/page-floats";
+import * as adapt_task from "../../../src/vivliostyle/task";
 
 describe("page-floats", function () {
   var module = vivliostyle_pagefloat;
@@ -36,6 +37,53 @@ describe("page-floats", function () {
       offsetInNode: dummyOffsetInNode++,
     };
   }
+
+  describe("NormalPageFloatLayoutStrategy#createPageFloat", function () {
+    function createPageFloat(context, floatReference) {
+      const position = dummyNodePosition();
+      const column = {
+        resolveFloatReferenceFromColumnSpan: (reference) =>
+          adapt_task.newResult(reference),
+      };
+      let float;
+      new module.NormalPageFloatLayoutStrategy()
+        .createPageFloat(
+          { floatReference, toNodePosition: () => position },
+          context,
+          column,
+        )
+        .then((result) => {
+          float = result;
+        });
+      return float;
+    }
+
+    it("does not place a page float in a smaller area than the page float that contains it (Issue #2921)", function () {
+      const parentFloat = { floatReference: FloatReference.REGION };
+      const context = {
+        flowName: "body",
+        generatingNodePosition: dummyNodePosition(),
+        findPageFloatByNodePosition: () => parentFloat,
+        addPageFloat: () => {},
+      };
+      for (const [reference, expected] of [
+        [FloatReference.COLUMN, FloatReference.REGION],
+        [FloatReference.REGION, FloatReference.REGION],
+        [FloatReference.PAGE, FloatReference.PAGE],
+      ]) {
+        const float = createPageFloat(context, reference);
+        expect(float.floatReference).toBe(expected);
+        expect(float.parentPageFloat).toBe(parentFloat);
+        expect(float.insidePageFloatArea).toBe(true);
+      }
+
+      context.generatingNodePosition = null;
+      const float = createPageFloat(context, FloatReference.COLUMN);
+      expect(float.floatReference).toBe(FloatReference.COLUMN);
+      expect(float.parentPageFloat).toBe(null);
+      expect(float.insidePageFloatArea).toBe(false);
+    });
+  });
 
   describe("PageFloatStore", function () {
     var store;
@@ -2174,16 +2222,91 @@ describe("page-floats", function () {
           expect(pageContext.invalidate).not.toHaveBeenCalled();
         });
 
-        it("preserves stale cleanup for a table footnote inside a page float", function () {
-          fragment.continuations.splice(0, 1);
-          markTableContext(secondFloat);
-          secondFloat.insidePageFloatArea = true;
+        describe("for a footnote inside a page float", function () {
+          var regionContext, columnContext, parentFloat, parentFragment;
 
-          pageContext.finish();
+          function setParentFloat(floatReference) {
+            fragment.continuations.splice(0, 1);
+            markTableContext(secondFloat);
+            parentFloat = new PageFloat(
+              dummyNodePosition(),
+              floatReference,
+              "block-start",
+              null,
+              "body",
+            );
+            pageContext.addPageFloat(parentFloat);
+            parentFragment = new PageFloatFragment(
+              floatReference,
+              "block-start",
+              null,
+              [new PageFloatContinuation(parentFloat, {})],
+              { element: { parentNode: null } },
+              false,
+            );
+            secondFloat.insidePageFloatArea = true;
+            secondFloat.parentPageFloat = parentFloat;
+          }
 
-          expect(pageContext.findPageFloatFragment(secondFloat)).toBe(null);
-          expect(pageContext.isForbidden(secondFloat)).toBe(false);
-          expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
+          beforeEach(function () {
+            const createContext = (parent, floatReference) =>
+              PageFloatLayoutContext.createWithContainer(
+                mockContainer(),
+                parent,
+                floatReference,
+                "body",
+                null,
+                null,
+                null,
+              );
+            regionContext = createContext(pageContext, FloatReference.REGION);
+            columnContext = createContext(regionContext, FloatReference.COLUMN);
+          });
+
+          it("keeps it with the page float in a column", function () {
+            setParentFloat(FloatReference.COLUMN);
+            columnContext.addPageFloatFragment(parentFragment, true);
+
+            pageContext.finish();
+
+            expect(pageContext.findPageFloatFragment(secondFloat)).toBe(
+              fragment,
+            );
+            expect(pageContext.invalidate).not.toHaveBeenCalled();
+          });
+
+          it("keeps the page float off the page if it has moved", function () {
+            setParentFloat(FloatReference.REGION);
+
+            pageContext.finish();
+
+            expect(pageContext.findPageFloatFragment(secondFloat)).toBe(null);
+            expect(pageContext.isForbidden(secondFloat)).toBe(false);
+            expect(columnContext.isForbidden(parentFloat)).toBe(true);
+            expect(regionContext.isForbidden(parentFloat)).toBe(true);
+            expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
+          });
+
+          it("does not retry its size if the page float has moved", function () {
+            setParentFloat(FloatReference.REGION);
+            secondFloat.footnotePolicy = null;
+            pageContext.hasMultiColumnFootnoteContext = () => true;
+
+            pageContext.finish();
+
+            expect(pageContext.footnoteMaxBlockSize).toBe(null);
+            expect(columnContext.isForbidden(parentFloat)).toBe(true);
+          });
+
+          it("lays out the page float again if the footnotes are removed", function () {
+            setParentFloat(FloatReference.PAGE);
+            pageContext.addPageFloatFragment(parentFragment, true);
+
+            pageContext.removePageFloatFragment(fragment);
+
+            expect(pageContext.findPageFloatFragment(parentFloat)).toBe(null);
+            expect(pageContext.isForbidden(parentFloat)).toBe(false);
+          });
         });
 
         it("leaves stale table calls unconstrained during a locked layout trial", function () {

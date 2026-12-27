@@ -18,6 +18,7 @@
 import * as Base from "../../../src/vivliostyle/base";
 import * as BreakPosition from "../../../src/vivliostyle/break-position";
 import * as adapt_diff from "../../../src/vivliostyle/diff";
+import * as PageFloats from "../../../src/vivliostyle/page-floats";
 import * as Table from "../../../src/vivliostyle/table";
 import * as adapt_layout from "../../../src/vivliostyle/layout";
 import * as adapt_layoutprocessor from "../../../src/vivliostyle/layout-processor";
@@ -1030,6 +1031,129 @@ describe("layout", function () {
 
     it("does not save the position outside table cells", async function () {
       expect(await layOutToForcedBreak("block", null)).toEqual([]);
+    });
+  });
+
+  describe("Column#layoutPageFloatInner", function () {
+    let column, context, pageContext;
+
+    function createFloat(parentPageFloat, floatReference = "column") {
+      return Object.assign(
+        new PageFloats.PageFloat(null, floatReference, "top", null, "body"),
+        { parentPageFloat },
+      );
+    }
+
+    function createFragment(...floats) {
+      return { continuations: floats.map((float) => ({ float })) };
+    }
+
+    function layoutPageFloatInner(float) {
+      return new Promise((resolve) => {
+        Task.start(() =>
+          column
+            .layoutPageFloatInner({ float }, null, null, null)
+            .thenAsync((success) => {
+              resolve(success);
+              return Task.newResult(true);
+            }),
+        );
+      });
+    }
+
+    beforeEach(function () {
+      const removeFloatDeferredToNext = () => {};
+      pageContext = {
+        invalidate: jasmine.createSpy("invalidate"),
+        removeFloatDeferredToNext,
+      };
+      context = {
+        floatFragments: [],
+        effectiveParent: null,
+        generatingNodePosition: null,
+        hasFloatFragments: (condition) =>
+          context.floatFragments.some(condition),
+        getStashedFloatFragments: () => [],
+        getPageFloatLayoutContext: (reference) =>
+          reference === "page" ? pageContext : { removeFloatDeferredToNext },
+        stashEndFloatFragments: () => {},
+        discardStashedFragments: () => {},
+        restoreStashedFragments: () => {},
+        addPageFloatFragment: () => {},
+        deferPageFloat: jasmine.createSpy("deferPageFloat"),
+        removePageFloatFragment: jasmine.createSpy("removePageFloatFragment"),
+      };
+      column = Object.create(adapt_layout.Column.prototype);
+      column.pageFloatLayoutContext = context;
+      column.layoutSinglePageFloatFragment = jasmine
+        .createSpy("layoutSinglePageFloatFragment")
+        .and.callFake(() =>
+          Task.newResult({ floatArea: null, pageFloatFragment: null }),
+        );
+    });
+
+    it("removes only the footnotes of a page float that does not fit (Issue #2921)", async function () {
+      const pageFloat = createFloat(null);
+      const nestedFloat = createFloat(pageFloat);
+      const footnote = createFloat(null);
+      const ownFragment = createFragment(
+        createFloat(pageFloat),
+        createFloat(nestedFloat),
+      );
+      context.floatFragments = [
+        createFragment(footnote),
+        ownFragment,
+        createFragment(footnote, createFloat(pageFloat)),
+        createFragment(createFloat(footnote)),
+      ];
+      expect(await layoutPageFloatInner(pageFloat)).toBe(false);
+      expect(context.removePageFloatFragment.calls.allArgs()).toEqual([
+        [ownFragment, true],
+      ]);
+      expect(context.deferPageFloat).toHaveBeenCalledTimes(1);
+    });
+
+    it("divides a page float if only its own footnotes are on the page (Issue #2921)", async function () {
+      const isDivided = async (float) => {
+        await layoutPageFloatInner(float);
+        return column.layoutSinglePageFloatFragment.calls.mostRecent().args[3];
+      };
+      const pageFloat = createFloat(null);
+      expect(await isDivided(pageFloat)).toBe(true);
+      context.floatFragments = [createFragment(createFloat(pageFloat))];
+      expect(await isDivided(pageFloat)).toBe(true);
+      context.floatFragments = [createFragment(createFloat(null))];
+      expect(await isDivided(pageFloat)).toBe(false);
+    });
+
+    it("lays out the page again after new footnotes of a page float in a column (Issue #2921)", async function () {
+      const pageFloat = createFloat(null);
+      const footnote = createFloat(pageFloat, "page");
+      let hasNewFootnote = true;
+      column.layoutSinglePageFloatFragment.and.callFake(([{ float }]) => {
+        const result = {
+          floatArea: null,
+          pageFloatFragment: createFragment(float),
+          newPosition: null,
+        };
+        if (float === footnote || !hasNewFootnote) {
+          return Task.newResult(result);
+        }
+        context.generatingNodePosition = {};
+        return column
+          .layoutPageFloatInner({ float: footnote }, null, null, null)
+          .thenAsync(() => {
+            expect(pageContext.invalidate).not.toHaveBeenCalled();
+            context.generatingNodePosition = null;
+            return Task.newResult(result);
+          });
+      });
+      expect(await layoutPageFloatInner(pageFloat)).toBe(true);
+      expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
+
+      hasNewFootnote = false;
+      expect(await layoutPageFloatInner(pageFloat)).toBe(true);
+      expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
     });
   });
 
