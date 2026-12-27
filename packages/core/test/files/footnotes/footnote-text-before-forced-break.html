@@ -16,6 +16,12 @@
       p {
         margin: 0;
       }
+      table {
+        border-spacing: 0;
+      }
+      td {
+        padding: 0;
+      }
       .fn {
         float: footnote;
         font-size: 12px;
@@ -56,6 +62,18 @@
       Last line of text 2
       <div class="new-page">New page after text 2</div>
     </div>
+    <p>
+      The same with a table row before the break.<br />
+      <br /><br /><br /><br /><br />Line 9
+    </p>
+    <table>
+      <tr class="text">
+        <td>Row 1<span class="fn">Footnote 2, on the page after its call</span></td>
+      </tr>
+      <tr class="new-page">
+        <td>New page after row 1</td>
+      </tr>
+    </table>
     <p>End</p>
   </body>
 </html>

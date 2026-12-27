@@ -1723,6 +1723,9 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
             );
           }
           this.column.pageBreakType = breakAtEdge;
+          // The rows before the break must not be laid out again from the last
+          // position, which is before the table. (Issue #2961)
+          this.column.lastAfterPosition = null;
           this.resetColumn();
           state.break = true;
           return Task.newResult(true);
@@ -2338,6 +2341,8 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       ) {
         tableElement.parentNode?.removeChild(tableElement);
         column.pageBreakType = firstRow.breakBefore;
+        // The same applies to text right before the table. (Issue #2961)
+        column.lastAfterPosition = null;
         frame.finish(initialNodeContext);
         return;
       }
