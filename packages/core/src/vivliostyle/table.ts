@@ -343,10 +343,9 @@ export class InsideTableRowBreakPosition
     const foundBreakInsideCell = acceptableCellBreakPositions.some(
       (bp, index) => {
         const pseudoColumn = cellFragments[index].pseudoColumn;
-        const nodeContext = bp.nodeContext;
         return (
-          !pseudoColumn.isStartNodeContext(nodeContext) &&
-          !pseudoColumn.isLastAfterNodeContext(nodeContext)
+          !isBrokenAtStart(pseudoColumn, bp) &&
+          !pseudoColumn.isLastAfterNodeContext(bp.nodeContext)
         );
       },
     );
@@ -441,10 +440,30 @@ export class InsideTableRowBreakPosition
   }
 }
 
+/**
+ * Whether the break is before all contents of the cell in this fragment. If
+ * they start with a broken row of a nested table and the row is broken again,
+ * the node is the same, but the break is inside the row.
+ */
+function isBrokenAtStart(
+  pseudoColumn: Layout.PseudoColumn,
+  { breakPosition, nodeContext }: Layout.BreakPositionAndNodeContext,
+): boolean {
+  return (
+    pseudoColumn.isStartNodeContext(nodeContext) &&
+    !(breakPosition instanceof InsideTableRowBreakPosition)
+  );
+}
+
 export type BrokenTableCellPosition = {
   cellNodePosition: Vtree.NodePosition;
   breakChunkPosition: Vtree.ChunkPosition;
   cell: TableCell;
+};
+
+type TableState = {
+  cellBreakPositions: BrokenTableCellPosition[];
+  topCaptionsPlaced: boolean;
 };
 
 /**
@@ -460,7 +479,10 @@ export class TableFormattingContext
   /** Number of columns, including those only in the header or footer */
   columnCount: number = 0;
   tableWidth: number = 0;
-  captions: (TableCaptionView | null)[] = [];
+  captions: TableCaptionView[] = [];
+  /** If the captions at the top are in a previous fragment */
+  topCaptionsPlaced: boolean = false;
+  private readonly captionCopies = new Map<Element, Element>();
   colGroups: DocumentFragment | null = null;
   colWidths: number[] | null = null;
   inlineBorderSpacing: number = 0;
@@ -552,6 +574,7 @@ export class TableFormattingContext
   clearRows() {
     this.columnCount = -1;
     this.captions = [];
+    this.topCaptionsPlaced = false;
     this.rows = [];
     this.slots = [];
   }
@@ -781,8 +804,11 @@ export class TableFormattingContext
     });
   }
 
-  override saveState(): any {
-    return [...this.cellBreakPositions];
+  override saveState(): TableState {
+    return {
+      cellBreakPositions: [...this.cellBreakPositions],
+      topCaptionsPlaced: this.topCaptionsPlaced,
+    };
   }
 
   /**
@@ -809,17 +835,38 @@ export class TableFormattingContext
    * contexts of nested tables broken in them (Issue #2313).
    * @param state A state saved by saveState(); the current state if omitted
    */
-  getStateChunkPositions(state?: any): Vtree.ChunkPosition[] {
-    const cellBreakPositions =
-      (state as BrokenTableCellPosition[] | undefined) ??
-      this.cellBreakPositions;
-    return cellBreakPositions.map((p) => p.breakChunkPosition);
+  getStateChunkPositions(state?: TableState): Vtree.ChunkPosition[] {
+    return (state ?? this).cellBreakPositions.map((p) => p.breakChunkPosition);
   }
 
-  override restoreState(state: any) {
+  override restoreState(state: TableState) {
     // Create a fresh copy to prevent the saved state from being mutated
     // during subsequent layout attempts (issue #1667).
-    this.cellBreakPositions = [...(state as BrokenTableCellPosition[])];
+    this.cellBreakPositions = [...state.cellBreakPositions];
+    this.topCaptionsPlaced = state.topCaptionsPlaced;
+  }
+
+  /**
+   * A caption at the bottom is moved from fragment to fragment. Leave a copy of
+   * it in the columns. (Issue #2912)
+   */
+  keepFragments(columns: Layout.Column[]) {
+    for (const { viewNode } of this.captions) {
+      if (columns.some(({ element }) => element.contains(viewNode))) {
+        const copy = viewNode.cloneNode(true) as Element;
+        viewNode.replaceWith(copy);
+        this.captionCopies.set(copy, viewNode);
+      }
+    }
+  }
+
+  restoreFragments(columns: Layout.Column[]) {
+    this.captionCopies.forEach((viewNode, copy) => {
+      if (columns.some(({ element }) => element.contains(copy))) {
+        copy.replaceWith(viewNode);
+      }
+    });
+    this.captionCopies.clear();
   }
 }
 
@@ -932,6 +979,12 @@ function skipNestedTable(
     return column
       .buildDeepElementView(nodeContext)
       .thenAsync((nodeContextAfter) => {
+        if (!nodeContextAfter) {
+          // Stopped at a footnote or page float, for which the page is laid out
+          // again. Continue after the nested table.
+          nodeContextAfter = nodeContext.modify();
+          nodeContextAfter.after = true;
+        }
         state.nodeContext = nodeContextAfter;
         return Task.newResult(true);
       });
@@ -1329,6 +1382,15 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
   override startNonInlineElementNode(
     state: LayoutUtil.RenderedActiveLayoutIteratorState,
   ): void | Task.Result<boolean> {
+    if (TableLayoutStrategy.ignoreList[state.nodeContext.display]) {
+      // The view from the first layout is used. The contents are skipped, too:
+      // a footnote in a caption would lose its call. (Issue #2910)
+      state.nodeContext.viewNode.remove();
+      const nodeContextAfter = state.nodeContext.modify();
+      nodeContextAfter.after = true;
+      state.nodeContext = nodeContextAfter as Vtree.RenderedNodeContext;
+      return Task.newResult(true);
+    }
     const floatResult = layoutFloatOrFootnoteIfNeeded(this.column, state);
     if (floatResult) {
       return floatResult;
@@ -1875,11 +1937,7 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
         );
       }
     }
-    if (display && TableLayoutStrategy.ignoreList[display]) {
-      nodeContext.viewNode.remove();
-    } else if (
-      nodeContext.sourceNode === this.formattingContext.tableSourceNode
-    ) {
+    if (nodeContext.sourceNode === this.formattingContext.tableSourceNode) {
       resolvePercentagesInTableCells(
         [this.formattingContext.getRootViewNode(nodeContext) as Element],
         nodeContext,
@@ -2407,15 +2465,12 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
     rootViewNode: Element,
     firstChild: Node | null,
   ) {
-    const captions = formattingContext.captions;
-    captions.forEach((caption, i) => {
-      if (caption) {
-        rootViewNode.insertBefore(caption.viewNode, firstChild);
-        if (caption.side === "top") {
-          captions[i] = null;
-        }
+    for (const { viewNode, side } of formattingContext.captions) {
+      if (side !== "top" || !formattingContext.topCaptionsPlaced) {
+        rootViewNode.insertBefore(viewNode, firstChild);
       }
-    });
+    }
+    formattingContext.topCaptionsPlaced = true;
   }
 
   addColGroups(
@@ -2652,8 +2707,9 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
             }
             const cell = cells[i++];
             const cellFragment = formattingContext.getCellFragmentOfCell(cell);
-            const breakNodeContext =
-              cellFragment.findAcceptableBreakPosition().nodeContext;
+            const cellBreakPosition =
+              cellFragment.findAcceptableBreakPosition();
+            const breakNodeContext = cellBreakPosition.nodeContext;
             const cellNodeContext = cellFragment.cellNodeContext;
             const cellNodePosition = cellNodeContext.toNodePosition();
             const breakChunkPosition = new VtreeImpl.ChunkPosition(
@@ -2677,8 +2733,10 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
               // Remove the contents if nothing fits on this page. They are laid
               // out again on the next page. (Issue #2882)
               const { pseudoColumn } = cellFragment;
-              const removeAll =
-                pseudoColumn.isStartNodeContext(breakNodeContext);
+              const removeAll = isBrokenAtStart(
+                pseudoColumn,
+                cellBreakPosition,
+              );
               if (removeAll && !breakNodeContext.viewNode) {
                 // The start is after a node on the previous page, e.g. <br>.
                 const parent = breakNodeContext.parent?.viewNode as Element;
@@ -3187,7 +3245,9 @@ export class LayoutFragmentedTable
  * compared in the shadow tree of the table (e.g. included content): a position
  * in a pseudo-element counts by the element that owns it, and is not after the
  * table if that element is the table or contains it. A position outside the
- * shadow tree of the table is not after the table.
+ * shadow tree of the table is not after the table, unless it is at the end of a
+ * shadow element that contains the table, e.g. the container of the contents of
+ * a table cell.
  */
 export function isAfterTable(
   nodeContext: Vtree.NodeContext,
@@ -3196,6 +3256,21 @@ export function isAfterTable(
 ): boolean {
   const tableShadow = tableNodeContext?.shadowContext ?? null;
   const sourceNode = nodeContext.sourceNode;
+  for (
+    let ancestor = tableNodeContext?.parent;
+    ancestor;
+    ancestor = ancestor.parent
+  ) {
+    if (
+      ancestor.sourceNode === sourceNode &&
+      VtreeImpl.isSameShadowContext(
+        ancestor.shadowContext,
+        nodeContext.shadowContext,
+      )
+    ) {
+      return nodeContext.after;
+    }
+  }
   let node = sourceNode;
   let shadow = nodeContext.shadowContext ?? null;
   while (shadow && shadow !== tableShadow) {

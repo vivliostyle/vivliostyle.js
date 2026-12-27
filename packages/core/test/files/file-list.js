@@ -2489,6 +2489,11 @@ module.exports = [
         title: "Cells that span past the end of their row group (Issue #2886)",
       },
       {
+        file: "table/rowspan-ending-in-empty-row.html",
+        title:
+          "Cells with rowspan that end in a row without cells (Issue #2916)",
+      },
+      {
         file: "table/header-more-columns.html",
         title:
           "Divided tables whose header has more columns than the rows (Issue #2884)",
@@ -2500,6 +2505,10 @@ module.exports = [
       {
         file: "table/tall-header.html",
         title: "Tables with a tall header (Issue #2890)",
+      },
+      {
+        file: "table/nested-table-pages.html",
+        title: "Nested tables on many pages (Issue #2906)",
       },
       {
         file: "table/forced-breaks-in-table.html",
@@ -2681,9 +2690,8 @@ module.exports = [
         title: "text-overflow and unicode-bidi on table cells (Issue #2619)",
       },
       {
-        file: "table/rowspan-ending-in-empty-row.html",
-        title:
-          "Cells with rowspan that end in a row without cells (Issue #2916)",
+        file: "table/bottom-caption-in-columns.html",
+        title: "Bottom table captions in balanced columns (Issue #2912)",
       },
       {
         file: "table/float-after-repeated-header.html",
@@ -3454,6 +3462,14 @@ module.exports = [
       {
         file: "footnotes/footnote-area-max-height-vertical.html",
         title: "Footnote area max-block-size vertical (Issue #1878)",
+      },
+      {
+        file: "footnotes/footnote-in-table-caption.html",
+        title: "Footnotes in captions of divided tables (Issue #2910)",
+      },
+      {
+        file: "footnotes/footnote-in-nested-table.html",
+        title: "Footnotes and page floats in nested tables (Issue #2908)",
       },
       {
         file: "footnotes/footnote-marker-with-float.html",

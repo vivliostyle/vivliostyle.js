@@ -77,6 +77,136 @@ describe("table", function () {
     });
   });
 
+  describe("captions of a divided table (Issue #2912)", function () {
+    let formattingContext, caption;
+
+    beforeEach(function () {
+      formattingContext = new table.TableFormattingContext(
+        null,
+        document.createElement("table"),
+      );
+      const viewNode = document.createElement("caption");
+      viewNode.textContent = "Caption";
+      document.createElement("table").appendChild(viewNode);
+      caption = new table.TableCaptionView(viewNode, "bottom");
+      formattingContext.captions = [caption];
+    });
+
+    it("are placed again when the first fragment is laid out again", function () {
+      const addCaptions = () => {
+        const root = document.createElement("table");
+        new table.TableLayoutProcessor().addCaptions(
+          formattingContext,
+          root,
+          null,
+        );
+        return [...root.childNodes];
+      };
+      const top = new table.TableCaptionView(
+        document.createElement("caption"),
+        "top",
+      );
+      formattingContext.captions = [];
+      const state = formattingContext.saveState();
+      // Found in the first layout of the table, after the state was saved
+      formattingContext.captions = [top, caption];
+      for (let i = 0; i < 2; i++) {
+        expect(addCaptions()).toEqual([top.viewNode, caption.viewNode]);
+        expect(addCaptions()).toEqual([caption.viewNode]);
+        formattingContext.restoreState(state);
+      }
+    });
+
+    it("are in the columns that are used, with copies in the others", function () {
+      const { viewNode } = caption;
+      const columns = [1, 2, 3].map(() => {
+        const element = document.createElement("div");
+        element.appendChild(document.createElement("table"));
+        return { element };
+      });
+      const hasCaption = ({ element }) => element.contains(viewNode);
+      const usedColumns = [];
+      for (const column of columns) {
+        formattingContext.keepFragments(usedColumns);
+        column.element.firstChild.appendChild(viewNode);
+        usedColumns.push(column);
+      }
+      expect(columns.map(hasCaption)).toEqual([false, false, true]);
+      expect(columns.map(({ element }) => element.textContent)).toEqual(
+        columns.map(() => viewNode.textContent),
+      );
+
+      formattingContext.restoreFragments([columns[1]]);
+      expect(columns.map(hasCaption)).toEqual([false, true, false]);
+      expect(columns[1].element.firstChild.children.length).toBe(1);
+      // Only for the columns laid out in one place
+      formattingContext.restoreFragments([columns[0]]);
+      expect(columns.map(hasCaption)).toEqual([false, true, false]);
+    });
+  });
+
+  it("skips the contents of captions in the layout of a divided table (Issue #2910)", function () {
+    const formattingContext = new table.TableFormattingContext(
+      null,
+      document.createElement("table"),
+    );
+    const strategy = new table.TableLayoutStrategy(formattingContext, {});
+    const root = document.createElement("table");
+    const caption = root.appendChild(document.createElement("caption"));
+    const nodeContext = new vtree.NodeContext(
+      caption,
+      null,
+      0,
+      formattingContext,
+    );
+    nodeContext.viewNode = caption;
+    nodeContext.display = "table-caption";
+    nodeContext.inline = false;
+    const state = { nodeContext };
+
+    strategy.startNonInlineElementNode(state);
+    expect(state.nodeContext.sourceNode).toBe(caption);
+    expect(state.nodeContext.after).toBe(true);
+    expect(root.childNodes.length).toBe(0);
+  });
+
+  describe("nested tables in the first layout of a table", function () {
+    function skipNestedTable(nodeContextAfter) {
+      const context = new table.TableFormattingContext(
+        null,
+        document.createElement("table"),
+      );
+      const nestedTable = document.createElement("table");
+      const nodeContext = new vtree.NodeContext(
+        nestedTable,
+        null,
+        0,
+        new table.TableFormattingContext(null, nestedTable),
+      );
+      nodeContext.viewNode = nestedTable;
+      nodeContext.display = "table";
+      nodeContext.inline = false;
+      const strategy = new table.EntireTableLayoutStrategy(context, {
+        buildDeepElementView: () => task.newResult(nodeContextAfter),
+      });
+      const state = { nodeContext };
+      strategy.startNonInlineElementNode(state);
+      return state.nodeContext;
+    }
+
+    it("continue after the nested table", function () {
+      const nodeContextAfter = {};
+      expect(skipNestedTable(nodeContextAfter)).toBe(nodeContextAfter);
+    });
+
+    it("continue after the nested table if its layout stops at a footnote (Issue #2908)", function () {
+      const nodeContext = skipNestedTable(null);
+      expect(nodeContext.sourceNode.localName).toBe("table");
+      expect(nodeContext.viewNode).toBe(nodeContext.sourceNode);
+      expect(nodeContext.after).toBe(true);
+    });
+  });
+
   describe("row overflow from cell layout constraints", function () {
     var formattingContext, column, strategy, rowContext, checkPoint, cell;
     var cellFragment;
@@ -489,7 +619,7 @@ describe("table", function () {
           },
         ];
         position.formattingContextStates = new Map([
-          [outer, cellBreakPositions],
+          [outer, { cellBreakPositions }],
         ]);
         return position;
       }
@@ -526,7 +656,11 @@ describe("table", function () {
         position.formattingContextStates = new Map([
           [
             formattingContext,
-            [{ breakChunkPosition: new vtree.ChunkPosition(nodePosition) }],
+            {
+              cellBreakPositions: [
+                { breakChunkPosition: new vtree.ChunkPosition(nodePosition) },
+              ],
+            },
           ],
         ]);
         return position;
@@ -770,6 +904,42 @@ describe("table", function () {
     });
   });
 
+  describe("InsideTableRowBreakPosition#findAcceptableBreak", function () {
+    function isRowBroken(breakPosition, isStart) {
+      const rowContext = { breakPenalty: 0 };
+      const cell = {
+        findAcceptableBreakPosition: () => ({
+          breakPosition,
+          nodeContext: { overflow: false },
+        }),
+        pseudoColumn: {
+          isStartNodeContext: () => isStart,
+          isLastAfterNodeContext: () => false,
+        },
+      };
+      const rowBreakPosition = new table.InsideTableRowBreakPosition(
+        0,
+        rowContext,
+        {
+          getCellsFallingOnRow: () => [cell],
+          getCellFragmentOfCell: (c) => c,
+        },
+      );
+      const column = { breakPositions: [rowBreakPosition] };
+      return rowBreakPosition.findAcceptableBreak(column, 0) === rowContext;
+    }
+
+    it("breaks the row only if there is a break inside a cell", function () {
+      expect(isRowBroken({}, false)).toBe(true);
+      expect(isRowBroken({}, true)).toBe(false);
+    });
+
+    it("breaks the row if a row of a nested table at the start of the cell is broken (Issue #2906)", function () {
+      const nested = new table.InsideTableRowBreakPosition(0, {}, {});
+      expect(isRowBroken(nested, true)).toBe(true);
+    });
+  });
+
   describe("isAfterTable (Issue #2368)", function () {
     var container, wrapper, sourceTable, sourceRow, following, host, afterHost;
 
@@ -836,6 +1006,50 @@ describe("table", function () {
     it("is false inside the table and true in the content that follows it", function () {
       expect(isAfterTable(nodeContextOf(sourceRow, null, true))).toBe(false);
       expect(isAfterTable(nodeContextOf(following, null, false))).toBe(true);
+    });
+
+    describe("with the table in the container of the contents of a cell (Issue #2906)", function () {
+      var cellContainer;
+
+      beforeEach(function () {
+        cellContainer = document.createElement("div");
+      });
+
+      function isAfterTableInCell(position, tableShadow) {
+        var tableContext = nodeContextOf(sourceTable, tableShadow);
+        tableContext.parent = nodeContextOf(wrapper, tableShadow);
+        tableContext.parent.parent = nodeContextOf(
+          cellContainer,
+          shadowOf(container, tableShadow),
+        );
+        return table.isAfterTable(position, tableContext, sourceTable);
+      }
+
+      it("is true at the end of the container", function () {
+        var isAfter = (owner, after) =>
+          isAfterTableInCell(
+            nodeContextOf(cellContainer, shadowOf(owner, null), after),
+            null,
+          );
+        expect(isAfter(container, true)).toBe(true);
+        expect(isAfter(container, false)).toBe(false);
+        // The container of another cell, which has the same source node
+        expect(isAfter(sourceRow, true)).toBe(false);
+      });
+
+      it("is false at the end of the container in another copy of included content", function () {
+        var isAfter = (includeHost) =>
+          isAfterTableInCell(
+            nodeContextOf(
+              cellContainer,
+              shadowOf(container, shadowOf(includeHost, null)),
+              true,
+            ),
+            shadowOf(host, null),
+          );
+        expect(isAfter(host)).toBe(true);
+        expect(isAfter(afterHost)).toBe(false);
+      });
     });
 
     it("counts a position in a pseudo-element by the element that owns it", function () {

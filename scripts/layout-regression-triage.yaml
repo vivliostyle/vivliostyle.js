@@ -1512,6 +1512,27 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-strings/string-set-footnote-retry.html&zoom=1&spread=false
   diffPages:
     - 2
+- id: "0313"
+  category: Blank page selector
+  title: "Empty element before content taller than the page (Issue #1495)"
+  file: blank-page/empty-element-before-tall-content.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2903 (Issue #1495)"
+  approvedViewer: https://vivliostyle-git-fix-issue-1495-empty-element-a318b3-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/blank-page/empty-element-before-tall-content.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/blank-page/empty-element-before-tall-content.html&zoom=1&spread=false
+  pageCountActual: 5
+  pageCountBaseline: 8
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
 - id: "0325"
   category: Running elements
   title: "string() and element() on a page with only deferred page floats and footnotes (Issue #2375)"
@@ -3598,6 +3619,26 @@
     - 11
     - 12
     - 14
+- id: "0529"
+  category: Multi-column
+  title: "Page breaks in multi-column elements (Issue #1821)"
+  file: multi-column/page-breaks.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2896 (Issue #1821)"
+  approvedViewer: https://vivliostyle-git-fix-issue-1821-webkit-nested-6ce9c6-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/page-breaks.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/page-breaks.html&zoom=1&spread=false
+  pageCountActual: 7
+  pageCountBaseline: 8
+  diffPages:
+    - 4
+    - 6
+    - 7
 - id: "0530"
   category: Table
   title: "Divided tables whose header has more columns than the rows (Issue #2884)"
@@ -3669,6 +3710,69 @@
     - 3
     - 4
     - 5
+- id: "0539"
+  category: Table
+  title: "Forced breaks in tables (Issue #2904)"
+  file: table/forced-breaks-in-table.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2905 (Issue #2904)"
+  approvedViewer: https://vivliostyle-git-fix-table-row-group-forced-breaks-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/forced-breaks-in-table.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/forced-breaks-in-table.html&zoom=1&spread=false
+  pageCountActual: 10
+  pageCountBaseline: 5
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+- id: "0539"
+  category: Table
+  title: "Nested tables on many pages (Issue #2906)"
+  file: table/nested-table-pages.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2907 (Issue #2906)"
+  approvedViewer: https://vivliostyle-git-fix-nested-table-third-page-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/nested-table-pages.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/nested-table-pages.html&zoom=1&spread=false
+  pageCountActual: 10
+  pageCountBaseline: 6
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+- id: "0540"
+  category: Table
+  title: "Forced page breaks in tables in two columns (Issue #2904)"
+  file: table/forced-breaks-in-table-columns.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2905 (Issue #2904)"
+  approvedViewer: https://vivliostyle-git-fix-table-row-group-forced-breaks-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/forced-breaks-in-table-columns.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/forced-breaks-in-table-columns.html&zoom=1&spread=false
+  pageCountActual: 3
+  pageCountBaseline: 2
+  diffPages:
+    - 1
+    - 2
 - id: "0545"
   category: Table
   title: "Table repeating header/footer (PR #319)"
@@ -4177,3 +4281,39 @@
   errorSide: stable
   errorName: TimeoutError
   errorMessage: "Timeout (30000ms): waiting for viewer ready"
+- id: "0759"
+  category: Footnotes
+  title: "Footnotes and page floats in nested tables (Issue #2908)"
+  file: footnotes/footnote-in-nested-table.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2909 (Issue #2908)"
+  approvedViewer: https://vivliostyle-git-fix-footnote-in-nested-table-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-nested-table.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-nested-table.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: Error
+  errorMessage: "Viewer error: TypeError: Cannot read properties of null (reading 'after')"
+- id: "0759"
+  category: Footnotes
+  title: "Footnotes in captions of divided tables (Issue #2910)"
+  file: footnotes/footnote-in-table-caption.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2911 (Issue #2910)"
+  approvedViewer: https://vivliostyle-git-fix-footnote-in-caption-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-table-caption.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-table-caption.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4

@@ -45,6 +45,12 @@ import * as GeometryUtil from "./geometry-util";
 import * as Layout from "./layout";
 import * as LayoutHelper from "./layout-helper";
 import * as LayoutProcessor from "./layout-processor";
+import {
+  FormattingContextStates,
+  restoreFormattingContextStates,
+  saveStatesInChunkPosition,
+  saveStatesInNodePosition,
+} from "./layout-util";
 import * as Logging from "./logging";
 import * as Net from "./net";
 import * as PageFloats from "./page-floats";
@@ -263,59 +269,17 @@ function collectFormattingContextStates(
   layoutPosition: Vtree.LayoutPosition,
   nodePositions: Vtree.NodePosition[] = [],
 ): Map<Vtree.FormattingContext, any> {
-  const states = new Map<Vtree.FormattingContext, any>();
-  const collectFromStep = (step: Vtree.NodePositionStep): void => {
-    const fc = step.formattingContext;
-    if (fc && !states.has(fc)) {
-      states.set(fc, fc.saveState());
-      // The state can hold positions with the formatting contexts of nested
-      // boxes, e.g. a nested table broken in a broken table cell (#2313).
-      for (const chunkPosition of fc.getStateChunkPositions?.() ?? []) {
-        collectFromChunkPosition(chunkPosition);
-      }
-    }
-    if (step.shadowSibling) {
-      collectFromStep(step.shadowSibling);
-    }
-  };
-  const collectFromChunkPosition = (
-    chunkPosition: Vtree.ChunkPosition,
-  ): void => {
-    for (const step of chunkPosition.primary.steps) {
-      collectFromStep(step);
-    }
-    for (const floatPos of chunkPosition.floats ?? []) {
-      for (const step of floatPos.steps) {
-        collectFromStep(step);
-      }
-    }
-  };
+  const states: FormattingContextStates = new Map();
   for (const name in layoutPosition.flowPositions) {
     const flowPos = layoutPosition.flowPositions[name];
     for (const fcp of flowPos.positions) {
-      collectFromChunkPosition(fcp.chunkPosition);
+      saveStatesInChunkPosition(fcp.chunkPosition, states);
     }
   }
   for (const nodePosition of nodePositions) {
-    for (const step of nodePosition.steps) {
-      collectFromStep(step);
-    }
+    saveStatesInNodePosition(nodePosition, states);
   }
   return states;
-}
-
-/**
- * Restore all formatting context states previously saved by
- * collectFormattingContextStates(). (Issue #1663)
- */
-function restoreFormattingContextStates(
-  states: Map<Vtree.FormattingContext, any>,
-): void {
-  for (const [fc, state] of states) {
-    if (state !== undefined) {
-      fc.restoreState(state);
-    }
-  }
 }
 
 function releaseBreakPositions(
@@ -2739,6 +2703,7 @@ export class StyleInstance
       flowNameStr,
     );
     let isFirstTime = true;
+    const previousColumns: LayoutType.Column[] = [];
 
     const layoutColumns = () => {
       this.currentLayoutPosition = this.restoreLayoutPosition(
@@ -2746,6 +2711,9 @@ export class StyleInstance
         encounteredFlowChunkCountAtContainerStart,
       );
       restoreFormattingContextStates(formattingContextStatesAtContainerStart);
+      for (const fc of formattingContextStatesAtContainerStart.keys()) {
+        fc.keepFragments?.(previousColumns);
+      }
       return this.layoutFlowColumns(
         page,
         boxInstance,
@@ -2760,6 +2728,7 @@ export class StyleInstance
         isFirstTime,
       ).thenAsync((columns) => {
         if (columns) {
+          previousColumns.push(...columns);
           return Task.newResult({
             columns,
             position: this.currentLayoutPosition,
@@ -2809,6 +2778,9 @@ export class StyleInstance
           regionPageFloatLayoutContext.unlock();
           this.currentLayoutPosition = result.position;
           restoreFormattingContextStates(result.formattingContextStates);
+          for (const fc of formattingContextStatesAtContainerStart.keys()) {
+            fc.restoreFragments?.(result.columns);
+          }
           return Task.newResult(result.columns);
         });
     });
