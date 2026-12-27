@@ -18,6 +18,7 @@
 import * as Base from "../../../src/vivliostyle/base";
 import * as BreakPosition from "../../../src/vivliostyle/break-position";
 import * as adapt_diff from "../../../src/vivliostyle/diff";
+import * as Footnotes from "../../../src/vivliostyle/footnotes";
 import * as PageFloats from "../../../src/vivliostyle/page-floats";
 import * as Table from "../../../src/vivliostyle/table";
 import * as adapt_layout from "../../../src/vivliostyle/layout";
@@ -40,11 +41,19 @@ describe("layout", function () {
       createFloat(order),
     );
     const inPageFloat = createFloat(5, pageFloat);
+    const withLinePolicy = Object.assign(
+      Object.create(Footnotes.Footnote.prototype),
+      createFloat(6),
+      { footnotePolicy: adapt_css.ident.line },
+    );
     const column = Object.create(adapt_layout.Column.prototype);
+    // The column can be the area of a page float, whose context is detached
     column.pageFloatLayoutContext = {
-      getDeferredPageFloatContinuations: () => [{ float: deferred }],
+      getPageFloatLayoutContext: () => ({
+        getDeferredPageFloatContinuations: () => [{ float: deferred }],
+      }),
     };
-    const floats = [first, third, deferred, inPageFloat];
+    const floats = [first, third, deferred, inPageFloat, withLinePolicy];
     const fragment = { continuations: floats.map((float) => ({ float })) };
     expect(column.getFollowingFloats(second, fragment)).toEqual([third]);
   });

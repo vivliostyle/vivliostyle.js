@@ -1859,7 +1859,10 @@ export class AttachedPageFloatLayoutContext
       .forEach((float) => {
         if (
           "footnotePolicy" in float &&
-          floatsOfNextPage.some((f) => f.getOrder() < float.getOrder()) &&
+          floatsOfNextPage.some(
+            (f) =>
+              f.getOrder() < float.getOrder() && !float.isAllowedToPrecede(f),
+          ) &&
           !this.isForbidden(float) &&
           !this.findPageFloatFragment(float) &&
           !this.hasPrecedingFloatsDeferredToNext(float)

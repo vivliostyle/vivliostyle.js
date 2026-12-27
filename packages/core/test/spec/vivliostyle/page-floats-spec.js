@@ -1924,6 +1924,37 @@ describe("page-floats", function () {
         ).toEqual([1, 2]);
       });
 
+      it("does not retry a footnote after a page float that it can precede (Issue #2935)", function () {
+        const [pageFloat, footnote] = ["block-start", "footnote"].map(
+          (floatSide) => {
+            const float = new PageFloat(
+              dummyNodePosition(),
+              FloatReference.COLUMN,
+              floatSide,
+              null,
+              "body",
+            );
+            context.addPageFloat(float);
+            context.deferPageFloat(new PageFloatContinuation(float, {}));
+            return float;
+          },
+        );
+        footnote.footnotePolicy = null;
+        footnote.isAllowedToPrecede = (other) => other === pageFloat;
+        context.removeFloatDeferredToNext(float3);
+        context.isAnchorAlreadyAppeared.and.callFake(
+          (floatId) => floatId !== pageFloat.getId(),
+        );
+        context.validate();
+        context.finish();
+        expect(context.isInvalidated()).toBe(false);
+        expect(
+          context
+            .getPageFloatContinuationsDeferredToNext()
+            .some((c) => c.float === footnote),
+        ).toBe(true);
+      });
+
       it("Removes the last fragment whose anchor have not appeared", function () {
         context.isAnchorAlreadyAppeared.and.callFake(function (floatId) {
           return floatId === float2.getId();

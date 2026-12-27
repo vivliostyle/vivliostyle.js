@@ -3625,7 +3625,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                   allowFragmented,
                   strategy,
                   anchorEdge,
-                  pageFloatFragment,
                 ).then((retryResult) => {
                   frame.finish(retryResult);
                 });
@@ -3673,13 +3672,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * before it, e.g. footnotes with calls in the first lines of table cells after
    * a cell that has the call of this footnote in a later line. They are taken
    * off the page, and are placed after it when the layout comes to their calls.
-   * (Issue #2935)
+   * Those with `footnote-policy: line` stay, because the page would not be laid
+   * out again for them (see canSkipLineFootnoteReflow). (Issue #2935)
    */
   private getFollowingFloats(
     float: PageFloats.PageFloat,
     { continuations }: PageFloats.PageFloatFragment,
   ): PageFloats.PageFloat[] {
     const deferredFloats = this.pageFloatLayoutContext
+      .getPageFloatLayoutContext(float.floatReference)
       .getDeferredPageFloatContinuations()
       .map((c) => c.float);
     return continuations
@@ -3688,6 +3689,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         (f) =>
           f.getOrder() > float.getOrder() &&
           f.parentPageFloat === float.parentPageFloat &&
+          !(f instanceof Footnote && f.footnotePolicy === Css.ident.line) &&
           !deferredFloats.includes(f),
       );
   }
@@ -3867,6 +3869,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               context.markInvalidatedForLineFootnote(float);
             }
             context.discardStashedFragments(float.floatReference);
+            const floatContext = context.getPageFloatLayoutContext(
+              float.floatReference,
+            );
+            pageFloatFragment?.continuations.forEach((c) => {
+              // Taken off the page (see getFollowingFloats)
+              if (!fragmentForContext.hasFloat(c.float)) {
+                floatContext.removeFloatDeferredToNext(c.float);
+              }
+            });
             if (newPosition) {
               const continuation = new PageFloats.PageFloatContinuation(
                 float,
@@ -3875,9 +3886,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               context.deferPageFloat(continuation);
             } else {
               // A retry can fit a float that was deferred on an earlier pass.
-              context
-                .getPageFloatLayoutContext(float.floatReference)
-                .removeFloatDeferredToNext(float);
+              floatContext.removeFloatDeferredToNext(float);
             }
             frame.finish(true);
           } else {
