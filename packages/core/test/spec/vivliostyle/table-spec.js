@@ -551,6 +551,7 @@ describe("table", function () {
       column.checkOverflowAndSaveEdgeAndBreakPosition = () =>
         column.breakPositions.push(beforeRow);
       column.layoutContext = { processFragmentedBlockEdge: () => {} };
+      column.lastAfterPosition = "end of the block before the table";
       const state = { nodeContext, lastAfterNodeContext: rowContext };
       strategy.startTableRow(state).get();
 
@@ -558,6 +559,9 @@ describe("table", function () {
       expect(column.pageBreakType).toBe("page");
       expect(beforeRow.forcedBreakType).toBe("page");
       expect(column.breakPositions[0].forcedBreakType).toBeNull();
+      // If a footnote is deferred, the row before the break is not laid out
+      // again. (Issue #2961)
+      expect(column.lastAfterPosition).toBeNull();
     });
 
     it("continues to the last row that a cell with a forced break spans", function () {
