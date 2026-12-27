@@ -2022,7 +2022,8 @@ module.exports = [
       },
       {
         file: "page_breaks/tall-avoid-paragraph.html",
-        title: "Paragraphs with break-inside: avoid that are taller than the page (Issue #2945)",
+        title:
+          "Paragraphs with break-inside: avoid that are taller than the page (Issue #2945)",
       },
       {
         file: "page_breaks/break_values.html",
@@ -3522,6 +3523,11 @@ module.exports = [
       {
         file: "footnotes/footnote-after-long-text-in-nested-table.html",
         title: "Footnote after long text in a nested table (Issue #2925)",
+      },
+      {
+        file: "footnotes/footnote-in-middle-aligned-cell.html",
+        title:
+          "Footnotes in table cells that are not aligned to the top (Issue #2949)",
       },
       {
         file: "footnotes/footnote-order-in-divided-row.html",

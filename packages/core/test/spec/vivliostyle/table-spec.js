@@ -1206,6 +1206,36 @@ describe("table", function () {
     });
   });
 
+  describe("TableLayoutStrategy#layoutCell", function () {
+    it("restores the alignment of the cell (Issue #2949)", function () {
+      const cellElement = document.createElement("td");
+      const nodeContext = new vtree.NodeContext(cellElement, null, 0);
+      nodeContext.viewNode = cellElement;
+      const formattingContext = new table.TableFormattingContext(
+        null,
+        document.createElement("table"),
+      );
+      const strategy = new table.TableLayoutStrategy(formattingContext, {
+        calculateClonedPaddingBorder: () => 0,
+        layoutContext: { clone: () => null },
+      });
+      formattingContext.addRow(0, new table.TableRow(0, null));
+      formattingContext.addCell(0, 0, cellElement);
+      const cell = formattingContext.getRowByIndex(0).cells[0];
+      spyOn(layout.PseudoColumn.prototype, "layout").and.callFake(() => {
+        cellElement.style.verticalAlign = "top"; // by layoutPageFloat()
+        return task.newResult(null);
+      });
+      for (const value of ["middle", ""]) {
+        cellElement.style.verticalAlign = value;
+        strategy
+          .layoutCell(cell, nodeContext, { primary: { steps: [] } }, null)
+          .get();
+        expect(cellElement.style.verticalAlign).toBe(value);
+      }
+    });
+  });
+
   describe("isAfterTable (Issue #2368)", function () {
     var container, wrapper, sourceTable, sourceRow, following, host, afterHost;
 
