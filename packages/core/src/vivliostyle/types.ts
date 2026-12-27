@@ -764,7 +764,7 @@ export namespace PageFloats {
     readonly parent: PageFloatLayoutContext | null;
     readonly effectiveParent: PageFloatLayoutContext | null;
     readonly flowName: string | null;
-    readonly generatingNodePosition: Vtree.NodePosition | null;
+    generatingNodePosition: Vtree.NodePosition | null;
 
     addPageFloat(float: PageFloat): void;
     getPageFloatLayoutContext(
@@ -812,6 +812,7 @@ export namespace PageFloats {
   export interface ParentPageFloatLayoutContext extends PageFloatLayoutContext {
     readonly children: readonly AttachedPageFloatLayoutContext[];
     collectPageFloatAnchors(): any;
+    addPageFloatAnchorsFrom(other: PageFloatLayoutContext): void;
     getFloatsDeferredToNextInChildContexts(): PageFloat[];
     detachChildren(): AttachedPageFloatLayoutContext[];
     attachChildren(children: AttachedPageFloatLayoutContext[]): void;

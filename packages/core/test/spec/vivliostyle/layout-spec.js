@@ -1113,6 +1113,112 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#layoutPageFloat at a page float in another one (Issue #1675)", function () {
+    it("registers the anchor, by which the page float is kept on the page", function () {
+      const nodeContext = new adapt_vtree.NodeContext(
+        document.createElement("div"),
+        null,
+        0,
+      );
+      nodeContext.floatSide = "top";
+      nodeContext.viewNode = nodeContext.sourceNode;
+      const float = {};
+      const context = jasmine.createSpyObj("context", {
+        findPageFloatByNodePosition: float,
+        findPageFloatFragment: null,
+        hasPrecedingFloatsDeferredToNext: false,
+        isForbidden: false,
+        markPageFloatAnchorSeen: undefined,
+        registerPageFloatAnchor: undefined,
+      });
+      const column = Object.create(adapt_layout.Column.prototype);
+      Object.assign(column, {
+        pageFloatLayoutContext: context,
+        clientLayout: {
+          getElementClientRect: () => ({
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: 0,
+          }),
+        },
+        setFloatAnchorViewNode: () => nodeContext,
+        isOverflown: () => false,
+        layoutPageFloatInner: () => Task.newResult(true),
+      });
+      spyOn(
+        PageFloats.PageFloatLayoutStrategyResolver.prototype,
+        "findByNodeContext",
+      ).and.returnValue({ findPageFloatFragment: () => null });
+
+      expect(column.layoutPageFloat(nodeContext).get()).toBe(null);
+      expect(context.registerPageFloatAnchor).toHaveBeenCalledOnceWith(
+        float,
+        nodeContext.viewNode,
+      );
+    });
+  });
+
+  describe("Page floats and footnotes in footnotes that share an area", function () {
+    it("have the footnote around them as the parent, not the first one of the area", async function () {
+      const positions = [{}, {}];
+      const generatingNodePositions = [];
+      const floatArea = {
+        pageFloatLayoutContext: {},
+        getRootViewNodeCount: () => 0,
+        layout: () => {
+          generatingNodePositions.push(
+            floatArea.pageFloatLayoutContext.generatingNodePosition,
+          );
+          return Task.newResult(null);
+        },
+      };
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.createPageFloatArea = () => Task.newResult(floatArea);
+      column.pageFloatLayoutContext = {
+        getPageFloatPlacementCondition: () => null,
+        setFloatAreaDimensions: () => null,
+      };
+      await new Promise((resolve) => {
+        Task.start(() =>
+          column
+            .layoutSinglePageFloatFragment(
+              positions.map((nodePosition) => ({ float: { nodePosition } })),
+            )
+            .thenAsync(() => {
+              resolve();
+              return Task.newResult(true);
+            }),
+        );
+      });
+      expect(generatingNodePositions.length).toBe(2);
+      generatingNodePositions.forEach((position, i) =>
+        expect(position).toBe(positions[i]),
+      );
+    });
+
+    it("are found after a footnote has been moved to the area", function () {
+      const createArea = () => {
+        const area = Object.create(adapt_layout.PageFloatArea.prototype);
+        return Object.assign(area, {
+          element: document.createElement("div"),
+          rootViewNodes: [],
+          floatMargins: [],
+          pageFloatLayoutContext: jasmine.createSpyObj("context", [
+            "addPageFloatAnchorsFrom",
+          ]),
+          applyCompactFootnoteDisplay: () => {},
+          updateComputedBlockSizeForFootnoteArea: () => {},
+        });
+      };
+      const [area, other] = [createArea(), createArea()];
+      area.appendContentFrom(other);
+      expect(
+        area.pageFloatLayoutContext.addPageFloatAnchorsFrom,
+      ).toHaveBeenCalledOnceWith(other.pageFloatLayoutContext);
+    });
+  });
+
   describe("Column#layoutPageFloatInner", function () {
     let column, context, pageContext;
 
