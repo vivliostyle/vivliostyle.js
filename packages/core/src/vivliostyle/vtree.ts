@@ -164,7 +164,9 @@ export class Page extends Base.SimpleEventTarget {
   delayedItems: DelayedItem[] = [];
   hrefHandler: (e: Event) => void;
   elementsById: { [key: string]: Element[] } = {};
-  private nonReferenceTargets = new WeakMap<Element, Set<string>>();
+  // The IDs that each element was registered with, and whether references can
+  // target it by them
+  private registeredIds = new WeakMap<Element, Map<string, boolean>>();
   private firstLetterOptions = new WeakMap<Element, FirstLetterOptions>();
   dimensions: { width: number; height: number } = { width: 0, height: 0 };
   isFirstPage: boolean = false;
@@ -252,45 +254,54 @@ export class Page extends Base.SimpleEventTarget {
     } else {
       arr.push(element);
     }
-    if (!isReferenceTarget) {
-      let ids = this.nonReferenceTargets.get(element);
-      if (!ids) {
-        ids = new Set();
-        this.nonReferenceTargets.set(element, ids);
-      }
-      ids.add(id);
+    let ids = this.registeredIds.get(element);
+    if (!ids) {
+      ids = new Map();
+      this.registeredIds.set(element, ids);
     }
+    ids.set(id, isReferenceTarget && ids.get(id) !== false);
     if (firstLetterOptions) {
       this.firstLetterOptions.set(element, firstLetterOptions);
     }
   }
 
   /**
-   * Copy an element that was generated for another page, with its links and
-   * the registration of its elements with an ID.
+   * Copy an element that was generated for this or another page, with its links,
+   * the registration of its elements with IDs, and the styles that are not
+   * applied until the end of the page.
    */
   copyElement(element: Element, originalPage: Page): Element {
     const copy = element.cloneNode(true) as Element;
     const originals = [element, ...element.querySelectorAll("*")];
-    [copy, ...copy.querySelectorAll("*")].forEach((e, i) => {
-      const id = e.getAttribute("data-vivliostyle-id");
-      if (id) {
-        this.registerElementWithId(
-          e,
-          id,
-          originalPage.isReferenceTarget(originals[i], id),
-          originalPage.firstLetterOptions.get(originals[i]),
-        );
-      }
-      if (e.localName === "a") {
-        e.addEventListener("click", this.hrefHandler, false);
+    const copies = [copy, ...copy.querySelectorAll("*")];
+    originals.forEach((original, i) => {
+      originalPage.registeredIds
+        .get(original)
+        ?.forEach((isReferenceTarget, id) => {
+          this.registerElementWithId(
+            copies[i],
+            id,
+            isReferenceTarget,
+            originalPage.firstLetterOptions.get(original),
+          );
+        });
+      if (original.localName === "a") {
+        copies[i].addEventListener("click", this.hrefHandler, false);
       }
     });
+    if (originalPage === this) {
+      for (const { target, name, value } of [...this.delayedItems]) {
+        const i = originals.indexOf(target);
+        if (i >= 0) {
+          this.delayedItems.push(new DelayedItem(copies[i], name, value));
+        }
+      }
+    }
     return copy;
   }
 
   isReferenceTarget(element: Element, id: string): boolean {
-    return !this.nonReferenceTargets.get(element)?.has(id);
+    return this.registeredIds.get(element)?.get(id) !== false;
   }
 
   /**

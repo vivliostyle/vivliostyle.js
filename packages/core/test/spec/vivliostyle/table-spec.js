@@ -15,6 +15,7 @@
  * along with Vivliostyle.js.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import * as css from "../../../src/vivliostyle/css";
 import * as task from "../../../src/vivliostyle/task";
 import * as layout from "../../../src/vivliostyle/layout";
 import * as layoutHelper from "../../../src/vivliostyle/layout-helper";
@@ -176,10 +177,11 @@ describe("table", function () {
 
     it("are registered on the page where they are displayed (Issue #2923)", function () {
       bottom.viewNode.innerHTML =
-        '<a href="#x" data-vivliostyle-id="a">1</a><b data-vivliostyle-id="b">2</b>';
+        '<a href="#x" data-vivliostyle-id="name-a">1</a><b data-vivliostyle-id="b">2</b>';
       const [a, b] = bottom.viewNode.children;
       const options = {};
       page.registerElementWithId(a, "a", true, options);
+      page.registerElementWithId(a, "name-a", true, options);
       page.registerElementWithId(b, "b", false);
       formattingContext.captions = [bottom];
       layOutFragment();
@@ -191,11 +193,38 @@ describe("table", function () {
       nextPage.container.appendChild(copy);
       const [copyOfA, copyOfB] = copy.children;
       expect(nextPage.getReferenceTargets("a")).toEqual([copyOfA]);
+      expect(nextPage.getReferenceTargets("name-a")).toEqual([copyOfA]);
       expect(nextPage.getFirstLetterOptions(copyOfA)).toBe(options);
       expect(nextPage.elementsById["b"]).toEqual([copyOfB]);
       expect(nextPage.getReferenceTargets("b")).toEqual([]);
       copyOfA.click();
       expect(onHyperlink).toHaveBeenCalledTimes(1);
+    });
+
+    it("have the styles that are applied at the end of the page", function () {
+      bottom.viewNode.innerHTML = "<b>1</b>";
+      const value = css.ident.auto;
+      page.delayedItems.push(
+        new vtree.DelayedItem(bottom.viewNode, "top", value),
+        new vtree.DelayedItem(bottom.viewNode.firstChild, "left", value),
+        new vtree.DelayedItem(top.viewNode, "top", value),
+      );
+      formattingContext.captions = [bottom];
+      layOutFragment();
+
+      // The next column of the page
+      const [copy] = layOutFragment();
+      expect(
+        page.delayedItems.slice(3).map(({ target, name }) => [target, name]),
+      ).toEqual([
+        [copy, "top"],
+        [copy.firstChild, "left"],
+      ]);
+
+      // They have been applied to the caption at the end of the page.
+      const nextPage = createPage();
+      layOutFragment(nextPage);
+      expect(nextPage.delayedItems).toEqual([]);
     });
 
     it("are laid out again on the next page if their text has changed", function () {
