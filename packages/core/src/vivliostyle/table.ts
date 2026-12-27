@@ -1500,9 +1500,13 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
           LayoutHelper.TABLE_CELL_CONTAINER.slice(1);
       }
     }
+    const { style } = cellViewNode as HTMLElement;
+    const { verticalAlign } = style;
     return cellFragment.pseudoColumn
       .layout(startChunkPosition, true)
       .thenAsync((endPosition) => {
+        // It can have been changed by layoutPageFloat().
+        style.verticalAlign = verticalAlign;
         const { pageBreakType } = cellFragment.pseudoColumn.getColumn();
         cellFragment.hasForcedBreak = !!endPosition && !!pageBreakType;
         fixTableCellWrapperForBaseline(cellViewNode);
