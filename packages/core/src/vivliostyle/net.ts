@@ -420,6 +420,24 @@ export function loadElement(
           setTimeout(() => handler(new Event("load")), 0);
         } else {
           timeoutId = setTimeout(handler, 30000);
+          const url =
+            elem.localName === "object"
+              ? (elem as HTMLObjectElement).data
+              : elem.localName === "embed"
+                ? (elem as HTMLEmbedElement).src
+                : "";
+          if (url) {
+            // Browsers may not fire an event if the file does not exist.
+            // (Issue #2788)
+            fetch(url, { method: "HEAD" }).then(
+              ({ status }) => {
+                if (status === 404 || status === 410) {
+                  handler(new Event("error"));
+                }
+              },
+              () => {}, // The status is not available, e.g. without CORS.
+            );
+          }
         }
       }
       return frame.result();
