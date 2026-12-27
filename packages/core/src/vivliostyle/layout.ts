@@ -1551,6 +1551,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         foundNonZeroWidthBand = band;
       } else if (!foundNonZeroWidthBand) {
         Base.setCSSProperty(band.right, "float", "none");
+        // It is no content before e.g. a table at the page start. (Issue #2963)
+        band.right.setAttribute(LayoutHelper.SPECIAL_ATTR, "1");
       }
     }
 

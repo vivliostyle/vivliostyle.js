@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Forced break before the first row after a page float (Issue #2963)</title>
+    <style>
+      @page {
+        size: 320px 200px;
+        margin: 18px 28px;
+        border: 2px solid gray;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .figure {
+        float: top;
+        float-reference: page;
+        width: 100%;
+        height: 40px;
+        background: lightblue;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        padding: 0 4px;
+        border: 1px solid;
+      }
+      tbody,
+      .new-page {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="figure">Page float on page 1</div>
+    <table>
+      <tbody>
+        <tr>
+          <td>Row group on page 1, below the page float</td>
+        </tr>
+      </tbody>
+      <tbody>
+        <tr>
+          <td>Row group on page 2</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="new-page">
+      <div class="figure">Page float on page 3</div>
+      <table>
+        <tbody>
+          <tr>
+            <td>Row group on page 3, below the page float</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>End</p>
+  </body>
+</html>
