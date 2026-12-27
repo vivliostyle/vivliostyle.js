@@ -18,6 +18,7 @@
 import * as css from "../../../src/vivliostyle/css";
 import * as task from "../../../src/vivliostyle/task";
 import * as layout from "../../../src/vivliostyle/layout";
+import * as geometryUtil from "../../../src/vivliostyle/geometry-util";
 import * as layoutHelper from "../../../src/vivliostyle/layout-helper";
 import * as layoutUtil from "../../../src/vivliostyle/layout-util";
 import * as breakPosition from "../../../src/vivliostyle/break-position";
@@ -924,6 +925,40 @@ describe("table", function () {
         );
       });
     });
+  });
+
+  it("does not regard the boxes that exclude a page float as content before the table (Issue #2963)", function () {
+    const element = document.createElement("div");
+    const tableElement = document.createElement("table");
+    element.append(tableElement);
+    const column = Object.assign(Object.create(layout.Column.prototype), {
+      element,
+      viewDocument: document,
+      clientLayout: { pixelRatio: 1 },
+      floatSpacers: [],
+      vertical: false,
+      rtl: false,
+      width: 260,
+      height: 200,
+      startEdge: 0,
+      endEdge: 260,
+      beforeEdge: 0,
+      afterEdge: 200,
+      footnoteEdge: 200,
+      // A page float at the top of the page, and the area below it
+      exclusionBands: [
+        new geometryUtil.Band(0, 60, 260, 260),
+        new geometryUtil.Band(60, 200, 0, 260),
+      ],
+      adjustColumnBlockSizeForBlockEndFloats: () => {},
+    });
+    column.createFloats();
+    expect(tableElement.previousSibling).not.toBeNull();
+
+    const processor = new table.TableLayoutProcessor();
+    expect(processor.hasInFlowContentBefore(tableElement, column)).toBe(false);
+    tableElement.before(document.createElement("p"));
+    expect(processor.hasInFlowContentBefore(tableElement, column)).toBe(true);
   });
 
   it("finds the anonymous rows of row groups, which have the same source node (Issue #2936)", function () {
