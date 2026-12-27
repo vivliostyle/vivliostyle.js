@@ -575,7 +575,8 @@ export abstract class PageFloatLayoutContext
   readonly parent: ParentPageFloatLayoutContext | null;
   protected readonly floatReference: FloatReference | null;
   readonly flowName: string | null;
-  readonly generatingNodePosition: Vtree.NodePosition | null;
+  /** In a page float area, the position of the float that is laid out in it. */
+  generatingNodePosition: Vtree.NodePosition | null;
   readonly writingMode: Css.Val;
   readonly direction: Css.Val;
   /** Null on the root context and on a TOC box, which has no page side. */
@@ -1267,6 +1268,10 @@ export abstract class ParentPageFloatLayoutContext
       );
     }
     return result;
+  }
+
+  addPageFloatAnchorsFrom(other: ParentPageFloatLayoutContext) {
+    Object.assign(this.state.floatAnchors, other.collectPageFloatAnchors());
   }
 
   findPageFloatAnchor(floatId: PageFloatID): Node | null {

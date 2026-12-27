@@ -3544,6 +3544,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           // next page either. (Issue #2735)
           floatArea.forceFootnote =
             floatArea.forceNonfitting && anchorEdge === null && i === 0;
+          // The parent of the page floats and footnotes inside the float
+          floatArea.pageFloatLayoutContext.generatingNodePosition =
+            c.float.nodePosition;
           floatArea.layout(floatChunkPosition, true).then((newPosition) => {
             result.newPosition = newPosition;
             if (!newPosition || allowFragmented) {
@@ -9151,6 +9154,9 @@ export class PageFloatArea extends Column implements Layout.PageFloatArea {
     });
     this.rootViewNodes.push(...other.rootViewNodes);
     this.floatMargins.push(...other.floatMargins);
+    this.pageFloatLayoutContext.addPageFloatAnchorsFrom(
+      other.pageFloatLayoutContext,
+    );
     other.rootViewNodes.splice(0);
     other.floatMargins.splice(0);
     if (other.element.parentNode) {

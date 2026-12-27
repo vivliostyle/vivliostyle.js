@@ -1147,6 +1147,66 @@ describe("layout", function () {
     });
   });
 
+  describe("Page floats and footnotes in footnotes that share an area", function () {
+    it("have the footnote around them as the parent, not the first one of the area", async function () {
+      const positions = [{}, {}];
+      const generatingNodePositions = [];
+      const floatArea = {
+        pageFloatLayoutContext: {},
+        getRootViewNodeCount: () => 0,
+        layout: () => {
+          generatingNodePositions.push(
+            floatArea.pageFloatLayoutContext.generatingNodePosition,
+          );
+          return Task.newResult(null);
+        },
+      };
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.createPageFloatArea = () => Task.newResult(floatArea);
+      column.pageFloatLayoutContext = {
+        getPageFloatPlacementCondition: () => null,
+        setFloatAreaDimensions: () => null,
+      };
+      await new Promise((resolve) => {
+        Task.start(() =>
+          column
+            .layoutSinglePageFloatFragment(
+              positions.map((nodePosition) => ({ float: { nodePosition } })),
+            )
+            .thenAsync(() => {
+              resolve();
+              return Task.newResult(true);
+            }),
+        );
+      });
+      expect(generatingNodePositions.length).toBe(2);
+      generatingNodePositions.forEach((position, i) =>
+        expect(position).toBe(positions[i]),
+      );
+    });
+
+    it("are found after a footnote has been moved to the area", function () {
+      const createArea = () => {
+        const area = Object.create(adapt_layout.PageFloatArea.prototype);
+        return Object.assign(area, {
+          element: document.createElement("div"),
+          rootViewNodes: [],
+          floatMargins: [],
+          pageFloatLayoutContext: jasmine.createSpyObj("context", [
+            "addPageFloatAnchorsFrom",
+          ]),
+          applyCompactFootnoteDisplay: () => {},
+          updateComputedBlockSizeForFootnoteArea: () => {},
+        });
+      };
+      const [area, other] = [createArea(), createArea()];
+      area.appendContentFrom(other);
+      expect(
+        area.pageFloatLayoutContext.addPageFloatAnchorsFrom,
+      ).toHaveBeenCalledOnceWith(other.pageFloatLayoutContext);
+    });
+  });
+
   describe("Column#layoutPageFloatInner", function () {
     let column, context, pageContext;
 
