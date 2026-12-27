@@ -4041,7 +4041,13 @@ export function resolveQuotes(
  * Not a true condition item, this class manages inheritance of quotes property
  */
 export class QuotesScopeItem implements ConditionItem {
-  constructor(public readonly oldQuotes: Css.Str[]) {}
+  /**
+   * @param oldQuoteDepth The quote depth to restore, or null to keep it
+   */
+  constructor(
+    public readonly oldQuotes: Css.Str[],
+    public readonly oldQuoteDepth: number | null = null,
+  ) {}
 
   /** @override */
   fresh(cascadeInstance: CascadeInstance): ConditionItem {
@@ -4057,6 +4063,8 @@ export class QuotesScopeItem implements ConditionItem {
   pop(cascadeInstance: CascadeInstance, depth: number): boolean {
     if (depth == 0) {
       cascadeInstance.quotes = this.oldQuotes;
+      cascadeInstance.quoteDepth =
+        this.oldQuoteDepth ?? cascadeInstance.quoteDepth;
       return true;
     }
     return false;
@@ -6956,8 +6964,18 @@ export class CascadeInstance {
       this.quotes,
       isRoot ? this.lang : parentLang,
     );
+    // Quotation marks in an element with style containment do not change the
+    // quote depth outside it.
+    const hasStyleContainment = /\b(style|content|strict)\b/i.test(
+      `${getProp(baseStyle, "contain")?.evaluate(this.context)}`,
+    );
     const itemToPushLast =
-      quotes === this.quotes ? null : new QuotesScopeItem(this.quotes);
+      hasStyleContainment || quotes !== this.quotes
+        ? new QuotesScopeItem(
+            this.quotes,
+            hasStyleContainment ? this.quoteDepth : null,
+          )
+        : null;
     this.quotes = quotes;
     if (isRoot && this.isDocumentCascade) {
       // Before the counters of the root and its ::before

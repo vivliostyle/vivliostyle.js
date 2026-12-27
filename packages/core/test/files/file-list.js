@@ -1926,6 +1926,10 @@ module.exports = [
         file: "pseudo-element-quotes.html",
         title: "quotes on pseudo-elements (Issue #2476)",
       },
+      {
+        file: "quotes-contain-style.html",
+        title: "Quotes in elements with contain: style (Issue #2538)",
+      },
     ],
   },
   {
