@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cells that span the rest of their row group (Issue #2928)</title>
+    <style>
+      @page {
+        size: 360px 260px;
+        margin: 30px 20px;
+        @top-center {
+          content: "Page " counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .page {
+        break-before: page;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        border: 1px solid;
+        padding: 2px 6px;
+        vertical-align: top;
+      }
+      .a {
+        width: 80px;
+      }
+      .b {
+        width: 160px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>1. rowspan="0": the first column is 80px wide on all pages.</p>
+    <table>
+      <tbody><tr><td class="a" rowspan="0">Group 1</td><td class="b">Row 1</td></tr><tr><td class="b">Row 2</td></tr><tr><td class="b">Row 3</td></tr><tr><td class="b">Row 4</td></tr><tr><td class="b">Row 5</td></tr></tbody>
+      <tbody><tr><td class="a" rowspan="0">Group 2</td><td class="b">Row 1</td></tr><tr><td class="b">Row 2</td></tr><tr><td class="b">Row 3</td></tr><tr><td class="b">Row 4</td></tr><tr><td class="b">Row 5</td></tr><tr><td class="b">Row 6</td></tr><tr><td class="b">Row 7</td></tr><tr><td class="b">Row 8</td></tr><tr><td class="b">Row 9</td></tr><tr><td class="b">Row 10</td></tr></tbody>
+    </table>
+    <p class="page">2. rowspan="9" in a group of 7 rows: the same widths.</p>
+    <table>
+      <tbody><tr><td class="a" rowspan="3">Group 1</td><td class="b">Row 1</td></tr><tr><td class="b">Row 2</td></tr><tr><td class="b">Row 3</td></tr></tbody>
+      <tbody><tr><td class="a" rowspan="9">Group 2</td><td class="b">Row 1</td></tr><tr><td class="b">Row 2</td></tr><tr><td class="b">Row 3</td></tr><tr><td class="b">Row 4</td></tr><tr><td class="b">Row 5</td></tr><tr><td class="b">Row 6</td></tr><tr><td class="b">Row 7</td></tr></tbody>
+    </table>
+    <p class="page">3. The text of the cell with rowspan="0" is on two pages.</p>
+    <table>
+      <tbody><tr><td class="a" rowspan="0">Line 1<br />Line 2<br />Line 3<br />Line 4<br />Line 5<br />Line 6<br />Line 7<br />Line 8<br />Line 9<br />Line 10<br />Line 11<br />Line 12<br />Line 13<br />Line 14<br />Line 15</td><td class="b">Row 1</td></tr><tr><td class="b">Row 2</td></tr><tr><td class="b">Row 3</td></tr><tr><td class="b">Row 4</td></tr><tr><td class="b">Row 5</td></tr><tr><td class="b">Row 6</td></tr><tr><td class="b">Row 7</td></tr><tr><td class="b">Row 8</td></tr><tr><td class="b">Row 9</td></tr><tr><td class="b">Row 10</td></tr><tr><td class="b">Row 11</td></tr><tr><td class="b">Row 12</td></tr></tbody>
+    </table>
+    <p>The end.</p>
+  </body>
+</html>

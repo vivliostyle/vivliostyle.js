@@ -823,6 +823,113 @@ describe("table", function () {
     ).toEqual([0, 1]);
   });
 
+  it("continues cells with rowspan=0 to the end of their row group (Issue #2928)", function () {
+    const context = new table.TableFormattingContext(
+      null,
+      document.createElement("table"),
+    );
+    const td = document.createElement("td");
+    td.rowSpan = 0;
+    context.addCell(0, 0, td);
+    for (const rowIndex of [1, 2]) {
+      context.addCell(rowIndex, 0, document.createElement("td"));
+    }
+    expect(context.getRowByIndex(2).cells[0].anchorColumnIndex).toBe(1);
+    context.clipRowSpans(2);
+    expect(context.getRowByIndex(0).cells[0].rowSpan).toBe(3);
+  });
+
+  it("keeps a row-spanning cell in all its rows if another cell overlaps it", function () {
+    const context = new table.TableFormattingContext(
+      null,
+      document.createElement("table"),
+    );
+    const addCell = (rowIndex, columnIndex, attributes) =>
+      context.addCell(
+        rowIndex,
+        columnIndex,
+        Object.assign(document.createElement("td"), attributes),
+      );
+    const getCells = (rowIndex) =>
+      context
+        .getCellsFallingOnRow(rowIndex)
+        .map((cell) => [cell.rowIndex, cell.anchorColumnIndex]);
+    addCell(0, 0, {});
+    addCell(0, 1, { rowSpan: 3 });
+    addCell(1, 0, { colSpan: 3, rowSpan: 3 });
+    addCell(2, 0, {});
+    addCell(3, 0, {});
+    expect(getCells(0)).toEqual([
+      [0, 0],
+      [0, 1],
+    ]);
+    expect(getCells(1)).toEqual([
+      [1, 0],
+      [0, 1],
+    ]);
+    expect(getCells(2)).toEqual([
+      [1, 0],
+      [0, 1],
+      [2, 3],
+    ]);
+    // The overlapping cell keeps its columns after the end of the other one.
+    expect(getCells(3)).toEqual([
+      [1, 0],
+      [3, 3],
+    ]);
+  });
+
+  it("counts the columns after overlapping cells", function () {
+    const context = new table.TableFormattingContext(
+      null,
+      document.createElement("table"),
+    );
+    const strategy = new table.EntireTableLayoutStrategy(context, null);
+    const rows = [
+      [{}, { rowSpan: 4 }],
+      [{ colSpan: 3, rowSpan: 2 }],
+      [],
+      [{}, {}, { colSpan: 2 }],
+    ];
+    rows.forEach((cells, rowIndex) => {
+      cells.forEach((attributes, columnIndex) => {
+        const viewNode = Object.assign(
+          document.createElement("td"),
+          attributes,
+        );
+        strategy.countColumns({ viewNode });
+        context.addCell(rowIndex, columnIndex, viewNode);
+      });
+      strategy.endColumnsOfRow();
+    });
+    expect(
+      context.getRowByIndex(3).cells.map((cell) => cell.anchorColumnIndex),
+    ).toEqual([0, 2, 3]);
+    expect(context.columnCount).toBe(5);
+  });
+
+  it("measures the columns of a table whose last row is spanned past its end (Issue #2928)", function () {
+    const root = document.body.appendChild(document.createElement("table"));
+    root.style.borderSpacing = "0";
+    root.innerHTML = `<tr><td rowspan="0" style="padding: 0; width: 30px"></td>
+      <td style="padding: 0; width: 50px"></td></tr><tr><td></td></tr>`;
+    const context = new table.TableFormattingContext(null, root);
+    context.writingMode = "horizontal-tb";
+    context.columnCount = 2;
+    context.lastRowViewNode = root.rows[1];
+    new table.TableLayoutProcessor().normalizeColGroups(context, root, {
+      clientLayout: {
+        getElementClientRect: (element) => element.getBoundingClientRect(),
+        getElementComputedStyle: (element) => getComputedStyle(element),
+        pixelRatio: 1,
+      },
+    });
+    root.remove();
+    expect(context.colWidths).toEqual([30, 50]);
+    expect(root.rows.length).toBe(2);
+    expect(root.tBodies.length).toBe(1);
+  });
+
   it("counts the headers of nested tables in all cells above a row (Issue #2919)", function () {
     const context = new table.TableFormattingContext(
       null,

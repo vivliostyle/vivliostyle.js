@@ -1245,6 +1245,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     const height = this.fitHeightToLines(
       Math.min(floatHorBox.y2, maxY2) - floatHorBox.y1,
       lineHeight,
+      // The shape of an image has only its whole pixel rows. (Issue #2918)
+      /(url|gradient|image-set)\(/.test(shape?.["shape-outside"]),
     );
     if (width < 0 || height < 0) {
       style.display = "none";
@@ -1278,7 +1280,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * beside it. Otherwise a float that is exactly as tall as these lines narrows
    * the next line. (Issue #1494, #1738, #2720)
    */
-  private fitHeightToLines(height: number, lineHeight: number): number {
+  private fitHeightToLines(
+    height: number,
+    lineHeight: number,
+    keepUnlessLinesFit = false,
+  ): number {
     const { layoutUnitPerPixel } = this.clientLayout;
     if (Base.browserType === "webkit" || lineHeight === Infinity) {
       return height;
@@ -1291,7 +1297,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     return Math.abs(height - linesHeight) <=
       (lineCount * 3 + 1) / layoutUnitPerPixel
       ? linesHeight
-      : height - lineCount / layoutUnitPerPixel;
+      : keepUnlessLinesFit
+        ? height
+        : height - lineCount / layoutUnitPerPixel;
   }
 
   /**
@@ -3544,6 +3552,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           // next page either. (Issue #2735)
           floatArea.forceFootnote =
             floatArea.forceNonfitting && anchorEdge === null && i === 0;
+          // The parent of the page floats and footnotes inside the float
+          floatArea.pageFloatLayoutContext.generatingNodePosition =
+            c.float.nodePosition;
           floatArea.layout(floatChunkPosition, true).then((newPosition) => {
             result.newPosition = newPosition;
             if (!newPosition || allowFragmented) {
@@ -4150,9 +4161,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
           return Task.newResult(nodeContextAfter);
         } else {
-          if (nodeContext.floatSide === "footnote") {
-            context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
-          }
+          context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
           return this.layoutPageFloatInner(
             continuation,
             strategy,
@@ -4161,7 +4170,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           ).thenAsync((success) => {
             Asserts.assert(float);
             if (!success) {
-              context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
               return Task.newResult(nodeContextAfter);
             }
             // Issue #868: For footnotes, return nodeContextAfter so the layout loop
@@ -9154,6 +9162,9 @@ export class PageFloatArea extends Column implements Layout.PageFloatArea {
     });
     this.rootViewNodes.push(...other.rootViewNodes);
     this.floatMargins.push(...other.floatMargins);
+    this.pageFloatLayoutContext.addPageFloatAnchorsFrom(
+      other.pageFloatLayoutContext,
+    );
     other.rootViewNodes.splice(0);
     other.floatMargins.splice(0);
     if (other.element.parentNode) {

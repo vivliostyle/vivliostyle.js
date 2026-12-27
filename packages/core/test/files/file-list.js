@@ -1926,6 +1926,10 @@ module.exports = [
         file: "pseudo-element-quotes.html",
         title: "quotes on pseudo-elements (Issue #2476)",
       },
+      {
+        file: "quotes-contain-style.html",
+        title: "Quotes in elements with contain: style (Issue #2538)",
+      },
     ],
   },
   {
@@ -2487,6 +2491,10 @@ module.exports = [
       {
         file: "table/rowspan-past-row-group.html",
         title: "Cells that span past the end of their row group (Issue #2886)",
+      },
+      {
+        file: "table/rowspan-to-end-of-row-group.html",
+        title: "Cells that span the rest of their row group (Issue #2928)",
       },
       {
         file: "table/rowspan-ending-in-empty-row.html",
@@ -3359,6 +3367,11 @@ module.exports = [
         file: "footnotes/footnote-in-page-float-references.html",
         title:
           "Footnotes in page floats of the page, a region, or a column (Issue #2921)",
+      },
+      {
+        file: "footnotes/footnote-in-page-float-table.html",
+        title:
+          "Footnotes of a divided table that is a page float (Issue #2929)",
       },
       {
         file: "footnotes/footnotes-anywhere.html",
