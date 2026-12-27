@@ -229,14 +229,9 @@ export class PageFloat implements PageFloats.PageFloat {
   }
 }
 
-/**
- * Remove the element of the area of a page float from the page, and those of
- * the page floats in its column, which are beside it.
- */
+/** Remove the element of the area of a page float from the page. */
 export function removePageFloatArea(area: Vtree.Container) {
   area.element?.parentNode?.removeChild(area.element);
-  const context = (area as LayoutType.PageFloatArea).pageFloatLayoutContext;
-  context?.floatFragments.forEach(({ area }) => removePageFloatArea(area));
 }
 
 export class PageFloatStore {
@@ -666,18 +661,19 @@ export abstract class PageFloatLayoutContext
 
   /**
    * A page float area takes no part in invalidation or exclusions, and reaches
-   * its surroundings through its column instead. (Issue #1675)
+   * its surroundings through its column instead. (Issue #1675) It has no float
+   * reference, because a page float inside it with `float-reference: column`
+   * belongs to the column. (Issue #2938)
    */
   static createDetached(
     outerContext: AttachedPageFloatLayoutContext,
-    floatReference: FloatReference | null,
     flowName: string | null,
     generatingNodePosition: Vtree.NodePosition | null,
   ): UnattachedPageFloatLayoutContext {
     return new UnattachedPageFloatLayoutContext(
       PageFloatLayoutContext.buildIdentity(
         null,
-        floatReference,
+        null,
         flowName,
         generatingNodePosition,
         null,
@@ -1604,13 +1600,10 @@ export class AttachedPageFloatLayoutContext
   }
 
   private findFragmentsInside(float: PageFloat): PageFloatFragment[] {
-    // A page float in the column of another page float is in the context of its
-    // area, which is not a child.
-    const areaContexts = this.floatFragments.map(getAreaContext);
     return [
       ...this.floatFragments.filter((f) => f.hasFloat(float)),
-      ...[...this.state.children, ...areaContexts].flatMap(
-        (context) => context?.findFragmentsInside(float) ?? [],
+      ...this.state.children.flatMap((child) =>
+        child.findFragmentsInside(float),
       ),
     ];
   }

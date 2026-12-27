@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page float inside another page float in the same column</title>
+    <style>
+      @page {
+        size: 460px 300px;
+        margin: 20px;
+      }
+      :root {
+        font: 14px / 20px sans-serif;
+      }
+      body {
+        columns: 2;
+        column-gap: 20px;
+      }
+      p {
+        margin: 0;
+      }
+      .outer {
+        float-reference: column;
+        float: top;
+        background: lightblue;
+      }
+      .inner {
+        float-reference: column;
+        float: bottom;
+        background: gold;
+      }
+      .last {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The inner page floats<br />(yellow) are at the<br />bottom of the columns<br />
+      with the outer ones<br />(blue), and no text<br />overlaps.
+    </p>
+    <div class="outer">
+      Outer float 1
+      <div class="inner">Inner float 1<br />Line 2</div>
+      <p>After the inner float</p>
+    </div>
+    <p>
+      1<br />2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />10<br />
+      11<br />12
+    </p>
+    <div class="outer">
+      Outer float 2
+      <div class="inner">Inner float 2<br />Line 2</div>
+      <p>After the inner float</p>
+    </div>
+    <p class="last">
+      Also on the last page,<br />where the columns<br />are balanced
+    </p>
+    <div class="outer">
+      Outer float 3
+      <div class="inner">Inner float 3<br />Line 2</div>
+      <p>After the inner float</p>
+    </div>
+    <p>1<br />2<br />3<br />4</p>
+  </body>
+</html>

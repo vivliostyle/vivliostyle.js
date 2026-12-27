@@ -3205,6 +3205,11 @@ module.exports = [
         title:
           "Page float whose anchor is pushed past a full page (Issue #2324)",
       },
+      {
+        file: "page_floats/column-float-in-column-float.html",
+        title:
+          "Page float inside another page float in the same column (Issue #2938)",
+      },
     ],
   },
   {
