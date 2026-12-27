@@ -709,6 +709,7 @@ export namespace PageFloats {
     id: PageFloatID | null;
     insidePageFloatArea: boolean;
     parentPageFloat: PageFloat | null;
+    readonly newFloatsInside: Set<PageFloat>;
     readonly nodePosition: Vtree.NodePosition;
     readonly floatReference: FloatReference;
     readonly floatSide: string;
@@ -722,6 +723,7 @@ export namespace PageFloats {
       pageFloatLayoutContext: AttachedPageFloatLayoutContext,
     ): boolean;
     isAllowedToPrecede(other: PageFloat): boolean;
+    isInside(other: PageFloat): boolean;
   }
 
   export interface PageFloatFragment {
