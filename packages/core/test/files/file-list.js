@@ -2660,6 +2660,11 @@ module.exports = [
         title: "text-overflow and unicode-bidi on table cells (Issue #2619)",
       },
       {
+        file: "table/rowspan-ending-in-empty-row.html",
+        title:
+          "Cells with rowspan that end in a row without cells (Issue #2916)",
+      },
+      {
         file: "table/float-after-repeated-header.html",
         title: "Floats after repeated headers and footers (Issue #2833)",
       },

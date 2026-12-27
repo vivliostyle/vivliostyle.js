@@ -161,6 +161,32 @@ describe("table", function () {
       expect(state.break).toBe(false);
       expect(column.stopAtOverflow).toBe(false);
     });
+
+    it("can break inside a row without cells (Issue #2916)", function () {
+      var emptyRow = document.createElement("tr");
+      rowContext.sourceNode.parentNode.appendChild(emptyRow);
+      formattingContext.addRow(1, new table.TableRow(1, emptyRow));
+      rowContext = new vtree.NodeContext(emptyRow, null, 0, formattingContext);
+      rowContext.display = "table-row";
+      rowContext.inline = false;
+      rowContext.after = true;
+      rowContext.viewNode = emptyRow;
+      strategy.currentRowIndex = 1;
+      strategy
+        .afterNonInlineElementNode({
+          nodeContext: rowContext,
+          onStartEdges: true,
+          break: false,
+        })
+        .get();
+
+      expect(column.breakPositions.length).toBe(1);
+      expect(
+        column.breakPositions[0] instanceof table.InsideTableRowBreakPosition,
+      ).toBe(true);
+      expect(column.breakPositions[0].rowIndex).toBe(1);
+      expect(column.breakPositions[0].beforeNodeContext.after).toBe(false);
+    });
   });
 
   describe("column widths of a table laid out again (Issue #2346)", function () {
