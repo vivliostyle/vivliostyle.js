@@ -8427,6 +8427,7 @@ export class PseudoColumn {
       // The positions after it can be within the page. (Issue #2708)
       breakPositions.length = index + 1;
     }
+    this.clearOverflowOfCheckPoints();
     const p = this.findFirstOverflowingBreakPosition(
       this.column.findAcceptableBreakPosition(),
     );
@@ -8441,6 +8442,26 @@ export class PseudoColumn {
     // start position is the one taken
     bp.findAcceptableBreak(this.column, 0);
     return p ?? { breakPosition: bp, nodeContext: startNodeContext };
+  }
+
+  /**
+   * The contents can have been past the end of the page only while the row was
+   * laid out, e.g. in the middle of a tall cell or below a row whose height was
+   * reduced later. The lines are found by their current positions, so only the
+   * content that layout constraints do not allow is left as overflowing.
+   * (Issue #2914)
+   */
+  private clearOverflowOfCheckPoints(): void {
+    const { breakPositions, layoutConstraint } = this.column;
+    for (const bp of breakPositions) {
+      if (bp instanceof BoxBreakPosition) {
+        for (const checkPoint of bp.checkPoints) {
+          if (checkPoint.overflow && layoutConstraint.allowLayout(checkPoint)) {
+            checkPoint.overflow = false;
+          }
+        }
+      }
+    }
   }
 
   /**

@@ -105,13 +105,7 @@ export class TableCellFragment {
     );
   }
 
-  /**
-   * Put the contents at the start of the cell in the block direction. In the
-   * middle or at the end of a cell that is as tall as the row, contents that
-   * fit on the page can be past its end.
-   * @return function to restore the alignment
-   */
-  private alignContentsToStart(): () => void {
+  findAcceptableBreakPosition(): Layout.BreakPositionAndNodeContext {
     const element = this.cellNodeContext.viewNode as HTMLElement;
     const { verticalAlign, alignContent } = element.style;
     if (verticalAlign !== "top" && verticalAlign !== "baseline") {
@@ -120,28 +114,13 @@ export class TableCellFragment {
     if (alignContent && alignContent !== "normal") {
       Base.setCSSProperty(element, "align-content", "normal");
     }
-    return () => {
-      Base.setCSSProperty(element, "vertical-align", verticalAlign);
-      if (alignContent && alignContent !== "normal") {
-        Base.setCSSProperty(element, "align-content", alignContent);
-      }
-    };
-  }
-
-  layout(startPosition: Vtree.ChunkPosition): Task.Result<unknown> {
-    const restoreAlignment = this.alignContentsToStart();
-    return this.pseudoColumn.layout(startPosition, true).thenAsync((result) => {
-      restoreAlignment();
-      return Task.newResult(result);
-    });
-  }
-
-  findAcceptableBreakPosition(): Layout.BreakPositionAndNodeContext {
-    const restoreAlignment = this.alignContentsToStart();
     const bp = this.measureWithContainerBoxes(() =>
       this.pseudoColumn.findAcceptableBreakPosition(),
     );
-    restoreAlignment();
+    Base.setCSSProperty(element, "vertical-align", verticalAlign);
+    if (alignContent && alignContent !== "normal") {
+      Base.setCSSProperty(element, "align-content", alignContent);
+    }
     return bp;
   }
 
@@ -1355,10 +1334,12 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
           LayoutHelper.TABLE_CELL_CONTAINER.slice(1);
       }
     }
-    return cellFragment.layout(startChunkPosition).thenAsync(() => {
-      fixTableCellWrapperForBaseline(cellViewNode);
-      return Task.newResult(true);
-    });
+    return cellFragment.pseudoColumn
+      .layout(startChunkPosition, true)
+      .thenAsync(() => {
+        fixTableCellWrapperForBaseline(cellViewNode);
+        return Task.newResult(true);
+      });
   }
 
   /**

@@ -77,29 +77,6 @@ describe("table", function () {
     });
   });
 
-  it("lays out the contents of a cell at its start (Issue #2914)", function () {
-    const cell = document.createElement("td");
-    cell.style.verticalAlign = "middle";
-    const fragment = Object.create(table.TableCellFragment.prototype);
-    fragment.cellNodeContext = { viewNode: cell };
-    const alignments = [];
-    fragment.pseudoColumn = {
-      layout() {
-        alignments.push(cell.style.verticalAlign);
-        return task.newResult("result");
-      },
-    };
-
-    expect(fragment.layout(null).get()).toBe("result");
-    expect(alignments).toEqual(["top"]);
-    expect(cell.style.verticalAlign).toBe("middle");
-
-    cell.style.verticalAlign = "baseline";
-    fragment.layout(null);
-    expect(alignments).toEqual(["top", "baseline"]);
-    expect(cell.style.verticalAlign).toBe("baseline");
-  });
-
   describe("row overflow from cell layout constraints", function () {
     var formattingContext, column, strategy, rowContext, checkPoint, cell;
 
