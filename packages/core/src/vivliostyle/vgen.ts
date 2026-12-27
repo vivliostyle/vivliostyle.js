@@ -247,9 +247,8 @@ function needsAnonymousTableRow(
   style: CssCascade.ElementStyle,
   styler: CssStyler.AbstractStyler,
 ): boolean {
-  const getDisplay = (style: CssCascade.ElementStyle | undefined): string => {
-    const value = (name: string) =>
-      style && CssCascade.getProp(style, name)?.value;
+  const getDisplay = (style: CssCascade.ElementStyle): string => {
+    const value = (name: string) => CssCascade.getProp(style, name)?.value;
     return `${
       Display.getComputedDisplayValue(
         value("display") as Css.Ident,
@@ -263,18 +262,25 @@ function needsAnonymousTableRow(
   const isOutsideRow = (display: string) =>
     /^(contents|table-(?!cell))/.test(display);
   const pseudoMap = CssCascade.getStyleMap(style, "_pseudos");
-  const pseudos = ["before", "after"]
+  const pseudoStyles = ["before", "after"]
     .map((name) => pseudoMap?.[name])
     .filter(
       (style) =>
         style &&
         Vtree.nonTrivialContent(CssCascade.getProp(style, "content")?.value),
     );
-  const displays = [
-    ...Array.from(element.children, (child) => styler.getStyle(child, false)),
-    ...pseudos,
-  ].map(getDisplay);
-  return displays.includes("table-cell") && !displays.some(isOutsideRow);
+  let hasCell = false;
+  for (const item of [...pseudoStyles, ...element.children]) {
+    const display = getDisplay(
+      item instanceof Element ? styler.getStyle(item, false) : item,
+    );
+    if (isOutsideRow(display)) {
+      // Usually at the first child, so not all rows of a table are looked at.
+      return false;
+    }
+    hasCell ||= display === "table-cell";
+  }
+  return hasCell;
 }
 
 // The elements whose content is not rendered as their children
