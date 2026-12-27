@@ -3976,6 +3976,25 @@
   pageCountBaseline: 2
   diffPages:
     - 1
+- id: "0553"
+  category: Table
+  title: "Table that cannot be divided before its footnote at the start of a page (Issue #2941)"
+  file: table/table-after-content-with-footnote.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2944 (Issue #2941)"
+  approvedViewer: https://vivliostyle-git-fix-table-shown-twice-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-after-content-with-footnote.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-after-content-with-footnote.html&zoom=1&spread=false
+  pageCountActual: 3
+  pageCountBaseline: 4
+  diffPages:
+    - 2
+    - 3
 - id: "0554"
   category: Footnotes
   title: "Default white-space-trim and wrap-before on footnote calls (Issue #2396, #2397)"
@@ -4419,6 +4438,23 @@
   errorSide: stable
   errorName: TimeoutError
   errorMessage: "Timeout (30000ms): waiting for viewer ready"
+- id: "0704"
+  category: Page floats
+  title: "Page float inside another page float in the same column (Issue #2938)"
+  file: page_floats/column-float-in-column-float.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2943 (Issue #2938)"
+  approvedViewer: https://vivliostyle-git-fix-nested-column-page-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/column-float-in-column-float.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/column-float-in-column-float.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0735"
   category: Footnotes
   title: "Footnotes in page floats of the page, a region, or a column (Issue #2921)"
