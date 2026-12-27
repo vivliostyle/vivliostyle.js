@@ -1245,6 +1245,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     const height = this.fitHeightToLines(
       Math.min(floatHorBox.y2, maxY2) - floatHorBox.y1,
       lineHeight,
+      // The shape of an image has only its whole pixel rows. (Issue #2918)
+      /(url|gradient|image-set)\(/.test(shape?.["shape-outside"]),
     );
     if (width < 0 || height < 0) {
       style.display = "none";
@@ -1278,7 +1280,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * beside it. Otherwise a float that is exactly as tall as these lines narrows
    * the next line. (Issue #1494, #1738, #2720)
    */
-  private fitHeightToLines(height: number, lineHeight: number): number {
+  private fitHeightToLines(
+    height: number,
+    lineHeight: number,
+    keepUnlessLinesFit = false,
+  ): number {
     const { layoutUnitPerPixel } = this.clientLayout;
     if (Base.browserType === "webkit" || lineHeight === Infinity) {
       return height;
@@ -1291,7 +1297,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     return Math.abs(height - linesHeight) <=
       (lineCount * 3 + 1) / layoutUnitPerPixel
       ? linesHeight
-      : height - lineCount / layoutUnitPerPixel;
+      : keepUnlessLinesFit
+        ? height
+        : height - lineCount / layoutUnitPerPixel;
   }
 
   /**
