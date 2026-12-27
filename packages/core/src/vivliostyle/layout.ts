@@ -5256,16 +5256,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       // Last resort. Keep enforcing widows/orphans in footnote bodies that
       // can be deferred.
       widows = orphans = 1;
-      if (this.forceFootnote) {
-        // Otherwise the browser moves the whole block to its next column,
-        // because the footnote separator comes before the block.
-        for (let nc: Vtree.NodeContext | null = block; nc; nc = nc.parent) {
-          const elem = nc.viewNode as Element;
-          Base.setCSSProperty(elem, "break-inside", "auto");
-          Base.setCSSProperty(elem, "orphans", "1");
-          Base.setCSSProperty(elem, "widows", "1");
-        }
-      }
     } else if (
       // WebKit can clip lines in nested multicol fragments. Keep the normal
       // break search when the document specifies a line constraint (#1821).
@@ -5656,6 +5646,40 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * Find a break in a box that the browser has moved to its next column as a
+   * whole, because of `break-inside: avoid`, `orphans` or `widows`. It does so
+   * if anything comes before the box, e.g. the footnote separator, or an empty
+   * box before the margin of the box. (Issue #2735, #2945)
+   */
+  private findBreakInMovedBox(
+    breakPositions: Layout.BreakPosition[],
+  ): BreakPositionAndNodeContext | null {
+    if (this.pseudoParent || (this.isFootnote && !this.forceFootnote)) {
+      return null;
+    }
+    for (const bp of breakPositions) {
+      if (!(bp instanceof BoxBreakPosition) || this.isBreakBesideCssFloat(bp)) {
+        continue;
+      }
+      let nodeContext: Vtree.NodeContext = bp.checkPoints[0];
+      while (nodeContext.parent && nodeContext.inline) {
+        nodeContext = nodeContext.parent;
+      }
+      for (; nodeContext; nodeContext = nodeContext.parent) {
+        const elem = nodeContext.viewNode as Element;
+        Base.setCSSProperty(elem, "break-inside", "auto");
+        Base.setCSSProperty(elem, "orphans", "1");
+        Base.setCSSProperty(elem, "widows", "1");
+      }
+      bp.breakNodeContext = this.findBoxBreakPosition(bp, true);
+      if (bp.breakNodeContext) {
+        return { breakPosition: bp, nodeContext: bp.breakNodeContext };
+      }
+    }
+    return null;
+  }
+
+  /**
    * @param maxPenalty only break positions with up to this penalty are used.
    */
   findAcceptableBreakPosition(
@@ -5699,6 +5723,19 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       !found &&
       this.forceNonfitting
     );
+    if (
+      this.forceNonfitting &&
+      maxPenalty === Number.MAX_VALUE &&
+      (!found ||
+        // The content before the break does not fit in the column.
+        (found.breakPosition instanceof BreakPosition.EdgeBreakPosition &&
+          found.breakPosition.overflowIfRepetitiveElementsDropped))
+    ) {
+      return (
+        this.findBreakInMovedBox(this.breakPositions.slice(first).reverse()) ??
+        found
+      );
+    }
     return found;
   }
 

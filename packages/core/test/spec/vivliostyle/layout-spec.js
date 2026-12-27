@@ -1079,6 +1079,69 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#findAcceptableBreakPosition in a box that the browser has moved (Issue #2945)", function () {
+    let box, column, line;
+    beforeEach(function () {
+      box = document.createElement("div");
+      box.innerHTML = "<span>line</span>";
+      box.style.breakInside = "avoid";
+      const parent = { viewNode: box, inline: false, parent: null };
+      line = { viewNode: box.firstChild, inline: true, parent };
+      column = Object.create(adapt_layout.Column.prototype);
+      column.forceNonfitting = true;
+      spyOn(column, "isBreakBesideCssFloat").and.returnValue(false);
+      spyOn(column, "isBreakAfterEmptyElements").and.returnValue(false);
+      spyOn(column, "findBoxBreakPosition").and.callFake(() =>
+        box.style.breakInside === "auto" ? line : null,
+      );
+    });
+
+    // Without and with `break-inside: avoid`
+    for (const penalty of [0, 1]) {
+      it(`divides the box if no break is found (penalty ${penalty})`, function () {
+        const breakPosition = new adapt_layout.BoxBreakPosition(
+          [line],
+          penalty,
+        );
+        column.breakPositions = [breakPosition];
+        expect(column.findAcceptableBreakPosition(penalty)).toBe(null);
+        expect(box.style.breakInside).toBe("avoid");
+        expect(column.findAcceptableBreakPosition()).toEqual({
+          breakPosition,
+          nodeContext: line,
+        });
+      });
+    }
+
+    it("divides the box only if a break before it is out of the column", function () {
+      for (const overflow of [false, true]) {
+        const edge = new BreakPosition.EdgeBreakPosition(
+          line,
+          null,
+          overflow,
+          0,
+        );
+        spyOn(edge, "getMinBreakPenalty").and.returnValue(3);
+        spyOn(edge, "findAcceptableBreak").and.callFake((column, penalty) =>
+          penalty < 3 ? null : line,
+        );
+        const inBox = new adapt_layout.BoxBreakPosition([line], 1);
+        column.breakPositions = [edge, inBox];
+        expect(column.findAcceptableBreakPosition().breakPosition).toBe(
+          overflow ? inBox : edge,
+        );
+        expect(box.style.breakInside).toBe(overflow ? "auto" : "avoid");
+      }
+    });
+
+    it("does not divide a footnote that can move to the next page", function () {
+      column.isFootnote = true;
+      column.breakPositions = [new adapt_layout.BoxBreakPosition([line], 1)];
+      expect(column.findAcceptableBreakPosition()).toBe(null);
+      expect(box.style.breakInside).toBe("avoid");
+    });
+  });
+
   describe("Column#doLayout at a forced break (Issue #2904)", function () {
     async function layOutToForcedBreak(display, tableCell) {
       const next = new adapt_vtree.NodeContext(
