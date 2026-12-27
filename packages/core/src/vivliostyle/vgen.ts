@@ -259,12 +259,20 @@ function needsAnonymousTableRow(
       ).display
     }`;
   };
-  const isOutsideRow = (display: string) => /^table-(?!cell)/.test(display);
-  const pseudos = CssCascade.getStyleMap(style, "_pseudos");
+  // An element with `display: contents` may contain a caption or rows.
+  const isOutsideRow = (display: string) =>
+    /^(contents|table-(?!cell))/.test(display);
+  const pseudoMap = CssCascade.getStyleMap(style, "_pseudos");
+  const pseudos = ["before", "after"]
+    .map((name) => pseudoMap?.[name])
+    .filter(
+      (style) =>
+        style &&
+        Vtree.nonTrivialContent(CssCascade.getProp(style, "content")?.value),
+    );
   const displays = [
     ...Array.from(element.children, (child) => styler.getStyle(child, false)),
-    pseudos?.["before"],
-    pseudos?.["after"],
+    ...pseudos,
   ].map(getDisplay);
   return displays.includes("table-cell") && !displays.some(isOutsideRow);
 }

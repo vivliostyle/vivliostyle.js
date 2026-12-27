@@ -2147,7 +2147,12 @@ describe("vgen", function () {
   });
 
   describe("Table cells without a table row (Issue #2936)", function () {
-    function getTemplate(display, childDisplays, pseudos = {}) {
+    function getTemplate(
+      display,
+      childDisplays,
+      pseudos = {},
+      pseudoContent = new Css.Str("text"),
+    ) {
       const toStyle = (value) => ({
         display: new CssCascade.CascadeValue(Css.getName(value), 0),
       });
@@ -2159,7 +2164,10 @@ describe("vgen", function () {
       });
       const pseudoStyles = Object.entries(pseudos).map(([name, value]) => [
         name,
-        toStyle(value),
+        {
+          ...toStyle(value),
+          content: new CssCascade.CascadeValue(pseudoContent, 0),
+        },
       ]);
       const viewFactory = Object.create(Vgen.ViewFactory.prototype);
       viewFactory.createRefShadow = (url) =>
@@ -2201,12 +2209,22 @@ describe("vgen", function () {
       expect(await getTemplate("table", [], { after: "table-cell" })).toBe(
         "table-row",
       );
+      // The pseudo-element is not generated.
+      expect(
+        await getTemplate(
+          "table",
+          ["table-cell"],
+          { before: "table-caption" },
+          Css.ident.none,
+        ),
+      ).toBe("table-row");
     });
 
     it("does not if there is content that is not in a row, or no cell", async function () {
       for (const [display, children, pseudos] of [
         ["table", ["table-cell", "table-row"]],
         ["table", ["table-caption", "table-cell"]],
+        ["table", ["table-cell", "contents"]],
         ["table", ["table-cell"], { before: "table-caption" }],
         ["table", ["block"]],
         ["table-row", ["table-cell"]],
