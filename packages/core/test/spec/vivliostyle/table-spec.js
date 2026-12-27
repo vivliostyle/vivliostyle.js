@@ -172,12 +172,13 @@ describe("table", function () {
   });
 
   describe("nested tables in the first layout of a table", function () {
+    let nestedTable, strategy;
+
     function skipNestedTable(nodeContextAfter) {
       const context = new table.TableFormattingContext(
         null,
         document.createElement("table"),
       );
-      const nestedTable = document.createElement("table");
       const nodeContext = new vtree.NodeContext(
         nestedTable,
         null,
@@ -187,7 +188,7 @@ describe("table", function () {
       nodeContext.viewNode = nestedTable;
       nodeContext.display = "table";
       nodeContext.inline = false;
-      const strategy = new table.EntireTableLayoutStrategy(context, {
+      strategy = new table.EntireTableLayoutStrategy(context, {
         buildDeepElementView: () => task.newResult(nodeContextAfter),
       });
       const state = { nodeContext };
@@ -195,9 +196,14 @@ describe("table", function () {
       return state.nodeContext;
     }
 
+    beforeEach(function () {
+      nestedTable = document.createElement("table");
+    });
+
     it("continue after the nested table", function () {
-      const nodeContextAfter = {};
+      const nodeContextAfter = { sourceNode: nestedTable, overflow: false };
       expect(skipNestedTable(nodeContextAfter)).toBe(nodeContextAfter);
+      expect(strategy.violatesLayoutConstraint).toBe(false);
     });
 
     it("continue after the nested table if its layout stops at a footnote (Issue #2908)", function () {
@@ -205,6 +211,15 @@ describe("table", function () {
       expect(nodeContext.sourceNode.localName).toBe("table");
       expect(nodeContext.viewNode).toBe(nodeContext.sourceNode);
       expect(nodeContext.after).toBe(true);
+      expect(strategy.violatesLayoutConstraint).toBe(false);
+    });
+
+    it("continue after the nested table if a footnote call in it is not allowed on the page (Issue #2925)", function () {
+      const call = nestedTable.appendChild(document.createElement("span"));
+      const nodeContext = skipNestedTable({ sourceNode: call, overflow: true });
+      expect(nodeContext.sourceNode).toBe(nestedTable);
+      expect(nodeContext.after).toBe(true);
+      expect(strategy.violatesLayoutConstraint).toBe(true);
     });
   });
 

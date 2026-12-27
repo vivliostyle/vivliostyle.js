@@ -3485,6 +3485,10 @@ module.exports = [
         title: "Footnotes and page floats in nested tables (Issue #2908)",
       },
       {
+        file: "footnotes/footnote-after-long-text-in-nested-table.html",
+        title: "Footnote after long text in a nested table (Issue #2925)",
+      },
+      {
         file: "footnotes/footnote-marker-with-float.html",
         title: "Footnote marker with float:left overflow (Issue #1956)",
       },
