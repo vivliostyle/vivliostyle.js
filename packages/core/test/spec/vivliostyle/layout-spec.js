@@ -1177,6 +1177,29 @@ describe("layout", function () {
       expect(await layoutPageFloatInner(pageFloat)).toBe(true);
       expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
     });
+
+    it("does not lay out the column again after a page float in the column of the page float itself (Issue #2921)", async function () {
+      const pageFloat = createFloat(null);
+      const innerFloat = createFloat(pageFloat);
+      column.layoutSinglePageFloatFragment.and.returnValue(
+        Task.newResult({
+          floatArea: null,
+          pageFloatFragment: createFragment(innerFloat),
+          newPosition: null,
+        }),
+      );
+      context.generatingNodePosition = {};
+      const outerContext = context.getPageFloatLayoutContext("column");
+      context.getPageFloatLayoutContext = () => outerContext;
+      expect(await layoutPageFloatInner(innerFloat)).toBe(true);
+      expect([...pageFloat.newFloatsInside]).toEqual([innerFloat]);
+
+      pageFloat.newFloatsInside.clear();
+      context.removeFloatDeferredToNext = () => {};
+      context.getPageFloatLayoutContext = () => context;
+      expect(await layoutPageFloatInner(innerFloat)).toBe(true);
+      expect([...pageFloat.newFloatsInside]).toEqual([]);
+    });
   });
 
   describe("adapt_layout.resolveHyphenateCharacter", function () {

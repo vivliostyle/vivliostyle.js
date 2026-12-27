@@ -3696,7 +3696,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       if (pageFloatFragment) {
         context.removePageFloatFragment(pageFloatFragment, true);
       } else if (floatArea) {
-        floatArea.element.parentNode.removeChild(floatArea.element);
+        PageFloats.removePageFloatArea(floatArea);
       }
 
       // Remove insidePageFloatArea fragments created during the cancelled
@@ -3814,7 +3814,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               fragmentForContext,
               isInsidePageFloat || alreadyInvalidatedForLineFootnote,
             );
-            if (isInsidePageFloat) {
+            if (
+              isInsidePageFloat &&
+              // Not in the column that the page float itself is
+              context.getPageFloatLayoutContext(float.floatReference) !==
+                context
+            ) {
               float.parentPageFloat?.newFloatsInside.add(float);
             }
             layoutPageAgainIfFloatsInsideAreNew();

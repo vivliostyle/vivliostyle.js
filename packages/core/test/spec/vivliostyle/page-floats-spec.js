@@ -1043,6 +1043,21 @@ describe("page-floats", function () {
         );
       });
 
+      it("detaches the view nodes of the page floats in its column", function () {
+        const page = document.createElement("div");
+        area.element = page.appendChild(document.createElement("div"));
+        area.pageFloatLayoutContext = {
+          floatFragments: [
+            {
+              area: { element: page.appendChild(document.createElement("p")) },
+            },
+          ],
+        };
+        context.removePageFloatFragment(fragment);
+
+        expect(page.childNodes.length).toBe(0);
+      });
+
       it("invalidates the context", function () {
         context.removePageFloatFragment(fragment);
 
@@ -2285,6 +2300,21 @@ describe("page-floats", function () {
             expect(columnContext.isForbidden(parentFloat)).toBe(true);
             expect(regionContext.isForbidden(parentFloat)).toBe(true);
             expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
+          });
+
+          it("keeps all page floats around it off the page if they have moved", function () {
+            const [firstContinuation] = fragment.continuations;
+            setParentFloat(FloatReference.COLUMN);
+            const innerFloat = parentFloat;
+            fragment.continuations.unshift(firstContinuation);
+            setParentFloat(FloatReference.COLUMN);
+            secondFloat.parentPageFloat = innerFloat;
+            innerFloat.parentPageFloat = parentFloat;
+
+            pageContext.finish();
+
+            expect(columnContext.isForbidden(innerFloat)).toBe(true);
+            expect(columnContext.isForbidden(parentFloat)).toBe(true);
           });
 
           it("moves the page floats off the page one by one", function () {

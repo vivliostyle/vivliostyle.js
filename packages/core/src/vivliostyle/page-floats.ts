@@ -212,6 +212,16 @@ export class PageFloat implements PageFloats.PageFloat {
   }
 }
 
+/**
+ * Remove the element of the area of a page float from the page, and those of
+ * the page floats in its column, which are beside it.
+ */
+export function removePageFloatArea(area: Vtree.Container) {
+  area.element?.parentNode?.removeChild(area.element);
+  const context = (area as LayoutType.PageFloatArea).pageFloatLayoutContext;
+  context?.floatFragments.forEach(({ area }) => removePageFloatArea(area));
+}
+
 export class PageFloatStore {
   private floats: PageFloat[] = [];
   private nextPageFloatIndex: number = 0;
@@ -1444,12 +1454,19 @@ export class AttachedPageFloatLayoutContext
   }
 
   private forbid(float: PageFloat) {
-    const { parentPageFloat } = float;
-    if (parentPageFloat && !this.hasPageFloatFragment(parentPageFloat)) {
-      // The page float that contains it has been moved to the next page. Keep
-      // it there: the contexts of the region and the columns, where it can be
-      // forbidden, are new when the page is laid out again.
-      this.state.forbiddenFloats.push(parentPageFloat.getId());
+    // The page floats that contain it and have been moved to the next page.
+    // Keep them there: the contexts of the region and the columns, where they
+    // can be forbidden, are new when the page is laid out again.
+    const movedFloats: PageFloat[] = [];
+    for (
+      let outer = float.parentPageFloat;
+      outer && !this.hasPageFloatFragment(outer);
+      outer = outer.parentPageFloat
+    ) {
+      movedFloats.push(outer);
+    }
+    if (movedFloats.length > 0) {
+      this.state.forbiddenFloats.push(...movedFloats.map((f) => f.getId()));
       return;
     }
     const id = float.getId();
@@ -1497,9 +1514,8 @@ export class AttachedPageFloatLayoutContext
       const index = this.floatFragments.indexOf(floatFragment);
       if (index >= 0) {
         const fragment = this.floatFragments.splice(index, 1)[0];
-        const element = fragment.area && fragment.area.element;
-        if (element && element.parentNode) {
-          element.parentNode.removeChild(element);
+        if (fragment.area) {
+          removePageFloatArea(fragment.area);
         }
         if (!dontInvalidate) {
           // The next body pass has no exclusion for this area. If any of its
