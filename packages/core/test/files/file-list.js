@@ -2502,6 +2502,14 @@ module.exports = [
         title: "Tables with a tall header (Issue #2890)",
       },
       {
+        file: "table/forced-breaks-in-table.html",
+        title: "Forced breaks in tables (Issue #2904)",
+      },
+      {
+        file: "table/forced-breaks-in-table-columns.html",
+        title: "Forced page breaks in tables in two columns (Issue #2904)",
+      },
+      {
         file: "table/rules-attribute.html",
         title: "rules and border attributes of tables (Issue #2515)",
       },

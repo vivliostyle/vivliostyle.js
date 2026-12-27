@@ -533,6 +533,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   overflown: boolean = false;
   breakPositions: BreakPosition.BreakPosition[] = [];
   pageBreakType: string | null = null;
+  pageBreakTypeInCells: string | null = null;
   forceNonfitting: boolean = true;
   pushedOutByStartMargin: boolean = false;
   leftFloatEdge: number = 0; // bottom of the bottommost left float
@@ -8310,6 +8311,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
 
     // ------ init backtracking list -----
     this.breakPositions = [];
+    this.pageBreakTypeInCells = null;
     this.nodeContextOverflowingDueToRepetitiveElements = null;
 
     // ------- fill the column -------------
@@ -8337,6 +8339,22 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 loopFrame.breakLoop();
               } else if (this.pageBreakType) {
                 // explicit page break
+                if (
+                  this.tableCell &&
+                  nodeContext &&
+                  nodeContext.display !== "table-row"
+                ) {
+                  // The row that the cell is in is broken here. The position
+                  // before a row of a nested table is already saved.
+                  this.breakPositions.push(
+                    new BreakPosition.EdgeBreakPosition(
+                      nodeContext.copy(),
+                      this.pageBreakType,
+                      false,
+                      this.computedBlockSize,
+                    ),
+                  );
+                }
                 loopFrame.breakLoop(); // Loop end
               } else if (nodeContext && this.stopByOverflow(nodeContext)) {
                 // overflow (implicit page break): back up and find a
