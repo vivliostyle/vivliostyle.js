@@ -42,6 +42,54 @@ describe("layout", function () {
     expect(column.fitHeightToLines(96, 15.99, true)).toBe(linesHeight);
   });
 
+  it("removes the first content of the last attempt if nothing fits in the column (Issue #2941)", async function () {
+    const layoutContext = new Base.SimpleEventTarget();
+    const column = Object.create(adapt_layout.Column.prototype);
+    Object.assign(column, {
+      chunkPositions: [],
+      element: document.createElement("div"),
+      layoutContext,
+      pseudoParent: {},
+      pageFloatLayoutContext: { isInvalidated: () => false },
+      isZeroBlockSizeRegion: () => false,
+      isFullWithPageFloats: () => false,
+      // After an element on the page before
+      openAllViews: () => Task.newResult({ after: true, viewNode: null }),
+      resetBlockSizeReductionForRepetitiveElements: () => {},
+      restoreColumnBlockSize: () => {},
+    });
+    const attempts = [1, 2].map(() => ({ viewNode: {} }));
+    const retryer = adapt_layout.ColumnLayoutRetryer.prototype;
+    spyOn(retryer, "layout").and.callFake(function (position) {
+      this.initialFormattingContextStates = new Map();
+      for (const nodeContext of [{ viewNode: null }, ...attempts]) {
+        this.restoreState(position, column);
+        for (const context of [nodeContext, { viewNode: {} }]) {
+          layoutContext.dispatchEvent({
+            type: "nextInTree",
+            nodeContext: context,
+          });
+        }
+      }
+      return Task.newResult(null);
+    });
+    column.breakPositions = [];
+    column.fragmentLayoutConstraints = [];
+    column.doFinishBreak = jasmine
+      .createSpy("doFinishBreak")
+      .and.returnValue(Task.newResult(null));
+    await new Promise((resolve) => {
+      Task.start(() =>
+        column.layout({ primary: {} }, true).thenAsync(() => {
+          resolve();
+          return Task.newResult(true);
+        }),
+      );
+    });
+    expect(column.doFinishBreak.calls.mostRecent().args[2]).toBe(attempts[1]);
+    expect(layoutContext.listeners.nextInTree).toEqual([]);
+  });
+
   describe("leading white space and comments", function () {
     it("ignores comment data even when white space is preserved", function () {
       const mode = adapt_vtree.Whitespace.PRESERVE;

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Table at the start of a page that cannot be divided before its footnote</title>
+    <style>
+      @page {
+        size: 400px 303px;
+        margin: 20px;
+        @bottom-center {
+          content: "Page " counter(page);
+          font: 10px sans-serif;
+        }
+      }
+      :root {
+        font: 14px / 20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-spacing: 0;
+      }
+      td {
+        padding: 0;
+        width: 340px;
+      }
+      td p {
+        break-inside: avoid;
+      }
+      tfoot {
+        background: lightblue;
+      }
+      .fn {
+        float: footnote;
+        font-size: 12px;
+        line-height: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The table is on the next page,<br />
+      and is displayed only once.
+    </p>
+    <table>
+      <tfoot>
+        <tr>
+          <td>Repeated footer</td>
+        </tr>
+      </tfoot>
+      <tbody>
+        <tr>
+          <td>
+            <p>
+              Row 1<br />2<br />3<br />4<br />5<br />6<br />7<br />8<br />
+              9<br />10<span class="fn">Footnote of row 1</span><br />11
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td>Row 2</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Text after the table</p>
+  </body>
+</html>

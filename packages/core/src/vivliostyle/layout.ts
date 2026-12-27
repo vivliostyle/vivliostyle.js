@@ -8196,30 +8196,30 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
 
     // ------ start the column -----------
     this.openAllViews(chunkPosition.primary).then((nodeContext) => {
-      let initialNodeContext: Vtree.NodeContext | null = null;
       for (let nc = nodeContext; nc; nc = nc.parent) {
         LayoutHelper.limitMultiColumnBlockSize(nc.viewNode, this);
       }
-      if (nodeContext.viewNode) {
-        initialNodeContext = nodeContext.copy();
-      } else {
-        const nextInTreeListener = (evt) => {
-          if (evt.nodeContext.viewNode) {
-            initialNodeContext = evt.nodeContext;
-            this.layoutContext.removeEventListener(
-              "nextInTree",
-              nextInTreeListener,
-            );
-          }
-        };
+      const initialNodeContext = nodeContext.viewNode
+        ? nodeContext.copy()
+        : null;
+      const retryer = new ColumnLayoutRetryer(leadingEdge, breakAfter);
+      const nextInTreeListener = (evt) => {
+        if (evt.nodeContext.viewNode) {
+          retryer.firstNodeContext ??= evt.nodeContext;
+        }
+      };
+      if (!initialNodeContext) {
         this.layoutContext.addEventListener("nextInTree", nextInTreeListener);
       }
-      const retryer = new ColumnLayoutRetryer(leadingEdge, breakAfter);
       retryer.layout(nodeContext, this).then((nodeContextParam) => {
+        this.layoutContext.removeEventListener(
+          "nextInTree",
+          nextInTreeListener,
+        );
         this.doFinishBreak(
           nodeContextParam,
           retryer.context.overflownNodeContext,
-          initialNodeContext,
+          initialNodeContext ?? retryer.firstNodeContext,
           retryer.initialComputedBlockSize,
         ).then((positionAfter) => {
           // The repeated elements are inserted now (Issue #2356)
@@ -8888,6 +8888,12 @@ export class ColumnLayoutRetryer extends LayoutRetryers.AbstractLayoutRetryer {
   context: { overflownNodeContext: Vtree.NodeContext | null } = {
     overflownNodeContext: null,
   };
+  /**
+   * The first content laid out if the start position has no view node, e.g.
+   * after an element on the page before. It is new in each layout.
+   * (Issue #2941)
+   */
+  firstNodeContext: Vtree.NodeContext | null = null;
 
   constructor(
     public readonly leadingEdge: boolean,
@@ -8940,6 +8946,7 @@ export class ColumnLayoutRetryer extends LayoutRetryers.AbstractLayoutRetryer {
 
   override restoreState(nodeContext: Vtree.NodeContext, column: Layout.Column) {
     super.restoreState(nodeContext, column);
+    this.firstNodeContext = null;
     column.resetBlockSizeReductionForRepetitiveElements();
     column.pageBreakType = this.initialPageBreakType;
     column.computedBlockSize = this.initialComputedBlockSize;
