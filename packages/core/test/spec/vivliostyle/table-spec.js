@@ -102,11 +102,11 @@ describe("table", function () {
       expect(formattingContext.captions).toEqual([caption, null]);
     });
 
-    it("are copied to keep the fragments laid out so far", function () {
+    it("are copied to keep the columns laid out so far", function () {
       const fragment = caption.viewNode.parentNode;
       caption.viewNode.innerHTML = 'Caption <a href="#id">link</a>';
       const hrefHandler = jasmine.createSpy("hrefHandler");
-      formattingContext.keepFragments(hrefHandler);
+      formattingContext.keepFragments([fragment], hrefHandler);
       const [copy, noCaption] = formattingContext.captions;
       expect(noCaption).toBe(null);
       expect(copy.viewNode).not.toBe(caption.viewNode);
@@ -116,6 +116,23 @@ describe("table", function () {
 
       copy.viewNode.querySelector("a").dispatchEvent(new Event("click"));
       expect(hrefHandler).toHaveBeenCalledTimes(1);
+    });
+
+    it("that are links are copied with the listener", function () {
+      const link = document.createElement("a");
+      const fragment = document.createElement("div");
+      fragment.appendChild(link);
+      const hrefHandler = jasmine.createSpy("hrefHandler");
+      formattingContext.captions = [new table.TableCaptionView(link, "bottom")];
+      formattingContext.keepFragments([fragment], hrefHandler);
+      formattingContext.captions[0].viewNode.dispatchEvent(new Event("click"));
+      expect(hrefHandler).toHaveBeenCalledTimes(1);
+    });
+
+    it("are not copied if they are not in the columns", function () {
+      const { captions } = formattingContext;
+      formattingContext.keepFragments([document.createElement("div")], null);
+      expect(formattingContext.captions).toEqual(captions);
     });
 
     it("are kept when the table is laid out again in the same place", function () {

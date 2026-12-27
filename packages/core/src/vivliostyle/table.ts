@@ -787,19 +787,20 @@ export class TableFormattingContext
 
   /**
    * A caption at the bottom is moved from fragment to fragment. Leave it in the
-   * fragments laid out so far. (Issue #2912)
+   * columns. (Issue #2912)
    */
-  keepFragments(hrefHandler: (e: Event) => void) {
+  keepFragments(columns: Element[], hrefHandler: (e: Event) => void) {
     this.captions = this.captions.map((caption) => {
-      if (!caption) {
-        return null;
+      if (!columns.some((column) => column.contains(caption?.viewNode))) {
+        return caption;
       }
       const viewNode = caption.viewNode.cloneNode(true) as Element;
       // The copies have no listeners.
-      for (const link of viewNode.querySelectorAll(
-        "a, [data-vivliostyle-original-tag='a']",
-      )) {
-        link.addEventListener("click", hrefHandler);
+      const links = "a, [data-vivliostyle-original-tag='a']";
+      for (const element of [viewNode, ...viewNode.querySelectorAll(links)]) {
+        if (element.matches(links)) {
+          element.addEventListener("click", hrefHandler);
+        }
       }
       return new TableCaptionView(viewNode, caption.side);
     });

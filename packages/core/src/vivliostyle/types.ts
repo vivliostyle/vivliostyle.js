@@ -1253,11 +1253,12 @@ export namespace Vtree {
      */
     getStateChunkPositions?(state?: any): ChunkPosition[];
     /**
-     * Called before the content is laid out again while the view nodes of the
-     * layout so far are kept, as they may be used.
+     * Called before the content is laid out again while the columns of the
+     * previous layouts are kept, as they may be used.
+     * @param columns The elements of the columns
      * @param hrefHandler The click listener for the links on the page
      */
-    keepFragments?(hrefHandler: (e: Event) => void): void;
+    keepFragments?(columns: Element[], hrefHandler: (e: Event) => void): void;
     /**
      * Returns if the content after a break in this formatting context is laid
      * out the same as after the same break in the other one, a formatting

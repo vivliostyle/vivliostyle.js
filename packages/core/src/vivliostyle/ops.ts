@@ -2738,6 +2738,7 @@ export class StyleInstance
       flowNameStr,
     );
     let isFirstTime = true;
+    const previousColumns: Element[] = [];
 
     const layoutColumns = () => {
       this.currentLayoutPosition = this.restoreLayoutPosition(
@@ -2745,10 +2746,8 @@ export class StyleInstance
         encounteredFlowChunkCountAtContainerStart,
       );
       restoreFormattingContextStates(formattingContextStatesAtContainerStart);
-      if (!isFirstTime) {
-        for (const fc of formattingContextStatesAtContainerStart.keys()) {
-          fc.keepFragments?.(page.hrefHandler);
-        }
+      for (const fc of formattingContextStatesAtContainerStart.keys()) {
+        fc.keepFragments?.(previousColumns, page.hrefHandler);
       }
       return this.layoutFlowColumns(
         page,
@@ -2764,6 +2763,7 @@ export class StyleInstance
         isFirstTime,
       ).thenAsync((columns) => {
         if (columns) {
+          previousColumns.push(...columns.map((column) => column.element));
           return Task.newResult({
             columns,
             position: this.currentLayoutPosition,
