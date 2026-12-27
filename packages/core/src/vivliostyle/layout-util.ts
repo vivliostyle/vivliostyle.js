@@ -22,6 +22,60 @@ import * as Task from "./task";
 import * as VtreeImpl from "./vtree";
 import { Vtree } from "./types";
 
+/** States from FormattingContext.saveState() */
+export type FormattingContextStates = Map<Vtree.FormattingContext, any>;
+
+/**
+ * Save the state of a formatting context and those in the positions that it
+ * holds, e.g. a nested table broken in a broken table cell. (Issue #2313)
+ */
+export function saveFormattingContextState(
+  formattingContext: Vtree.FormattingContext,
+  states: FormattingContextStates,
+): void {
+  if (!states.has(formattingContext)) {
+    states.set(formattingContext, formattingContext.saveState());
+    for (const chunkPosition of formattingContext.getStateChunkPositions?.() ??
+      []) {
+      saveStatesInChunkPosition(chunkPosition, states);
+    }
+  }
+}
+
+export function saveStatesInNodePosition(
+  nodePosition: Vtree.NodePosition,
+  states: FormattingContextStates,
+): void {
+  for (const nodePositionStep of nodePosition.steps) {
+    let step: Vtree.NodePositionStep | null = nodePositionStep;
+    for (; step; step = step.shadowSibling) {
+      if (step.formattingContext) {
+        saveFormattingContextState(step.formattingContext, states);
+      }
+    }
+  }
+}
+
+export function saveStatesInChunkPosition(
+  chunkPosition: Vtree.ChunkPosition,
+  states: FormattingContextStates,
+): void {
+  saveStatesInNodePosition(chunkPosition.primary, states);
+  for (const floatPosition of chunkPosition.floats ?? []) {
+    saveStatesInNodePosition(floatPosition, states);
+  }
+}
+
+export function restoreFormattingContextStates(
+  states: FormattingContextStates,
+): void {
+  for (const [formattingContext, state] of states) {
+    if (state !== undefined) {
+      formattingContext.restoreState(state);
+    }
+  }
+}
+
 export type LayoutIteratorState = {
   nodeContext: Vtree.NodeContext | null;
   atUnforcedBreak: boolean;
