@@ -2506,6 +2506,11 @@ module.exports = [
           "Cells with rowspan that end in a row without cells (Issue #2916)",
       },
       {
+        file: "table/empty-row-after-divided-cells.html",
+        title:
+          "Rows with a rowspan that ends in a row without cells, and other tall cells (Issue #2947)",
+      },
+      {
         file: "table/header-more-columns.html",
         title:
           "Divided tables whose header has more columns than the rows (Issue #2884)",

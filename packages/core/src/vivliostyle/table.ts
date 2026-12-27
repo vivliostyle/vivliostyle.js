@@ -242,35 +242,10 @@ export class BetweenTableRowBreakPosition
     // because finishBreak for between-row breaks only saves break positions
     // for row-spanning cells. An InsideTableRowBreakPosition should be used
     // instead. (Issue #1663)
-    if (this.hasUnfinishedCells()) {
+    if (this.formattingContext.hasUnfinishedCells(this.getRowIndex())) {
       return null;
     }
     return breakNodeContext;
-  }
-
-  /**
-   * Check if any non-spanning cell in the row has content that wasn't fully
-   * rendered. This happens when page floats (footnotes) reduce available space
-   * during a retry, causing cell content to overflow within the row even though
-   * the row boundary appears acceptable. (Issue #1663)
-   */
-  private hasUnfinishedCells(): boolean {
-    const rowIndex = this.getRowIndex();
-    const allCells = this.formattingContext.getCellsFallingOnRow(rowIndex);
-    for (const cell of allCells) {
-      // Skip row-spanning cells (handled by getAcceptableCellBreakPositions)
-      if (cell.rowIndex + cell.rowSpan - 1 > rowIndex) {
-        continue;
-      }
-      const cellFragment = this.formattingContext.getCellFragmentOfCell(cell);
-      if (cellFragment) {
-        const bp = cellFragment.findAcceptableBreakPosition();
-        if (!cellFragment.pseudoColumn.isLastAfterNodeContext(bp.nodeContext)) {
-          return true;
-        }
-      }
-    }
-    return false;
   }
 
   override getMinBreakPenalty(): number {
@@ -341,6 +316,14 @@ export class InsideTableRowBreakPosition
     if (
       this !== column.breakPositions[0] && // Fix for issue #1458, case 2
       penalty < this.getMinBreakPenalty()
+    ) {
+      return null;
+    }
+    // Without cells in the row, only the rows before it can tell that it is out
+    // of the column. (Issue #2947)
+    if (
+      !this.formattingContext.getRowByIndex(this.rowIndex).cells.length &&
+      this.formattingContext.hasUnfinishedCells(this.rowIndex - 1, false)
     ) {
       return null;
     }
@@ -696,6 +679,34 @@ export class TableFormattingContext
     return this.getCellsFallingOnRow(rowIndex).filter(
       (cell) => cell.rowIndex + cell.rowSpan - 1 > rowIndex,
     );
+  }
+
+  /**
+   * Check if any cell that ends in the row has content that wasn't fully
+   * rendered. This happens when page floats (footnotes) reduce available space
+   * during a retry, causing cell content to overflow within the row even though
+   * the row boundary appears acceptable. (Issue #1663) If the row has no cells,
+   * the cells of the last row before it that has cells are checked.
+   * @param allowOverflow whether a cell with all its content out of the column
+   *     counts as finished
+   */
+  hasUnfinishedCells(rowIndex: number, allowOverflow = true): boolean {
+    // All cells that fall on rows without cells fall on the row before them, too.
+    let i = rowIndex;
+    while (i > 0 && !this.getRowByIndex(i).cells.length) {
+      i--;
+    }
+    return this.getCellsFallingOnRow(i).some((cell) => {
+      const cellFragment = this.getCellFragmentOfCell(cell);
+      if (cell.rowIndex + cell.rowSpan - 1 > rowIndex || !cellFragment) {
+        return false;
+      }
+      const { nodeContext } = cellFragment.findAcceptableBreakPosition();
+      return (
+        (!allowOverflow && nodeContext.overflow) ||
+        !cellFragment.pseudoColumn.isLastAfterNodeContext(nodeContext)
+      );
+    });
   }
 
   getCellFragmentOfCell(cell: TableCell): TableCellFragment {
