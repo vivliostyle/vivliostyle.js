@@ -2503,6 +2503,10 @@ module.exports = [
         title: "Divided table row below a page float (Issue #2882)",
       },
       {
+        file: "table/caption-of-page-float-table.html",
+        title: "Captions of tables that are page floats (Issue #2927)",
+      },
+      {
         file: "table/tall-header.html",
         title: "Tables with a tall header (Issue #2890)",
       },

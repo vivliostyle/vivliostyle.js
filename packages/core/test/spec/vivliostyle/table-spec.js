@@ -171,6 +171,37 @@ describe("table", function () {
     expect(root.childNodes.length).toBe(0);
   });
 
+  it("lays out a table that is a page float as a table (Issue #2927)", function () {
+    const root = document.createElement("table");
+    const caption = root.appendChild(document.createElement("caption"));
+    const context = new table.TableFormattingContext(null, root);
+    const column = Object.create(layout.Column.prototype);
+    column.isFloat = true;
+    column.layoutConstraint = { allowLayout: () => true };
+    spyOn(column, "layoutFloatOrFootnote").and.returnValue(
+      task.newResult(null),
+    );
+    const strategy = new table.EntireTableLayoutStrategy(context, column);
+    const start = (element, parent, display) => {
+      const nodeContext = new vtree.NodeContext(element, parent, 0, context);
+      nodeContext.viewNode = element;
+      nodeContext.display = display;
+      nodeContext.inline = false;
+      nodeContext.floatSide = "top";
+      nodeContext.floatReference = "page";
+      strategy.startNonInlineElementNode({
+        nodeContext,
+        leadingEdgeContexts: [],
+      });
+      return nodeContext;
+    };
+    const tableContext = start(root, null, "table");
+    expect(column.layoutFloatOrFootnote).not.toHaveBeenCalled();
+
+    start(caption, tableContext, "table-caption");
+    expect(column.layoutFloatOrFootnote).toHaveBeenCalledTimes(1);
+  });
+
   describe("nested tables in the first layout of a table", function () {
     let nestedTable, strategy;
 
@@ -432,6 +463,7 @@ describe("table", function () {
       tableContext.sourceNode = sourceTable;
       strategy = new table.EntireTableLayoutStrategy(formattingContext, {
         layoutConstraint: { allowLayout: () => true },
+        asFloatNodeContext: () => null,
       });
     });
 

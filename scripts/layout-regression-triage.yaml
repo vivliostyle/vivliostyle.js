@@ -3775,6 +3775,27 @@
     - 4
     - 5
     - 6
+- id: "0539"
+  category: Table
+  title: "Captions of tables that are page floats (Issue #2927)"
+  file: table/caption-of-page-float-table.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2931 (Issue #2927)"
+  approvedViewer: https://vivliostyle-git-fix-bottom-caption-page-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/caption-of-page-float-table.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/caption-of-page-float-table.html&zoom=1&spread=false
+  pageCountActual: 7
+  pageCountBaseline: 9
+  diffPages:
+    - 3
+    - 5
+    - 6
+    - 7
 - id: "0540"
   category: Table
   title: "Forced page breaks in tables in two columns (Issue #2904)"
@@ -4432,3 +4453,35 @@
     - 2
     - 3
     - 4
+- id: "0778"
+  category: Repeating elements
+  title: "Page floats with repeating elements (PR #323)"
+  file: repeating_elements/repeating_page_floats.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Headers are now repeated in all parts of tables that are page floats (PR #2931, Issue #2927)"
+  approvedViewer: https://vivliostyle-git-fix-bottom-caption-page-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/repeating_elements/repeating_page_floats.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/repeating_elements/repeating_page_floats.html&zoom=1&spread=false
+  diffPages:
+    - 2
+- id: "0779"
+  category: Repeating elements
+  title: "Page floats with repeating elements (vertical writing-mode, PR #323)"
+  file: repeating_elements/repeating_page_floats_vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Headers are now repeated in all parts of tables that are page floats (PR #2931, Issue #2927)"
+  approvedViewer: https://vivliostyle-git-fix-bottom-caption-page-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/repeating_elements/repeating_page_floats_vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/repeating_elements/repeating_page_floats_vertical.html&zoom=1&spread=false
+  diffPages:
+    - 2
