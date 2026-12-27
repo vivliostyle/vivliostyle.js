@@ -2660,6 +2660,10 @@ module.exports = [
         title: "text-overflow and unicode-bidi on table cells (Issue #2619)",
       },
       {
+        file: "table/row-after-nested-table-header.html",
+        title: "Rows after a nested table with a repeated header (Issue #2919)",
+      },
+      {
         file: "table/float-after-repeated-header.html",
         title: "Floats after repeated headers and footers (Issue #2833)",
       },

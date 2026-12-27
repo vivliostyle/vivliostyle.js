@@ -662,28 +662,29 @@ export class TableFormattingContext
     return null;
   }
 
+  /**
+   * The offsets for the cells of a row: the cells of any column can make the
+   * rows before it higher. (Issue #2919)
+   */
   collectElementsOffsetOfUpperCells(position: {
     rowIndex: number;
     columnIndex: number;
   }): RepetitiveElement.ElementsOffset[] {
-    const collected: TableCellFragment[] = [];
-    return this.slots.reduce((repetitiveElements, row, index) => {
-      if (index >= position.rowIndex) {
-        return repetitiveElements;
-      }
-      const cellFragment =
-        row[position.columnIndex] &&
-        this.getCellFragmentOfCell(row[position.columnIndex].cell);
-      if (!cellFragment || collected.includes(cellFragment)) {
-        return repetitiveElements;
-      }
-      this.collectElementsOffsetFromColumn(
-        cellFragment.pseudoColumn.getColumn(),
-        repetitiveElements,
-      );
-      collected.push(cellFragment);
-      return repetitiveElements;
-    }, [] as RepetitiveElement.ElementsOffset[]);
+    const { rowIndex } = position;
+    const elementsInColumn: RepetitiveElement.ElementsOffset[][] = [];
+    this.cellFragments.slice(0, rowIndex).forEach((cellFragments, i) => {
+      cellFragments.forEach((cellFragment, j) => {
+        const cell = this.rows[i].cells[j];
+        // Not for cells beside the row
+        if (i + cell.rowSpan <= rowIndex) {
+          this.collectElementsOffsetFromColumn(
+            cellFragment.pseudoColumn.getColumn(),
+            (elementsInColumn[cell.anchorColumnIndex] ??= []),
+          );
+        }
+      });
+    });
+    return [new ElementsOffsetOfTableCell(elementsInColumn)];
   }
 
   collectElementsOffsetOfHighestColumn(): RepetitiveElement.ElementsOffset[] {

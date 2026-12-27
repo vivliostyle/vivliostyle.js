@@ -18,6 +18,7 @@
 import * as task from "../../../src/vivliostyle/task";
 import * as layout from "../../../src/vivliostyle/layout";
 import * as layoutHelper from "../../../src/vivliostyle/layout-helper";
+import * as breakPosition from "../../../src/vivliostyle/break-position";
 import * as table from "../../../src/vivliostyle/table";
 import * as vtree from "../../../src/vivliostyle/vtree";
 
@@ -369,6 +370,48 @@ describe("table", function () {
     expect(
       context.getCellsFallingOnRow(2).map((c) => c.anchorColumnIndex),
     ).toEqual([0, 1]);
+  });
+
+  it("counts the headers of nested tables in all cells above a row (Issue #2919)", function () {
+    const context = new table.TableFormattingContext(
+      null,
+      document.createElement("table"),
+    );
+    const addCell = (rowIndex, columnIndex, rowSpan, headerHeight) => {
+      const td = document.createElement("td");
+      td.rowSpan = rowSpan;
+      context.addCell(rowIndex, columnIndex, td);
+      const offset = {
+        calculateOffset: () => headerHeight,
+        calculateMinimumOffset: () => 0,
+      };
+      const constraint = {
+        flagmentLayoutConstraintType: "RepetitiveElementsOwner",
+        getRepetitiveElements: () => offset,
+      };
+      const column = {
+        fragmentLayoutConstraints: headerHeight ? [constraint] : [],
+      };
+      context.addCellFragment(rowIndex, columnIndex, {
+        pseudoColumn: { getColumn: () => column },
+      });
+    };
+    addCell(0, 0, 1, 0);
+    addCell(0, 1, 1, 20);
+    addCell(0, 2, 1, 30);
+    addCell(0, 3, 2, 50);
+    addCell(1, 0, 1, 0);
+    addCell(2, 0, 1, 0);
+
+    const calculateOffset = (rowIndex) =>
+      breakPosition.calculateOffset(
+        null,
+        context.collectElementsOffsetOfUpperCells({ rowIndex, columnIndex: 0 }),
+      ).current;
+    expect(calculateOffset(0)).toBe(0);
+    // The cell that spans the second row is beside it.
+    expect(calculateOffset(1)).toBe(30);
+    expect(calculateOffset(2)).toBe(50);
   });
 
   describe("displayTableHeadersAndFootersAsRowGroups", function () {
