@@ -157,5 +157,28 @@ describe("net", function () {
         return adapt_task.newResult(true);
       });
     });
+
+    for (const [name, attribute] of [
+      ["object", "data"],
+      ["embed", "src"],
+    ]) {
+      it(`does not wait for a missing file of an ${name} element (Issue #2788)`, function (done) {
+        const elem = document.createElement(name);
+        elem.setAttribute(attribute, "/no-such-file.html");
+        document.body.appendChild(elem);
+        adapt_task.start(function () {
+          adapt_net
+            .loadElement(elem)
+            .get()
+            .then(function (type) {
+              // Browsers may report it as loaded.
+              expect(["load", "error"]).toContain(type);
+              elem.remove();
+              done();
+            });
+          return adapt_task.newResult(true);
+        });
+      });
+    }
   });
 });

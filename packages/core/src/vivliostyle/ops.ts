@@ -2328,6 +2328,7 @@ export class StyleInstance
                   } else {
                     // go to the next element in the flow
                     removedIndices.push(index);
+                    column.pageBreakType ??= column.pageBreakTypeInCells;
                     if (newPosition || lastAfterPosition) {
                       // did not fit completely
                       selected.chunkPosition = newPosition || lastAfterPosition;
@@ -3968,6 +3969,7 @@ export class StyleInstance
             // Restore formatting context states on page-level retry
             // (Issue #1663)
             restoreFormattingContextStates(savedPageFCStates);
+            this.pageBreaks = {};
             // The values of string() and element() evaluated for the
             // discarded attempt, e.g. from a heading that moves to the next
             // page, must be evaluated again for the margin boxes (#2315).

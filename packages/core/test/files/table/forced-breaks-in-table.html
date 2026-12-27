@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Forced breaks in tables (Issue #2904)</title>
+    <style>
+      @page {
+        size: 300px 260px;
+        margin: 30px 20px;
+        @top-center {
+          content: "Page " counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid;
+        padding: 2px 6px;
+        vertical-align: top;
+      }
+      .groups tbody,
+      .before {
+        break-before: page;
+      }
+      .after {
+        break-after: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Page 1. Each row group is on its own page.</p>
+    <table class="groups">
+      <tbody><tr><td>Page 2</td></tr><tr><td>Page 2</td></tr></tbody>
+      <tbody><tr><td>Page 3</td></tr></tbody>
+    </table>
+    <p>Page 3. No break between the header and the first row.</p>
+    <table class="groups">
+      <thead><tr><th>Header</th></tr></thead>
+      <tbody><tr><td>Page 3</td></tr></tbody>
+      <tbody><tr><td>Page 4</td></tr></tbody>
+    </table>
+    <p>Page 4. Breaks after row groups, also after the table.</p>
+    <table>
+      <tbody class="after"><tr><td>Page 4</td></tr></tbody>
+      <tbody class="after"><tr><td>Page 5</td></tr></tbody>
+    </table>
+    <p>Page 6. Breaks in cells.</p>
+    <table>
+      <tr>
+        <td><p>Page 6</p><p class="before">Page 7</p></td>
+        <td>Page 6</td>
+      </tr>
+      <tr>
+        <td>Page 7</td>
+        <td><p class="after">Page 7</p><p>Page 8</p></td>
+      </tr>
+      <tr><td>Page 8</td><td>Page 8</td></tr>
+    </table>
+    <p>Page 8. Breaks in a table in a cell.</p>
+    <table>
+      <tr>
+        <td>
+          Page 8
+          <table class="groups">
+            <tbody><tr><td>Page 9</td></tr></tbody>
+            <tbody><tr><td>Page 10</td></tr></tbody>
+          </table>
+        </td>
+        <td>Page 8</td>
+      </tr>
+    </table>
+    <p>Page 10</p>
+  </body>
+</html>
