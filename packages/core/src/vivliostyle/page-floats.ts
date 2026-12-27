@@ -1013,7 +1013,8 @@ export abstract class PageFloatLayoutContext
         (c) =>
           c.float.getOrder() < order &&
           !float.isAllowedToPrecede(c.float) &&
-          (!this.state.floatsOfNextPage.has(c.float.getId()) ||
+          (!("footnotePolicy" in float) ||
+            !this.state.floatsOfNextPage.has(c.float.getId()) ||
             !!this.findPageFloatFragment(c.float)),
       );
     if (hasPrecedingFloatsDeferredToNext) {

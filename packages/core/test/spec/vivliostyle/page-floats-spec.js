@@ -1965,7 +1965,24 @@ describe("page-floats", function () {
           false,
         );
 
+        // Only for footnotes
         const continuation = new PageFloatContinuation(footnotes[0], {});
+        context.removeFloatDeferredToNext(footnotes[1]);
+        context.deferPageFloat(continuation);
+        const pageFloat = new PageFloat(
+          dummyNodePosition(),
+          FloatReference.COLUMN,
+          "block-start",
+          null,
+          "body",
+        );
+        context.addPageFloat(pageFloat);
+        expect(
+          [footnotes[1], pageFloat].map((float) =>
+            context.hasPrecedingFloatsDeferredToNext(float),
+          ),
+        ).toEqual([false, true]);
+
         context.addPageFloatFragment(
           new PageFloatFragment(
             footnotes[0].floatReference,
@@ -1976,7 +1993,6 @@ describe("page-floats", function () {
             true,
           ),
         );
-        context.deferPageFloat(continuation);
         expect(context.hasPrecedingFloatsDeferredToNext(footnotes[1])).toBe(
           true,
         );
