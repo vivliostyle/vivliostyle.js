@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Footnote after long text in a nested table (Issue #2925)</title>
+    <style>
+      @page {
+        size: 340px 260px;
+        margin: 30px 20px;
+        @top-center {
+          content: "Page " counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        border: 1px solid;
+        padding: 2px 6px;
+        vertical-align: top;
+      }
+      .footnote {
+        float: footnote;
+        font-size: 11px;
+        line-height: 14px;
+      }
+      .policy-line {
+        break-before: page;
+      }
+      .policy-line .footnote {
+        footnote-policy: line;
+      }
+    </style>
+  </head>
+  <body>
+    <p>All lines are there. The notes are on the pages of their calls.</p>
+    <table class="policy-auto">
+      <tr>
+        <td>
+          <table>
+            <tr>
+              <td>
+                Line 1<br />
+                Line 2<br />
+                Line 3<br />
+                Line 4<br />
+                Line 5<br />
+                Line 6<br />
+                Line 7<br />
+                Line 8<br />
+                Line 9<br />
+                Line 10<br />
+                Line 11<br />
+                Line 12<br />
+                Line 13<br />
+                Line 14
+                <p>Paragraph<span class="footnote">Note 1</span></p>
+                <p>Last line</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+    <p>The end of the first part</p>
+    <table class="policy-line">
+      <tr>
+        <td>
+          <table>
+            <tr>
+              <td>
+                Line 1<br />
+                Line 2<br />
+                Line 3<br />
+                Line 4<br />
+                Line 5<br />
+                Line 6<br />
+                Line 7<br />
+                Line 8<br />
+                Line 9
+                <p>Paragraph<span class="footnote">Note 2</span></p>
+                <p>Last line</p>
+              </td>
+              <td>
+                Text 1<br />
+                Text 2<br />
+                Text 3<br />
+                Text 4<br />
+                Text 5<br />
+                Text 6<br />
+                Text 7<br />
+                Text 8<br />
+                Text 9<br />
+                Text 10<br />
+                Text 11<br />
+                Text 12
+                <p>Paragraph<span class="footnote">Note 3</span></p>
+                <p>Last text</p>
+              </td>
+            </tr>
+            <tr>
+              <td>Row 2</td>
+              <td>Text</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+    <p>The end</p>
+  </body>
+</html>

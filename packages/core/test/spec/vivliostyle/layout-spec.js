@@ -1033,6 +1033,46 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#layoutPageFloat at a footnote past the page end (Issue #2925)", function () {
+    function layOutFootnote(stopAtOverflow) {
+      const call = document.createElement("span");
+      const nodeContext = new adapt_vtree.NodeContext(call, null, 0);
+      nodeContext.floatSide = "footnote";
+      nodeContext.viewNode = call;
+      const nodeContextAfter = nodeContext.copy();
+      nodeContextAfter.after = true;
+      const pageFloatLayoutContext = jasmine.createSpyObj("context", {
+        findPageFloatByNodePosition: {},
+        findPageFloatFragment: null,
+        hasPrecedingFloatsDeferredToNext: false,
+        isForbidden: false,
+        markPageFloatAnchorSeen: undefined,
+        registerPageFloatAnchor: undefined,
+      });
+      pageFloatLayoutContext.getPageFloatLayoutContext = () =>
+        pageFloatLayoutContext;
+      pageFloatLayoutContext.container = {};
+      pageFloatLayoutContext.floatFragments = [];
+      const column = Object.create(adapt_layout.Column.prototype);
+      Object.assign(column, {
+        stopAtOverflow,
+        pageFloatLayoutContext,
+        nodeContextOverflowingDueToRepetitiveElements: nodeContext,
+        setFloatAnchorViewNode: () => nodeContextAfter,
+      });
+      return { result: column.layoutPageFloat(nodeContext), nodeContextAfter };
+    }
+
+    it("goes on with the content of a table cell", function () {
+      const { result, nodeContextAfter } = layOutFootnote(false);
+      expect(result.get()).toBe(nodeContextAfter);
+    });
+
+    it("stops elsewhere", function () {
+      expect(layOutFootnote(true).result.get()).toBe(null);
+    });
+  });
+
   describe("adapt_layout.resolveHyphenateCharacter", function () {
     it("returns a value of `hyphenateCharacter` in the nodeContext.", function () {
       expect(

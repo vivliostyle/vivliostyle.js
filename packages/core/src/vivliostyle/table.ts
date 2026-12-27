@@ -946,11 +946,14 @@ function skipNestedTable(
     return column
       .buildDeepElementView(nodeContext)
       .thenAsync((nodeContextAfter) => {
-        if (!nodeContextAfter) {
+        if (nodeContextAfter?.sourceNode !== nodeContext.sourceNode) {
           // Stopped at a footnote or page float, for which the page is laid out
-          // again. Continue after the nested table.
+          // again, or at a footnote call that is not allowed on this page.
+          // Continue after the nested table.
+          const overflow = !!nodeContextAfter?.overflow;
           nodeContextAfter = nodeContext.modify();
           nodeContextAfter.after = true;
+          nodeContextAfter.overflow = overflow;
         }
         state.nodeContext = nodeContextAfter;
         return Task.newResult(true);
@@ -1012,7 +1015,10 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     const formattingContext = this.formattingContext;
     const r = skipNestedTable(state, formattingContext, this.column);
     if (r) {
-      return r;
+      return r.thenAsync((cont) => {
+        this.violatesLayoutConstraint ||= state.nodeContext.overflow;
+        return Task.newResult(cont);
+      });
     }
     this.postLayoutBlockContents(state);
     const nodeContext = state.nodeContext;

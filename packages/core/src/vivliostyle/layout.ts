@@ -4054,6 +4054,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
         return Task.newResult(nodeContextAfter as Vtree.NodeContext);
       } else if (this.nodeContextOverflowingDueToRepetitiveElements) {
+        // Go on in a table cell, whose layout does not stop at the page end:
+        // without the content that follows, the row would be taken as complete.
+        // (Issue #2925)
+        if (!this.stopAtOverflow) {
+          context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
+          return Task.newResult(nodeContextAfter as Vtree.NodeContext);
+        }
         return Task.newResult(null);
       } else {
         const getFootnoteEdgeFromViewNode = (viewNode: Node | null): number => {
