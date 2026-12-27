@@ -3528,6 +3528,10 @@ module.exports = [
         title: "Order of footnotes in a divided table row (Issue #2935)",
       },
       {
+        file: "footnotes/footnote-in-cell-cross-reference.html",
+        title: "Footnotes in a divided cell after a cross-reference (Issue #2954)",
+      },
+      {
         file: "footnotes/footnote-marker-with-float.html",
         title: "Footnote marker with float:left overflow (Issue #1956)",
       },
