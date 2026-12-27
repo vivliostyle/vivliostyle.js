@@ -2052,42 +2052,6 @@ export class StyleInstance
     const pageFloatLayoutContext = column.pageFloatLayoutContext;
     const deferredFloats =
       pageFloatLayoutContext.getDeferredPageFloatContinuations();
-    const inCounterResolveScope =
-      this.counterStore.currentPageCountersStack.length > 0;
-
-    // Prevent deferred page floats from appearing in the preceding pages,
-    // e.g., during re-layout the TOC page with target-counter() referencing
-    // later sections containing page floats. (Issue #681)
-    const checkPageFloatForLaterPage = (
-      float: PageFloats.PageFloat,
-    ): boolean => {
-      if (!inCounterResolveScope) {
-        return false;
-      }
-      // FIXME: This check is incomplete when float-reference is other than "page".
-      // so give up for now to prevent another problem (Issue #962, #1273).
-      if (float.floatReference !== PageFloats.FloatReference.PAGE) {
-        return false;
-      }
-      const pageStartPos =
-        this.layoutPositionAtPageStart?.flowPositions?.body || null;
-      const pageStartOffsetFromBody = pageStartPos
-        ? this.getConsumedOffset(pageStartPos)
-        : Number.NaN;
-      const pageStartOffset = isFinite(pageStartOffsetFromBody)
-        ? pageStartOffsetFromBody
-        : this.getPageStartOffset(this.layoutPositionAtPageStart, true);
-      const deferredFloatOffset = this.xmldoc.getNodeOffset(
-        float.nodePosition.steps[0].node,
-        0,
-        false,
-      );
-      return (
-        deferredFloatOffset != null &&
-        isFinite(pageStartOffset) &&
-        deferredFloatOffset > pageStartOffset
-      );
-    };
 
     const frame = Task.newFrame<boolean>("layoutDeferredPageFloats");
     let invalidated = false;
@@ -2104,13 +2068,6 @@ export class StyleInstance
         if (hasFloatWithoutSpace && !("footnotePolicy" in float)) {
           // Only footnotes can be placed before a preceding float.
           loopFrame.continueLoop();
-          return;
-        }
-
-        // Prevent deferred page floats from appearing in the preceding pages
-        // (Issue #681)
-        if (checkPageFloatForLaterPage(float)) {
-          loopFrame.breakLoop();
           return;
         }
 
