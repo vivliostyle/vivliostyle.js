@@ -1913,13 +1913,23 @@ describe("page-floats", function () {
         context.isAnchorAlreadyAppeared.and.callFake(
           (floatId) => floatId !== footnotes[0].getId(),
         );
+        const deferredFootnotes = () =>
+          context
+            .getPageFloatContinuationsDeferredToNext()
+            .map((c) => footnotes.indexOf(c.float))
+            .filter((i) => i >= 0);
+        context.validate();
         context.finish();
 
         expect(context.isInvalidated()).toBe(true);
-        expect(context.getPageFloatContinuationsDeferredToNext()).toEqual([]);
-        expect(context.hasPrecedingFloatsDeferredToNext(footnotes[1])).toBe(
-          false,
-        );
+        // They are not lost if their calls are not laid out again, e.g. in a
+        // page float that stays on the page.
+        expect(deferredFootnotes()).toEqual([1, 2]);
+        expect(
+          footnotes.map((footnote) =>
+            context.hasPrecedingFloatsDeferredToNext(footnote),
+          ),
+        ).toEqual([false, false, true]);
 
         // Not again, if there is no space for them
         context.validate();
@@ -1928,12 +1938,48 @@ describe("page-floats", function () {
         );
         context.finish();
         expect(context.isInvalidated()).toBe(false);
-        expect(
-          context
-            .getPageFloatContinuationsDeferredToNext()
-            .map((c) => footnotes.indexOf(c.float))
-            .filter((i) => i >= 0),
-        ).toEqual([1, 2]);
+        expect(deferredFootnotes()).toEqual([1, 2]);
+      });
+
+      it("keeps footnotes after a footnote that has moved back to this page and is divided (Issue #2935)", function () {
+        const footnotes = [1, 2].map(() => {
+          const footnote = new PageFloat(
+            dummyNodePosition(),
+            FloatReference.COLUMN,
+            "footnote",
+            null,
+            "body",
+          );
+          footnote.footnotePolicy = null;
+          context.addPageFloat(footnote);
+          context.deferPageFloat(new PageFloatContinuation(footnote, {}));
+          return footnote;
+        });
+        context.removeFloatDeferredToNext(float3);
+        context.isAnchorAlreadyAppeared.and.callFake(
+          (floatId) => floatId !== footnotes[0].getId(),
+        );
+        context.validate();
+        context.finish();
+        expect(context.hasPrecedingFloatsDeferredToNext(footnotes[1])).toBe(
+          false,
+        );
+
+        const continuation = new PageFloatContinuation(footnotes[0], {});
+        context.addPageFloatFragment(
+          new PageFloatFragment(
+            footnotes[0].floatReference,
+            "footnote",
+            null,
+            [continuation],
+            { getOuterRect: () => ({}) },
+            true,
+          ),
+        );
+        context.deferPageFloat(continuation);
+        expect(context.hasPrecedingFloatsDeferredToNext(footnotes[1])).toBe(
+          true,
+        );
       });
 
       it("does not retry a footnote after a page float that it can precede (Issue #2935)", function () {

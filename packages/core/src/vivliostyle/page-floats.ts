@@ -1013,7 +1013,8 @@ export abstract class PageFloatLayoutContext
         (c) =>
           c.float.getOrder() < order &&
           !float.isAllowedToPrecede(c.float) &&
-          !this.state.floatsOfNextPage.has(c.float.getId()),
+          (!this.state.floatsOfNextPage.has(c.float.getId()) ||
+            !!this.findPageFloatFragment(c.float)),
       );
     if (hasPrecedingFloatsDeferredToNext) {
       return true;
@@ -1884,25 +1885,18 @@ export class AttachedPageFloatLayoutContext
    * before. (Issue #2935)
    */
   private retryFootnotesAfter(floatsOfNextPage: PageFloat[]): boolean {
-    let retry = false;
-    this.state.floatsDeferredToNext
-      .map((c) => c.float)
-      .sort((f1, f2) => f1.getOrder() - f2.getOrder())
-      .forEach((float) => {
-        if (
-          "footnotePolicy" in float &&
-          floatsOfNextPage.some(
-            (f) =>
-              f.getOrder() < float.getOrder() && !float.isAllowedToPrecede(f),
-          ) &&
-          !this.isForbidden(float) &&
-          !this.findPageFloatFragment(float) &&
-          !this.hasPrecedingFloatsDeferredToNext(float)
-        ) {
-          this.removeFloatDeferredToNext(float);
-          retry = true;
-        }
-      });
+    // They stay deferred until they are placed.
+    const retry = this.state.floatsDeferredToNext.some(
+      ({ float }) =>
+        "footnotePolicy" in float &&
+        floatsOfNextPage.some(
+          (f) =>
+            f.getOrder() < float.getOrder() && !float.isAllowedToPrecede(f),
+        ) &&
+        !this.isForbidden(float) &&
+        !this.findPageFloatFragment(float) &&
+        !this.hasPrecedingFloatsDeferredToNext(float),
+    );
     if (retry) {
       this.invalidate();
     }
