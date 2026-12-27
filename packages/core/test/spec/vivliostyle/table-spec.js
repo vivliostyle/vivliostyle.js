@@ -77,6 +77,43 @@ describe("table", function () {
     });
   });
 
+  describe("nested tables in the first layout of a table", function () {
+    function skipNestedTable(nodeContextAfter) {
+      const context = new table.TableFormattingContext(
+        null,
+        document.createElement("table"),
+      );
+      const nestedTable = document.createElement("table");
+      const nodeContext = new vtree.NodeContext(
+        nestedTable,
+        null,
+        0,
+        new table.TableFormattingContext(null, nestedTable),
+      );
+      nodeContext.viewNode = nestedTable;
+      nodeContext.display = "table";
+      nodeContext.inline = false;
+      const strategy = new table.EntireTableLayoutStrategy(context, {
+        buildDeepElementView: () => task.newResult(nodeContextAfter),
+      });
+      const state = { nodeContext };
+      strategy.startNonInlineElementNode(state);
+      return state.nodeContext;
+    }
+
+    it("continue after the nested table", function () {
+      const nodeContextAfter = {};
+      expect(skipNestedTable(nodeContextAfter)).toBe(nodeContextAfter);
+    });
+
+    it("continue after the nested table if its layout stops at a footnote (Issue #2908)", function () {
+      const nodeContext = skipNestedTable(null);
+      expect(nodeContext.sourceNode.localName).toBe("table");
+      expect(nodeContext.viewNode).toBe(nodeContext.sourceNode);
+      expect(nodeContext.after).toBe(true);
+    });
+  });
+
   describe("row overflow from cell layout constraints", function () {
     var formattingContext, column, strategy, rowContext, checkPoint, cell;
     var cellFragment;

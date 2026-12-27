@@ -3455,6 +3455,10 @@ module.exports = [
         title: "Footnote area max-block-size vertical (Issue #1878)",
       },
       {
+        file: "footnotes/footnote-in-nested-table.html",
+        title: "Footnotes and page floats in nested tables (Issue #2908)",
+      },
+      {
         file: "footnotes/footnote-marker-with-float.html",
         title: "Footnote marker with float:left overflow (Issue #1956)",
       },
