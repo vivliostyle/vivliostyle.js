@@ -138,4 +138,102 @@ describe("repetitive-element", function () {
       header.remove();
     });
   });
+
+  describe("positions in pseudo-elements (Issue #2959)", function () {
+    let owner, elements;
+
+    beforeEach(function () {
+      owner = document.createElement("div");
+      owner.innerHTML =
+        "<p></p><table><tr><td></td></tr><tr><td></td></tr></table>";
+      const rows = owner.querySelectorAll("tr");
+      elements = new repetitiveElement.RepetitiveElements(
+        false,
+        owner.querySelector("table"),
+      );
+      elements.lastContentSourceNode = rows[1];
+      // Measured by updateHeight() in a layout
+      elements.footerHeight = 20;
+      elements.footerNodePosition = {};
+    });
+
+    // The source node of a pseudo-element is not in the document.
+    const createPosition = (name, shadowOwner, after, inText = false) => {
+      const element = document.createElement("span");
+      element.setAttribute("data-adapt-pseudo", name);
+      element.textContent = "text";
+      return {
+        sourceNode: inText ? element.firstChild : element,
+        shadowContext: { owner: shadowOwner, parentShadow: null },
+        after,
+      };
+    };
+
+    function expectPosition(shadowOwner, name, offset, isAfterLastContent) {
+      for (const after of [false, true]) {
+        for (const inText of [false, true]) {
+          const position = createPosition(name, shadowOwner, after, inText);
+          expect(elements.calculateOffset(position)).toBe(offset);
+          expect(elements.isAfterLastContent(position)).toBe(
+            isAfterLastContent,
+          );
+        }
+      }
+    }
+
+    it("are in the table if the element is in it", function () {
+      const [first, last] = owner.querySelectorAll("td");
+      for (const element of [first, last, first.parentNode]) {
+        expectPosition(element, "before", 20, false);
+        expectPosition(element, "after", 20, false);
+      }
+    });
+
+    it("are in the table if they belong to the table", function () {
+      const table = owner.querySelector("table");
+      expectPosition(table, "before", 20, false);
+      expectPosition(table, "after", 20, true);
+    });
+
+    it("are before or after the table if they belong to an ancestor", function () {
+      expectPosition(owner, "before", 0, false);
+      expectPosition(owner, "after", 20, true);
+    });
+
+    it("are around the table in a box that contains the content of an ancestor", function () {
+      // e.g. the box in a table cell that contains a nested table
+      const box = document.createElement("div");
+      const createBoxPosition = (after) => ({
+        sourceNode: box,
+        shadowContext: { owner, parentShadow: null },
+        after,
+      });
+      expect(elements.calculateOffset(createBoxPosition(false))).toBe(0);
+      expect(elements.calculateOffset(createBoxPosition(true))).toBe(20);
+      expect(elements.isAfterLastContent(createBoxPosition(false))).toBe(false);
+      expect(elements.isAfterLastContent(createBoxPosition(true))).toBe(true);
+    });
+
+    it("are not in the table if the element is before it", function () {
+      expectPosition(owner.querySelector("p"), "after", 0, false);
+    });
+
+    it("in the same shadow tree as the table are compared in it", function () {
+      const root = document.createElement("div");
+      root.innerHTML = "<p></p><table><tr><td></td></tr></table>";
+      const inShadow = new repetitiveElement.RepetitiveElements(
+        false,
+        root.querySelector("table"),
+      );
+      inShadow.footerHeight = 20;
+      const offsetAt = (selector) =>
+        inShadow.calculateOffset({
+          sourceNode: root.querySelector(selector),
+          shadowContext: { owner, parentShadow: null },
+          after: false,
+        });
+      expect(offsetAt("td")).toBe(20);
+      expect(offsetAt("p")).toBe(0);
+    });
+  });
 });

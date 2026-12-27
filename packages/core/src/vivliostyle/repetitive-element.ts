@@ -113,6 +113,15 @@ export class RepetitiveElementsOwnerFormattingContext
   restoreState(state: any) {}
 }
 
+function getContainingPseudoName(node: Node): string | null {
+  const element = node.nodeType === 1 ? (node as Element) : node.parentElement;
+  return (
+    element
+      ?.closest("[data-adapt-pseudo]")
+      ?.getAttribute("data-adapt-pseudo") ?? null
+  );
+}
+
 export class RepetitiveElements
   implements RepetitiveElement.RepetitiveElements
 {
@@ -461,6 +470,8 @@ export class RepetitiveElements
     const cacheEntry = cache.filter(
       (cache) =>
         cache.nodeContext.sourceNode === nodeContext.sourceNode &&
+        cache.nodeContext.shadowContext?.owner ===
+          nodeContext.shadowContext?.owner &&
         cache.nodeContext.after === nodeContext.after,
     );
     if (cacheEntry.length > 0) {
@@ -477,16 +488,34 @@ export class RepetitiveElements
     nodeContext: Vtree.NodeContext,
     includeChildren: boolean,
   ): boolean {
+    // The source node of e.g. a pseudo-element is not in the document. Its
+    // position is in the element that it belongs to: before or after the
+    // content if it is a pseudo-element. (Issue #2959)
+    let sourceNode = nodeContext.sourceNode;
+    let after = nodeContext.after;
+    for (
+      let shadow = nodeContext.shadowContext;
+      shadow && node?.getRootNode() !== sourceNode.getRootNode();
+      shadow = shadow.parentShadow
+    ) {
+      const pseudoName = getContainingPseudoName(sourceNode);
+      if (pseudoName) {
+        after = pseudoName === "after";
+      }
+      sourceNode = shadow.owner;
+    }
     const parentsOfNode: Node[] = [];
     for (let n: Node | null = node; n; n = n.parentNode) {
-      if (nodeContext.sourceNode === n) {
-        return nodeContext.after;
+      if (sourceNode === n) {
+        return n === node && sourceNode !== nodeContext.sourceNode
+          ? includeChildren
+          : after;
       } else {
         parentsOfNode.push(n);
       }
     }
     for (
-      let currentParent: Node | null = nodeContext.sourceNode;
+      let currentParent: Node | null = sourceNode;
       currentParent;
       currentParent = currentParent.parentNode
     ) {
