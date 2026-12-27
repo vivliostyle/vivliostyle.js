@@ -3393,12 +3393,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     // Create the page float area context without a parent to avoid side
     // effects (children registration, invalidation propagation, etc.).
     // Instead, set outerContext for getParent() navigation so nested page
-    // floats and footnotes can propagate to the region/page level.
-    // (Issue #1675)
+    // floats and footnotes can propagate to the column/region/page level.
+    // (Issue #1675, #2938)
     const pageFloatLayoutContext =
       PageFloats.PageFloatLayoutContext.createDetached(
         this.pageFloatLayoutContext,
-        PageFloats.FloatReference.COLUMN,
         this.pageFloatLayoutContext.flowName,
         float.nodePosition,
       );

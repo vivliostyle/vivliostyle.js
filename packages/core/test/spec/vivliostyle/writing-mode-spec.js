@@ -719,7 +719,6 @@ describe("detached float axes and page-margin alignment", () => {
         spyOn(area, "getPaddingRect").and.returnValue(rect);
         const detached = PageFloats.PageFloatLayoutContext.createDetached(
           outer,
-          PageFloats.FloatReference.COLUMN,
           "body",
           null,
         ).withContainer(area);
