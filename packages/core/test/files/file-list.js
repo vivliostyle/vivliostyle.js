@@ -179,6 +179,10 @@ module.exports = [
           "Absolutely positioned rt at a page break (vertical, Issue #2162)",
       },
       {
+        file: "ruby-text-emphasis/ruby-paragraph-start.html",
+        title: "Ruby on the first line of a paragraph (Issue #2891)",
+      },
+      {
         file: "ruby-text-emphasis/ruby-annotation-line-count.html",
         title: "Ruby annotations are not counted as lines (Issue #2440)",
       },

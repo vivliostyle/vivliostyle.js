@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ruby on the first line of a paragraph (Issue #2891)</title>
+    <style>
+      @page {
+        size: 360px 360px;
+        margin: 40px 50px;
+        background: repeating-linear-gradient(
+            to left,
+            transparent 0 25px,
+            #cde 25px 26px
+          )
+          50px 40px / 260px 280px no-repeat;
+      }
+
+      html {
+        writing-mode: vertical-rl;
+        font: 16px/26px "Hiragino Mincho ProN", "Yu Mincho", serif;
+      }
+
+      body,
+      h1,
+      p,
+      ul {
+        margin: 0;
+        padding: 0;
+      }
+
+      p,
+      ul {
+        orphans: 1;
+        widows: 1;
+      }
+
+      section {
+        break-before: page;
+      }
+
+      h1 {
+        font-size: 1em;
+      }
+
+      ul {
+        list-style: none;
+      }
+
+      .tcy {
+        text-combine-upright: all;
+        line-height: 1;
+      }
+
+      sup {
+        font-size: 60%;
+        line-height: 1;
+      }
+
+      .under {
+        ruby-position: under;
+      }
+
+      .border {
+        border-left: 1px solid;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      だんらくのさいしょのぎょうにルビがあってもぎょうかんはひろがらない。
+    </p>
+<section>
+<h1>1. いちぎょうのだんらく</h1>
+<p>01 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。</p>
+<p>02 つみにはりんごのはこだ。</p>
+<p>03 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。</p>
+<p>04 つみにはりんごのはこだ。</p>
+<p>05 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。</p>
+<p>06 つみにはりんごのはこだ。</p>
+<p>07 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。</p>
+<p>08 つみにはりんごのはこだ。</p>
+<p>09 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。</p>
+<p>10 つみにはりんごのはこだ。</p>
+<p>11 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。</p>
+<p>12 つみにはりんごのはこだ。</p>
+<p>13 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。</p>
+<p>14 つみにはりんごのはこだ。</p>
+<p>15 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。</p>
+<p>16 つみにはりんごのはこだ。</p>
+<p>17 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。</p>
+</section>
+<section>
+<h1>2. にぎょうのだんらく</h1>
+<p>01 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。<br>つみにはりんごの<ruby>はこ<rt>ハコ</rt></ruby>だ。</p>
+<p>02 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。<br>つみにはりんごの<ruby>はこ<rt>ハコ</rt></ruby>だ。</p>
+<p>03 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。<br>つみにはりんごの<ruby>はこ<rt>ハコ</rt></ruby>だ。</p>
+<p>04 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。<br>つみにはりんごの<ruby>はこ<rt>ハコ</rt></ruby>だ。</p>
+<p>05 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。<br>つみにはりんごの<ruby>はこ<rt>ハコ</rt></ruby>だ。</p>
+<p>06 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。<br>つみにはりんごの<ruby>はこ<rt>ハコ</rt></ruby>だ。</p>
+<p>07 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。<br>つみにはりんごの<ruby>はこ<rt>ハコ</rt></ruby>だ。</p>
+<p>08 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。<br>つみにはりんごの<ruby>はこ<rt>ハコ</rt></ruby>だ。</p>
+<p>09 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。<br>つみにはりんごの<ruby>はこ<rt>ハコ</rt></ruby>だ。</p>
+</section>
+<section>
+<h1>3. まえのぎょうのないよう</h1>
+<p>01 すうじの<span class="tcy">12</span>と<sup>1</sup></p>
+<p>02 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。</p>
+<ul>
+<li>03 リスト</li>
+<li>04 <ruby>みなと<rt>ミナト</rt></ruby>のリスト</li>
+</ul>
+<p>05 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。</p>
+<p>06 ひだりの<ruby class="under">ルビ<rt>るび</rt></ruby></p>
+<p>07 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。</p>
+<p class="border">08 せんのあるだんらく</p>
+<p>09 <ruby>みなと<rt>ミナト</rt></ruby>にふねがつく。</p>
+</section>
+  </body>
+</html>
