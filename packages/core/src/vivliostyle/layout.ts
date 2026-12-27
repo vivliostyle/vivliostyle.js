@@ -8082,6 +8082,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   private measure(): GeometryUtil.Band[] {
+    // Also restore the position of the element. (Issue #2965)
+    this.restoreColumnBlockSize();
     Base.setCSSProperty(this.element, "width", `${this.width}px`);
     Base.setCSSProperty(this.element, "height", `${this.height}px`);
     // Use a probe element to measure the content area via
