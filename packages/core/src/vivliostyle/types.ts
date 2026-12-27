@@ -508,6 +508,7 @@ export namespace Layout {
       nodeContext: Vtree.NodeContext | null,
       removeSelf: boolean,
     ): void;
+    isBreakBeforeText(breakPosition: BreakPosition): boolean;
     /**
      * Save the potential breaking position at the edge. Should, in general, save
      * "after" position but only after skipping all of the "before" ones and

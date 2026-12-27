@@ -2700,6 +2700,7 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
             const cellBreakPosition =
               cellFragment.findAcceptableBreakPosition();
             const breakNodeContext = cellBreakPosition.nodeContext;
+            const { breakPosition } = cellBreakPosition;
             const cellNodeContext = cellFragment.cellNodeContext;
             const cellNodePosition = cellNodeContext.toNodePosition();
             const breakChunkPosition = new VtreeImpl.ChunkPosition(
@@ -2733,7 +2734,12 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
                 parent?.replaceChildren();
               }
               pseudoColumn
-                .finishBreak(breakNodeContext, removeAll, true)
+                .finishBreak(
+                  breakNodeContext,
+                  removeAll ||
+                    pseudoColumn.getColumn().isBreakBeforeText(breakPosition),
+                  true,
+                )
                 .then(() => {
                   adjustCellHeight(
                     cellFragment,

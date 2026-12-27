@@ -989,6 +989,33 @@ describe("layout", function () {
     it("prefers not losing contents to avoiding a break", function () {
       expect(findBreak([110, 130, 150], [1, 0, 0])).toBe(0);
     });
+
+    it("ignores overflow during the layout that constraints allow (Issue #2914)", function () {
+      const checkPoints = [
+        { overflow: true, allowed: true },
+        { overflow: true, allowed: false },
+        { overflow: false, allowed: true },
+      ];
+      const position = { copy: () => position, overflow: false };
+      let overflows;
+      const pseudoColumn = Object.create(adapt_layout.PseudoColumn.prototype);
+      pseudoColumn.startNodeContexts = [position];
+      pseudoColumn.column = {
+        breakPositions: [new adapt_layout.BoxBreakPosition(checkPoints, 0)],
+        layoutConstraint: { allowLayout: ({ allowed }) => allowed },
+        findAcceptableBreakPosition() {
+          overflows = checkPoints.map(({ overflow }) => overflow);
+          return { breakPosition: this.breakPositions[0], nodeContext: null };
+        },
+        findEdgeBreakPosition: () => position,
+      };
+      spyOn(
+        BreakPosition.EdgeBreakPosition.prototype,
+        "findAcceptableBreak",
+      ).and.returnValue(null);
+      pseudoColumn.findAcceptableBreakPosition();
+      expect(overflows).toEqual([false, true, false]);
+    });
   });
 
   describe("Column#doLayout at a forced break (Issue #2904)", function () {
