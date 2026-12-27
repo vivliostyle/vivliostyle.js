@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Footnotes of a divided table that is a page float (Issue #2929)
+    </title>
+    <style>
+      @page {
+        size: 360px 260px;
+        margin: 30px 20px;
+        @top-center {
+          content: "Page " counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .page {
+        break-before: page;
+      }
+      table {
+        border-spacing: 0;
+        width: 100%;
+        float: top;
+      }
+      td {
+        padding: 0;
+      }
+      .note {
+        float: footnote;
+        font-size: 11px;
+        line-height: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>1. Every footnote is displayed once, on the page of its row.</p>
+    <table style="float-reference: column">
+      <tr><td>Row 1</td></tr>
+      <tr><td>Row 2<span class="note">Note 2</span></td></tr>
+      <tr><td>Row 3</td></tr>
+      <tr><td>Row 4</td></tr>
+      <tr><td>Row 5</td></tr>
+      <tr><td>Row 6<span class="note">Note 6</span></td></tr>
+      <tr><td>Row 7</td></tr>
+      <tr><td>Row 8</td></tr>
+      <tr><td>Row 9</td></tr>
+      <tr><td>Row 10<span class="note">Note 10</span></td></tr>
+      <tr><td>Row 11</td></tr>
+      <tr><td>Row 12</td></tr>
+      <tr><td>Row 13</td></tr>
+      <tr><td>Row 14<span class="note">Note 14</span></td></tr>
+      <tr><td>Row 15</td></tr>
+      <tr><td>Row 16</td></tr>
+      <tr><td>Row 17</td></tr>
+      <tr><td>Row 18<span class="note">Note 18</span></td></tr>
+      <tr><td>Row 19</td></tr>
+      <tr><td>Row 20</td></tr>
+    </table>
+    <p>The end of the first part.</p>
+    <p class="page">2. The same with a page float in a region.</p>
+    <table style="float-reference: region">
+      <tr><td>Row 1</td></tr>
+      <tr><td>Row 2<span class="note">Note 2</span></td></tr>
+      <tr><td>Row 3</td></tr>
+      <tr><td>Row 4</td></tr>
+      <tr><td>Row 5</td></tr>
+      <tr><td>Row 6<span class="note">Note 6</span></td></tr>
+      <tr><td>Row 7</td></tr>
+      <tr><td>Row 8</td></tr>
+      <tr><td>Row 9</td></tr>
+      <tr><td>Row 10<span class="note">Note 10</span></td></tr>
+      <tr><td>Row 11</td></tr>
+      <tr><td>Row 12</td></tr>
+      <tr><td>Row 13</td></tr>
+      <tr><td>Row 14<span class="note">Note 14</span></td></tr>
+      <tr><td>Row 15</td></tr>
+      <tr><td>Row 16</td></tr>
+      <tr><td>Row 17</td></tr>
+      <tr><td>Row 18<span class="note">Note 18</span></td></tr>
+      <tr><td>Row 19</td></tr>
+      <tr><td>Row 20</td></tr>
+    </table>
+    <p>The end of the second part.</p>
+    <p class="page">3. A note that has no space on the page of its row is the first one on the next page.</p>
+    <table style="float-reference: column">
+      <caption>Caption</caption>
+      <tr><td>Row 1</td></tr>
+      <tr><td>Row 2<span class="note">Note 2</span></td></tr>
+      <tr><td>Row 3</td></tr>
+      <tr><td>Row 4</td></tr>
+      <tr><td>Row 5</td></tr>
+      <tr><td>Row 6</td></tr>
+      <tr><td>Row 7<span class="note">Note 7</span></td></tr>
+      <tr><td>Row 8</td></tr>
+      <tr><td>Row 9</td></tr>
+      <tr><td>Row 10</td></tr>
+      <tr><td>Row 11</td></tr>
+      <tr><td>Row 12<span class="note">Note 12</span></td></tr>
+      <tr><td>Row 13</td></tr>
+      <tr><td>Row 14</td></tr>
+      <tr><td>Row 15</td></tr>
+      <tr><td>Row 16</td></tr>
+      <tr><td>Row 17<span class="note">Note 17</span></td></tr>
+      <tr><td>Row 18</td></tr>
+      <tr><td>Row 19</td></tr>
+      <tr><td>Row 20</td></tr>
+    </table>
+    <p>The end of the third part.</p>
+  </body>
+</html>

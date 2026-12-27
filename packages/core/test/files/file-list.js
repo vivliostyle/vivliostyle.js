@@ -3353,6 +3353,11 @@ module.exports = [
           "Footnotes in page floats of the page, a region, or a column (Issue #2921)",
       },
       {
+        file: "footnotes/footnote-in-page-float-table.html",
+        title:
+          "Footnotes of a divided table that is a page float (Issue #2929)",
+      },
+      {
         file: "footnotes/footnotes-anywhere.html",
         title: "Footnotes anywhere (Issue #1669)",
       },

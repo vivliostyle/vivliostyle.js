@@ -42,6 +42,13 @@ type PageFloatID = PageFloats.PageFloatID;
  */
 const MIN_FOOTNOTE_BLOCK_SIZE = 20;
 
+function getAreaContext(
+  fragment: PageFloatFragment,
+): AttachedPageFloatLayoutContext | undefined {
+  return (fragment.area as LayoutType.PageFloatArea | null)
+    ?.pageFloatLayoutContext as AttachedPageFloatLayoutContext | undefined;
+}
+
 function isFloatInTable(float: PageFloat): boolean {
   return (
     float.nodePosition.steps?.some((step) => {
@@ -196,7 +203,18 @@ export class PageFloat implements PageFloats.PageFloat {
     // checkAndForbidNotAllowedFloat), this float should also be removed
     // to avoid orphaned fragments on the page. (Issue #1675)
     if (this.insidePageFloatArea && this.parentPageFloat) {
-      return pageFloatLayoutContext.hasPageFloatFragment(this.parentPageFloat);
+      const parentFragment = pageFloatLayoutContext.findFragmentOnPage(
+        this.parentPageFloat,
+      );
+      if (!parentFragment) {
+        return false;
+      }
+      // The anchor can be in a part of the parent page float that has been
+      // moved to the next page.
+      const anchor = getAreaContext(parentFragment)?.findPageFloatAnchor(
+        this.getId(),
+      );
+      return !anchor || parentFragment.area.element.contains(anchor);
     }
     return false;
   }
@@ -1038,7 +1056,16 @@ export abstract class PageFloatLayoutContext
         .getDeferredPageFloatContinuations(flowName)
         .concat(result);
     }
-    return result.sort((c1, c2) => c1.float.getOrder() - c2.float.getOrder());
+    // The footnotes of a page float come before the part of it that has been
+    // moved to this page, as this part can have more footnotes.
+    const isFootnoteInPageFloat = ({ float }: PageFloatContinuation) =>
+      !!float.parentPageFloat &&
+      float.isAllowedToPrecede(float.parentPageFloat);
+    return result.sort(
+      (c1, c2) =>
+        +isFootnoteInPageFloat(c2) - +isFootnoteInPageFloat(c1) ||
+        c1.float.getOrder() - c2.float.getOrder(),
+    );
   }
 
   getPageFloatContinuationsDeferredToNext(
@@ -1242,7 +1269,7 @@ export abstract class ParentPageFloatLayoutContext
     return result;
   }
 
-  protected findPageFloatAnchor(floatId: PageFloatID): Node | null {
+  findPageFloatAnchor(floatId: PageFloatID): Node | null {
     // Match collectPageFloatAnchors(): descendant registrations override
     // anchors recorded on ancestor contexts.
     for (let i = this.state.children.length - 1; i >= 0; i--) {
@@ -1458,12 +1485,16 @@ export class AttachedPageFloatLayoutContext
     // Keep them there: the contexts of the region and the columns, where they
     // can be forbidden, are new when the page is laid out again.
     const movedFloats: PageFloat[] = [];
-    for (
-      let outer = float.parentPageFloat;
-      outer && !this.hasPageFloatFragment(outer);
-      outer = outer.parentPageFloat
-    ) {
+    let outer = float.parentPageFloat;
+    while (outer && !this.findFragmentOnPage(outer)) {
       movedFloats.push(outer);
+      const { floatReference, parentPageFloat } = outer;
+      // The page float around it can be placed without it, except if both have
+      // the same reference.
+      outer =
+        parentPageFloat?.floatReference === floatReference
+          ? parentPageFloat
+          : null;
     }
     if (movedFloats.length > 0) {
       this.state.forbiddenFloats.push(...movedFloats.map((f) => f.getId()));
@@ -1556,32 +1587,31 @@ export class AttachedPageFloatLayoutContext
   }
 
   /**
-   * Whether a fragment of the float is in this context, in one around it, or
-   * in one inside it, e.g. for the parent of a footnote on the page, which can
-   * be in a column.
+   * Find the fragment of the float in this context, in one around it, or in one
+   * inside it, e.g. for the parent of a footnote on the page, which can be in a
+   * column.
    */
-  hasPageFloatFragment(float: PageFloat): boolean {
+  findFragmentOnPage(float: PageFloat): PageFloatFragment | null {
     let context: AttachedPageFloatLayoutContext | null = this;
-    while (context && !context.containsPageFloatFragment(float)) {
+    while (context) {
+      const fragment = context.findFragmentInside(float);
+      if (fragment) {
+        return fragment;
+      }
       context = context.attachedParent ?? context.attachedOuter;
     }
-    return !!context;
+    return null;
   }
 
-  private containsPageFloatFragment(float: PageFloat): boolean {
+  private findFragmentInside(float: PageFloat): PageFloatFragment | null {
     // A page float in the column of another page float is in the context of its
     // area, which is not a child.
-    const areaContexts = this.floatFragments.map(
-      ({ area }) =>
-        (area as LayoutType.PageFloatArea).pageFloatLayoutContext as
-          AttachedPageFloatLayoutContext | undefined,
-    );
-    return (
-      this.floatFragments.some((fragment) => fragment.hasFloat(float)) ||
-      [...this.state.children, ...areaContexts].some((context) =>
-        context?.containsPageFloatFragment(float),
-      )
-    );
+    const areaContexts = this.floatFragments.map(getAreaContext);
+    let result = this.floatFragments.find((f) => f.hasFloat(float)) ?? null;
+    for (const context of [...this.state.children, ...areaContexts]) {
+      result ??= context?.findFragmentInside(float) ?? null;
+    }
+    return result;
   }
 
   isAnchorAlreadyAppeared(floatId: PageFloatID) {
