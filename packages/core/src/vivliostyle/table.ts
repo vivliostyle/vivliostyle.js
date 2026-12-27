@@ -1380,6 +1380,15 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
   override startNonInlineElementNode(
     state: LayoutUtil.RenderedActiveLayoutIteratorState,
   ): void | Task.Result<boolean> {
+    if (TableLayoutStrategy.ignoreList[state.nodeContext.display]) {
+      // The view from the first layout is used. The contents are skipped, too:
+      // a footnote in a caption would lose its call. (Issue #2910)
+      state.nodeContext.viewNode.remove();
+      const nodeContextAfter = state.nodeContext.modify();
+      nodeContextAfter.after = true;
+      state.nodeContext = nodeContextAfter as Vtree.RenderedNodeContext;
+      return Task.newResult(true);
+    }
     const floatResult = layoutFloatOrFootnoteIfNeeded(this.column, state);
     if (floatResult) {
       return floatResult;
@@ -1916,11 +1925,7 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
         );
       }
     }
-    if (display && TableLayoutStrategy.ignoreList[display]) {
-      nodeContext.viewNode.remove();
-    } else if (
-      nodeContext.sourceNode === this.formattingContext.tableSourceNode
-    ) {
+    if (nodeContext.sourceNode === this.formattingContext.tableSourceNode) {
       resolvePercentagesInTableCells(
         [this.formattingContext.getRootViewNode(nodeContext) as Element],
         nodeContext,
