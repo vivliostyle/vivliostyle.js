@@ -1101,6 +1101,52 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#layoutPageFloat at a page float in another one (Issue #1675)", function () {
+    it("registers the anchor, by which the page float is kept on the page", function () {
+      const nodeContext = new adapt_vtree.NodeContext(
+        document.createElement("div"),
+        null,
+        0,
+      );
+      nodeContext.floatSide = "top";
+      nodeContext.viewNode = nodeContext.sourceNode;
+      const float = {};
+      const context = jasmine.createSpyObj("context", {
+        findPageFloatByNodePosition: float,
+        findPageFloatFragment: null,
+        hasPrecedingFloatsDeferredToNext: false,
+        isForbidden: false,
+        markPageFloatAnchorSeen: undefined,
+        registerPageFloatAnchor: undefined,
+      });
+      const column = Object.create(adapt_layout.Column.prototype);
+      Object.assign(column, {
+        pageFloatLayoutContext: context,
+        clientLayout: {
+          getElementClientRect: () => ({
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: 0,
+          }),
+        },
+        setFloatAnchorViewNode: () => nodeContext,
+        isOverflown: () => false,
+        layoutPageFloatInner: () => Task.newResult(true),
+      });
+      spyOn(
+        PageFloats.PageFloatLayoutStrategyResolver.prototype,
+        "findByNodeContext",
+      ).and.returnValue({ findPageFloatFragment: () => null });
+
+      expect(column.layoutPageFloat(nodeContext).get()).toBe(null);
+      expect(context.registerPageFloatAnchor).toHaveBeenCalledOnceWith(
+        float,
+        nodeContext.viewNode,
+      );
+    });
+  });
+
   describe("Column#layoutPageFloatInner", function () {
     let column, context, pageContext;
 

@@ -4150,9 +4150,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
           return Task.newResult(nodeContextAfter);
         } else {
-          if (nodeContext.floatSide === "footnote") {
-            context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
-          }
+          context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
           return this.layoutPageFloatInner(
             continuation,
             strategy,
@@ -4161,7 +4159,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           ).thenAsync((success) => {
             Asserts.assert(float);
             if (!success) {
-              context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
               return Task.newResult(nodeContextAfter);
             }
             // Issue #868: For footnotes, return nodeContextAfter so the layout loop
