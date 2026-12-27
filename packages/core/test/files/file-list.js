@@ -2550,6 +2550,10 @@ module.exports = [
         file: "table/table_col_width_vertical.html",
         title: "Table column width (vertical writing-mode, PR #311)",
       },
+      {
+        file: "table/table-cells-without-row.html",
+        title: "Table cells without a table row (Issue #2936)",
+      },
       { file: "table/table_rowspan.html", title: "Table rowspan (PR #311)" },
       {
         file: "table/table_rowspan_vertical.html",

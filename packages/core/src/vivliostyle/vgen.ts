@@ -238,6 +238,48 @@ function firstContentChild(
   return null;
 }
 
+/**
+ * Whether the table or row group has table cells without a table row and nothing
+ * outside the anonymous row that they need. (Other rows are not supported.)
+ */
+function needsAnonymousTableRow(
+  element: Element,
+  style: CssCascade.ElementStyle,
+  styler: CssStyler.AbstractStyler,
+): boolean {
+  const getDisplay = (style: CssCascade.ElementStyle | undefined): string => {
+    const value = (name: string) =>
+      style && CssCascade.getProp(style, name)?.value;
+    return `${
+      Display.getComputedDisplayValue(
+        value("display") as Css.Ident,
+        value("position") as Css.Ident,
+        value("float"),
+        false,
+      ).display
+    }`;
+  };
+  const isOutsideRow = (display: string) => /^table-(?!cell)/.test(display);
+  let hasCell = false;
+  for (
+    let child = element.firstElementChild;
+    child;
+    child = child.nextElementSibling
+  ) {
+    const display = getDisplay(styler.getStyle(child, false));
+    if (isOutsideRow(display)) {
+      return false;
+    }
+    hasCell ||= display === "table-cell";
+  }
+  const pseudos = CssCascade.getStyleMap(style, "_pseudos");
+  return (
+    hasCell &&
+    !isOutsideRow(getDisplay(pseudos?.["before"])) &&
+    !isOutsideRow(getDisplay(pseudos?.["after"]))
+  );
+}
+
 // The elements whose content is not rendered as their children
 const REPLACED_ELEMENTS = new Set([
   "audio",
@@ -1882,10 +1924,17 @@ export class ViewFactory
       }
       let cont2: Task.Result<Vtree.ShadowContext | null> | null = null;
       cont1.then((shadow) => {
-        if (computedStyle["display"] === Css.ident.table_cell) {
-          const url = `${Base.userAgentXmlURL}#table-cell`;
+        const { display } = computedStyle;
+        const template =
+          display === Css.ident.table_cell
+            ? "table-cell"
+            : /^table(-row-group)?$/.test(`${display}`) &&
+                needsAnonymousTableRow(element, cascStyle, styler)
+              ? "table-row"
+              : null;
+        if (template) {
           cont2 = this.createRefShadow(
-            url,
+            `${Base.userAgentXmlURL}#${template}`,
             Vtree.ShadowType.ROOTLESS,
             element,
             shadowContext,
