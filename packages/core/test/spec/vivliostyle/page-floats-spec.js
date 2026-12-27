@@ -1712,12 +1712,13 @@ describe("page-floats", function () {
       });
 
       it("returns footnotes of a page float before the rest of the page float (Issue #2929)", function () {
+        cont1.float.footnotePolicy = null;
+        cont5.float.footnotePolicy = null;
         cont5.float.parentPageFloat = cont3.float;
-        cont5.float.isAllowedToPrecede = () => true;
 
         expect(columnContext.getDeferredPageFloatContinuations()).toEqual([
-          cont5,
           cont1,
+          cont5,
           cont3,
         ]);
       });
@@ -2291,6 +2292,15 @@ describe("page-floats", function () {
 
           it("keeps it with the page float in a column", function () {
             setParentFloat(FloatReference.COLUMN);
+            const area = document.createElement("div");
+            const call = area.appendChild(document.createElement("a"));
+            parentFragment.area = {
+              element: area,
+              pageFloatLayoutContext: {
+                findPageFloatAnchor: () => call,
+                findFragmentsInside: () => [],
+              },
+            };
             columnContext.addPageFloatFragment(parentFragment, true);
 
             pageContext.finish();
@@ -2307,7 +2317,10 @@ describe("page-floats", function () {
             const call = area.appendChild(document.createElement("a"));
             parentFragment.area = {
               element: area,
-              pageFloatLayoutContext: { findPageFloatAnchor: () => call },
+              pageFloatLayoutContext: {
+                findPageFloatAnchor: () => call,
+                findFragmentsInside: () => [],
+              },
             };
             columnContext.addPageFloatFragment(parentFragment, true);
             pageContext.removePageFloatFragment(fragment, true);
@@ -2321,6 +2334,48 @@ describe("page-floats", function () {
             call.remove();
             pageContext.finish();
             expect(pageContext.state.floatsDeferredToNext).toEqual([]);
+          });
+
+          it("keeps it if its call has moved to the next column (Issue #2929)", function () {
+            setParentFloat(FloatReference.COLUMN);
+            const [parentContinuation] = parentFragment.continuations;
+            const createArea = (call) => {
+              const element = document.createElement("div");
+              element.append(...(call ? [call] : []));
+              return {
+                element,
+                pageFloatLayoutContext: {
+                  findPageFloatAnchor: () =>
+                    call ?? document.createElement("a"),
+                  findFragmentsInside: () => [],
+                },
+              };
+            };
+            const nextColumnContext =
+              PageFloatLayoutContext.createWithContainer(
+                mockContainer(),
+                regionContext,
+                FloatReference.COLUMN,
+                "body",
+                null,
+                null,
+                null,
+              );
+            columnContext.addPageFloatFragment(parentFragment, true);
+            nextColumnContext.addPageFloatFragment(
+              new PageFloatFragment(
+                FloatReference.COLUMN,
+                "block-start",
+                null,
+                [parentContinuation],
+                createArea(document.createElement("a")),
+                false,
+              ),
+              true,
+            );
+            parentFragment.area = createArea();
+
+            expect(secondFloat.isAllowedOnContext(pageContext)).toBe(true);
           });
 
           it("keeps the page float off the page if it has moved", function () {
