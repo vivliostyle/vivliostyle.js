@@ -677,10 +677,18 @@ export class TableFormattingContext
         const cell = this.rows[i].cells[j];
         // Not for cells beside the row
         if (i + cell.rowSpan <= rowIndex) {
+          const elements: RepetitiveElement.ElementsOffset[] = [];
           this.collectElementsOffsetFromColumn(
             cellFragment.pseudoColumn.getColumn(),
-            (elementsInColumn[cell.anchorColumnIndex] ??= []),
+            elements,
           );
+          if (elements.length > 0) {
+            for (let k = 0; k < cell.colSpan; k++) {
+              (elementsInColumn[cell.anchorColumnIndex + k] ??= []).push(
+                ...elements,
+              );
+            }
+          }
         }
       });
     });

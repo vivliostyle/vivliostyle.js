@@ -377,9 +377,16 @@ describe("table", function () {
       null,
       document.createElement("table"),
     );
-    const addCell = (rowIndex, columnIndex, rowSpan, headerHeight) => {
+    const addCell = (
+      rowIndex,
+      columnIndex,
+      rowSpan,
+      headerHeight,
+      colSpan = 1,
+    ) => {
       const td = document.createElement("td");
       td.rowSpan = rowSpan;
+      td.colSpan = colSpan;
       context.addCell(rowIndex, columnIndex, td);
       const offset = {
         calculateOffset: () => headerHeight,
@@ -401,7 +408,10 @@ describe("table", function () {
     addCell(0, 2, 1, 30);
     addCell(0, 3, 2, 50);
     addCell(1, 0, 1, 0);
-    addCell(2, 0, 1, 0);
+    addCell(2, 0, 1, 20, 2);
+    addCell(3, 0, 1, 0);
+    addCell(3, 1, 1, 30);
+    addCell(4, 0, 1, 0);
 
     const calculateOffset = (rowIndex) =>
       breakPosition.calculateOffset(
@@ -412,6 +422,8 @@ describe("table", function () {
     // The cell that spans the second row is beside it.
     expect(calculateOffset(1)).toBe(30);
     expect(calculateOffset(2)).toBe(50);
+    // The second column: 20 (first row) + 20 (cell with colspan) + 30
+    expect(calculateOffset(4)).toBe(70);
   });
 
   describe("displayTableHeadersAndFootersAsRowGroups", function () {
