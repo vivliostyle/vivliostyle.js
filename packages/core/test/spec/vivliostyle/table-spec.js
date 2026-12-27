@@ -1110,7 +1110,7 @@ describe("table", function () {
   });
 
   describe("InsideTableRowBreakPosition#findAcceptableBreak", function () {
-    function isRowBroken(breakPosition, isStart) {
+    function isRowBroken(breakPosition, isStart, formattingContext) {
       const rowContext = { breakPenalty: 0 };
       const cell = {
         findAcceptableBreakPosition: () => ({
@@ -1128,6 +1128,8 @@ describe("table", function () {
         {
           getCellsFallingOnRow: () => [cell],
           getCellFragmentOfCell: (c) => c,
+          getRowByIndex: () => ({ cells: [cell] }),
+          ...formattingContext,
         },
       );
       const column = { breakPositions: [rowBreakPosition] };
@@ -1142,6 +1144,58 @@ describe("table", function () {
     it("breaks the row if a row of a nested table at the start of the cell is broken (Issue #2906)", function () {
       const nested = new table.InsideTableRowBreakPosition(0, {}, {});
       expect(isRowBroken(nested, true)).toBe(true);
+    });
+
+    it("does not break a row without cells if cells before it continue (Issue #2947)", function () {
+      for (const unfinished of [true, false]) {
+        const hasUnfinishedCells = () => unfinished;
+        const getRowByIndex = () => ({ cells: [] });
+        expect(isRowBroken({}, false, { hasUnfinishedCells })).toBe(true);
+        expect(
+          isRowBroken({}, false, { hasUnfinishedCells, getRowByIndex }),
+        ).toBe(!unfinished);
+      }
+    });
+  });
+
+  describe("TableFormattingContext#hasUnfinishedCells", function () {
+    // Row 0: a cell with rowspan=3 and a cell; rows 1 and 2: no cells
+    let formattingContext, cellEnd;
+    beforeEach(function () {
+      const root = document.createElement("table");
+      formattingContext = new table.TableFormattingContext(null, root);
+      for (let i = 0; i < 3; i++) {
+        const row = root.appendChild(document.createElement("tr"));
+        formattingContext.addRow(i, new table.TableRow(i, row));
+      }
+      cellEnd = { isLast: true, overflow: false };
+      const spanningCellEnd = { isLast: false, overflow: false };
+      [spanningCellEnd, cellEnd].forEach((end, columnIndex) => {
+        const cell = document.createElement("td");
+        cell.rowSpan = end === cellEnd ? 1 : 3;
+        formattingContext.addCell(0, columnIndex, cell);
+        formattingContext.addCellFragment(0, columnIndex, {
+          findAcceptableBreakPosition: () => ({ nodeContext: end }),
+          pseudoColumn: { isLastAfterNodeContext: ({ isLast }) => isLast },
+        });
+      });
+    });
+
+    it("looks at the cells of the rows before rows without cells (Issue #2947)", function () {
+      for (const isLast of [true, false]) {
+        cellEnd.isLast = isLast;
+        expect(formattingContext.hasUnfinishedCells(0)).toBe(!isLast);
+        expect(formattingContext.hasUnfinishedCells(1)).toBe(!isLast);
+      }
+      // The cell with rowspan ends in the last row.
+      cellEnd.isLast = true;
+      expect(formattingContext.hasUnfinishedCells(2)).toBe(true);
+    });
+
+    it("can treat cells with all their content out of the column as unfinished (Issue #2947)", function () {
+      cellEnd.overflow = true;
+      expect(formattingContext.hasUnfinishedCells(1)).toBe(false);
+      expect(formattingContext.hasUnfinishedCells(1, false)).toBe(true);
     });
   });
 

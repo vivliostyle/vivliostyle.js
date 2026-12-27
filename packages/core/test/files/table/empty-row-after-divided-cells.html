@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Rows with a rowspan that ends in a row without cells</title>
+    <style>
+      @page {
+        size: 400px 310px;
+        margin: 20px;
+      }
+      :root {
+        font: 14px / 20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-spacing: 0;
+      }
+      table + table {
+        break-before: page;
+      }
+      td {
+        vertical-align: top;
+        width: 120px;
+        padding: 0;
+        background: lightblue;
+      }
+      td + td {
+        background: gold;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The lines in all cells continue on the next page.</p>
+    <table>
+      <tr>
+        <td rowspan="2">
+          rowspan=2<br />
+          2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />
+          10<br />11<br />12<br />13<br />14<br />15<br />16<br />17<br />
+          18 (last)
+        </td>
+        <td>
+          rowspan=1<br />
+          2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />
+          10<br />11<br />12<br />13<br />14<br />15<br />16 (last)
+        </td>
+      </tr>
+      <tr></tr>
+    </table>
+    <table>
+      <tr>
+        <td rowspan="3">
+          rowspan=3<br />
+          2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />
+          10<br />11<br />12<br />13<br />14<br />15<br />16<br />17<br />
+          18<br />19<br />20<br />21<br />22 (last)
+        </td>
+        <td>
+          rowspan=1<br />
+          2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />
+          10<br />11<br />12<br />13<br />14<br />15 (last)
+        </td>
+      </tr>
+      <tr>
+        <td>
+          Row 2<br />
+          2<br />3<br />4<br />5 (last)
+        </td>
+      </tr>
+      <tr></tr>
+    </table>
+    <p>The end</p>
+  </body>
+</html>
