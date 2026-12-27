@@ -508,6 +508,7 @@ export namespace Layout {
       nodeContext: Vtree.NodeContext | null,
       removeSelf: boolean,
     ): void;
+    isBreakBeforeText(breakPosition: BreakPosition): boolean;
     /**
      * Save the potential breaking position at the edge. Should, in general, save
      * "after" position but only after skipping all of the "before" ones and
@@ -708,6 +709,7 @@ export namespace PageFloats {
     id: PageFloatID | null;
     insidePageFloatArea: boolean;
     parentPageFloat: PageFloat | null;
+    readonly newFloatsInside: Set<PageFloat>;
     readonly nodePosition: Vtree.NodePosition;
     readonly floatReference: FloatReference;
     readonly floatSide: string;
@@ -721,6 +723,7 @@ export namespace PageFloats {
       pageFloatLayoutContext: AttachedPageFloatLayoutContext,
     ): boolean;
     isAllowedToPrecede(other: PageFloat): boolean;
+    isInside(other: PageFloat): boolean;
   }
 
   export interface PageFloatFragment {
@@ -1256,6 +1259,13 @@ export namespace Vtree {
      * @param state A state saved by saveState(); the current state if omitted
      */
     getStateChunkPositions?(state?: any): ChunkPosition[];
+    /**
+     * Called before the content is laid out again while the columns of the
+     * previous layouts are kept, as they may be used.
+     */
+    keepFragments?(columns: Layout.Column[]): void;
+    /** Called with the columns that are used in the end. */
+    restoreFragments?(columns: Layout.Column[]): void;
     /**
      * Returns if the content after a break in this formatting context is laid
      * out the same as after the same break in the other one, a formatting

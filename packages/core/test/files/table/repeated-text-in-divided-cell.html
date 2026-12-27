@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Text in divided table cells is not repeated (Issue #2914)</title>
+    <style>
+      @page {
+        size: 360px 268px;
+        margin: 30px 20px;
+        @top-center {
+          content: "Page " counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-spacing: 0;
+        width: 320px;
+        table-layout: fixed;
+      }
+      td {
+        border: 1px solid;
+        padding: 0 5px;
+      }
+      .page {
+        break-before: page;
+      }
+      .top td {
+        vertical-align: top;
+      }
+      .bottom td {
+        vertical-align: bottom;
+      }
+      .float {
+        float: left;
+        width: 60px;
+        background: #cdf;
+      }
+      .float.end {
+        float: right;
+      }
+    </style>
+  </head>
+  <body>
+    <table>
+      <tr>
+        <td>Line 1<br>Line 2<br>Line 3<br>Line 4<br>Line 5<br>Line 6<br>Line 7<br>Line 8<br>Line 9<br>Line 10<br>Line 11<br>Line 12<br>Line 13<br>Line 14<br>Line 15<br>Line 16<br>Line 17<br>Line 18</td>
+        <td>
+          <p>First 1<br>First 2<br>First 3<br>First 4<br>First 5<br>First 6</p>
+          <p>Second 1<br>Second 2<br>Second 3<br>Second 4<br>Second 5<br>Second 6<br>Second 7<br>Second 8</p>
+        </td>
+      </tr>
+    </table>
+    <table class="page bottom">
+      <tr>
+        <td>Line 1<br>Line 2<br>Line 3<br>Line 4<br>Line 5<br>Line 6<br>Line 7<br>Line 8<br>Line 9<br>Line 10<br>Line 11<br>Line 12<br>Line 13<br>Line 14<br>Line 15<br>Line 16<br>Line 17<br>Line 18</td>
+        <td>
+          <p>First 1<br>First 2<br>First 3<br>First 4</p>
+          <p>
+            Second paragraph with a text of several lines, whose words are on
+            one page only: one two three four five six seven eight nine ten
+            eleven twelve thirteen fourteen fifteen sixteen.
+          </p>
+        </td>
+      </tr>
+    </table>
+    <table class="page top">
+      <tr>
+        <td>Line 1<br>Line 2<br>Line 3<br>Line 4<br>Line 5<br>Line 6<br>Line 7<br>Line 8<br>Line 9<br>Line 10<br>Line 11<br>Line 12<br>Line 13<br>Line 14<br>Line 15<br>Line 16</td>
+        <td>
+          <p>First 1<br>First 2<br>First 3<br>First 4<br>First 5<br>First 6<br>First 7<br>First 8<br />First 9</p>
+          <span class="float">Float</span>Text after a float: one two three
+          four five six seven eight nine ten eleven twelve thirteen fourteen
+          fifteen sixteen.
+        </td>
+      </tr>
+    </table>
+    <table class="page top">
+      <tr>
+        <td rowspan="2">Line 1<br>Line 2<br>Line 3<br>Line 4<br>Line 5<br>Line 6<br>Line 7<br>Line 8<br>Line 9<br>Line 10<br>Line 11<br>Line 12<br>Line 13<br>Line 14<br>Line 15<br>Line 16</td>
+        <td>First 1<br>First 2<br>First 3<br>First 4<br>First 5<br>First 6</td>
+      </tr>
+      <tr>
+        <td>
+          <p>Second 1<br>Second 2</p>
+          <p>Third 1<br>Third 2<br>Third 3<br>Third 4<br>Third 5<br>Third 6</p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

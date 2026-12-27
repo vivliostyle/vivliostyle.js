@@ -3995,6 +3995,23 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-shape-percentages-in-bfc.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0582"
+  category: Table
+  title: "Bottom table captions in balanced columns (Issue #2912)"
+  file: table/bottom-caption-in-columns.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2913 (Issue #2912)"
+  approvedViewer: https://vivliostyle-git-fix-bottom-caption-balanced-columns-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/bottom-caption-in-columns.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/bottom-caption-in-columns.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 4
 - id: "0591"
   category: nth-fragment selectors
   title: "matching multiple elements in the hierarchy (PR #342)"
@@ -4298,3 +4315,22 @@
   errorSide: stable
   errorName: Error
   errorMessage: "Viewer error: TypeError: Cannot read properties of null (reading 'after')"
+- id: "0759"
+  category: Footnotes
+  title: "Footnotes in captions of divided tables (Issue #2910)"
+  file: footnotes/footnote-in-table-caption.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2911 (Issue #2910)"
+  approvedViewer: https://vivliostyle-git-fix-footnote-in-caption-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-table-caption.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-table-caption.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4

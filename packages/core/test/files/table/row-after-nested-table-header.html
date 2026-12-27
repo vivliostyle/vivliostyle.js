@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Rows after a nested table with a repeated header</title>
+    <style>
+      @page {
+        size: 360px 276px;
+        margin: 30px 20px;
+        border: 1px solid;
+        @top-center {
+          content: "Page " counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        font: 14px/20px Arial, sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        width: 100%;
+        border-spacing: 0;
+      }
+      th,
+      td {
+        padding: 0 5px 1px;
+        vertical-align: top;
+      }
+      .outer > tbody > tr > td {
+        width: 50%;
+        background: #eef;
+      }
+      .new-page {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Text 1 and 2 are on page 2, Text 3 to 5 on page 3.<br />
+      Nothing is below the page area.<br />
+      ...
+    </p>
+    <table class="outer">
+      <tr>
+        <td>First cell</td>
+        <td>
+          <table>
+            <thead>
+              <tr>
+                <th>Header<br />Header</th>
+              </tr>
+            </thead>
+            <tr>
+              <td>Row 1</td>
+            </tr>
+            <tr>
+              <td>Row 2</td>
+            </tr>
+            <tr>
+              <td>Row 3</td>
+            </tr>
+            <tr>
+              <td>Row 4</td>
+            </tr>
+            <tr>
+              <td>Row 5</td>
+            </tr>
+            <tr>
+              <td>Row 6</td>
+            </tr>
+            <tr>
+              <td>Row 7</td>
+            </tr>
+            <tr>
+              <td>Row 8</td>
+            </tr>
+            <tr>
+              <td>Row 9</td>
+            </tr>
+            <tr>
+              <td>Row 10</td>
+            </tr>
+            <tr>
+              <td>Row 11</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td>Text 1<br />Text 2<br />Text 3<br />Text 4<br />Text 5</td>
+        <td>Last cell</td>
+      </tr>
+    </table>
+    <p class="new-page">
+      Text 1 and 2 are on page 5, Text 3 to 5 on page 6.<br />
+      Nothing is below the page area.<br />
+      ...
+    </p>
+    <table class="outer">
+      <tr>
+        <td>
+          <table>
+            <thead>
+              <tr>
+                <th>Header<br />Header</th>
+              </tr>
+            </thead>
+            <tr>
+              <td>Row 1</td>
+            </tr>
+            <tr>
+              <td>Row 2</td>
+            </tr>
+            <tr>
+              <td>Row 3</td>
+            </tr>
+            <tr>
+              <td>Row 4</td>
+            </tr>
+            <tr>
+              <td>Row 5</td>
+            </tr>
+            <tr>
+              <td>Row 6</td>
+            </tr>
+            <tr>
+              <td>Row 7</td>
+            </tr>
+            <tr>
+              <td>Row 8</td>
+            </tr>
+            <tr>
+              <td>Row 9</td>
+            </tr>
+            <tr>
+              <td>Row 10</td>
+            </tr>
+            <tr>
+              <td>Row 11</td>
+            </tr>
+          </table>
+        </td>
+        <td>Second cell</td>
+      </tr>
+      <tr>
+        <td></td>
+        <td>Text 1<br />Text 2<br />Text 3<br />Text 4<br />Text 5</td>
+      </tr>
+    </table>
+  </body>
+</html>

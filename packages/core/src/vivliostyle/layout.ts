@@ -3332,7 +3332,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           floatSide,
           anchorEdge,
           true,
-          area.isFootnote || !floatLayoutContext.hasFloatFragments(),
+          area.isFootnote || area.forceNonfitting,
           condition,
         );
         if (fitWithinContainer) {
@@ -3459,8 +3459,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       this.flowRootFormattingContext,
     );
     floatArea.isFloat = true;
-    floatArea.forceNonfitting =
-      !this.pageFloatLayoutContext.hasFloatFragments();
+    floatArea.forceNonfitting = !this.hasOtherFloatFragments(float);
     return this.setupFloatArea(
       floatArea,
       float.floatReference,
@@ -3475,6 +3474,17 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         return Task.newResult(null);
       }
     });
+  }
+
+  /**
+   * Whether other floats than the footnotes and page floats inside the float
+   * are on the page. If not, the float is divided if it does not fit.
+   */
+  private hasOtherFloatFragments(float: PageFloats.PageFloat): boolean {
+    return this.pageFloatLayoutContext.hasFloatFragments(
+      (fragment) =>
+        !fragment.continuations.every((c) => c.float.isInside(float)),
+    );
   }
 
   layoutSinglePageFloatFragment(
@@ -3660,39 +3670,43 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       !!pageFloatFragment &&
       !pageFloatFragment.hasFloat(float);
 
-    // Snapshot insidePageFloatArea fragments before the layout attempt.
-    // If this float's layout is cancelled, any NEW insidePageFloatArea
-    // fragments (from nested page floats or footnotes inside the page float
-    // area) need to be cleaned up from ancestor contexts. (Issue #1675)
-    const savedInsideFragments = new Set<PageFloats.PageFloatFragment>();
-    for (
-      let ctx: PageFloats.PageFloatLayoutContext | null =
-        context as PageFloats.PageFloatLayoutContext;
-      ctx;
-      ctx = ctx.effectiveParent
-    ) {
-      for (const frag of ctx.floatFragments) {
-        if (frag.continuations.some((c) => c.float.insidePageFloatArea)) {
-          savedInsideFragments.add(frag);
-        }
-      }
-    }
-
+    const isInsidePageFloat = !!context.generatingNodePosition;
+    float.newFloatsInside.clear();
     if (!layoutLineFootnoteSeparately) {
       context.stashEndFloatFragments(float);
+    }
+
+    /**
+     * E.g. a footnote of a page float in a column takes space from the columns
+     * before it, too. (Issue #2921)
+     */
+    function layoutPageAgainIfFloatsInsideAreNew() {
+      for (const floatInside of float.newFloatsInside) {
+        if (isInsidePageFloat) {
+          float.parentPageFloat?.newFloatsInside.add(floatInside);
+        } else {
+          context
+            .getPageFloatLayoutContext(floatInside.floatReference)
+            .invalidate();
+        }
+      }
     }
 
     function cancelLayout(floatArea, pageFloatFragment) {
       if (pageFloatFragment) {
         context.removePageFloatFragment(pageFloatFragment, true);
       } else if (floatArea) {
-        floatArea.element.parentNode.removeChild(floatArea.element);
+        PageFloats.removePageFloatArea(floatArea);
       }
 
       // Remove insidePageFloatArea fragments created during the cancelled
       // page float area's content layout. These fragments were added to
       // ancestor contexts (e.g. PAGE level) but the parent page float that
       // contains them was cancelled, so they are orphaned. (Issue #1675)
+      // Those that were there before stay: the page float can fit in the next
+      // column. If it is not on the page at the end of the page layout, they
+      // are removed then (see checkAndForbidNotAllowedFloat), and so are
+      // areas with other footnotes, too.
       const fragmentsToRemove: PageFloats.PageFloatFragment[] = [];
       for (
         let ctx: PageFloats.PageFloatLayoutContext | null =
@@ -3701,17 +3715,20 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         ctx = ctx.effectiveParent
       ) {
         for (const frag of ctx.floatFragments) {
+          const floats = frag.continuations.map((c) => c.float);
           if (
-            !savedInsideFragments.has(frag) &&
-            frag.continuations.some((c) => c.float.insidePageFloatArea)
+            floats.some((f) => float.newFloatsInside.has(f)) &&
+            floats.every((f) => f.isInside(float))
           ) {
             fragmentsToRemove.push(frag);
+            floats.forEach((f) => float.newFloatsInside.delete(f));
           }
         }
       }
       for (const frag of fragmentsToRemove) {
         context.removePageFloatFragment(frag, true);
       }
+      layoutPageAgainIfFloatsInsideAreNew();
 
       context.restoreStashedFragments(float.floatReference);
       context.deferPageFloat(continuation);
@@ -3721,7 +3738,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       [continuation],
       float.floatSide,
       float.clearSide,
-      isFootnote || !context.hasFloatFragments(),
+      isFootnote || !this.hasOtherFloatFragments(float),
       strategy,
       anchorEdge,
       layoutLineFootnoteSeparately ? null : pageFloatFragment,
@@ -3773,7 +3790,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               pageFloatFragment.addContinuations(newFragment.continuations);
               fragmentForContext = pageFloatFragment;
             }
-            const isInsidePageFloat = !!context.generatingNodePosition;
             // Issue #2024, #2026: Placing a `footnote-policy: line` footnote
             // shrinks the body area and invalidates the page so the body
             // reflows. On each page-layout retry the same footnote is placed
@@ -3798,6 +3814,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               fragmentForContext,
               isInsidePageFloat || alreadyInvalidatedForLineFootnote,
             );
+            if (
+              isInsidePageFloat &&
+              // Not in the column that the page float itself is
+              context.getPageFloatLayoutContext(float.floatReference) !==
+                context
+            ) {
+              float.parentPageFloat?.newFloatsInside.add(float);
+            }
+            layoutPageAgainIfFloatsInsideAreNew();
             if (
               isLineFootnoteForInvalidation &&
               !alreadyInvalidatedForLineFootnote
@@ -8044,6 +8069,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * Whether the text node at the break moves to the next fragment, so that it
+   * has to be removed. finishBreak() keeps it, as at a break inside text, and
+   * it would remain in this fragment while the next fragment starts with it.
+   * (Issue #2285)
+   */
+  isBreakBeforeText(breakPosition: Layout.BreakPosition): boolean {
+    return this.breakBeforeTextPositions.has(breakPosition);
+  }
+
+  /**
    * Save the potential breaking position at the edge. Should, in general, save
    * "after" position but only after skipping all of the "before" ones and
    * getting to the non-empty content (to get breakAtEdge right).
@@ -8383,11 +8418,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 if (bp) {
                   nodeContext = bp.nodeContext;
                   bp.breakPosition.breakPositionChosen(this);
-                  if (this.breakBeforeTextPositions.has(bp.breakPosition)) {
-                    // Remove the text node at the break too: finishBreak()
-                    // keeps it, as at a break inside text, and it would
-                    // remain in this fragment while the next fragment
-                    // starts with it. (Issue #2285)
+                  if (this.isBreakBeforeText(bp.breakPosition)) {
                     this.clearOverflownViewNodes(nodeContext, true);
                   }
                 } else if (
@@ -8552,6 +8583,7 @@ export class PseudoColumn {
       // The positions after it can be within the page. (Issue #2708)
       breakPositions.length = index + 1;
     }
+    this.clearOverflowOfCheckPoints();
     const p = this.findFirstOverflowingBreakPosition(
       this.column.findAcceptableBreakPosition(),
     );
@@ -8566,6 +8598,26 @@ export class PseudoColumn {
     // start position is the one taken
     bp.findAcceptableBreak(this.column, 0);
     return p ?? { breakPosition: bp, nodeContext: startNodeContext };
+  }
+
+  /**
+   * The contents can have been past the end of the page only while the row was
+   * laid out, e.g. in the middle of a tall cell or below a row whose height was
+   * reduced later. The lines are found by their current positions, so only the
+   * content that layout constraints do not allow is left as overflowing.
+   * (Issue #2914)
+   */
+  private clearOverflowOfCheckPoints(): void {
+    const { breakPositions, layoutConstraint } = this.column;
+    for (const bp of breakPositions) {
+      if (bp instanceof BoxBreakPosition) {
+        for (const checkPoint of bp.checkPoints) {
+          if (checkPoint.overflow && layoutConstraint.allowLayout(checkPoint)) {
+            checkPoint.overflow = false;
+          }
+        }
+      }
+    }
   }
 
   /**

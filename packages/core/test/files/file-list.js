@@ -2489,6 +2489,11 @@ module.exports = [
         title: "Cells that span past the end of their row group (Issue #2886)",
       },
       {
+        file: "table/rowspan-ending-in-empty-row.html",
+        title:
+          "Cells with rowspan that end in a row without cells (Issue #2916)",
+      },
+      {
         file: "table/header-more-columns.html",
         title:
           "Divided tables whose header has more columns than the rows (Issue #2884)",
@@ -2504,6 +2509,10 @@ module.exports = [
       {
         file: "table/nested-table-pages.html",
         title: "Nested tables on many pages (Issue #2906)",
+      },
+      {
+        file: "table/row-after-nested-table-header.html",
+        title: "Rows after a nested table with a repeated header (Issue #2919)",
       },
       {
         file: "table/forced-breaks-in-table.html",
@@ -2658,6 +2667,10 @@ module.exports = [
           "Table row broken across more than 100 pages, in the flow and in a page float (PR #2407)",
       },
       {
+        file: "table/repeated-text-in-divided-cell.html",
+        title: "Text in divided table cells is not repeated (Issue #2914)",
+      },
+      {
         file: "table/table-cell-content-after-tall-image.html",
         title: "Table cell content after an image taller than the page",
       },
@@ -2683,6 +2696,10 @@ module.exports = [
       {
         file: "table/table-cell-text-overflow-bidi.html",
         title: "text-overflow and unicode-bidi on table cells (Issue #2619)",
+      },
+      {
+        file: "table/bottom-caption-in-columns.html",
+        title: "Bottom table captions in balanced columns (Issue #2912)",
       },
       {
         file: "table/float-after-repeated-header.html",
@@ -3331,6 +3348,11 @@ module.exports = [
         title: "Footnotes in page float (Issue #1675)",
       },
       {
+        file: "footnotes/footnote-in-page-float-references.html",
+        title:
+          "Footnotes in page floats of the page, a region, or a column (Issue #2921)",
+      },
+      {
         file: "footnotes/footnotes-anywhere.html",
         title: "Footnotes anywhere (Issue #1669)",
       },
@@ -3453,6 +3475,10 @@ module.exports = [
       {
         file: "footnotes/footnote-area-max-height-vertical.html",
         title: "Footnote area max-block-size vertical (Issue #1878)",
+      },
+      {
+        file: "footnotes/footnote-in-table-caption.html",
+        title: "Footnotes in captions of divided tables (Issue #2910)",
       },
       {
         file: "footnotes/footnote-in-nested-table.html",

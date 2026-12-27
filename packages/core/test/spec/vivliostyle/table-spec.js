@@ -18,6 +18,7 @@
 import * as task from "../../../src/vivliostyle/task";
 import * as layout from "../../../src/vivliostyle/layout";
 import * as layoutHelper from "../../../src/vivliostyle/layout-helper";
+import * as breakPosition from "../../../src/vivliostyle/break-position";
 import * as table from "../../../src/vivliostyle/table";
 import * as vtree from "../../../src/vivliostyle/vtree";
 
@@ -75,6 +76,99 @@ describe("table", function () {
       expect(column.layoutConstraint.allowLayout).toHaveBeenCalled();
       expect(strategy.violatesLayoutConstraint).toBe(false);
     });
+  });
+
+  describe("captions of a divided table (Issue #2912)", function () {
+    let formattingContext, caption;
+
+    beforeEach(function () {
+      formattingContext = new table.TableFormattingContext(
+        null,
+        document.createElement("table"),
+      );
+      const viewNode = document.createElement("caption");
+      viewNode.textContent = "Caption";
+      document.createElement("table").appendChild(viewNode);
+      caption = new table.TableCaptionView(viewNode, "bottom");
+      formattingContext.captions = [caption];
+    });
+
+    it("are placed again when the first fragment is laid out again", function () {
+      const addCaptions = () => {
+        const root = document.createElement("table");
+        new table.TableLayoutProcessor().addCaptions(
+          formattingContext,
+          root,
+          null,
+        );
+        return [...root.childNodes];
+      };
+      const top = new table.TableCaptionView(
+        document.createElement("caption"),
+        "top",
+      );
+      formattingContext.captions = [];
+      const state = formattingContext.saveState();
+      // Found in the first layout of the table, after the state was saved
+      formattingContext.captions = [top, caption];
+      for (let i = 0; i < 2; i++) {
+        expect(addCaptions()).toEqual([top.viewNode, caption.viewNode]);
+        expect(addCaptions()).toEqual([caption.viewNode]);
+        formattingContext.restoreState(state);
+      }
+    });
+
+    it("are in the columns that are used, with copies in the others", function () {
+      const { viewNode } = caption;
+      const columns = [1, 2, 3].map(() => {
+        const element = document.createElement("div");
+        element.appendChild(document.createElement("table"));
+        return { element };
+      });
+      const hasCaption = ({ element }) => element.contains(viewNode);
+      const usedColumns = [];
+      for (const column of columns) {
+        formattingContext.keepFragments(usedColumns);
+        column.element.firstChild.appendChild(viewNode);
+        usedColumns.push(column);
+      }
+      expect(columns.map(hasCaption)).toEqual([false, false, true]);
+      expect(columns.map(({ element }) => element.textContent)).toEqual(
+        columns.map(() => viewNode.textContent),
+      );
+
+      formattingContext.restoreFragments([columns[1]]);
+      expect(columns.map(hasCaption)).toEqual([false, true, false]);
+      expect(columns[1].element.firstChild.children.length).toBe(1);
+      // Only for the columns laid out in one place
+      formattingContext.restoreFragments([columns[0]]);
+      expect(columns.map(hasCaption)).toEqual([false, true, false]);
+    });
+  });
+
+  it("skips the contents of captions in the layout of a divided table (Issue #2910)", function () {
+    const formattingContext = new table.TableFormattingContext(
+      null,
+      document.createElement("table"),
+    );
+    const strategy = new table.TableLayoutStrategy(formattingContext, {});
+    const root = document.createElement("table");
+    const caption = root.appendChild(document.createElement("caption"));
+    const nodeContext = new vtree.NodeContext(
+      caption,
+      null,
+      0,
+      formattingContext,
+    );
+    nodeContext.viewNode = caption;
+    nodeContext.display = "table-caption";
+    nodeContext.inline = false;
+    const state = { nodeContext };
+
+    strategy.startNonInlineElementNode(state);
+    expect(state.nodeContext.sourceNode).toBe(caption);
+    expect(state.nodeContext.after).toBe(true);
+    expect(root.childNodes.length).toBe(0);
   });
 
   describe("nested tables in the first layout of a table", function () {
@@ -214,6 +308,32 @@ describe("table", function () {
       expect(rowContext.overflow).toBe(false);
       expect(state.break).toBe(false);
       expect(column.stopAtOverflow).toBe(false);
+    });
+
+    it("can break inside a row without cells (Issue #2916)", function () {
+      var emptyRow = document.createElement("tr");
+      rowContext.sourceNode.parentNode.appendChild(emptyRow);
+      formattingContext.addRow(1, new table.TableRow(1, emptyRow));
+      rowContext = new vtree.NodeContext(emptyRow, null, 0, formattingContext);
+      rowContext.display = "table-row";
+      rowContext.inline = false;
+      rowContext.after = true;
+      rowContext.viewNode = emptyRow;
+      strategy.currentRowIndex = 1;
+      strategy
+        .afterNonInlineElementNode({
+          nodeContext: rowContext,
+          onStartEdges: true,
+          break: false,
+        })
+        .get();
+
+      expect(column.breakPositions.length).toBe(1);
+      expect(
+        column.breakPositions[0] instanceof table.InsideTableRowBreakPosition,
+      ).toBe(true);
+      expect(column.breakPositions[0].rowIndex).toBe(1);
+      expect(column.breakPositions[0].beforeNodeContext.after).toBe(false);
     });
 
     it("stops after a row with a forced break in a cell (Issue #2904)", function () {
@@ -515,7 +635,7 @@ describe("table", function () {
           },
         ];
         position.formattingContextStates = new Map([
-          [outer, cellBreakPositions],
+          [outer, { cellBreakPositions }],
         ]);
         return position;
       }
@@ -552,7 +672,11 @@ describe("table", function () {
         position.formattingContextStates = new Map([
           [
             formattingContext,
-            [{ breakChunkPosition: new vtree.ChunkPosition(nodePosition) }],
+            {
+              cellBreakPositions: [
+                { breakChunkPosition: new vtree.ChunkPosition(nodePosition) },
+              ],
+            },
           ],
         ]);
         return position;
@@ -625,6 +749,56 @@ describe("table", function () {
     expect(
       context.getCellsFallingOnRow(2).map((c) => c.anchorColumnIndex),
     ).toEqual([0, 1]);
+  });
+
+  it("counts the headers of nested tables in all cells above a row (Issue #2919)", function () {
+    const context = new table.TableFormattingContext(
+      null,
+      document.createElement("table"),
+    );
+    const addCell = (rowIndex, columnIndex, rowSpan, headerHeight) => {
+      const td = document.createElement("td");
+      td.rowSpan = rowSpan;
+      context.addCell(rowIndex, columnIndex, td);
+      const offset = {
+        calculateOffset: () => headerHeight,
+        calculateMinimumOffset: () => 0,
+      };
+      const constraint = {
+        flagmentLayoutConstraintType: "RepetitiveElementsOwner",
+        getRepetitiveElements: () => offset,
+      };
+      const column = {
+        fragmentLayoutConstraints: headerHeight ? [constraint] : [],
+      };
+      context.addCellFragment(rowIndex, columnIndex, {
+        pseudoColumn: { getColumn: () => column },
+      });
+    };
+    addCell(0, 0, 1, 0);
+    addCell(0, 1, 1, 20);
+    addCell(0, 2, 1, 30);
+    addCell(0, 3, 2, 50);
+    addCell(1, 0, 1, 0);
+    addCell(2, 0, 1, 20);
+    addCell(3, 0, 1, 0);
+    addCell(3, 1, 1, 30);
+    addCell(4, 0, 2, 10);
+
+    const calculateOffset = (rowCount) =>
+      breakPosition.calculateOffset(
+        null,
+        context.collectElementsOffsetOfRows(rowCount),
+      ).current;
+    expect(calculateOffset(0)).toBe(0);
+    // The cell that spans the second row is beside it.
+    expect(calculateOffset(1)).toBe(30);
+    expect(calculateOffset(2)).toBe(50);
+    // The rows after it are higher because of cells in different columns.
+    expect(calculateOffset(3)).toBe(70);
+    expect(calculateOffset(4)).toBe(100);
+    // After the table, also with a rowspan larger than the number of the rows
+    expect(calculateOffset()).toBe(110);
   });
 
   describe("displayTableHeadersAndFootersAsRowGroups", function () {
