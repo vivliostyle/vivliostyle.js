@@ -1289,8 +1289,13 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       this.nextColumn + (countOnlyFirst ? 1 : colSpan),
     );
     for (let i = 0; i < colSpan; i++) {
-      // rowspan="0" is for the rest of the row group.
-      this.remainingRowSpans[this.nextColumn++] = rowSpan || Infinity;
+      // rowspan="0" is for the rest of the row group. The cell can overlap one
+      // that spans more rows.
+      this.remainingRowSpans[this.nextColumn] = Math.max(
+        this.remainingRowSpans[this.nextColumn] ?? 0,
+        rowSpan || Infinity,
+      );
+      this.nextColumn++;
     }
   }
 

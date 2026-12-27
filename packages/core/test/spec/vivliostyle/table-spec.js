@@ -807,6 +807,35 @@ describe("table", function () {
     ]);
   });
 
+  it("counts the columns after overlapping cells", function () {
+    const context = new table.TableFormattingContext(
+      null,
+      document.createElement("table"),
+    );
+    const strategy = new table.EntireTableLayoutStrategy(context, null);
+    const rows = [
+      [{}, { rowSpan: 4 }],
+      [{ colSpan: 3, rowSpan: 2 }],
+      [],
+      [{}, {}, { colSpan: 2 }],
+    ];
+    rows.forEach((cells, rowIndex) => {
+      cells.forEach((attributes, columnIndex) => {
+        const viewNode = Object.assign(
+          document.createElement("td"),
+          attributes,
+        );
+        strategy.countColumns({ viewNode });
+        context.addCell(rowIndex, columnIndex, viewNode);
+      });
+      strategy.endColumnsOfRow();
+    });
+    expect(
+      context.getRowByIndex(3).cells.map((cell) => cell.anchorColumnIndex),
+    ).toEqual([0, 2, 3]);
+    expect(context.columnCount).toBe(5);
+  });
+
   it("measures the columns of a table whose last row is spanned past its end (Issue #2928)", function () {
     const root = document.body.appendChild(document.createElement("table"));
     root.style.borderSpacing = "0";
