@@ -18,6 +18,7 @@
 import * as Base from "../../../src/vivliostyle/base";
 import * as BreakPosition from "../../../src/vivliostyle/break-position";
 import * as adapt_diff from "../../../src/vivliostyle/diff";
+import * as Footnotes from "../../../src/vivliostyle/footnotes";
 import * as PageFloats from "../../../src/vivliostyle/page-floats";
 import * as Table from "../../../src/vivliostyle/table";
 import * as adapt_layout from "../../../src/vivliostyle/layout";
@@ -30,6 +31,33 @@ import * as adapt_csscasc from "../../../src/vivliostyle/css-cascade";
 import * as vivliostyle_matchers from "../../../src/vivliostyle/matchers";
 
 describe("layout", function () {
+  it("finds the footnotes that have been placed before a preceding one (Issue #2935)", function () {
+    const createFloat = (order, parentPageFloat = null) => ({
+      parentPageFloat,
+      getOrder: () => order,
+    });
+    const pageFloat = createFloat(0);
+    const [first, second, third, deferred] = [1, 2, 3, 4].map((order) =>
+      createFloat(order),
+    );
+    const inPageFloat = createFloat(5, pageFloat);
+    const withLinePolicy = Object.assign(
+      Object.create(Footnotes.Footnote.prototype),
+      createFloat(6),
+      { footnotePolicy: adapt_css.ident.line },
+    );
+    const column = Object.create(adapt_layout.Column.prototype);
+    // The column can be the area of a page float, whose context is detached
+    column.pageFloatLayoutContext = {
+      getPageFloatLayoutContext: () => ({
+        getDeferredPageFloatContinuations: () => [{ float: deferred }],
+      }),
+    };
+    const floats = [first, third, deferred, inPageFloat, withLinePolicy];
+    const fragment = { continuations: floats.map((float) => ({ float })) };
+    expect(column.getFollowingFloats(second, fragment)).toEqual([third]);
+  });
+
   it("keeps the height of a float with an image in shape-outside unless it is as tall as its lines (Issue #2918)", function () {
     if (Base.browserType === "webkit") {
       pending("WebKit always keeps the height");

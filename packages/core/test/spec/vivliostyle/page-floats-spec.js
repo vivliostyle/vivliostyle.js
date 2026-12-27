@@ -1910,6 +1910,140 @@ describe("page-floats", function () {
         ]);
       });
 
+      it("retries the footnotes deferred only because of a float that has moved to the next page (Issue #2935)", function () {
+        const footnotes = [1, 2, 3].map(() => {
+          const footnote = new PageFloat(
+            dummyNodePosition(),
+            FloatReference.COLUMN,
+            "footnote",
+            null,
+            "body",
+          );
+          footnote.footnotePolicy = null;
+          context.addPageFloat(footnote);
+          context.deferPageFloat(new PageFloatContinuation(footnote, {}));
+          return footnote;
+        });
+        context.removeFloatDeferredToNext(float3);
+        context.isAnchorAlreadyAppeared.and.callFake(
+          (floatId) => floatId !== footnotes[0].getId(),
+        );
+        const deferredFootnotes = () =>
+          context
+            .getPageFloatContinuationsDeferredToNext()
+            .map((c) => footnotes.indexOf(c.float))
+            .filter((i) => i >= 0);
+        context.validate();
+        context.finish();
+
+        expect(context.isInvalidated()).toBe(true);
+        // They are not lost if their calls are not laid out again, e.g. in a
+        // page float that stays on the page.
+        expect(deferredFootnotes()).toEqual([1, 2]);
+        expect(
+          footnotes.map((footnote) =>
+            context.hasPrecedingFloatsDeferredToNext(footnote),
+          ),
+        ).toEqual([false, false, true]);
+
+        // Not again, if there is no space for them
+        context.validate();
+        footnotes.forEach((footnote) =>
+          context.deferPageFloat(new PageFloatContinuation(footnote, {})),
+        );
+        context.finish();
+        expect(context.isInvalidated()).toBe(false);
+        expect(deferredFootnotes()).toEqual([1, 2]);
+      });
+
+      it("keeps footnotes after a footnote that has moved back to this page and is divided (Issue #2935)", function () {
+        const footnotes = [1, 2].map(() => {
+          const footnote = new PageFloat(
+            dummyNodePosition(),
+            FloatReference.COLUMN,
+            "footnote",
+            null,
+            "body",
+          );
+          footnote.footnotePolicy = null;
+          context.addPageFloat(footnote);
+          context.deferPageFloat(new PageFloatContinuation(footnote, {}));
+          return footnote;
+        });
+        context.removeFloatDeferredToNext(float3);
+        context.isAnchorAlreadyAppeared.and.callFake(
+          (floatId) => floatId !== footnotes[0].getId(),
+        );
+        context.validate();
+        context.finish();
+        expect(context.hasPrecedingFloatsDeferredToNext(footnotes[1])).toBe(
+          false,
+        );
+
+        // Only for footnotes
+        const continuation = new PageFloatContinuation(footnotes[0], {});
+        context.removeFloatDeferredToNext(footnotes[1]);
+        context.deferPageFloat(continuation);
+        const pageFloat = new PageFloat(
+          dummyNodePosition(),
+          FloatReference.COLUMN,
+          "block-start",
+          null,
+          "body",
+        );
+        context.addPageFloat(pageFloat);
+        expect(
+          [footnotes[1], pageFloat].map((float) =>
+            context.hasPrecedingFloatsDeferredToNext(float),
+          ),
+        ).toEqual([false, true]);
+
+        context.addPageFloatFragment(
+          new PageFloatFragment(
+            footnotes[0].floatReference,
+            "footnote",
+            null,
+            [continuation],
+            { getOuterRect: () => ({}) },
+            true,
+          ),
+        );
+        expect(context.hasPrecedingFloatsDeferredToNext(footnotes[1])).toBe(
+          true,
+        );
+      });
+
+      it("does not retry a footnote after a page float that it can precede (Issue #2935)", function () {
+        const [pageFloat, footnote] = ["block-start", "footnote"].map(
+          (floatSide) => {
+            const float = new PageFloat(
+              dummyNodePosition(),
+              FloatReference.COLUMN,
+              floatSide,
+              null,
+              "body",
+            );
+            context.addPageFloat(float);
+            context.deferPageFloat(new PageFloatContinuation(float, {}));
+            return float;
+          },
+        );
+        footnote.footnotePolicy = null;
+        footnote.isAllowedToPrecede = (other) => other === pageFloat;
+        context.removeFloatDeferredToNext(float3);
+        context.isAnchorAlreadyAppeared.and.callFake(
+          (floatId) => floatId !== pageFloat.getId(),
+        );
+        context.validate();
+        context.finish();
+        expect(context.isInvalidated()).toBe(false);
+        expect(
+          context
+            .getPageFloatContinuationsDeferredToNext()
+            .some((c) => c.float === footnote),
+        ).toBe(true);
+      });
+
       it("Removes the last fragment whose anchor have not appeared", function () {
         context.isAnchorAlreadyAppeared.and.callFake(function (floatId) {
           return floatId === float2.getId();
