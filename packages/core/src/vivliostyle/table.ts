@@ -71,8 +71,15 @@ export class TableCell {
     public readonly anchorColumnIndex: number,
     viewElement: Element,
   ) {
-    this.colSpan = (viewElement as HTMLTableCellElement).colSpan || 1;
-    this.rowSpan = (viewElement as HTMLTableCellElement).rowSpan || 1;
+    const cellElement = viewElement as HTMLTableCellElement;
+    if (cellElement.rowSpan === 0) {
+      // rowspan="0" is for the rest of the row group. Use the largest value in
+      // HTML until clipRowSpans(). WebKit gives such a cell a wrong height when
+      // rows are added after it. (Issue #2928)
+      cellElement.rowSpan = 65534;
+    }
+    this.colSpan = cellElement.colSpan || 1;
+    this.rowSpan = cellElement.rowSpan || 1;
   }
 }
 
@@ -380,12 +387,13 @@ export class InsideTableRowBreakPosition
     // This is to prevent the cell content from disappearing due to the situation
     // that a box break occurs in a row-spanning cell but the row break fails.
     // (Issue #1403)
-    const foundBoxBreakInRowSpanningCell = breakPositions.some(
-      (bp, i) =>
-        bp.breakPosition instanceof Layout.BoxBreakPosition &&
-        (cellFragments[i].cellNodeContext.sourceNode as HTMLTableCellElement)
-          .rowSpan > 1,
-    );
+    const foundBoxBreakInRowSpanningCell = breakPositions.some((bp, i) => {
+      const { rowSpan = 1 } = cellFragments[i].cellNodeContext
+        .sourceNode as HTMLTableCellElement;
+      return (
+        bp.breakPosition instanceof Layout.BoxBreakPosition && rowSpan !== 1
+      );
+    });
 
     breakPositions.forEach((bp, i) => {
       let penalty1 = bp.breakPosition.getMinBreakPenalty();
@@ -1132,6 +1140,8 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     this.postLayoutBlockContents(state);
     this.checkLayoutConstraint(nodeContext);
     if (nodeContext.sourceNode === formattingContext.tableSourceNode) {
+      // For rows without a row group
+      formattingContext.clipRowSpans(this.rowIndex);
       // A table that is divided is laid out again, except for its repeated rows
       LayoutHelper.useNativeFirstLinesIn(
         formattingContext.getRootViewNode(nodeContext) as Element,
@@ -1417,7 +1427,10 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     const rowIndex = cell.rowIndex;
     const columnIndex = cell.columnIndex;
     const colSpan = cell.colSpan;
-    const cellViewNode = cellNodeContext.viewNode as Element;
+    const cellViewNode = cellNodeContext.viewNode as HTMLTableCellElement;
+    if (cellViewNode.rowSpan === 0) {
+      cellViewNode.rowSpan = cell.rowSpan;
+    }
     if (colSpan > 1) {
       Base.setCSSProperty(cellViewNode, "box-sizing", "border-box");
       Base.setCSSProperty(
@@ -2133,14 +2146,17 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
   }
 
   private getColumnWidths(
-    lastRow: Element,
+    tableElement: Element,
     columnCount: number,
     writingMode: string,
     clientLayout: Vtree.ClientLayout,
   ): number[] {
     const vertical = writingMode !== "horizontal-tb";
-    const doc = lastRow.ownerDocument;
-    const dummyRow = doc.createElement("tr");
+    const doc = tableElement.ownerDocument;
+    // In its own row group, where no cell of the rows before it can span the
+    // dummy row (Issue #2928)
+    const dummyRowGroup = tableElement.appendChild(doc.createElement("tbody"));
+    const dummyRow = dummyRowGroup.appendChild(doc.createElement("tr"));
     const dummyCells: HTMLTableCellElement[] = [];
     for (let i = 0; i < columnCount; i++) {
       const cell = doc.createElement("td");
@@ -2149,7 +2165,6 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       dummyRow.appendChild(cell);
       dummyCells.push(cell);
     }
-    lastRow.after(dummyRow);
     const colWidths = dummyCells.map((cell) => {
       const rect = LayoutHelper.getElementClientRectAdjusted(
         clientLayout,
@@ -2161,7 +2176,7 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       // Non-integer width causes problem, so return rounded-up value.
       return Math.ceil(width);
     });
-    dummyRow.remove();
+    dummyRowGroup.remove();
     return colWidths;
   }
 
@@ -2252,7 +2267,7 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
 
     // Measure column widths
     const colWidths = (formattingContext.colWidths = this.getColumnWidths(
-      lastRow,
+      tableElement,
       columnCount,
       formattingContext.writingMode,
       column.clientLayout,

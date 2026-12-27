@@ -751,6 +751,44 @@ describe("table", function () {
     ).toEqual([0, 1]);
   });
 
+  it("continues cells with rowspan=0 to the end of their row group (Issue #2928)", function () {
+    const context = new table.TableFormattingContext(
+      null,
+      document.createElement("table"),
+    );
+    const td = document.createElement("td");
+    td.rowSpan = 0;
+    context.addCell(0, 0, td);
+    for (const rowIndex of [1, 2]) {
+      context.addCell(rowIndex, 0, document.createElement("td"));
+    }
+    expect(context.getRowByIndex(2).cells[0].anchorColumnIndex).toBe(1);
+    context.clipRowSpans(2);
+    expect(context.getRowByIndex(0).cells[0].rowSpan).toBe(3);
+  });
+
+  it("measures the columns of a table whose last row is spanned past its end (Issue #2928)", function () {
+    const root = document.body.appendChild(document.createElement("table"));
+    root.style.borderSpacing = "0";
+    root.innerHTML = `<tr><td rowspan="0" style="padding: 0; width: 30px"></td>
+      <td style="padding: 0; width: 50px"></td></tr><tr><td></td></tr>`;
+    const context = new table.TableFormattingContext(null, root);
+    context.writingMode = "horizontal-tb";
+    context.columnCount = 2;
+    context.lastRowViewNode = root.rows[1];
+    new table.TableLayoutProcessor().normalizeColGroups(context, root, {
+      clientLayout: {
+        getElementClientRect: (element) => element.getBoundingClientRect(),
+        getElementComputedStyle: (element) => getComputedStyle(element),
+        pixelRatio: 1,
+      },
+    });
+    root.remove();
+    expect(context.colWidths).toEqual([30, 50]);
+    expect(root.rows.length).toBe(2);
+    expect(root.tBodies.length).toBe(1);
+  });
+
   it("counts the headers of nested tables in all cells above a row (Issue #2919)", function () {
     const context = new table.TableFormattingContext(
       null,

@@ -2489,6 +2489,10 @@ module.exports = [
         title: "Cells that span past the end of their row group (Issue #2886)",
       },
       {
+        file: "table/rowspan-to-end-of-row-group.html",
+        title: "Cells that span the rest of their row group (Issue #2928)",
+      },
+      {
         file: "table/rowspan-ending-in-empty-row.html",
         title:
           "Cells with rowspan that end in a row without cells (Issue #2916)",
