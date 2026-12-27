@@ -64,6 +64,49 @@ describe("layout-retryers", function () {
     });
   });
 
+  describe("saveState and restoreState", function () {
+    const { AbstractLayoutRetryer } = adapt_layoutretryers;
+
+    // Each formatting context holds a position in the next one.
+    function createFormattingContext(state, nested) {
+      return {
+        state,
+        saveState() {
+          return this.state;
+        },
+        restoreState(state) {
+          this.state = state;
+        },
+        getStateChunkPositions: () =>
+          nested
+            ? [{ primary: { steps: [{ formattingContext: nested }] } }]
+            : [],
+      };
+    }
+
+    it("restores the states of nested formatting contexts (Issue #2906)", function () {
+      const inner = createFormattingContext("inner");
+      const middle = createFormattingContext("middle", inner);
+      const outer = createFormattingContext("outer", middle);
+      const nodeContext = { formattingContext: outer, copy: () => nodeContext };
+      const column = { breakPositions: [], fragmentLayoutConstraints: [] };
+      const retryer = new (class extends AbstractLayoutRetryer {})();
+
+      retryer.saveState(nodeContext, column);
+      [inner, middle, outer].forEach((context) => {
+        context.state = "used";
+        context.getStateChunkPositions = () => [];
+      });
+      retryer.restoreState(nodeContext, column);
+
+      expect([outer.state, middle.state, inner.state]).toEqual([
+        "outer",
+        "middle",
+        "inner",
+      ]);
+    });
+  });
+
   describe("clearNodes", function () {
     const { AbstractLayoutRetryer } = adapt_layoutretryers;
     let block, text;

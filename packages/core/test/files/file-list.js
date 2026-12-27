@@ -2502,6 +2502,10 @@ module.exports = [
         title: "Tables with a tall header (Issue #2890)",
       },
       {
+        file: "table/nested-table-pages.html",
+        title: "Nested tables on many pages (Issue #2906)",
+      },
+      {
         file: "table/forced-breaks-in-table.html",
         title: "Forced breaks in tables (Issue #2904)",
       },

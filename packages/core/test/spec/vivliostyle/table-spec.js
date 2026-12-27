@@ -744,6 +744,42 @@ describe("table", function () {
     });
   });
 
+  describe("InsideTableRowBreakPosition#findAcceptableBreak", function () {
+    function isRowBroken(breakPosition, isStart) {
+      const rowContext = { breakPenalty: 0 };
+      const cell = {
+        findAcceptableBreakPosition: () => ({
+          breakPosition,
+          nodeContext: { overflow: false },
+        }),
+        pseudoColumn: {
+          isStartNodeContext: () => isStart,
+          isLastAfterNodeContext: () => false,
+        },
+      };
+      const rowBreakPosition = new table.InsideTableRowBreakPosition(
+        0,
+        rowContext,
+        {
+          getCellsFallingOnRow: () => [cell],
+          getCellFragmentOfCell: (c) => c,
+        },
+      );
+      const column = { breakPositions: [rowBreakPosition] };
+      return rowBreakPosition.findAcceptableBreak(column, 0) === rowContext;
+    }
+
+    it("breaks the row only if there is a break inside a cell", function () {
+      expect(isRowBroken({}, false)).toBe(true);
+      expect(isRowBroken({}, true)).toBe(false);
+    });
+
+    it("breaks the row if a row of a nested table at the start of the cell is broken (Issue #2906)", function () {
+      const nested = new table.InsideTableRowBreakPosition(0, {}, {});
+      expect(isRowBroken(nested, true)).toBe(true);
+    });
+  });
+
   describe("isAfterTable (Issue #2368)", function () {
     var container, wrapper, sourceTable, sourceRow, following, host, afterHost;
 
@@ -810,6 +846,50 @@ describe("table", function () {
     it("is false inside the table and true in the content that follows it", function () {
       expect(isAfterTable(nodeContextOf(sourceRow, null, true))).toBe(false);
       expect(isAfterTable(nodeContextOf(following, null, false))).toBe(true);
+    });
+
+    describe("with the table in the container of the contents of a cell (Issue #2906)", function () {
+      var cellContainer;
+
+      beforeEach(function () {
+        cellContainer = document.createElement("div");
+      });
+
+      function isAfterTableInCell(position, tableShadow) {
+        var tableContext = nodeContextOf(sourceTable, tableShadow);
+        tableContext.parent = nodeContextOf(wrapper, tableShadow);
+        tableContext.parent.parent = nodeContextOf(
+          cellContainer,
+          shadowOf(container, tableShadow),
+        );
+        return table.isAfterTable(position, tableContext, sourceTable);
+      }
+
+      it("is true at the end of the container", function () {
+        var isAfter = (owner, after) =>
+          isAfterTableInCell(
+            nodeContextOf(cellContainer, shadowOf(owner, null), after),
+            null,
+          );
+        expect(isAfter(container, true)).toBe(true);
+        expect(isAfter(container, false)).toBe(false);
+        // The container of another cell, which has the same source node
+        expect(isAfter(sourceRow, true)).toBe(false);
+      });
+
+      it("is false at the end of the container in another copy of included content", function () {
+        var isAfter = (includeHost) =>
+          isAfterTableInCell(
+            nodeContextOf(
+              cellContainer,
+              shadowOf(container, shadowOf(includeHost, null)),
+              true,
+            ),
+            shadowOf(host, null),
+          );
+        expect(isAfter(host)).toBe(true);
+        expect(isAfter(afterHost)).toBe(false);
+      });
     });
 
     it("counts a position in a pseudo-element by the element that owns it", function () {
