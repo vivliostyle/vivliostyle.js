@@ -3603,37 +3603,43 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             // Footnote content could not be placed (e.g., widows/orphans
             // constraints prevented fragmentation). Fail the layout so
             // the footnote is deferred to the next page.
-            // Exception: during iterative footnote sizing, an empty first
-            // fragment can mean we need to start or continue the retry cycle
-            // instead of deferring the whole footnote. This is what lets the
-            // moved-call multicol case retry on the current page (#1891).
+            // Exception: an empty first fragment can mean we need to start
+            // the iterative footnote sizing instead of deferring the whole
+            // footnote. This is what lets the moved-call multicol case retry
+            // on the current page (#1891).
             const floatContext = context.getPageFloatLayoutContext(
               firstFloat.floatReference,
             );
-            if (floatContext.footnoteMaxBlockSize == null) {
-              if (
-                floatContext.initFootnoteRetryFromEmptyFragment(
-                  firstFloat,
-                  floatArea,
-                )
-              ) {
-                if (floatArea.element.parentNode) {
-                  floatArea.element.parentNode.removeChild(floatArea.element);
-                }
-                this.layoutSinglePageFloatFragment(
-                  continuations,
-                  floatSide,
-                  clearSide,
-                  allowFragmented,
-                  strategy,
-                  anchorEdge,
-                ).then((retryResult) => {
-                  frame.finish(retryResult);
-                });
-                return;
+            if (
+              floatContext.initFootnoteRetryFromEmptyFragment(
+                firstFloat,
+                floatArea,
+              )
+            ) {
+              if (floatArea.element.parentNode) {
+                floatArea.element.parentNode.removeChild(floatArea.element);
               }
-              failed = true;
+              this.layoutSinglePageFloatFragment(
+                continuations,
+                floatSide,
+                clearSide,
+                allowFragmented,
+                strategy,
+                anchorEdge,
+              ).then((retryResult) => {
+                frame.finish(retryResult);
+              });
+              return;
             }
+            // Keep the empty area of a `footnote-policy: line` footnote while
+            // the size is reduced: without it, the text of table cells beside
+            // the call can run past the end of the column.
+            failed =
+              floatContext.footnoteMaxBlockSize == null ||
+              !(
+                firstFloat instanceof Footnote &&
+                firstFloat.footnotePolicy === Css.ident.line
+              );
           }
           if (!failed) {
             Asserts.assert(floatArea);

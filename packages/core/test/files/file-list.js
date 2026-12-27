@@ -3528,6 +3528,11 @@ module.exports = [
         title: "Order of footnotes in a divided table row (Issue #2935)",
       },
       {
+        file: "footnotes/footnote-moved-without-separator.html",
+        title:
+          "Footnotes moved to the next page without a separator (Issue #2955)",
+      },
+      {
         file: "footnotes/footnote-marker-with-float.html",
         title: "Footnote marker with float:left overflow (Issue #1956)",
       },

@@ -1358,6 +1358,81 @@ describe("layout", function () {
     });
   });
 
+  describe("A footnote of which nothing fits on the page (Issue #2955)", function () {
+    async function layOutFootnote(footnotePolicy) {
+      const footnote = new Footnotes.Footnote(
+        null,
+        "page",
+        "body",
+        footnotePolicy,
+        null,
+        null,
+      );
+      const floatArea = {
+        pageFloatLayoutContext: {},
+        element: document.createElement("div"),
+        isFootnote: true,
+        computedBlockSize: 0,
+        getRootViewNodeCount: () => 0,
+        applyCompactFootnoteDisplay: () => {},
+        layout: () => Task.newResult({}),
+      };
+      const pageContext = {
+        footnoteMaxBlockSize: null,
+        initFootnoteRetryFromEmptyFragment() {
+          const isFirst = this.footnoteMaxBlockSize === null;
+          this.footnoteMaxBlockSize = 30;
+          return isFirst;
+        },
+      };
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.createPageFloatArea = jasmine
+        .createSpy("createPageFloatArea")
+        .and.callFake(() => Task.newResult(floatArea));
+      column.pageFloatLayoutContext = {
+        getPageFloatPlacementCondition: () => null,
+        getPageFloatLayoutContext: () => pageContext,
+        setFloatAreaDimensions: jasmine.createSpy("setFloatAreaDimensions"),
+      };
+      const result = await new Promise((resolve) => {
+        Task.start(() =>
+          column
+            .layoutSinglePageFloatFragment(
+              [{ float: footnote }],
+              null,
+              null,
+              true,
+            )
+            .thenAsync((result) => {
+              resolve(result);
+              return Task.newResult(true);
+            }),
+        );
+      });
+      expect(column.createPageFloatArea).toHaveBeenCalledTimes(2);
+      return {
+        result,
+        setFloatAreaDimensions:
+          column.pageFloatLayoutContext.setFloatAreaDimensions,
+      };
+    }
+
+    it("has no area on the page after a retry with a smaller size", async function () {
+      const { result, setFloatAreaDimensions } = await layOutFootnote(
+        adapt_css.ident.auto,
+      );
+      expect(result.pageFloatFragment).toBe(null);
+      expect(setFloatAreaDimensions).not.toHaveBeenCalled();
+    });
+
+    it("keeps its area with `footnote-policy: line`", async function () {
+      const { setFloatAreaDimensions } = await layOutFootnote(
+        adapt_css.ident.line,
+      );
+      expect(setFloatAreaDimensions).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("Column#layoutPageFloatInner", function () {
     let column, context, pageContext;
 
