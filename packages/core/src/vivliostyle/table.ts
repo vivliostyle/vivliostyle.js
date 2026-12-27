@@ -846,15 +846,19 @@ export class ElementsOffsetOfTableRows
     nodeContext: Vtree.NodeContext,
     resolver: (offsets: { current: number; minimum: number }) => number,
   ): number {
-    const ends: { row: number; offset: number }[] = [];
-    const offsetAt = (row: number) =>
-      Math.max(0, ...ends.filter((e) => e.row <= row).map((e) => e.offset));
+    const rowOffsets = [0];
+    const raise = (row: number, offset: number) => {
+      rowOffsets[row] = Math.max(rowOffsets[row] ?? 0, offset);
+    };
+    let row = 0;
     for (const { elements, startRow, endRow } of this.cells) {
+      for (; row < startRow; row++) {
+        raise(row + 1, rowOffsets[row]);
+      }
       const offsets = BreakPosition.calculateOffset(nodeContext, elements);
-      const offset = offsetAt(startRow) + resolver(offsets);
-      ends.push({ row: endRow, offset });
+      raise(endRow, rowOffsets[startRow] + resolver(offsets));
     }
-    return offsetAt(Infinity);
+    return rowOffsets.reduce((a, b) => Math.max(a, b));
   }
 }
 
