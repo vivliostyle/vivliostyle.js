@@ -685,29 +685,27 @@ export class TableFormattingContext
    * rendered. This happens when page floats (footnotes) reduce available space
    * during a retry, causing cell content to overflow within the row even though
    * the row boundary appears acceptable. (Issue #1663) If the row has no cells,
-   * the rows before it are checked, too.
+   * the cells of the last row before it that has cells are checked.
    * @param allowOverflow whether a cell with all its content out of the column
    *     counts as finished
    */
   hasUnfinishedCells(rowIndex: number, allowOverflow = true): boolean {
-    for (let i = rowIndex; i >= 0; i--) {
-      for (const cell of this.getCellsFallingOnRow(i)) {
-        const cellFragment = this.getCellFragmentOfCell(cell);
-        if (cell.rowIndex + cell.rowSpan - 1 <= rowIndex && cellFragment) {
-          const bp = cellFragment.findAcceptableBreakPosition();
-          if (
-            (!allowOverflow && bp.nodeContext.overflow) ||
-            !cellFragment.pseudoColumn.isLastAfterNodeContext(bp.nodeContext)
-          ) {
-            return true;
-          }
-        }
-      }
-      if (this.getRowByIndex(i).cells.length > 0) {
-        break;
-      }
+    // All cells that fall on rows without cells fall on the row before them, too.
+    let i = rowIndex;
+    while (i > 0 && !this.getRowByIndex(i).cells.length) {
+      i--;
     }
-    return false;
+    return this.getCellsFallingOnRow(i).some((cell) => {
+      const cellFragment = this.getCellFragmentOfCell(cell);
+      if (cell.rowIndex + cell.rowSpan - 1 > rowIndex || !cellFragment) {
+        return false;
+      }
+      const { nodeContext } = cellFragment.findAcceptableBreakPosition();
+      return (
+        (!allowOverflow && nodeContext.overflow) ||
+        !cellFragment.pseudoColumn.isLastAfterNodeContext(nodeContext)
+      );
+    });
   }
 
   getCellFragmentOfCell(cell: TableCell): TableCellFragment {
