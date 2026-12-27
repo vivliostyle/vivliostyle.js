@@ -193,9 +193,13 @@ function fixReplacedElementBlockSizes(
 }
 
 export class TableCaptionView {
+  /**
+   * @param page The page that the view node was generated for
+   */
   constructor(
     public readonly viewNode: Element,
     public readonly side: string,
+    public readonly page: VtreeImpl.Page,
   ) {}
 }
 
@@ -471,6 +475,7 @@ export type BrokenTableCellPosition = {
 type TableState = {
   cellBreakPositions: BrokenTableCellPosition[];
   topCaptionsPlaced: boolean;
+  bottomCaptionViews: Element[];
 };
 
 /**
@@ -489,7 +494,8 @@ export class TableFormattingContext
   captions: TableCaptionView[] = [];
   /** If the captions at the top are in a previous fragment */
   topCaptionsPlaced: boolean = false;
-  private readonly captionCopies = new Map<Element, Element>();
+  /** The captions at the bottom of the fragment laid out last */
+  bottomCaptionViews: Element[] = [];
   colGroups: DocumentFragment | null = null;
   colWidths: number[] | null = null;
   inlineBorderSpacing: number = 0;
@@ -798,13 +804,15 @@ export class TableFormattingContext
     return {
       cellBreakPositions: [...this.cellBreakPositions],
       topCaptionsPlaced: this.topCaptionsPlaced,
+      bottomCaptionViews: this.bottomCaptionViews,
     };
   }
 
   /**
    * The continuation of the table is laid out with the column widths measured
    * at its start, which can change when the start is laid out again, e.g.
-   * with the resolved values of target-counter() (Issue #2346).
+   * with the resolved values of target-counter() (Issue #2346), and with copies
+   * of the captions generated there.
    */
   isSameLayoutAs(other: Vtree.FormattingContext): boolean {
     if (!(other instanceof TableFormattingContext)) {
@@ -812,12 +820,22 @@ export class TableFormattingContext
     }
     const colWidths = this.colWidths;
     const otherColWidths = other.colWidths;
+    if (this.getBottomCaptionText() !== other.getBottomCaptionText()) {
+      return false;
+    }
     return (
       !colWidths ||
       !otherColWidths ||
       (colWidths.length === otherColWidths.length &&
         colWidths.every((width, i) => width === otherColWidths[i]))
     );
+  }
+
+  private getBottomCaptionText(): string {
+    return this.captions
+      .filter(({ side }) => side !== "top")
+      .map(({ viewNode }) => viewNode.textContent)
+      .join("\n");
   }
 
   /**
@@ -834,29 +852,17 @@ export class TableFormattingContext
     // during subsequent layout attempts (issue #1667).
     this.cellBreakPositions = [...state.cellBreakPositions];
     this.topCaptionsPlaced = state.topCaptionsPlaced;
+    this.bottomCaptionViews = state.bottomCaptionViews;
   }
 
   /**
-   * A caption at the bottom is moved from fragment to fragment. Leave a copy of
-   * it in the columns. (Issue #2912)
+   * The captions at the bottom are shown in the last fragment only. Remove them
+   * from this one.
    */
-  keepFragments(columns: Layout.Column[]) {
-    for (const { viewNode } of this.captions) {
-      if (columns.some(({ element }) => element.contains(viewNode))) {
-        const copy = viewNode.cloneNode(true) as Element;
-        viewNode.replaceWith(copy);
-        this.captionCopies.set(copy, viewNode);
-      }
+  removeContentForLastFragment(): void {
+    for (const view of this.bottomCaptionViews) {
+      view.remove();
     }
-  }
-
-  restoreFragments(columns: Layout.Column[]) {
-    this.captionCopies.forEach((viewNode, copy) => {
-      if (columns.some(({ element }) => element.contains(copy))) {
-        copy.replaceWith(viewNode);
-      }
-    });
-    this.captionCopies.clear();
   }
 }
 
@@ -1091,6 +1097,7 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
         const captionView = new TableCaptionView(
           nodeContext.viewNode as Element,
           nodeContext.captionSide,
+          this.column.layoutContext.page,
         );
         formattingContext.captions.push(captionView);
         break;
@@ -2486,10 +2493,23 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
     formattingContext: TableFormattingContext,
     rootViewNode: Element,
     firstChild: Node | null,
+    page: VtreeImpl.Page,
   ) {
-    for (const { viewNode, side } of formattingContext.captions) {
-      if (side !== "top" || !formattingContext.topCaptionsPlaced) {
-        rootViewNode.insertBefore(viewNode, firstChild);
+    const isContinued = formattingContext.topCaptionsPlaced;
+    formattingContext.bottomCaptionViews = [];
+    for (const caption of formattingContext.captions) {
+      const isAtTop = caption.side === "top";
+      if (isAtTop && isContinued) {
+        continue;
+      }
+      // Not the same element as before, because the pages and columns can be
+      // laid out again one by one. (Issue #2912)
+      const view = isContinued
+        ? page.copyElement(caption.viewNode, caption.page)
+        : caption.viewNode;
+      rootViewNode.insertBefore(view, firstChild);
+      if (!isAtTop) {
+        formattingContext.bottomCaptionViews.push(view);
       }
     }
     formattingContext.topCaptionsPlaced = true;
@@ -2543,8 +2563,14 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
     const rootViewNode = formattingContext.getRootViewNode(
       nodeContext,
     ) as Element;
+    formattingContext.removeContentForLastFragment();
     const firstChild = rootViewNode.firstChild;
-    this.addCaptions(formattingContext, rootViewNode, firstChild);
+    this.addCaptions(
+      formattingContext,
+      rootViewNode,
+      firstChild,
+      column.layoutContext.page,
+    );
     this.addColGroups(formattingContext, rootViewNode, firstChild);
     const strategy = new TableLayoutStrategy(formattingContext, column);
     const iterator = new LayoutUtil.LayoutIterator(

@@ -265,6 +265,30 @@ export class Page extends Base.SimpleEventTarget {
     }
   }
 
+  /**
+   * Copy an element that was generated for another page, with its links and
+   * the registration of its elements with an ID.
+   */
+  copyElement(element: Element, originalPage: Page): Element {
+    const copy = element.cloneNode(true) as Element;
+    const originals = [element, ...element.querySelectorAll("*")];
+    [copy, ...copy.querySelectorAll("*")].forEach((e, i) => {
+      const id = e.getAttribute("data-vivliostyle-id");
+      if (id) {
+        this.registerElementWithId(
+          e,
+          id,
+          originalPage.isReferenceTarget(originals[i], id),
+          originalPage.firstLetterOptions.get(originals[i]),
+        );
+      }
+      if (e.localName === "a") {
+        e.addEventListener("click", this.hrefHandler, false);
+      }
+    });
+    return copy;
+  }
+
   isReferenceTarget(element: Element, id: string): boolean {
     return !this.nonReferenceTargets.get(element)?.has(id);
   }

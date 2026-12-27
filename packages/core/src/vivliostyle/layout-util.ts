@@ -76,6 +76,29 @@ export function restoreFormattingContextStates(
   }
 }
 
+/**
+ * Get the formatting contexts of the boxes that are continued at the positions,
+ * including those in broken table cells.
+ */
+export function getContinuedFormattingContexts(
+  chunkPositions: Vtree.ChunkPosition[],
+): Set<Vtree.FormattingContext> {
+  const formattingContexts = new Set<Vtree.FormattingContext>();
+  const visit = ({ primary, floats }: Vtree.ChunkPosition): void => {
+    for (const { steps, after } of [primary, ...(floats ?? [])]) {
+      // The box of the first step has ended if the position is after it.
+      for (const { formattingContext } of steps.slice(after ? 1 : 0)) {
+        if (formattingContext && !formattingContexts.has(formattingContext)) {
+          formattingContexts.add(formattingContext);
+          formattingContext.getStateChunkPositions?.().forEach(visit);
+        }
+      }
+    }
+  };
+  chunkPositions.forEach(visit);
+  return formattingContexts;
+}
+
 export type LayoutIteratorState = {
   nodeContext: Vtree.NodeContext | null;
   atUnforcedBreak: boolean;
