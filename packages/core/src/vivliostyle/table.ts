@@ -480,6 +480,7 @@ export class TableFormattingContext
   columnCount: number = 0;
   tableWidth: number = 0;
   captions: (TableCaptionView | null)[] = [];
+  private readonly captionCopies = new Map<Element, Element>();
   colGroups: DocumentFragment | null = null;
   colWidths: number[] | null = null;
   inlineBorderSpacing: number = 0;
@@ -843,24 +844,27 @@ export class TableFormattingContext
   }
 
   /**
-   * A caption at the bottom is moved from fragment to fragment. Leave it in the
-   * columns. (Issue #2912)
+   * A caption at the bottom is moved from fragment to fragment. Leave a copy of
+   * it in the columns. (Issue #2912)
    */
-  keepFragments(columns: Element[], hrefHandler: (e: Event) => void) {
-    this.captions = this.captions.map((caption) => {
-      if (!columns.some((column) => column.contains(caption?.viewNode))) {
-        return caption;
+  keepFragments(columns: Layout.Column[]) {
+    for (const caption of this.captions) {
+      const viewNode = caption?.viewNode;
+      if (columns.some(({ element }) => element.contains(viewNode))) {
+        const copy = viewNode.cloneNode(true) as Element;
+        viewNode.replaceWith(copy);
+        this.captionCopies.set(copy, viewNode);
       }
-      const viewNode = caption.viewNode.cloneNode(true) as Element;
-      // The copies have no listeners.
-      const links = "a, [data-vivliostyle-original-tag='a']";
-      for (const element of [viewNode, ...viewNode.querySelectorAll(links)]) {
-        if (element.matches(links)) {
-          element.addEventListener("click", hrefHandler);
-        }
+    }
+  }
+
+  restoreFragments(columns: Layout.Column[]) {
+    this.captionCopies.forEach((viewNode, copy) => {
+      if (columns.some(({ element }) => element.contains(copy))) {
+        copy.replaceWith(viewNode);
       }
-      return new TableCaptionView(viewNode, caption.side);
     });
+    this.captionCopies.clear();
   }
 }
 
