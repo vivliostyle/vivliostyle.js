@@ -799,6 +799,27 @@ describe("table", function () {
     });
   });
 
+  it("finds the anonymous rows of row groups, which have the same source node (Issue #2936)", function () {
+    const formattingContext = new table.TableFormattingContext(null, null);
+    const sourceNode = document.createElement("div");
+    const contexts = [1, 2].map(() => ({
+      sourceNode,
+      shadowContext: { owner: document.createElement("div") },
+    }));
+    contexts.forEach(({ shadowContext }, i) => {
+      formattingContext.addRow(
+        i,
+        new table.TableRow(i, sourceNode, shadowContext.owner),
+      );
+    });
+    expect(
+      contexts.map((context) => formattingContext.findRowIndex(context)),
+    ).toEqual([0, 1]);
+    expect(
+      formattingContext.findRowIndex({ sourceNode, shadowContext: null }),
+    ).toBe(-1);
+  });
+
   it("ends row-spanning cells at the end of their row group (Issue #2886)", function () {
     const context = new table.TableFormattingContext(
       null,

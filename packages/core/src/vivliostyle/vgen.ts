@@ -260,24 +260,13 @@ function needsAnonymousTableRow(
     }`;
   };
   const isOutsideRow = (display: string) => /^table-(?!cell)/.test(display);
-  let hasCell = false;
-  for (
-    let child = element.firstElementChild;
-    child;
-    child = child.nextElementSibling
-  ) {
-    const display = getDisplay(styler.getStyle(child, false));
-    if (isOutsideRow(display)) {
-      return false;
-    }
-    hasCell ||= display === "table-cell";
-  }
   const pseudos = CssCascade.getStyleMap(style, "_pseudos");
-  return (
-    hasCell &&
-    !isOutsideRow(getDisplay(pseudos?.["before"])) &&
-    !isOutsideRow(getDisplay(pseudos?.["after"]))
-  );
+  const displays = [
+    ...Array.from(element.children, (child) => styler.getStyle(child, false)),
+    pseudos?.["before"],
+    pseudos?.["after"],
+  ].map(getDisplay);
+  return displays.includes("table-cell") && !displays.some(isOutsideRow);
 }
 
 // The elements whose content is not rendered as their children

@@ -2198,6 +2198,9 @@ describe("vgen", function () {
       expect(
         await getTemplate("table", ["table-cell"], { before: "table-cell" }),
       ).toBe("table-row");
+      expect(await getTemplate("table", [], { after: "table-cell" })).toBe(
+        "table-row",
+      );
     });
 
     it("does not if there is content that is not in a row, or no cell", async function () {
