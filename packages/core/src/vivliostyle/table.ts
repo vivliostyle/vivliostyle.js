@@ -71,15 +71,15 @@ export class TableCell {
     public readonly anchorColumnIndex: number,
     viewElement: Element,
   ) {
-    const cellElement = viewElement as HTMLTableCellElement;
-    if (cellElement.rowSpan === 0) {
-      // rowspan="0" is for the rest of the row group. Use the largest value in
-      // HTML until clipRowSpans(). WebKit gives such a cell a wrong height when
-      // rows are added after it. (Issue #2928)
-      cellElement.rowSpan = 65534;
+    const { colSpan = 1, rowSpan = 1 } = viewElement as HTMLTableCellElement;
+    this.colSpan = colSpan;
+    // rowspan="0" is for the rest of the row group, see clipRowSpans()
+    this.rowSpan = rowSpan || Infinity;
+    if (rowSpan === 0) {
+      // WebKit gives a cell with rowspan="0" a wrong height when rows are added
+      // after it. Use the largest value in HTML. (Issue #2928)
+      (viewElement as HTMLTableCellElement).rowSpan = 65534;
     }
-    this.colSpan = cellElement.colSpan || 1;
-    this.rowSpan = cellElement.rowSpan || 1;
   }
 }
 
@@ -589,12 +589,23 @@ export class TableFormattingContext
 
   addRow(rowIndex: number, row: TableRow) {
     this.rows[rowIndex] = row;
+    this.getRowSlots(rowIndex);
   }
 
   getRowSlots(rowIndex: number): TableSlot[] {
     let rowSlots = this.slots[rowIndex];
     if (!rowSlots) {
       rowSlots = this.slots[rowIndex] = [];
+      // The cells that span this row
+      this.slots[rowIndex - 1]?.forEach(({ cell, columnIndex }) => {
+        if (cell.rowIndex + cell.rowSpan > rowIndex) {
+          this.slots[rowIndex][columnIndex] = new TableSlot(
+            rowIndex,
+            columnIndex,
+            cell,
+          );
+        }
+      });
     }
     return rowSlots;
   }
@@ -617,13 +628,10 @@ export class TableFormattingContext
       viewElement,
     );
     row.addCell(cell);
-    const rowUpper = rowIndex + cell.rowSpan;
     const columnUpper = anchorColumnIndex + cell.colSpan;
-    for (let r = rowIndex; r < rowUpper; r++) {
-      const slots = this.getRowSlots(r);
-      for (let i = anchorColumnIndex; i < columnUpper; i++) {
-        slots[i] = new TableSlot(r, i, cell);
-      }
+    for (let i = anchorColumnIndex; i < columnUpper; i++) {
+      // It can overlap a cell that spans this row.
+      rowSlots[i] ??= new TableSlot(rowIndex, i, cell);
     }
   }
 
@@ -632,8 +640,7 @@ export class TableFormattingContext
    * browsers do. (Issue #2886)
    */
   clipRowSpans(lastRowIndex: number) {
-    this.slots.length = Math.min(this.slots.length, lastRowIndex + 1);
-    this.slots.at(-1)?.forEach(({ cell }) => {
+    this.slots[lastRowIndex]?.forEach(({ cell }) => {
       cell.rowSpan = Math.min(cell.rowSpan, lastRowIndex + 1 - cell.rowIndex);
     });
   }
@@ -1061,6 +1068,10 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     const repetitiveElements = formattingContext.getRepetitiveElements();
     if (isTableRowGrouping(display)) {
       this.endColumnsOfRow(true);
+      if (this.isRowGroupOfTable(nodeContext)) {
+        // For rows before it without a row group
+        formattingContext.clipRowSpans(this.rowIndex);
+      }
       // The break before the first row is before the table, not between the
       // header and the row.
       this.rowGroupBreakBefore =
@@ -1130,6 +1141,15 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     return super.startNonInlineElementNode(state);
   }
 
+  /** Not for a row group in a cell */
+  private isRowGroupOfTable(nodeContext: Vtree.NodeContext): boolean {
+    let parent = nodeContext.parent;
+    while (parent?.display === "contents") {
+      parent = parent.parent;
+    }
+    return parent?.sourceNode === this.formattingContext.tableSourceNode;
+  }
+
   override afterNonInlineElementNode(
     state: LayoutUtil.RenderedActiveLayoutIteratorState,
   ): void | Task.Result<boolean> {
@@ -1166,15 +1186,8 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       if (isTableRowGrouping(display)) {
         this.endColumnsOfRow(true);
         this.rowGroupBreakBefore = null;
-        let parent = nodeContext.parent;
-        while (parent?.display === "contents") {
-          parent = parent.parent;
-        }
-        // Not for the repeated header and footer, or row groups in a cell
-        if (
-          !this.inHeaderOrFooter &&
-          parent?.sourceNode === formattingContext.tableSourceNode
-        ) {
+        // Not for the repeated header and footer
+        if (!this.inHeaderOrFooter && this.isRowGroupOfTable(nodeContext)) {
           formattingContext.clipRowSpans(this.rowIndex);
           const lastRow = formattingContext.rows[this.rowIndex];
           if (lastRow && nodeContext.breakAfter) {

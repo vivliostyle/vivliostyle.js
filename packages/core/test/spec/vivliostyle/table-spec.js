@@ -767,6 +767,30 @@ describe("table", function () {
     expect(context.getRowByIndex(0).cells[0].rowSpan).toBe(3);
   });
 
+  it("keeps a row-spanning cell in all its rows if another cell overlaps it", function () {
+    const context = new table.TableFormattingContext(
+      null,
+      document.createElement("table"),
+    );
+    const addCell = (rowIndex, columnIndex, attributes) =>
+      context.addCell(
+        rowIndex,
+        columnIndex,
+        Object.assign(document.createElement("td"), attributes),
+      );
+    addCell(0, 0, {});
+    addCell(0, 1, { rowSpan: 3 });
+    addCell(1, 0, { colSpan: 2 });
+    addCell(2, 0, {});
+    const spanningCell = context.getRowByIndex(0).cells[1];
+    for (const rowIndex of [0, 1, 2]) {
+      expect(context.getCellsFallingOnRow(rowIndex)).toEqual([
+        context.getRowByIndex(rowIndex).cells[0],
+        spanningCell,
+      ]);
+    }
+  });
+
   it("measures the columns of a table whose last row is spanned past its end (Issue #2928)", function () {
     const root = document.body.appendChild(document.createElement("table"));
     root.style.borderSpacing = "0";
