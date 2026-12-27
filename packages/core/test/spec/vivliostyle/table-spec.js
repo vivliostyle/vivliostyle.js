@@ -94,8 +94,10 @@ describe("table", function () {
     }
 
     // Lay out a fragment, and return its captions
-    function layOutFragment(pageOfFragment = page) {
-      const root = document.createElement("table");
+    function layOutFragment(
+      pageOfFragment = page,
+      root = document.createElement("table"),
+    ) {
       const processor = new table.TableLayoutProcessor();
       formattingContext.getRootViewNode = () => root;
       spyOn(processor, "addColGroups").and.callFake(() => {
@@ -148,6 +150,21 @@ describe("table", function () {
         expect(textOf(second)).toEqual([]);
         expect(textOf(third)).toEqual(["Caption at the bottom"]);
       }
+    });
+
+    it("are not repeated if a fragment is laid out again in the same element", function () {
+      formattingContext.captions = [top, bottom];
+      layOutFragment();
+      const state = formattingContext.saveState();
+      const root = document.createElement("table");
+      for (let i = 0; i < 2; i++) {
+        formattingContext.restoreState(state);
+        expect(textOf(layOutFragment(page, root))).toEqual([
+          "Caption at the bottom",
+        ]);
+      }
+      layOutFragment();
+      expect(textOf(root.children)).toEqual([]);
     });
 
     it("are removed from the page if the table is continued on the next page", function () {

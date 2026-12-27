@@ -496,6 +496,8 @@ export class TableFormattingContext
   topCaptionsPlaced: boolean = false;
   /** The captions at the bottom of the fragment laid out last */
   bottomCaptionViews: Element[] = [];
+  /** The copies of the captions at the bottom in all fragments */
+  readonly bottomCaptionCopies = new WeakSet<Element>();
   colGroups: DocumentFragment | null = null;
   colWidths: number[] | null = null;
   inlineBorderSpacing: number = 0;
@@ -2502,11 +2504,13 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       if (isAtTop && isContinued) {
         continue;
       }
-      // Not the same element as before, because the pages and columns can be
-      // laid out again one by one. (Issue #2912)
-      const view = isContinued
-        ? page.copyElement(caption.viewNode, caption.page)
-        : caption.viewNode;
+      let view = caption.viewNode;
+      if (isContinued) {
+        // Not the same element as before, because the pages and columns can be
+        // laid out again one by one. (Issues #2912, #2952)
+        view = page.copyElement(view, caption.page);
+        formattingContext.bottomCaptionCopies.add(view);
+      }
       rootViewNode.insertBefore(view, firstChild);
       if (!isAtTop) {
         formattingContext.bottomCaptionViews.push(view);
@@ -2564,6 +2568,12 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       nodeContext,
     ) as Element;
     formattingContext.removeContentForLastFragment();
+    // Also those of an earlier layout of this fragment
+    for (const child of [...rootViewNode.children]) {
+      if (formattingContext.bottomCaptionCopies.has(child)) {
+        child.remove();
+      }
+    }
     const firstChild = rootViewNode.firstChild;
     this.addCaptions(
       formattingContext,
