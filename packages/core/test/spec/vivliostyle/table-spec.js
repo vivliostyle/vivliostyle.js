@@ -77,6 +77,74 @@ describe("table", function () {
     });
   });
 
+  describe("captions of a divided table (Issue #2912)", function () {
+    let formattingContext, caption;
+
+    beforeEach(function () {
+      formattingContext = new table.TableFormattingContext(
+        null,
+        document.createElement("table"),
+      );
+      const viewNode = document.createElement("caption");
+      viewNode.textContent = "Caption";
+      document.createElement("table").appendChild(viewNode);
+      caption = new table.TableCaptionView(viewNode, "bottom");
+      formattingContext.captions = [caption];
+    });
+
+    it("are placed again when the first fragment is laid out again", function () {
+      const addCaptions = () => {
+        const root = document.createElement("table");
+        new table.TableLayoutProcessor().addCaptions(
+          formattingContext,
+          root,
+          null,
+        );
+        return [...root.childNodes];
+      };
+      const top = new table.TableCaptionView(
+        document.createElement("caption"),
+        "top",
+      );
+      formattingContext.captions = [];
+      const state = formattingContext.saveState();
+      // Found in the first layout of the table, after the state was saved
+      formattingContext.captions = [top, caption];
+      for (let i = 0; i < 2; i++) {
+        expect(addCaptions()).toEqual([top.viewNode, caption.viewNode]);
+        expect(addCaptions()).toEqual([caption.viewNode]);
+        formattingContext.restoreState(state);
+      }
+    });
+
+    it("are in the columns that are used, with copies in the others", function () {
+      const { viewNode } = caption;
+      const columns = [1, 2, 3].map(() => {
+        const element = document.createElement("div");
+        element.appendChild(document.createElement("table"));
+        return { element };
+      });
+      const hasCaption = ({ element }) => element.contains(viewNode);
+      const usedColumns = [];
+      for (const column of columns) {
+        formattingContext.keepFragments(usedColumns);
+        column.element.firstChild.appendChild(viewNode);
+        usedColumns.push(column);
+      }
+      expect(columns.map(hasCaption)).toEqual([false, false, true]);
+      expect(columns.map(({ element }) => element.textContent)).toEqual(
+        columns.map(() => viewNode.textContent),
+      );
+
+      formattingContext.restoreFragments([columns[1]]);
+      expect(columns.map(hasCaption)).toEqual([false, true, false]);
+      expect(columns[1].element.firstChild.children.length).toBe(1);
+      // Only for the columns laid out in one place
+      formattingContext.restoreFragments([columns[0]]);
+      expect(columns.map(hasCaption)).toEqual([false, true, false]);
+    });
+  });
+
   it("skips the contents of captions in the layout of a divided table (Issue #2910)", function () {
     const formattingContext = new table.TableFormattingContext(
       null,
@@ -525,7 +593,7 @@ describe("table", function () {
           },
         ];
         position.formattingContextStates = new Map([
-          [outer, cellBreakPositions],
+          [outer, { cellBreakPositions }],
         ]);
         return position;
       }
@@ -562,7 +630,11 @@ describe("table", function () {
         position.formattingContextStates = new Map([
           [
             formattingContext,
-            [{ breakChunkPosition: new vtree.ChunkPosition(nodePosition) }],
+            {
+              cellBreakPositions: [
+                { breakChunkPosition: new vtree.ChunkPosition(nodePosition) },
+              ],
+            },
           ],
         ]);
         return position;
