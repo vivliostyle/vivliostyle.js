@@ -2608,6 +2608,11 @@ module.exports = [
         title: "Table repeating header/footer (vertical writing-mode, PR #319)",
       },
       {
+        file: "table/repeating-footer-pseudo-element.html",
+        title:
+          "Repeating table footer and block-level pseudo-elements (Issue #2959)",
+      },
+      {
         file: "table/break_after_table.html",
         title: "Break after table (PR #397)",
       },
