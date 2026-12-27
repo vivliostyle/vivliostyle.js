@@ -18,6 +18,7 @@
  */
 import * as Break from "./break";
 import * as LayoutHelper from "./layout-helper";
+import * as RangeClientRects from "./range-client-rects";
 import { Layout, RepetitiveElement, Vtree } from "./types";
 
 /**
@@ -29,6 +30,7 @@ export abstract class AbstractBreakPosition
   implements Layout.AbstractBreakPosition
 {
   isContentOverflown: boolean = false;
+  forcedBreakType: string | null = null;
 
   abstract findAcceptableBreak(
     column: Layout.Column,
@@ -82,6 +84,8 @@ export class EdgeBreakPosition
   private edge: number = 0;
   private isInFloatRow: boolean = false;
   edgeWhenSaved: number = NaN;
+  /** Whether the break is in the element at the position, not before it. */
+  readonly isInside: boolean = false;
 
   constructor(
     public readonly position: Vtree.NodeContext,
@@ -108,6 +112,9 @@ export class EdgeBreakPosition
     if (!this.isEdgeUpdated) {
       throw new Error("EdgeBreakPosition.prototype.updateEdge not called");
     }
+    if (this.forcedBreakType) {
+      return this.overflows ? 3 : 0;
+    }
     const preferDropping =
       this.isFirstContentOfRepetitiveElementsOwner() &&
       !this.overflowIfRepetitiveElementsDropped;
@@ -122,6 +129,13 @@ export class EdgeBreakPosition
     const clonedPaddingBorder = column.calculateClonedPaddingBorder(
       this.position,
     );
+    const edgeAtForcedBreak = this.calculateEdgeAtForcedBreak(column);
+    if (!isNaN(edgeAtForcedBreak)) {
+      this.forcedBreakType = column.pageBreakType;
+      this.edge = edgeAtForcedBreak + clonedPaddingBorder;
+      this.isEdgeUpdated = true;
+      return;
+    }
     this.edge =
       LayoutHelper.calculateEdge(
         this.position,
@@ -211,6 +225,37 @@ export class EdgeBreakPosition
 
     this.isInFloatRow = column.isBreakInFloatRow(this);
     this.isEdgeUpdated = true;
+  }
+
+  /**
+   * The node after a forced break in a table cell has been removed from the
+   * view. Returns the end of the content before it, or NaN if this is not the
+   * position of such a break.
+   */
+  private calculateEdgeAtForcedBreak(column: Layout.Column): number {
+    if (
+      !column.pageBreakType ||
+      !LayoutHelper.isOrphan(this.position.viewNode)
+    ) {
+      return NaN;
+    }
+    let parent = this.position.parent;
+    while (parent && LayoutHelper.isOrphan(parent.viewNode)) {
+      parent = parent.parent;
+    }
+    if (!parent) {
+      return NaN;
+    }
+    const { clientLayout, writingMode } = column;
+    const direction = column.getBoxDir();
+    const edges = RangeClientRects.getLayoutClientRectsOfNodeContents(
+      clientLayout,
+      parent.viewNode,
+    ).map((rect) => {
+      LayoutHelper.adjustRectForColumnBreaking(rect, writingMode);
+      return direction * column.getAfterEdge(rect);
+    });
+    return direction * Math.max(...edges);
   }
 
   private updateOverflows(column: Layout.Column) {

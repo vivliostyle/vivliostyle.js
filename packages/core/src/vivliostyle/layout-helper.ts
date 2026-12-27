@@ -86,18 +86,42 @@ export function finishBrowserColumnBreaking(column: Layout.Column): void {
         !findAncestorNonRootMultiColumn(element.parentElement),
     )
     .map((element) => {
-      const { style } = element;
+      if (element.style.maxBlockSize) {
+        // The block-end border and padding may have been removed.
+        limitMultiColumnBlockSize(element, column);
+      }
       const computedStyle =
         column.clientLayout.getElementComputedStyle(element);
       return {
-        style,
+        element,
         computedStyle,
         size: parseFloat(computedStyle.blockSize),
       };
     });
   unsetBrowserColumnBreaking(column);
-  for (const { style, computedStyle, size } of boxes) {
-    if (parseFloat(computedStyle.blockSize) > size + 1) {
+  for (const { element, computedStyle, size } of boxes) {
+    const { style } = element;
+    const limited = parseFloat(style.maxBlockSize) < size + 1;
+    style.maxBlockSize = "";
+    if (limited) {
+      // WebKit would add an empty column for the margin past the page end.
+      let node = element.lastChild;
+      while (node) {
+        const whitespace = VtreeImpl.whitespaceFromPropertyValue(
+          column.clientLayout.getElementComputedStyle(node.parentElement)
+            .whiteSpace,
+        );
+        if (VtreeImpl.canIgnore(node, whitespace)) {
+          node = node.previousSibling;
+        } else {
+          (node as HTMLElement).style?.setProperty("margin-block-end", "0");
+          node = node.lastChild;
+        }
+      }
+    }
+    // Without the limit, WebKit can balance the columns differently, even if
+    // the size is not different at this point.
+    if (limited || parseFloat(computedStyle.blockSize) > size + 1) {
       style.blockSize = `${size + 1 / column.clientLayout.layoutUnitPerPixel}px`;
     }
   }
@@ -681,6 +705,219 @@ export function findAncestorNonRootMultiColumn(node: Node): Element | null {
     }
   }
   return null;
+}
+
+function getBorderAndPadding(
+  style: CSSStyleDeclaration,
+  axis: "Block" | "Inline",
+  side: "Start" | "End",
+): number {
+  return (
+    parseFloat(style[`border${axis}${side}Width`]) +
+    parseFloat(style[`padding${axis}${side}`])
+  );
+}
+
+/**
+ * If the node is a non-root multi-column element, limit it to the current
+ * column of the browser's column breaking in WebKit.
+ *
+ * WebKit fills the first columns of all fragments of a nested multi-column
+ * element before the second ones, so the text on the page would not be in
+ * order. With the limit, the content that does not fit is placed in more
+ * columns beside the element. (Issue #1821)
+ */
+export function limitMultiColumnBlockSize(
+  node: Node | null,
+  column: Layout.Column,
+): void {
+  if (
+    Base.browserType !== "webkit" ||
+    // Not supported in the cells of a divided table
+    column.pseudoParent ||
+    !isUsingBrowserColumnBreaking(column) ||
+    node?.nodeType !== 1 ||
+    !hasNonRootMultiColumnStyle(node as Element) ||
+    findAncestorNonRootMultiColumn(node.parentElement) ||
+    // Not divided by the browser's column breaking
+    isInPositionedBox(node as Element, column.element)
+  ) {
+    return;
+  }
+  const element = node as HTMLElement;
+  // Only this function sets the logical property in the view.
+  element.style.maxBlockSize = "";
+  const { clientLayout, vertical, writingMode } = column;
+  const rect = clientLayout.getElementClientRects(element)[0];
+  if (!rect || checkIfBeyondColumnBreaks(rect, writingMode)) {
+    return;
+  }
+  const style = clientLayout.getElementComputedStyle(element);
+  if (CssLogicalUtil.isVertical(style.writingMode) !== vertical) {
+    return;
+  }
+  const columnStyle = clientLayout.getElementComputedStyle(column.element);
+  const start = getBorderAndPadding(style, "Block", "Start");
+  const contentLimit =
+    parseFloat(columnStyle.blockSize) -
+    column.getBoxDir() * (column.getBeforeEdge(rect) - column.beforeEdge) -
+    start;
+  const limit =
+    style.boxSizing === "border-box"
+      ? start + contentLimit + getBorderAndPadding(style, "Block", "End")
+      : contentLimit;
+  const specifiedSize = vertical ? element.style.width : element.style.height;
+  if (
+    contentLimit > 0 &&
+    !(parseFloat(style.maxBlockSize) <= limit) &&
+    !(parseFloat(specifiedSize) >= 0 && parseFloat(style.blockSize) <= limit)
+  ) {
+    element.style.maxBlockSize = `${limit}px`;
+  }
+}
+
+function isInPositionedBox(element: Element, ancestor: Element): boolean {
+  for (let e = element; e && e !== ancestor; e = e.parentElement) {
+    if (isPositionedOutOfFlow(e)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Find the element with a limit set by limitMultiColumnBlockSize() that
+ * contains the content of the given element.
+ * @param measured the measured element. Positioned boxes are not in the columns.
+ */
+function findLimitedMultiColumn(
+  container: Element | null,
+  measured: Element | null,
+): HTMLElement | null {
+  const element =
+    Base.browserType === "webkit" &&
+    container?.closest<HTMLElement>('[style*="max-block-size"]');
+  return element && !isInPositionedBox(measured, element) ? element : null;
+}
+
+/**
+ * Move the client rects in the columns beside an element limited by
+ * limitMultiColumnBlockSize() to the later columns of the browser's column
+ * breaking, where the content would be without the limit.
+ * @param container the element that contains the measured content
+ * @param measured the element itself if it is measured, not its content
+ */
+export function moveRectsInOverflowColumns(
+  container: Element | null,
+  rects: Vtree.ClientRect[],
+  measured = container,
+): Vtree.ClientRect[] {
+  // There are no rects if the content is not in the view any more.
+  const element =
+    rects.length > 0 && findLimitedMultiColumn(container, measured);
+  if (!element) {
+    return rects;
+  }
+  const style = element.ownerDocument.defaultView.getComputedStyle(element);
+  if (
+    parseFloat(style.blockSize) + 1 < parseFloat(element.style.maxBlockSize) &&
+    !element.querySelector(
+      '[style*="break-before: column"], [style*="break-after: column"]',
+    )
+  ) {
+    // All content fits, so there are no columns beside the element.
+    return rects;
+  }
+  const vertical = CssLogicalUtil.isVertical(style.writingMode);
+  const reversed = CssLogicalUtil.isInlineReversed(
+    style.writingMode,
+    style.direction === "rtl",
+  );
+  const startOf = (rect: Vtree.ClientRect) =>
+    vertical
+      ? reversed
+        ? -rect.bottom
+        : rect.top
+      : reversed
+        ? -rect.right
+        : rect.left;
+  // The used value of `normal` is 1em.
+  const gap = parseFloat(
+    style.columnGap === "normal" ? style.fontSize : style.columnGap,
+  );
+  const start = getBorderAndPadding(style, "Inline", "Start");
+  const paddingInSize =
+    style.boxSizing === "border-box"
+      ? start + getBorderAndPadding(style, "Inline", "End")
+      : 0;
+  const pitch = parseFloat(style.inlineSize) - paddingInSize + gap;
+  const contentStart = startOf(element.getClientRects()[0]) + start;
+  const indexOf = (rect: Vtree.ClientRect) => {
+    const offset = startOf(rect) - contentStart;
+    return offset > BIG_GAP / 2 ? 0 : Math.floor((offset + gap / 2) / pitch);
+  };
+  // Content that overflows a line, e.g. in `pre`, is not in a later column than
+  // the block with the line. A float can continue after the end of its block.
+  let lastIndex = Infinity;
+  for (let e = measured; e && e !== element; e = e.parentElement) {
+    if (isCssOutOfFlow(e)) break;
+    if (e.parentElement === element) {
+      const indexes = Array.from(e.getClientRects()).map(indexOf);
+      if (indexes.length > 0) lastIndex = Math.max(...indexes);
+    }
+  }
+  return rects.map((rect) => {
+    const index = Math.min(indexOf(rect), lastIndex);
+    if (index <= 0) {
+      return rect;
+    }
+    const shift = index * (BIG_GAP - pitch) * (reversed ? -1 : 1);
+    const [x, y] = vertical ? [0, shift] : [shift, 0];
+    return new DOMRect(rect.left + x, rect.top + y, rect.width, rect.height);
+  });
+}
+
+/**
+ * The client rects of the last in-flow content of a limited multi-column
+ * element, moved to the later columns.
+ */
+function getLastContentRects(multiColumn: Element): Vtree.ClientRect[] {
+  let node = multiColumn.lastChild;
+  for (; node; node = node.previousSibling) {
+    const rects = Array.from(RangeClientRects.getClientRectsOfNode(node));
+    if (rects.length > 0 && !isPositionedOutOfFlow(node)) {
+      const measured = node.nodeType === 1 ? (node as Element) : multiColumn;
+      return moveRectsInOverflowColumns(multiColumn, rects, measured);
+    }
+  }
+  return [];
+}
+
+/**
+ * The bounding client rect of an element limited by
+ * limitMultiColumnBlockSize(), including the end of its content, or of an
+ * element in it, or null for other elements.
+ */
+export function getClientRectInLimitedMultiColumn(
+  element: Element,
+): Vtree.ClientRect | null {
+  const multiColumn = findLimitedMultiColumn(element, element);
+  if (!multiColumn) {
+    return null;
+  }
+  const ownRects: Vtree.ClientRect[] = Array.from(element.getClientRects());
+  const rects =
+    element === multiColumn
+      ? ownRects.concat(getLastContentRects(element))
+      : moveRectsInOverflowColumns(element.parentElement, ownRects, element);
+  if (!rects.length) {
+    return null;
+  }
+  const left = Math.min(...rects.map((rect) => rect.left));
+  const top = Math.min(...rects.map((rect) => rect.top));
+  const right = Math.max(...rects.map((rect) => rect.right));
+  const bottom = Math.max(...rects.map((rect) => rect.bottom));
+  return new DOMRect(left, top, right - left, bottom - top);
 }
 
 /**
@@ -1322,14 +1559,21 @@ export function getElementHeight(
   if (usingBrowserColumnBreaking) {
     unsetBrowserColumnBreaking(column);
   }
-  const rect = column.clientLayout.getElementClientRect(element);
+  // The element can be divided between the columns of a multi-column element.
+  const rects = findAncestorNonRootMultiColumn(element)
+    ? column.clientLayout.getElementClientRects(element)
+    : [column.clientLayout.getElementClientRect(element)];
   if (usingBrowserColumnBreaking) {
     setBrowserColumnBreaking(column);
   }
+  const size = rects.reduce(
+    (sum, rect) => sum + (vertical ? rect.width : rect.height),
+    0,
+  );
   const margin = column.getComputedMargin(element);
   return vertical
-    ? rect["width"] + margin["left"] + margin["right"]
-    : rect["height"] + margin["top"] + margin["bottom"];
+    ? size + margin["left"] + margin["right"]
+    : size + margin["top"] + margin["bottom"];
 }
 
 export function isOrphan(node: Node | null): boolean {
