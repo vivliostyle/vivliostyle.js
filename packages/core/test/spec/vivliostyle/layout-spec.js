@@ -18,8 +18,10 @@
 import * as Base from "../../../src/vivliostyle/base";
 import * as BreakPosition from "../../../src/vivliostyle/break-position";
 import * as adapt_diff from "../../../src/vivliostyle/diff";
+import * as Table from "../../../src/vivliostyle/table";
 import * as adapt_layout from "../../../src/vivliostyle/layout";
 import * as adapt_layoutprocessor from "../../../src/vivliostyle/layout-processor";
+import * as Task from "../../../src/vivliostyle/task";
 import * as Vgen from "../../../src/vivliostyle/vgen";
 import * as adapt_vtree from "../../../src/vivliostyle/vtree";
 import * as adapt_css from "../../../src/vivliostyle/css";
@@ -613,6 +615,144 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#isBreakAfterEmptyElements", function () {
+    let root;
+
+    beforeEach(function () {
+      root = document.createElement("div");
+      root.style.cssText = "width: 300px; position: absolute";
+      document.body.appendChild(root);
+    });
+
+    afterEach(function () {
+      root.remove();
+    });
+
+    // Whether only empty elements come before the break at `.b`
+    function isAfterEmpty(
+      html,
+      { after = false, inCell, inline, vertical = false } = {},
+    ) {
+      root.innerHTML = html;
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.element = root;
+      column.vertical = vertical;
+      column.pseudoParent = inCell ? {} : null;
+      column.clientLayout = new Vgen.DefaultClientLayout({
+        layoutBox: root,
+        window,
+      });
+      const position = { viewNode: root.querySelector(".b"), after };
+      return column.isBreakAfterEmptyElements(
+        inline
+          ? new adapt_layout.BoxBreakPosition([position], 0)
+          : new BreakPosition.EdgeBreakPosition(position, null, false, 0),
+      );
+    }
+
+    const box = '<div class="b">box</div>';
+
+    for (const empty of [
+      "<div></div>",
+      "<span></span>",
+      '<a id="a"></a> <!-- comment -->',
+      '<p style="margin: 0"><span></span></p>',
+      '<div></div><div style="position: absolute">absolute</div>',
+    ]) {
+      it(`returns true after ${empty}`, function () {
+        expect(isAfterEmpty(empty + box)).toBe(true);
+        expect(isAfterEmpty(`${empty}<section>${box}</section>`)).toBe(true);
+        expect(isAfterEmpty(`<section>${empty}</section>${box}`)).toBe(true);
+      });
+    }
+
+    for (const content of [
+      "<p>text</p>",
+      "text",
+      "&nbsp;",
+      "<br>",
+      '<div style="height: 1px"></div>',
+      '<div style="margin-top: 1px"></div>',
+      '<div style="width: 0; height: 1px"></div>',
+      '<div style="height: 0">overflow</div>',
+      '<span style="display: inline-block"></span>',
+      '<span style="margin-left: 1px"></span>',
+      '<img style="width: 0; height: 9px">',
+      '<img style="width: 9px; height: 0">',
+      '<img style="display: block; width: 0; height: 9px">',
+      '<div style="white-space: pre">\n</div>',
+      '<div style="float: left"></div>',
+      '<span data-adapt-spec="1"></span>',
+    ]) {
+      it(`returns false after ${content}`, function () {
+        expect(isAfterEmpty(content + box)).toBe(false);
+        expect(isAfterEmpty(`${content}<div></div>${box}`)).toBe(false);
+        expect(isAfterEmpty(`${content}<section>${box}</section>`)).toBe(false);
+      });
+    }
+
+    it("checks the block size in vertical writing", function () {
+      root.style.writingMode = "vertical-rl";
+      const vertical = true;
+      const lines = (style) => `<div style="${style}"></div>${box}`;
+      expect(isAfterEmpty(lines("height: 1px"), { vertical })).toBe(true);
+      expect(isAfterEmpty(lines("width: 1px"), { vertical })).toBe(false);
+      const image = `<img style="width: 9px; height: 0">${box}`;
+      expect(isAfterEmpty(image, { vertical })).toBe(false);
+    });
+
+    it("returns false for preserved white space", function () {
+      root.style.whiteSpace = "pre-wrap";
+      expect(isAfterEmpty(`<div></div>\n${box}`)).toBe(false);
+      root.style.whiteSpace = "pre-line";
+      expect(isAfterEmpty(`<div></div>\n${box}`)).toBe(false);
+      expect(isAfterEmpty(`<div></div> ${box}`)).toBe(true);
+      root.style.textWrapMode = "nowrap";
+      expect(isAfterEmpty(`<div></div>\n${box}`)).toBe(false);
+    });
+
+    it("returns false if a box around the break has space at the start", function () {
+      const inBox = (style) =>
+        `<section style="${style}"><div></div><div>${box}</div></section>`;
+      expect(isAfterEmpty(inBox(""))).toBe(true);
+      expect(isAfterEmpty(inBox("padding-bottom: 9px"))).toBe(true);
+      expect(isAfterEmpty(inBox("padding-top: 9px"))).toBe(false);
+      expect(isAfterEmpty(inBox("border-top: 1px solid"))).toBe(false);
+      expect(isAfterEmpty(inBox("margin-top: 9px"))).toBe(false);
+    });
+
+    it("checks the element itself for a break after it", function () {
+      const empty = '<div class="b"></div>';
+      expect(isAfterEmpty(empty, { after: true })).toBe(true);
+      expect(isAfterEmpty(box, { after: true })).toBe(false);
+    });
+
+    it("checks all the inline content for a break in it", function () {
+      const empty = '<span></span><span class="b"></span>';
+      expect(isAfterEmpty(empty, { inline: true })).toBe(true);
+      expect(isAfterEmpty(`text${empty}`, { inline: true })).toBe(false);
+      expect(
+        isAfterEmpty('<span class="b">text</span>', { inline: true }),
+      ).toBe(false);
+    });
+
+    it("returns false in a table cell", function () {
+      expect(isAfterEmpty(`<div></div>${box}`, { inCell: true })).toBe(false);
+    });
+
+    it("returns false for the break position of an entire table, which is for a break in the table", function () {
+      root.innerHTML = '<table class="b"></table>';
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.element = root;
+      const position = { viewNode: root.firstChild, after: false };
+      expect(
+        column.isBreakAfterEmptyElements(
+          new Table.EntireTableBreakPosition(position),
+        ),
+      ).toBe(false);
+    });
+  });
+
   describe("Column#getEdgeBetweenCssFloats", function () {
     function createElement(style) {
       const element = document.createElement("div");
@@ -848,6 +988,48 @@ describe("layout", function () {
 
     it("prefers not losing contents to avoiding a break", function () {
       expect(findBreak([110, 130, 150], [1, 0, 0])).toBe(0);
+    });
+  });
+
+  describe("Column#doLayout at a forced break (Issue #2904)", function () {
+    async function layOutToForcedBreak(display, tableCell) {
+      const next = new adapt_vtree.NodeContext(
+        document.createElement("p"),
+        null,
+        0,
+      );
+      next.display = display;
+      const column = Object.create(adapt_layout.Column.prototype);
+      Object.assign(column, {
+        tableCell,
+        pageFloatLayoutContext: { isInvalidated: () => false },
+        getOffsetByRepetitiveElements: () => 0,
+        computedBlockSize: 0,
+        layoutNext() {
+          this.pageBreakType = "page";
+          return Task.newResult(next);
+        },
+      });
+      const { nodeContext } = await new Promise((resolve) => {
+        Task.start(() =>
+          column.doLayout(next.copy(), true).thenAsync((result) => {
+            resolve(result);
+            return Task.newResult(true);
+          }),
+        );
+      });
+      expect(nodeContext).toBe(next);
+      return column.breakPositions.map((bp) => bp.position.sourceNode);
+    }
+
+    it("saves the position in a table cell, where the row is broken", async function () {
+      const cell = document.createElement("td");
+      expect((await layOutToForcedBreak("block", cell)).length).toBe(1);
+      expect(await layOutToForcedBreak("table-row", cell)).toEqual([]);
+    });
+
+    it("does not save the position outside table cells", async function () {
+      expect(await layOutToForcedBreak("block", null)).toEqual([]);
     });
   });
 

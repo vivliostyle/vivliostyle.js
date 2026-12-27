@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Forced page breaks in tables in two columns (Issue #2904)</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        column-count: 2;
+        column-gap: 20px;
+        column-fill: auto;
+        font: 16px/20px serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td {
+        border: 1px solid;
+        padding: 0 4px;
+        vertical-align: top;
+      }
+      .page {
+        break-before: page;
+      }
+      .footnote {
+        float: footnote;
+      }
+    </style>
+  </head>
+  <body>
+    <p>A break in a cell ends the page, not only the column.</p>
+    <table>
+      <tr>
+        <td>
+          Page 1<span class="footnote">Footnote on page 1</span>
+          <p class="page">Page 2</p>
+        </td>
+        <td>Page 1<span class="footnote">Footnote on page 1</span></td>
+      </tr>
+      <tr>
+        <td>
+          <p>Page 2<span class="footnote">Footnote on page 2</span></p>
+          <p class="page">
+            Page 3<span class="footnote">Footnote on page 3</span>
+          </p>
+        </td>
+        <td>
+          <p>Line 1</p>
+          <p>Line 2</p>
+          <p>Line 3</p>
+          <p>Line 4</p>
+          <p>Line 5</p>
+          <p>Line 6</p>
+          <p>Line 7</p>
+          <p>Line 8</p>
+          <p>Line 9</p>
+          <p>Line 10</p>
+          <p>Line 11</p>
+          <p>Line 12</p>
+          <p>Line 13</p>
+          <p>Line 14</p>
+        </td>
+      </tr>
+    </table>
+    <p>The end, on page 3</p>
+  </body>
+</html>

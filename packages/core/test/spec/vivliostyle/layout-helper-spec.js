@@ -15,7 +15,9 @@
  * along with Vivliostyle.js.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import * as Base from "../../../src/vivliostyle/base";
 import * as adapt_layouthelper from "../../../src/vivliostyle/layout-helper";
+import * as Vgen from "../../../src/vivliostyle/vgen";
 import * as DomUtil from "../../util/dom";
 
 function createClientLayout({ lineHeight = "20px" } = {}) {
@@ -165,6 +167,264 @@ describe("layout-helper", function () {
           "horizontal-tb",
         ),
       ).toBe(false);
+    });
+  });
+
+  describe("limitMultiColumnBlockSize (Issue #1821)", function () {
+    // A page of 300 x 100 with 10 lines of 20px after the first line, in two
+    // columns of 100px
+    function layoutMultiColumn({ writingMode, direction, css = "" }) {
+      const vertical = writingMode !== "horizontal-tb";
+      const layoutBox = document.createElement("div");
+      layoutBox.style.cssText = `position: absolute; left: 0; top: 0; inline-size: 300px; block-size: 100px; font: 10px/20px Arial; writing-mode: ${writingMode}; direction: ${direction};`;
+      layoutBox.innerHTML = `<div>first</div>
+        <div style="column-count: 2; column-gap: 10px; inline-size: 210px; ${css}">${"<div>line</div>".repeat(10)}</div>`;
+      document.body.appendChild(layoutBox);
+      const clientLayout = new Vgen.DefaultClientLayout({
+        layoutBox,
+        window,
+        pixelRatio: 1,
+        scaleRatio: 1,
+        layoutUnitPerPixel: 1,
+      });
+      const width = vertical ? 100 : 300;
+      const boxDir = writingMode === "vertical-rl" ? -1 : 1;
+      const column = {
+        element: layoutBox,
+        clientLayout,
+        vertical,
+        writingMode,
+        width,
+        height: vertical ? 300 : 100,
+        beforeEdge: boxDir < 0 ? width : 0,
+        getBoxDir: () => boxDir,
+        getBeforeEdge: (rect) =>
+          vertical ? (boxDir < 0 ? rect.right : rect.left) : rect.top,
+      };
+      adapt_layouthelper.setAsRootColumn(column);
+      adapt_layouthelper.setBrowserColumnBreaking(column);
+      const multiColumn = layoutBox.lastElementChild;
+      adapt_layouthelper.limitMultiColumnBlockSize(multiColumn, column);
+      return { layoutBox, clientLayout, column, multiColumn };
+    }
+
+    for (const writingMode of ["horizontal-tb", "vertical-rl", "vertical-lr"]) {
+      for (const direction of ["ltr", "rtl"]) {
+        it(`divides the lines into pages in the order of the columns (${writingMode}, ${direction})`, function () {
+          const { layoutBox, clientLayout, column, multiColumn } =
+            layoutMultiColumn({ writingMode, direction });
+          const lines = Array.from(multiColumn.children);
+          const range = document.createRange();
+          for (const getRect of [
+            (line) => clientLayout.getElementClientRect(line),
+            (line) => clientLayout.getElementClientRects(line)[0],
+            (line) => {
+              range.selectNodeContents(line);
+              return clientLayout.getRangeClientRects(range)[0];
+            },
+          ]) {
+            const pages = lines.map((line) =>
+              adapt_layouthelper.checkIfBeyondColumnBreaks(
+                getRect(line),
+                writingMode,
+              ),
+            );
+            expect(pages).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 1, 1]);
+          }
+
+          // Break before the ninth line
+          lines.slice(8).forEach((line) => line.remove());
+          adapt_layouthelper.finishBrowserColumnBreaking(column);
+          expect(multiColumn.style.maxBlockSize).toBe("");
+          expect(
+            parseFloat(getComputedStyle(multiColumn).blockSize),
+          ).toBeLessThan(82);
+          layoutBox.remove();
+        });
+      }
+    }
+
+    for (const [css, gap] of [
+      ["column-gap: normal;", 10],
+      ["column-gap: 0;", 0],
+      ["column-gap: 30px;", 30],
+    ]) {
+      it(`finds the columns with "${css}"`, function () {
+        const { layoutBox, clientLayout, multiColumn } = layoutMultiColumn({
+          writingMode: "horizontal-tb",
+          direction: "ltr",
+          css: `${css} inline-size: ${20 + gap}px;`,
+        });
+        // Two columns of 10px on each of the two pages
+        multiColumn.innerHTML = "<div>x</div>".repeat(16);
+        const pages = Array.from(multiColumn.children, (line) =>
+          adapt_layouthelper.checkIfBeyondColumnBreaks(
+            clientLayout.getElementClientRect(line),
+            "horizontal-tb",
+          ),
+        );
+        expect(pages).toEqual([...Array(8).fill(0), ...Array(8).fill(1)]);
+        layoutBox.remove();
+      });
+    }
+
+    if (Base.browserType !== "webkit") {
+      return;
+    }
+
+    it("removes the margins at the page end only", function () {
+      for (const [content, margins] of [
+        ["<div><p>a</p><p>b</p> </div>\n", ["", "0px"]],
+        ["<div><p>a</p><p>b</p></div>text", ["", ""]],
+        ["<div><p>a</p><p>b</p></div>&nbsp;", ["", ""]],
+        [`<div style="white-space: pre"><p>a</p><p>b</p>\n</div>`, ["", ""]],
+      ]) {
+        const { layoutBox, multiColumn, column } = layoutMultiColumn({
+          writingMode: "horizontal-tb",
+          direction: "ltr",
+        });
+        multiColumn.innerHTML = `<div style="height: 400px"></div>${content}`;
+        adapt_layouthelper.finishBrowserColumnBreaking(column);
+        expect(
+          Array.from(multiColumn.querySelectorAll("p")).map(
+            (p) => p.style.marginBlockEnd,
+          ),
+        ).toEqual(margins);
+        layoutBox.remove();
+      }
+    });
+
+    it("does not move the rects of positioned boxes", function () {
+      for (const [html, moved] of [
+        [`<div style="position: absolute; left: 230px; top: 0">a</div>`, false],
+        [
+          `<div style="position: absolute; left: 230px; top: 0"><p>a</p></div>`,
+          false,
+        ],
+        [
+          `<div style="position: absolute; left: 230px; top: 0" data-viv-float="left">a</div>`,
+          true,
+        ],
+      ]) {
+        const { layoutBox, clientLayout, multiColumn } = layoutMultiColumn({
+          writingMode: "horizontal-tb",
+          direction: "ltr",
+        });
+        multiColumn.insertAdjacentHTML("beforeend", html);
+        const box = multiColumn.lastElementChild;
+        const element = box.firstElementChild ?? box;
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        for (const rect of [
+          clientLayout.getElementClientRect(element),
+          clientLayout.getElementClientRects(element)[0],
+          clientLayout.getRangeClientRects(range)[0],
+        ]) {
+          expect(rect.left > 300)
+            .withContext(html)
+            .toBe(moved);
+        }
+        layoutBox.remove();
+      }
+    });
+
+    // Whether the content of the box continues on the next page. Two columns
+    // have eight lines.
+    for (const [name, html, continues] of [
+      ["text that fits", "line<br>".repeat(7) + "line", false],
+      ["text", "line<br>".repeat(8) + "line", true],
+      ["inline boxes", `<b>${"line<br>".repeat(8)}</b><i>line</i>\n`, true],
+      [
+        "text before a positioned box",
+        "line<br>".repeat(8) + `line<b style="position: absolute">b</b>`,
+        true,
+      ],
+      [
+        "a positioned box beside the columns",
+        `line<b style="position: absolute; left: 230px">b</b>`,
+        false,
+      ],
+      [
+        "a line that overflows",
+        `<pre>${"long".repeat(20)} <b>text</b> <i>text</i></pre>`,
+        false,
+      ],
+      [
+        "an inline box that overflows",
+        `<span style="white-space: nowrap">${"long".repeat(20)} <b>text</b></span>`,
+        false,
+      ],
+      [
+        "raw text after an inline box that overflows",
+        `<b style="white-space: pre">${"long".repeat(20)}</b>text`,
+        false,
+      ],
+      [
+        "a forced break",
+        `a<div style="break-before: column">b</div><div style="break-before: column">c</div>`,
+        true,
+      ],
+    ]) {
+      it(`measures the end of a box with ${name}`, function () {
+        const { layoutBox, clientLayout, multiColumn } = layoutMultiColumn({
+          writingMode: "horizontal-tb",
+          direction: "ltr",
+        });
+        multiColumn.innerHTML = html;
+        for (const element of [
+          multiColumn,
+          ...multiColumn.querySelectorAll("pre, pre *, span, span *"),
+        ]) {
+          expect(
+            adapt_layouthelper.checkIfBeyondColumnBreaks(
+              clientLayout.getElementClientRect(element),
+              "horizontal-tb",
+            ),
+          )
+            .withContext(element.localName)
+            .toBe(continues ? 1 : 0);
+        }
+        layoutBox.remove();
+      });
+    }
+
+    it("measures a float that continues after its block", function () {
+      const { layoutBox, clientLayout, multiColumn } = layoutMultiColumn({
+        writingMode: "horizontal-tb",
+        direction: "ltr",
+      });
+      multiColumn.innerHTML = `${"<div>line</div>".repeat(5)}
+        <div><span style="float: left">${"line<br>".repeat(6)}</span>text</div>`;
+      expect(
+        adapt_layouthelper.checkIfBeyondColumnBreaks(
+          clientLayout.getElementClientRect(multiColumn.querySelector("span")),
+          "horizontal-tb",
+        ),
+      ).toBe(1);
+      layoutBox.remove();
+    });
+
+    it("does not change a smaller specified size", function () {
+      for (const [css, maxBlockSize] of [
+        ["", "80px"],
+        ["padding: 5px;", "75px"],
+        ["padding: 5px; box-sizing: border-box;", "85px"],
+        [`height: 60px;`, ""],
+        [`max-height: 60px;`, ""],
+        [`height: 200px;`, "80px"],
+        // Its block size is the width
+        ["writing-mode: vertical-rl; width: 240px; height: 60px;", ""],
+        // Not divided by the browser's column breaking
+        ["position: absolute; height: 200px;", ""],
+      ]) {
+        const { layoutBox, multiColumn } = layoutMultiColumn({
+          writingMode: "horizontal-tb",
+          direction: "ltr",
+          css,
+        });
+        expect(multiColumn.style.maxBlockSize).toBe(maxBlockSize);
+        layoutBox.remove();
+      }
     });
   });
 
