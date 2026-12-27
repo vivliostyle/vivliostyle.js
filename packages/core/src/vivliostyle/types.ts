@@ -23,6 +23,7 @@ import * as Exprs from "./exprs";
 import * as GeometryUtil from "./geometry-util";
 import * as Task from "./task";
 import * as TaskUtil from "./task-util";
+import type { Page } from "./vtree";
 
 export type FormattingContextType =
   "Block" | "RepetitiveElementsOwner" | "Table";
@@ -1146,6 +1147,7 @@ export namespace Vtree {
    * Styling, creating a single node's view, etc.
    */
   export interface LayoutContext {
+    readonly page: Page;
     /**
      * Creates a functionally equivalent, but uninitialized layout context,
      * suitable for building a separate column.
@@ -1261,12 +1263,10 @@ export namespace Vtree {
      */
     getStateChunkPositions?(state?: any): ChunkPosition[];
     /**
-     * Called before the content is laid out again while the columns of the
-     * previous layouts are kept, as they may be used.
+     * Called at the end of a page if the box is continued on the next page, to
+     * remove the content that is shown in the last fragment only.
      */
-    keepFragments?(columns: Layout.Column[]): void;
-    /** Called with the columns that are used in the end. */
-    restoreFragments?(columns: Layout.Column[]): void;
+    removeContentForLastFragment?(): void;
     /**
      * Returns if the content after a break in this formatting context is laid
      * out the same as after the same break in the other one, a formatting

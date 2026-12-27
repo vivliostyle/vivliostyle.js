@@ -4126,14 +4126,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         context.deferPageFloat(continuation);
         context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
         return Task.newResult(nodeContextAfter as Vtree.NodeContext);
-      } else if (this.nodeContextOverflowingDueToRepetitiveElements) {
-        // Go on in a table cell, whose layout does not stop at the page end:
-        // without the content that follows, the row would be taken as complete.
-        // (Issue #2925)
-        if (!this.stopAtOverflow) {
-          context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
-          return Task.newResult(nodeContextAfter as Vtree.NodeContext);
-        }
+      } else if (
+        this.nodeContextOverflowingDueToRepetitiveElements &&
+        this.stopAtOverflow
+      ) {
         return Task.newResult(null);
       } else {
         const getFootnoteEdgeFromViewNode = (viewNode: Node | null): number => {
@@ -4150,6 +4146,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           }
           return NaN;
         };
+        // The content of a table cell that is not aligned to the top is lower
+        // beside a taller cell, until the cell is complete. (Issue #2949)
+        for (let column: Column = this; column; column = column.pseudoParent) {
+          if (column.tableCell) {
+            (column.tableCell as HTMLElement).style.verticalAlign = "top";
+          }
+        }
         let edge = LayoutHelper.calculateEdge(
           nodeContextAfter,
           this.clientLayout,
@@ -7791,6 +7794,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       .then(() => {
         if (lastAfterNodeContext) {
           this.lastAfterPosition = lastAfterNodeContext.toNodePosition();
+        } else if (this.pageBreakType && !leadingEdge) {
+          // The break is right after e.g. text, which must not be laid out
+          // again from the last position. (Issue #2961)
+          this.lastAfterPosition = null;
         }
         frame.finish(nodeContext);
       });

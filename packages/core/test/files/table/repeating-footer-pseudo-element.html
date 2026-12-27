@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Repeating table footer and block-level pseudo-elements (Issue #2959)</title>
+    <style>
+      @page {
+        size: 320px 300px;
+        margin: 18px 28px;
+        border: 2px solid gray;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p,
+      ul {
+        margin: 0;
+      }
+      table {
+        width: 240px;
+        border-spacing: 0;
+      }
+      th,
+      td {
+        padding: 0;
+        text-align: left;
+      }
+      thead,
+      tfoot {
+        background: lightgray;
+      }
+      .page {
+        break-before: page;
+      }
+      .note::after,
+      .label::before {
+        content: "Generated line 1 \A Generated line 2 \A Generated line 3";
+        white-space: pre;
+        display: block;
+        background: lightblue;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The footer of the table is always inside the page border.<br />
+      <br /><br /><br /><br /><br /><br /><br /><br />Line 11
+    </p>
+    <table>
+      <thead>
+        <tr><th>Header 1</th></tr>
+      </thead>
+      <tfoot>
+        <tr><td>Footer 1</td></tr>
+      </tfoot>
+      <tbody>
+        <tr><td class="note">Row on the second page</td></tr>
+      </tbody>
+    </table>
+    <p class="page">
+      The third item of the list is on the next page.<br />
+      Line 3
+    </p>
+    <table>
+      <thead>
+        <tr><th>Header 2</th></tr>
+      </thead>
+      <tfoot>
+        <tr><td>Footer 2</td></tr>
+      </tfoot>
+      <tbody>
+        <tr>
+          <td>
+            <ul>
+              <li class="note">Item 1</li>
+              <li class="note">Item 2</li>
+              <li class="note">Item 3</li>
+            </ul>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="page">
+      The second row is on the next page.<br /><br />
+      <br /><br /><br /><br /><br /><br /><br />Line 10
+    </p>
+    <table>
+      <thead>
+        <tr><th>Header 3</th></tr>
+      </thead>
+      <tfoot>
+        <tr><td>Footer 3</td></tr>
+      </tfoot>
+      <tbody>
+        <tr><td>Row 1</td></tr>
+        <tr><td>Row 2<span class="label">Text after the label</span></td></tr>
+      </tbody>
+    </table>
+  </body>
+</html>

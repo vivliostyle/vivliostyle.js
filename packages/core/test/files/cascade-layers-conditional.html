@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<!-- Test case for Issue #2812: layers named in rules whose condition is false -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cascade layers in conditional rules</title>
+    <style>
+      @import url(cascade-layers/import-conditional.css) layer(c1b)
+        supports(display: foo);
+      @import url(cascade-layers/import-conditional.css) layer(c2b)
+        (max-width: 1px);
+    </style>
+    <style>
+      @page {
+        size: 160mm 90mm;
+        margin: 10mm;
+      }
+
+      body {
+        font: 12px/1.5 Georgia, serif;
+        color: red;
+      }
+
+      /* C1, C2: the conditions of the @import rules are false */
+      @layer c1a, c1b, c2a, c2b;
+
+      /* C3: @supports with a false condition */
+      @supports (display: foo) {
+        @layer c3b {
+          .c3 {
+            color: red;
+          }
+        }
+      }
+      @layer c3a, c3b;
+
+      /* C4: @media with a false condition */
+      @media (max-width: 1px) {
+        @layer c4b;
+      }
+      @layer c4a, c4b;
+
+      /* C5: @media with a true condition */
+      @media (min-width: 1px) {
+        @layer c5a;
+      }
+      @layer c5b, c5a;
+
+      /* C6: a nested layer */
+      @layer c6 {
+        @media (max-width: 1px) {
+          @layer b;
+        }
+        @layer a, b;
+      }
+
+      @layer c1b {
+        .c1 {
+          color: green;
+        }
+      }
+      @layer c1a {
+        .c1 {
+          color: red;
+        }
+      }
+      @layer c2b {
+        .c2 {
+          color: green;
+        }
+      }
+      @layer c2a {
+        .c2 {
+          color: red;
+        }
+      }
+      @layer c3b {
+        .c3 {
+          color: green;
+        }
+      }
+      @layer c3a {
+        .c3 {
+          color: red;
+        }
+      }
+      @layer c4b {
+        .c4 {
+          color: green;
+        }
+      }
+      @layer c4a {
+        .c4 {
+          color: red;
+        }
+      }
+      @layer c5b {
+        .c5 {
+          color: green;
+        }
+      }
+      @layer c5a {
+        .c5 {
+          color: red;
+        }
+      }
+      @layer c6.b {
+        .c6 {
+          color: green;
+        }
+      }
+      @layer c6.a {
+        .c6 {
+          color: red;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Cascade layers in conditional rules</h1>
+    <p>All list items below must be green.</p>
+    <ol>
+      <li class="c1">C1 @import with a false supports()</li>
+      <li class="c2">C2 @import with a false media query</li>
+      <li class="c3">C3 @supports with a false condition</li>
+      <li class="c4">C4 @media with a false condition</li>
+      <li class="c5">C5 @media with a true condition</li>
+      <li class="c6">C6 nested layer in @media with a false condition</li>
+    </ol>
+  </body>
+</html>

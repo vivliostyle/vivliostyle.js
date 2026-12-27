@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Footnotes in a divided cell after a cross-reference (Issue #2954)</title>
+    <style>
+      @page {
+        size: 360px 260px;
+        margin: 30px 20px;
+        @top-center {
+          content: "Page " counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .page {
+        break-before: page;
+      }
+      table {
+        border-collapse: collapse;
+        width: 310px;
+      }
+      td {
+        border: 1px solid;
+        padding: 0 6px;
+        vertical-align: top;
+      }
+      .fn {
+        float: footnote;
+        font-size: 12px;
+        line-height: 18px;
+      }
+      a::after {
+        content: target-text(attr(href));
+        display: block;
+        width: 60px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The footnotes 1 and 2 are on the pages 2 and 5.</p>
+    <p><a href="#end1">Reference:</a></p>
+    <table>
+      <tr>
+        <td>
+          Line 1<br />
+          Line 2<br />
+          Line 3<span class="fn">Footnote on page 2<br />Second line<br />Third line</span><br />
+          Line 4<br />
+          Line 5<br />
+          Line 6<br />
+          Line 7<br />
+          Line 8<br />
+          Line 9<br />
+          Line 10<br />
+          Line 11<br />
+          Line 12<br />
+          Line 13<br />
+          Line 14<br />
+          Line 15<br />
+          Line 16<br />
+          Line 17<br />
+          Line 18
+        </td>
+        <td>Cell</td>
+      </tr>
+    </table>
+    <p class="page" id="end1">First Second Third</p>
+    <p><a href="#end2">Reference:</a></p>
+    <table>
+      <tr>
+        <td>Cell</td>
+        <td>
+          Line 1<br />
+          Line 2<br />
+          Line 3<span class="fn">Footnote on page 5<br />Second line<br />Third line</span><br />
+          Line 4<br />
+          Line 5<br />
+          Line 6<br />
+          Line 7<br />
+          Line 8<br />
+          Line 9<br />
+          Line 10<br />
+          Line 11<br />
+          Line 12<br />
+          Line 13<br />
+          Line 14<br />
+          Line 15<br />
+          Line 16<br />
+          Line 17<br />
+          Line 18
+        </td>
+      </tr>
+    </table>
+    <p class="page" id="end2">First Second Third</p>
+  </body>
+</html>

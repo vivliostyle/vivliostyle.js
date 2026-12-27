@@ -163,6 +163,47 @@ describe("layout", function () {
     expect(layoutContext.listeners.nextInTree).toEqual([]);
   });
 
+  it("does not resume before the text that precedes a forced break (Issue #2961)", async function () {
+    const skipEdges = async (leadingEdge, forcedBreakValue) => {
+      const column = Object.create(adapt_layout.Column.prototype);
+      Object.assign(column, {
+        lastAfterPosition: "end of the last block",
+        pageBreakType: null,
+        breakPositions: [],
+        layoutContext: { processFragmentedBlockEdge: () => {} },
+        hasFixedPositionAncestor: () => false,
+      });
+      const parentView = document.createElement("div");
+      parentView.textContent = "New page";
+      const nodeContext = {
+        after: false,
+        inline: true,
+        viewNode: parentView.firstChild,
+        breakBefore: "page",
+        formattingContext: new adapt_layoutprocessor.BlockFormattingContext(
+          null,
+        ),
+        parent: { viewNode: parentView, parent: null },
+      };
+      await new Promise((resolve) => {
+        Task.start(() =>
+          column
+            .skipEdges(nodeContext, leadingEdge, forcedBreakValue)
+            .thenAsync(() => {
+              resolve();
+              return Task.newResult(true);
+            }),
+        );
+      });
+      expect(column.pageBreakType).toBe("page");
+      return column.lastAfterPosition;
+    };
+    // After text in this column
+    expect(await skipEdges(false, null)).toBe(null);
+    // Nothing is in this column yet, e.g. if a footnote is deferred again.
+    expect(await skipEdges(true, "page")).toBe("end of the last block");
+  });
+
   describe("leading white space and comments", function () {
     it("ignores comment data even when white space is preserved", function () {
       const mode = adapt_vtree.Whitespace.PRESERVE;
@@ -1266,6 +1307,7 @@ describe("layout", function () {
       const nodeContextAfter = nodeContext.copy();
       nodeContextAfter.after = true;
       const pageFloatLayoutContext = jasmine.createSpyObj("context", {
+        deferPageFloat: undefined,
         findPageFloatByNodePosition: {},
         findPageFloatFragment: null,
         hasPrecedingFloatsDeferredToNext: false,
@@ -1283,13 +1325,33 @@ describe("layout", function () {
         pageFloatLayoutContext,
         nodeContextOverflowingDueToRepetitiveElements: nodeContext,
         setFloatAnchorViewNode: () => nodeContextAfter,
+        tableCell: document.createElement("td"),
+        pseudoParent: { tableCell: document.createElement("td") },
+        clientLayout: {
+          getElementClientRect: () => ({
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+          }),
+        },
+        isOverflown: () => true,
       });
-      return { result: column.layoutPageFloat(nodeContext), nodeContextAfter };
+      const result = column.layoutPageFloat(nodeContext);
+      return { column, result, nodeContextAfter, pageFloatLayoutContext };
     }
 
-    it("goes on with the content of a table cell", function () {
-      const { result, nodeContextAfter } = layOutFootnote(false);
+    it("moves the footnote to the next page and goes on with the content of a table cell", function () {
+      const { result, nodeContextAfter, pageFloatLayoutContext } =
+        layOutFootnote(false);
       expect(result.get()).toBe(nodeContextAfter);
+      expect(pageFloatLayoutContext.deferPageFloat).toHaveBeenCalled();
+    });
+
+    it("aligns the table cells to the top before it finds the position of the call (Issue #2949)", function () {
+      const { column } = layOutFootnote(false);
+      expect(column.tableCell.style.verticalAlign).toBe("top");
+      expect(column.pseudoParent.tableCell.style.verticalAlign).toBe("top");
     });
 
     it("stops elsewhere", function () {
