@@ -30,6 +30,18 @@ import * as adapt_csscasc from "../../../src/vivliostyle/css-cascade";
 import * as vivliostyle_matchers from "../../../src/vivliostyle/matchers";
 
 describe("layout", function () {
+  it("keeps the height of a float with an image in shape-outside unless it is as tall as its lines (Issue #2918)", function () {
+    if (Base.browserType === "webkit") {
+      pending("WebKit always keeps the height");
+    }
+    const column = Object.create(adapt_layout.Column.prototype);
+    column.clientLayout = { layoutUnitPerPixel: 64 };
+    const linesHeight = (6 * Math.floor(15.99 * 64)) / 64;
+    expect(column.fitHeightToLines(100, 15.99)).toBeCloseTo(100 - 6 / 64);
+    expect(column.fitHeightToLines(100, 15.99, true)).toBe(100);
+    expect(column.fitHeightToLines(96, 15.99, true)).toBe(linesHeight);
+  });
+
   describe("leading white space and comments", function () {
     it("ignores comment data even when white space is preserved", function () {
       const mode = adapt_vtree.Whitespace.PRESERVE;
