@@ -7933,6 +7933,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * Whether the text node at the break moves to the next fragment, so that it
+   * has to be removed. finishBreak() keeps it, as at a break inside text, and
+   * it would remain in this fragment while the next fragment starts with it.
+   * (Issue #2285)
+   */
+  isBreakBeforeText(breakPosition: Layout.BreakPosition): boolean {
+    return this.breakBeforeTextPositions.has(breakPosition);
+  }
+
+  /**
    * Save the potential breaking position at the edge. Should, in general, save
    * "after" position but only after skipping all of the "before" ones and
    * getting to the non-empty content (to get breakAtEdge right).
@@ -8252,11 +8262,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 if (bp) {
                   nodeContext = bp.nodeContext;
                   bp.breakPosition.breakPositionChosen(this);
-                  if (this.breakBeforeTextPositions.has(bp.breakPosition)) {
-                    // Remove the text node at the break too: finishBreak()
-                    // keeps it, as at a break inside text, and it would
-                    // remain in this fragment while the next fragment
-                    // starts with it. (Issue #2285)
+                  if (this.isBreakBeforeText(bp.breakPosition)) {
                     this.clearOverflownViewNodes(nodeContext, true);
                   }
                 } else if (

@@ -2660,6 +2660,10 @@ module.exports = [
         title: "text-overflow and unicode-bidi on table cells (Issue #2619)",
       },
       {
+        file: "table/repeated-text-in-divided-cell.html",
+        title: "Text in divided table cells is not repeated (Issue #2914)",
+      },
+      {
         file: "table/float-after-repeated-header.html",
         title: "Floats after repeated headers and footers (Issue #2833)",
       },
