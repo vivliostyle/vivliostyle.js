@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Quotes in elements with contain: style (Issue #2538)</title>
+    <style>
+      @page {
+        size: 500px 400px;
+        margin: 40px;
+      }
+      body {
+        margin: 0;
+        font: 16px / 24px sans-serif;
+      }
+      .quote {
+        quotes: "[1 " " 1]" "[2 " " 2]" "[3 " " 3]";
+      }
+      .quote::before,
+      .open::before {
+        content: open-quote;
+      }
+      .quote::after,
+      .close::after {
+        content: close-quote;
+      }
+      .no-open::before {
+        content: no-open-quote;
+      }
+      .no-close::after {
+        content: no-close-quote;
+      }
+      .style {
+        contain: style;
+      }
+      .content {
+        display: inline-block;
+        vertical-align: bottom;
+        contain: content;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The two lines of each pair are the same.</p>
+    <p>
+      <span class="quote">a <span class="style open">b</span> c</span><br />
+      [1 a [2 b c 1]
+    </p>
+    <p>
+      <span class="quote">a <span class="style close">b</span> c</span><br />
+      [1 a b 1] c 1]
+    </p>
+    <p>
+      <span class="quote"
+        >a <span class="style no-open">b</span>
+        <span class="style no-close">c</span> d</span
+      ><br />
+      [1 a b c d 1]
+    </p>
+    <p>
+      <span class="quote"
+        >a <span class="content"><span class="open">b</span></span> c</span
+      ><br />
+      [1 a [2 b c 1]
+    </p>
+  </body>
+</html>
