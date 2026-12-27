@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Paragraphs with break-inside: avoid that are taller than the page</title>
+    <style>
+      @page {
+        size: 360px 310px;
+        margin: 20px;
+        @bottom-center {
+          content: "Page " counter(page);
+          font: 10px sans-serif;
+        }
+      }
+      :root {
+        font: 14px / 20px sans-serif;
+      }
+      p {
+        margin: 14px 0;
+      }
+      .avoid {
+        break-inside: avoid;
+        background: lightblue;
+      }
+      .page {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="avoid">
+      At the start: 20 lines on two pages<br />
+      2<br />3<br />4<br />5<br />6<br />7<br />8<br />
+      9<br />10<br />11<br />12<br />13<br />14<br />15<br />
+      16<br />17<br />18<br />19<br />20
+    </p>
+    <p class="avoid page">
+      After a page break: 20 lines on two pages<br />
+      2<br />3<br />4<br />5<br />6<br />7<br />8<br />
+      9<br />10<br />11<br />12<br />13<br />14<br />15<br />
+      16<br />17<br />18<br />19<br />20
+    </p>
+    <div class="page"></div>
+    <div class="avoid">
+      <p>
+        After an empty element: 20 lines on two pages<br />
+        2<br />3<br />4<br />5<br />6<br />7<br />8<br />
+        9<br />10<br />11<br />12<br />13<br />14<br />15<br />
+        16<br />17<br />18<br />19<br />20
+      </p>
+    </div>
+    <p>The end</p>
+  </body>
+</html>

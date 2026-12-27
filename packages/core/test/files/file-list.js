@@ -2021,6 +2021,10 @@ module.exports = [
         title: "break-inside values (PR #127)",
       },
       {
+        file: "page_breaks/tall-avoid-paragraph.html",
+        title: "Paragraphs with break-inside: avoid that are taller than the page (Issue #2945)",
+      },
+      {
         file: "page_breaks/break_values.html",
         title: "break values (PR #127)",
       },
