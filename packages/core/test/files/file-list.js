@@ -2511,6 +2511,10 @@ module.exports = [
         title: "Nested tables on many pages (Issue #2906)",
       },
       {
+        file: "table/row-after-nested-table-header.html",
+        title: "Rows after a nested table with a repeated header (Issue #2919)",
+      },
+      {
         file: "table/forced-breaks-in-table.html",
         title: "Forced breaks in tables (Issue #2904)",
       },

@@ -728,57 +728,30 @@ export class TableFormattingContext
     return null;
   }
 
-  collectElementsOffsetOfUpperCells(position: {
-    rowIndex: number;
-    columnIndex: number;
-  }): RepetitiveElement.ElementsOffset[] {
-    const collected: TableCellFragment[] = [];
-    return this.slots.reduce((repetitiveElements, row, index) => {
-      if (index >= position.rowIndex) {
-        return repetitiveElements;
-      }
-      const cellFragment =
-        row[position.columnIndex] &&
-        this.getCellFragmentOfCell(row[position.columnIndex].cell);
-      if (!cellFragment || collected.includes(cellFragment)) {
-        return repetitiveElements;
-      }
-      this.collectElementsOffsetFromColumn(
-        cellFragment.pseudoColumn.getColumn(),
-        repetitiveElements,
-      );
-      collected.push(cellFragment);
-      return repetitiveElements;
-    }, [] as RepetitiveElement.ElementsOffset[]);
-  }
-
-  collectElementsOffsetOfHighestColumn(): RepetitiveElement.ElementsOffset[] {
-    const elementsInColumn: {
-      collected: TableCellFragment[];
-      elements: RepetitiveElement.ElementsOffset[];
-    }[] = [];
-    this.rows.forEach((row) => {
-      row.cells.forEach((cell, index) => {
-        if (!elementsInColumn[index]) {
-          elementsInColumn[index] = { collected: [], elements: [] };
-        }
-        const state = elementsInColumn[index];
-        const cellFragment = this.getCellFragmentOfCell(cell);
-        if (!cellFragment || state.collected.includes(cellFragment)) {
-          return;
-        }
+  /**
+   * The offsets of the cells that end in the first rows of the table.
+   * @param rowCount the number of the rows; all the rows if omitted
+   */
+  collectElementsOffsetOfRows(
+    rowCount = this.rows.length,
+  ): RepetitiveElement.ElementsOffset[] {
+    const cells: ElementsOffsetOfTableRows["cells"][number][] = [];
+    this.cellFragments.slice(0, rowCount).forEach((cellFragments, startRow) => {
+      cellFragments.forEach((cellFragment, index) => {
+        const { rowSpan } = this.rows[startRow].cells[index];
+        const endRow = Math.min(startRow + rowSpan, this.rows.length);
+        const elements: RepetitiveElement.ElementsOffset[] = [];
         this.collectElementsOffsetFromColumn(
           cellFragment.pseudoColumn.getColumn(),
-          state.elements,
+          elements,
         );
-        state.collected.push(cellFragment);
+        // A cell that spans the next row is beside it.
+        if (elements.length > 0 && endRow <= rowCount) {
+          cells.push({ elements, startRow, endRow });
+        }
       });
     });
-    return [
-      new ElementsOffsetOfTableCell(
-        elementsInColumn.map((entry) => entry.elements),
-      ),
-    ];
+    return [new ElementsOffsetOfTableRows(cells)];
   }
 
   private collectElementsOffsetFromColumn(
@@ -870,16 +843,25 @@ export class TableFormattingContext
   }
 }
 
-export class ElementsOffsetOfTableCell
+/**
+ * The height that the repeated headers and footers in the cells add to the
+ * rows of a table. The cells of any column can make a row higher. (Issue #2919)
+ */
+export class ElementsOffsetOfTableRows
   implements RepetitiveElement.ElementsOffset
 {
   constructor(
-    public readonly repeatitiveElementsInColumns: RepetitiveElement.ElementsOffset[][],
+    /** The cells, in the order of the rows where they start */
+    private readonly cells: {
+      elements: RepetitiveElement.ElementsOffset[];
+      startRow: number;
+      endRow: number;
+    }[],
   ) {}
 
   /** @override */
   calculateOffset(nodeContext: Vtree.NodeContext): number {
-    return this.calculateMaxOffsetOfColumn(
+    return this.calculateOffsetOfRows(
       nodeContext,
       (offsets) => offsets.current,
     );
@@ -887,22 +869,29 @@ export class ElementsOffsetOfTableCell
 
   /** @override */
   calculateMinimumOffset(nodeContext: Vtree.NodeContext): number {
-    return this.calculateMaxOffsetOfColumn(
+    return this.calculateOffsetOfRows(
       nodeContext,
       (offsets) => offsets.minimum,
     );
   }
 
-  private calculateMaxOffsetOfColumn(nodeContext, resolver) {
-    let maxOffset = 0;
-    this.repeatitiveElementsInColumns.forEach((repetitiveElements) => {
-      const offsets = BreakPosition.calculateOffset(
-        nodeContext,
-        repetitiveElements,
-      );
-      maxOffset = Math.max(maxOffset, resolver(offsets));
-    });
-    return maxOffset;
+  private calculateOffsetOfRows(
+    nodeContext: Vtree.NodeContext,
+    resolver: (offsets: { current: number; minimum: number }) => number,
+  ): number {
+    const rowOffsets = [0];
+    const raise = (row: number, offset: number) => {
+      rowOffsets[row] = Math.max(rowOffsets[row] ?? 0, offset);
+    };
+    let row = 0;
+    for (const { elements, startRow, endRow } of this.cells) {
+      for (; row < startRow; row++) {
+        raise(row + 1, rowOffsets[row]);
+      }
+      const offsets = BreakPosition.calculateOffset(nodeContext, elements);
+      raise(endRow, rowOffsets[startRow] + resolver(offsets));
+    }
+    return rowOffsets.reduce((a, b) => Math.max(a, b));
   }
 }
 
@@ -3538,9 +3527,9 @@ export class TableRowLayoutConstraint
     );
     const position = formattingContext.findCellFromColumn(column);
     if (position) {
-      return formattingContext.collectElementsOffsetOfUpperCells(position);
+      return formattingContext.collectElementsOffsetOfRows(position.rowIndex);
     } else {
-      return formattingContext.collectElementsOffsetOfHighestColumn();
+      return formattingContext.collectElementsOffsetOfRows();
     }
   }
 
