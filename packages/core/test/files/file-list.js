@@ -2658,6 +2658,10 @@ module.exports = [
           "Table row broken across more than 100 pages, in the flow and in a page float (PR #2407)",
       },
       {
+        file: "table/repeated-text-in-divided-cell.html",
+        title: "Text in divided table cells is not repeated (Issue #2914)",
+      },
+      {
         file: "table/table-cell-content-after-tall-image.html",
         title: "Table cell content after an image taller than the page",
       },
@@ -2685,8 +2689,8 @@ module.exports = [
         title: "text-overflow and unicode-bidi on table cells (Issue #2619)",
       },
       {
-        file: "table/repeated-text-in-divided-cell.html",
-        title: "Text in divided table cells is not repeated (Issue #2914)",
+        file: "table/bottom-caption-in-columns.html",
+        title: "Bottom table captions in balanced columns (Issue #2912)",
       },
       {
         file: "table/float-after-repeated-header.html",
@@ -3457,6 +3461,10 @@ module.exports = [
       {
         file: "footnotes/footnote-area-max-height-vertical.html",
         title: "Footnote area max-block-size vertical (Issue #1878)",
+      },
+      {
+        file: "footnotes/footnote-in-table-caption.html",
+        title: "Footnotes in captions of divided tables (Issue #2910)",
       },
       {
         file: "footnotes/footnote-in-nested-table.html",
