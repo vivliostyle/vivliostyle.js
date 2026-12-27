@@ -2558,6 +2558,11 @@ module.exports = [
         file: "table/table_col_width_vertical.html",
         title: "Table column width (vertical writing-mode, PR #311)",
       },
+      {
+        file: "table/table-after-content-with-footnote.html",
+        title:
+          "Table that cannot be divided before its footnote at the start of a page (Issue #2941)",
+      },
       { file: "table/table_rowspan.html", title: "Table rowspan (PR #311)" },
       {
         file: "table/table_rowspan_vertical.html",
