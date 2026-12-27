@@ -2506,6 +2506,10 @@ module.exports = [
         title: "Nested tables on many pages (Issue #2906)",
       },
       {
+        file: "table/row-after-nested-table-header.html",
+        title: "Rows after a nested table with a repeated header (Issue #2919)",
+      },
+      {
         file: "table/forced-breaks-in-table.html",
         title: "Forced breaks in tables (Issue #2904)",
       },
@@ -2685,8 +2689,8 @@ module.exports = [
         title: "text-overflow and unicode-bidi on table cells (Issue #2619)",
       },
       {
-        file: "table/row-after-nested-table-header.html",
-        title: "Rows after a nested table with a repeated header (Issue #2919)",
+        file: "table/bottom-caption-in-columns.html",
+        title: "Bottom table captions in balanced columns (Issue #2912)",
       },
       {
         file: "table/float-after-repeated-header.html",
@@ -3457,6 +3461,10 @@ module.exports = [
       {
         file: "footnotes/footnote-area-max-height-vertical.html",
         title: "Footnote area max-block-size vertical (Issue #1878)",
+      },
+      {
+        file: "footnotes/footnote-in-table-caption.html",
+        title: "Footnotes in captions of divided tables (Issue #2910)",
       },
       {
         file: "footnotes/footnote-in-nested-table.html",

@@ -1257,6 +1257,13 @@ export namespace Vtree {
      */
     getStateChunkPositions?(state?: any): ChunkPosition[];
     /**
+     * Called before the content is laid out again while the columns of the
+     * previous layouts are kept, as they may be used.
+     */
+    keepFragments?(columns: Layout.Column[]): void;
+    /** Called with the columns that are used in the end. */
+    restoreFragments?(columns: Layout.Column[]): void;
+    /**
      * Returns if the content after a break in this formatting context is laid
      * out the same as after the same break in the other one, a formatting
      * context of the same box in an earlier layout, e.g. a table laid out
