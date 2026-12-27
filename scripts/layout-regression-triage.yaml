@@ -4411,3 +4411,24 @@
     - 2
     - 3
     - 4
+- id: "0766"
+  category: Footnotes
+  title: "Footnote after long text in a nested table (Issue #2925)"
+  file: footnotes/footnote-after-long-text-in-nested-table.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2926 (Issue #2925)"
+  approvedViewer: https://vivliostyle-git-fix-nested-table-text-before-8ba88b-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-after-long-text-in-nested-table.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-after-long-text-in-nested-table.html&zoom=1&spread=false
+  pageCountActual: 5
+  pageCountBaseline: 4
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
