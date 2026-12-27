@@ -2444,6 +2444,10 @@ module.exports = [
         file: "multi-column/multicol-page-block-end-float.html",
         title: "Multi-column text and page block-end float (Issue #1826)",
       },
+      {
+        file: "multi-column/page-breaks.html",
+        title: "Page breaks in multi-column elements (Issue #1821)",
+      },
     ],
   },
   {
