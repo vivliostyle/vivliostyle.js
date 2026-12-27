@@ -470,8 +470,10 @@ export class RepetitiveElements
     const cacheEntry = cache.filter(
       (cache) =>
         cache.nodeContext.sourceNode === nodeContext.sourceNode &&
-        cache.nodeContext.shadowContext?.owner ===
-          nodeContext.shadowContext?.owner &&
+        VtreeImpl.isSameShadowContext(
+          cache.nodeContext.shadowContext,
+          nodeContext.shadowContext,
+        ) &&
         cache.nodeContext.after === nodeContext.after,
     );
     if (cacheEntry.length > 0) {

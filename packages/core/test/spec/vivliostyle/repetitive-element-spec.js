@@ -16,6 +16,7 @@
  */
 
 import * as repetitiveElement from "../../../src/vivliostyle/repetitive-element";
+import * as Vtree from "../../../src/vivliostyle/vtree";
 import * as DomUtil from "../../util/dom";
 
 describe("repetitive-element", function () {
@@ -157,6 +158,9 @@ describe("repetitive-element", function () {
       elements.footerNodePosition = {};
     });
 
+    const createShadow = (shadowOwner, parentShadow = null) =>
+      new Vtree.ShadowContext(shadowOwner, null, null, parentShadow, null);
+
     // The source node of a pseudo-element is not in the document.
     const createPosition = (name, shadowOwner, after, inText = false) => {
       const element = document.createElement("span");
@@ -164,7 +168,7 @@ describe("repetitive-element", function () {
       element.textContent = "text";
       return {
         sourceNode: inText ? element.firstChild : element,
-        shadowContext: { owner: shadowOwner, parentShadow: null },
+        shadowContext: createShadow(shadowOwner),
         after,
       };
     };
@@ -205,13 +209,28 @@ describe("repetitive-element", function () {
       const box = document.createElement("div");
       const createBoxPosition = (after) => ({
         sourceNode: box,
-        shadowContext: { owner, parentShadow: null },
+        shadowContext: createShadow(owner),
         after,
       });
       expect(elements.calculateOffset(createBoxPosition(false))).toBe(0);
       expect(elements.calculateOffset(createBoxPosition(true))).toBe(20);
       expect(elements.isAfterLastContent(createBoxPosition(false))).toBe(false);
       expect(elements.isAfterLastContent(createBoxPosition(true))).toBe(true);
+    });
+
+    it("in nested shadow trees are in the outermost element", function () {
+      // Instances of the same template in different elements
+      const [sourceNode, innerOwner] = ["b", "i"].map((name) =>
+        document.createElement(name),
+      );
+      const offsetIn = (outerOwner) =>
+        elements.calculateOffset({
+          sourceNode,
+          shadowContext: createShadow(innerOwner, createShadow(outerOwner)),
+          after: false,
+        });
+      expect(offsetIn(owner.querySelector("p"))).toBe(0);
+      expect(offsetIn(owner.querySelector("td"))).toBe(20);
     });
 
     it("are not in the table if the element is before it", function () {
@@ -229,7 +248,7 @@ describe("repetitive-element", function () {
       const offsetAt = (selector) =>
         inShadow.calculateOffset({
           sourceNode: root.querySelector(selector),
-          shadowContext: { owner, parentShadow: null },
+          shadowContext: createShadow(owner),
           after: false,
         });
       expect(offsetAt("td")).toBe(20);
