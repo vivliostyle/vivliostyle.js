@@ -2204,6 +2204,22 @@
     - 6
     - 7
     - 8
+- id: "0419"
+  category: Generated content and pseudo-elements
+  title: "Quotes in elements with contain: style (Issue #2538)"
+  file: quotes-contain-style.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2933 (Issue #2538)"
+  approvedViewer: https://vivliostyle-git-fix-quote-depth-contain-style-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/quotes-contain-style.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/quotes-contain-style.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0420"
   category: Positioning and fragmentation
   title: "Percentage block sizes in boxes broken between pages, vertical-rl (Issue #2687)"
@@ -3731,6 +3747,30 @@
     - 3
     - 4
     - 5
+- id: "0537"
+  category: Table
+  title: "Cells that span the rest of their row group (Issue #2928)"
+  file: table/rowspan-to-end-of-row-group.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2930 (Issue #2928)"
+  approvedViewer: https://vivliostyle-git-fix-rowspan-column-widths-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/rowspan-to-end-of-row-group.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/rowspan-to-end-of-row-group.html&zoom=1&spread=false
+  pageCountActual: 7
+  pageCountBaseline: 9
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
 - id: "0539"
   category: Table
   title: "Forced breaks in tables (Issue #2904)"
@@ -4393,6 +4433,23 @@
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-page-float-references.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: Error
+  errorMessage: "Viewer error: Error: No PageFloatLayoutContext for column"
+- id: "0739"
+  category: Footnotes
+  title: "Footnotes of a divided table that is a page float (Issue #2929)"
+  file: footnotes/footnote-in-page-float-table.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2932 (Issue #2929)"
+  approvedViewer: https://vivliostyle-git-fix-doubled-footnotes-in-pag-93cd9a-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-page-float-table.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-page-float-table.html&zoom=1&spread=false
   errorSide: stable
   errorName: Error
   errorMessage: "Viewer error: Error: No PageFloatLayoutContext for column"
