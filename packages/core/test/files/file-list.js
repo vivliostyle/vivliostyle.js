@@ -2562,6 +2562,11 @@ module.exports = [
         file: "table/table-cells-without-row.html",
         title: "Table cells without a table row (Issue #2936)",
       },
+      {
+        file: "table/table-after-content-with-footnote.html",
+        title:
+          "Table that cannot be divided before its footnote at the start of a page (Issue #2941)",
+      },
       { file: "table/table_rowspan.html", title: "Table rowspan (PR #311)" },
       {
         file: "table/table_rowspan_vertical.html",
@@ -3208,6 +3213,11 @@ module.exports = [
         file: "page_floats/page-float-anchor-past-full-page.html",
         title:
           "Page float whose anchor is pushed past a full page (Issue #2324)",
+      },
+      {
+        file: "page_floats/column-float-in-column-float.html",
+        title:
+          "Page float inside another page float in the same column (Issue #2938)",
       },
     ],
   },

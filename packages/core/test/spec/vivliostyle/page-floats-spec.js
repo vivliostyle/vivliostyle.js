@@ -987,6 +987,36 @@ describe("page-floats", function () {
       });
     });
 
+    describe(".createDetached", function () {
+      it("is for page float areas, whose page floats belong to the contexts around them (Issue #2938)", function () {
+        const { PAGE, REGION, COLUMN } = FloatReference;
+        const contexts = {};
+        let parent = RootPageFloatLayoutContext.createRoot();
+        for (const reference of [PAGE, REGION, COLUMN]) {
+          parent = contexts[reference] =
+            PageFloatLayoutContext.createWithContainer(
+              { element: document.createElement("div") },
+              parent,
+              reference,
+              "body",
+              null,
+              null,
+              null,
+            );
+        }
+        const areaContext = PageFloatLayoutContext.createDetached(
+          contexts[COLUMN],
+          "body",
+          {},
+        ).withContainer({ element: document.createElement("div") });
+        for (const reference of [PAGE, REGION, COLUMN]) {
+          expect(areaContext.getPageFloatLayoutContext(reference)).toBe(
+            contexts[reference],
+          );
+        }
+      });
+    });
+
     describe("#removePageFloatFragment", function () {
       var context, float, area, fragment;
       beforeEach(function () {
@@ -1041,21 +1071,6 @@ describe("page-floats", function () {
         expect(area.element.parentNode.removeChild).toHaveBeenCalledWith(
           area.element,
         );
-      });
-
-      it("detaches the view nodes of the page floats in its column", function () {
-        const page = document.createElement("div");
-        area.element = page.appendChild(document.createElement("div"));
-        area.pageFloatLayoutContext = {
-          floatFragments: [
-            {
-              area: { element: page.appendChild(document.createElement("p")) },
-            },
-          ],
-        };
-        context.removePageFloatFragment(fragment);
-
-        expect(page.childNodes.length).toBe(0);
       });
 
       it("invalidates the context", function () {
