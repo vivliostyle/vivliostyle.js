@@ -52,6 +52,7 @@ export class TableRow {
   constructor(
     public readonly rowIndex: number,
     public readonly sourceNode: Node | null,
+    public readonly shadowOwner: Element | null = null,
   ) {}
 
   addCell(cell: TableCell) {
@@ -306,9 +307,7 @@ export class BetweenTableRowBreakPosition
     if (this.rowIndex != null) {
       return this.rowIndex;
     }
-    return (this.rowIndex = this.formattingContext.findRowIndexBySourceNode(
-      this.position.sourceNode,
-    ));
+    return (this.rowIndex = this.formattingContext.findRowIndex(this.position));
   }
 
   private getCellFragments() {
@@ -525,7 +524,7 @@ export class TableFormattingContext
         // is the first time laying out this row (issue #1663).
         // Previous-fragment row-spanning cells are laid out separately before
         // the current row; they should not make the row itself a continuation.
-        const rowIndex = this.findRowIndexBySourceNode(nodeContext.sourceNode);
+        const rowIndex = this.findRowIndex(nodeContext);
         return (
           this.cellBreakPositions.every((p) =>
             this.isPreviousFragmentRowSpanningCellBreakPosition(p, rowIndex),
@@ -652,8 +651,10 @@ export class TableFormattingContext
     return row;
   }
 
-  findRowIndexBySourceNode(sourceNode: Node): number {
-    return this.rows.findIndex((row) => sourceNode === row.sourceNode);
+  findRowIndex(nodeContext: Vtree.NodeContext): number {
+    return this.rows.findIndex((row) =>
+      isSameSourceNode(row.sourceNode, row.shadowOwner, nodeContext),
+    );
   }
 
   private isPreviousFragmentRowSpanningCellBreakPosition(
@@ -1121,7 +1122,11 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
           this.columnIndex = 0;
           formattingContext.addRow(
             this.rowIndex,
-            new TableRow(this.rowIndex, nodeContext.sourceNode),
+            new TableRow(
+              this.rowIndex,
+              nodeContext.sourceNode,
+              nodeContext.shadowContext?.owner,
+            ),
           );
           // Capture the breakBefore of the row, and of the row group if this is
           // its first row, for forced break detection
@@ -1501,14 +1506,18 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
    */
   findBrokenCellAtSlot(
     slotIndex: number,
-    sourceNode: Node,
+    nodeContext: Vtree.NodeContext,
   ): { position: BrokenTableCellPosition; index: number } | null {
     const cellBreakPositions = this.formattingContext.cellBreakPositions;
     for (let i = 0; i < cellBreakPositions.length; i++) {
       const p = cellBreakPositions[i];
       if (
         p.cell.anchorColumnIndex === slotIndex &&
-        p.cellNodePosition.steps[0].node === sourceNode
+        isSameSourceNode(
+          p.cellNodePosition.steps[0].node,
+          p.cellNodePosition.steps[0].shadowContext?.owner,
+          nodeContext,
+        )
       ) {
         return { position: p, index: i };
       }
@@ -1660,9 +1669,7 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     const nodeContext = state.nodeContext;
     const formattingContext = this.formattingContext;
     if (this.currentRowIndex < 0) {
-      this.currentRowIndex = formattingContext.findRowIndexBySourceNode(
-        nodeContext.sourceNode,
-      );
+      this.currentRowIndex = formattingContext.findRowIndex(nodeContext);
     } else {
       this.currentRowIndex++;
     }
@@ -1753,8 +1760,9 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       const cellBreakPosition = this.formattingContext.cellBreakPositions.find(
         (p) => p.cell === cell,
       );
-      if (cellBreakPosition) {
-        const tdNodeStep = cellBreakPosition.cellNodePosition.steps[0];
+      const tdNodeStep = cellBreakPosition?.cellNodePosition.steps[0];
+      // Pseudo-elements have no offset, as in ViewFactory.createElementView()
+      if (tdNodeStep && !tdNodeStep.shadowContext) {
         const offset = (
           this.column.layoutContext as Vgen.ViewFactory
         ).xmldoc.getElementOffset(tdNodeStep.node as Element);
@@ -1794,7 +1802,7 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     // Use sourceNode matching instead of sequential index to support layout retry (issue #1663)
     const brokenCell = this.findBrokenCellAtSlot(
       cell.anchorColumnIndex,
-      nodeContext.sourceNode,
+      nodeContext,
     );
     if (brokenCell) {
       const cellBreakPosition = brokenCell.position;
@@ -2078,48 +2086,34 @@ type TableLayoutOption = {
 };
 type TableLayoutOptionCacheEntry = {
   root: Node;
-  pseudoElementOwner: Element | null;
+  shadowOwner: Element | undefined;
   tableLayoutOption: TableLayoutOption;
 };
 const tableLayoutOptionCache: TableLayoutOptionCacheEntry[] = [];
 
 /**
- * The element that owns the table root if the table root is a pseudo-element
- * (e.g. `::before` with `display: table`), or null.
- */
-function getPseudoElementOwner(
-  tableNodeContext: Vtree.NodeContext,
-): Element | null {
-  const { sourceNode, shadowContext } = tableNodeContext;
-  return shadowContext &&
-    sourceNode.nodeType === 1 &&
-    PseudoElement.getPseudoName(sourceNode as Element)
-    ? shadowContext.owner
-    : null;
-}
-
-/**
- * Whether the cache entry is for the table at the node context. A
- * pseudo-element is created anew each time the element that owns it is laid
- * out, so a table that is a pseudo-element is identified by that element and
+ * Whether the node, with the owner of its shadow tree if it is in one, is the
+ * source node of the node context. A pseudo-element is created anew each time
+ * the element that owns it is laid out, so it is identified by that element and
  * the pseudo-element name, as in ViewFactory.isSameNodePositionStep().
- * Otherwise the option would never be found when the layout rejected by
- * EntireTableLayoutConstraint is retried, and the same layout would be
- * rejected and retried forever. (Issue #2405)
+ * Otherwise the layout option of a table would never be found when the layout
+ * rejected by EntireTableLayoutConstraint is retried, and the same layout would
+ * be rejected and retried forever. (Issue #2405) The anonymous rows of all row
+ * groups have the same source node. (Issue #2936)
  */
-function isSameTableRoot(
-  entry: TableLayoutOptionCacheEntry,
-  tableNodeContext: Vtree.NodeContext,
+function isSameSourceNode(
+  node: Node | null,
+  shadowOwner: Element | null | undefined,
+  { sourceNode, shadowContext }: Vtree.NodeContext,
 ): boolean {
-  if (entry.root === tableNodeContext.sourceNode) {
-    return true;
+  if (!node || (shadowOwner ?? null) !== (shadowContext?.owner ?? null)) {
+    return false;
   }
-  const owner = getPseudoElementOwner(tableNodeContext);
+  const pseudoName = PseudoElement.getPseudoName(node as Element);
   return (
-    !!owner &&
-    owner === entry.pseudoElementOwner &&
-    PseudoElement.getPseudoName(entry.root as Element) ===
-      PseudoElement.getPseudoName(tableNodeContext.sourceNode as Element)
+    node === sourceNode ||
+    (!!pseudoName &&
+      pseudoName === PseudoElement.getPseudoName(sourceNode as Element))
   );
 }
 
@@ -2131,7 +2125,7 @@ function takeTableLayoutOption(
   tableNodeContext: Vtree.NodeContext,
 ): TableLayoutOption | null {
   const i = tableLayoutOptionCache.findIndex((entry) =>
-    isSameTableRoot(entry, tableNodeContext),
+    isSameSourceNode(entry.root, entry.shadowOwner, tableNodeContext),
   );
   if (i < 0) {
     return null;
@@ -2679,9 +2673,7 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       );
     }
     if (nodeContext.display === "table-row") {
-      const rowIndex = formattingContext.findRowIndexBySourceNode(
-        nodeContext.sourceNode,
-      );
+      const rowIndex = formattingContext.findRowIndex(nodeContext);
       let cells: TableCell[];
       if (!nodeContext.after) {
         cells = formattingContext.getCellsFallingOnRow(rowIndex);
@@ -3191,7 +3183,7 @@ export class EntireTableLayoutConstraint
   ) {
     tableLayoutOptionCache.push({
       root: positionAfter.sourceNode,
-      pseudoElementOwner: getPseudoElementOwner(positionAfter),
+      shadowOwner: positionAfter.shadowContext?.owner,
       tableLayoutOption: {
         calculateBreakPositionsInside: true,
       } as TableLayoutOption,
@@ -3500,9 +3492,7 @@ export class TableRowLayoutConstraint
     let rowIndex = Number.MAX_VALUE;
     let breakRowIndex = -1;
     if (nodeContext && nodeContext.display === "table-row") {
-      breakRowIndex = formattingContext.findRowIndexBySourceNode(
-        nodeContext.sourceNode,
-      );
+      breakRowIndex = formattingContext.findRowIndex(nodeContext);
       rowIndex = breakRowIndex + 1;
     }
     rowIndex = Math.min(formattingContext.cellFragments.length, rowIndex);

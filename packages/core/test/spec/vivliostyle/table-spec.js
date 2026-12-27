@@ -146,6 +146,46 @@ describe("table", function () {
     });
   });
 
+  describe("Divided cells that are pseudo-elements (Issue #2937)", function () {
+    const row = document.createElement("tr");
+    // Created anew each time the row is laid out
+    const createStep = (name, owner = row) => {
+      const node = document.createElement("span");
+      node.setAttribute("data-adapt-pseudo", name);
+      return { node, shadowContext: { owner }, fragmentIndex: 1 };
+    };
+    let strategy, cell;
+
+    beforeEach(function () {
+      cell = { anchorColumnIndex: 0 };
+      strategy = Object.create(table.TableLayoutStrategy.prototype);
+      strategy.formattingContext = {
+        cellBreakPositions: [
+          { cell, cellNodePosition: { steps: [createStep("before")] } },
+        ],
+        getRowByIndex: () => ({ cells: [cell] }),
+      };
+    });
+
+    it("are found by the row and the pseudo-element name", function () {
+      const find = ({ node, shadowContext }) =>
+        strategy.findBrokenCellAtSlot(0, { sourceNode: node, shadowContext });
+      expect(find(createStep("before"))?.index).toBe(0);
+      expect(find(createStep("after"))).toBe(null);
+      expect(find(createStep("before", document.createElement("tr")))).toBe(
+        null,
+      );
+      expect(find({ node: document.createElement("td") })).toBe(null);
+    });
+
+    it("have no element offset", function () {
+      const getElementOffset = jasmine.createSpy("getElementOffset");
+      strategy.column = { layoutContext: { xmldoc: { getElementOffset } } };
+      strategy.registerCellFragmentIndex();
+      expect(getElementOffset).not.toHaveBeenCalled();
+    });
+  });
+
   it("skips the contents of captions in the layout of a divided table (Issue #2910)", function () {
     const formattingContext = new table.TableFormattingContext(
       null,
@@ -757,6 +797,27 @@ describe("table", function () {
         );
       });
     });
+  });
+
+  it("finds the anonymous rows of row groups, which have the same source node (Issue #2936)", function () {
+    const formattingContext = new table.TableFormattingContext(null, null);
+    const sourceNode = document.createElement("div");
+    const contexts = [1, 2].map(() => ({
+      sourceNode,
+      shadowContext: { owner: document.createElement("div") },
+    }));
+    contexts.forEach(({ shadowContext }, i) => {
+      formattingContext.addRow(
+        i,
+        new table.TableRow(i, sourceNode, shadowContext.owner),
+      );
+    });
+    expect(
+      contexts.map((context) => formattingContext.findRowIndex(context)),
+    ).toEqual([0, 1]);
+    expect(
+      formattingContext.findRowIndex({ sourceNode, shadowContext: null }),
+    ).toBe(-1);
   });
 
   it("ends row-spanning cells at the end of their row group (Issue #2886)", function () {

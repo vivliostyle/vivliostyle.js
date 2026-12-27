@@ -238,6 +238,51 @@ function firstContentChild(
   return null;
 }
 
+/**
+ * Whether the table or row group has table cells without a table row and nothing
+ * outside the anonymous row that they need. (Other rows are not supported.)
+ */
+function needsAnonymousTableRow(
+  element: Element,
+  style: CssCascade.ElementStyle,
+  styler: CssStyler.AbstractStyler,
+): boolean {
+  const getDisplay = (style: CssCascade.ElementStyle): string => {
+    const value = (name: string) => CssCascade.getProp(style, name)?.value;
+    return `${
+      Display.getComputedDisplayValue(
+        value("display") as Css.Ident,
+        value("position") as Css.Ident,
+        value("float"),
+        false,
+      ).display
+    }`;
+  };
+  // An element with `display: contents` may contain a caption or rows.
+  const isOutsideRow = (display: string) =>
+    /^(contents|table-(?!cell))/.test(display);
+  const pseudoMap = CssCascade.getStyleMap(style, "_pseudos");
+  const pseudoStyles = ["before", "after"]
+    .map((name) => pseudoMap?.[name])
+    .filter(
+      (style) =>
+        style &&
+        Vtree.nonTrivialContent(CssCascade.getProp(style, "content")?.value),
+    );
+  let hasCell = false;
+  for (const item of [...pseudoStyles, ...element.children]) {
+    const display = getDisplay(
+      item instanceof Element ? styler.getStyle(item, false) : item,
+    );
+    if (isOutsideRow(display)) {
+      // Usually at the first child, so not all rows of a table are looked at.
+      return false;
+    }
+    hasCell ||= display === "table-cell";
+  }
+  return hasCell;
+}
+
 // The elements whose content is not rendered as their children
 const REPLACED_ELEMENTS = new Set([
   "audio",
@@ -1882,10 +1927,17 @@ export class ViewFactory
       }
       let cont2: Task.Result<Vtree.ShadowContext | null> | null = null;
       cont1.then((shadow) => {
-        if (computedStyle["display"] === Css.ident.table_cell) {
-          const url = `${Base.userAgentXmlURL}#table-cell`;
+        const { display } = computedStyle;
+        const template =
+          display === Css.ident.table_cell
+            ? "table-cell"
+            : /^table(-row-group)?$/.test(`${display}`) &&
+                needsAnonymousTableRow(element, cascStyle, styler)
+              ? "table-row"
+              : null;
+        if (template) {
           cont2 = this.createRefShadow(
-            url,
+            `${Base.userAgentXmlURL}#${template}`,
             Vtree.ShadowType.ROOTLESS,
             element,
             shadowContext,

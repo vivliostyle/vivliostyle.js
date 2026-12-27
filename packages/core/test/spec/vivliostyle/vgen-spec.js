@@ -2146,6 +2146,95 @@ describe("vgen", function () {
     });
   });
 
+  describe("Table cells without a table row (Issue #2936)", function () {
+    function getTemplate(
+      display,
+      childDisplays,
+      pseudos = {},
+      pseudoContent = new Css.Str("text"),
+    ) {
+      const toStyle = (value) => ({
+        display: new CssCascade.CascadeValue(Css.getName(value), 0),
+      });
+      const element = document.createElement("div");
+      const styles = new Map();
+      childDisplays.forEach((childDisplay) => {
+        const child = element.appendChild(document.createElement("div"));
+        styles.set(child, toStyle(childDisplay));
+      });
+      const pseudoStyles = Object.entries(pseudos).map(([name, value]) => [
+        name,
+        {
+          ...toStyle(value),
+          content: new CssCascade.CascadeValue(pseudoContent, 0),
+        },
+      ]);
+      const viewFactory = Object.create(Vgen.ViewFactory.prototype);
+      viewFactory.createRefShadow = (url) =>
+        Task.newResult(url.replace(/.*#/, ""));
+      viewFactory.createPseudoelementShadow = (...args) => args.at(-1);
+      return new Promise((resolve) => {
+        Task.start(() =>
+          viewFactory
+            .createShadows(
+              null,
+              element,
+              false,
+              { _pseudos: Object.fromEntries(pseudoStyles) },
+              { display: Css.getName(display) },
+              { getStyle: (child) => styles.get(child) },
+              null,
+              null,
+            )
+            .thenAsync((template) => {
+              resolve(template);
+              return Task.newResult(true);
+            }),
+        );
+      });
+    }
+
+    it("puts the cells of a table or row group in a row", async function () {
+      for (const display of ["table", "table-row-group"]) {
+        for (const children of [
+          ["table-cell", "table-cell"],
+          ["none", "table-cell", "block"],
+        ]) {
+          expect(await getTemplate(display, children)).toBe("table-row");
+        }
+      }
+      expect(
+        await getTemplate("table", ["table-cell"], { before: "table-cell" }),
+      ).toBe("table-row");
+      expect(await getTemplate("table", [], { after: "table-cell" })).toBe(
+        "table-row",
+      );
+      // The pseudo-element is not generated.
+      expect(
+        await getTemplate(
+          "table",
+          ["table-cell"],
+          { before: "table-caption" },
+          Css.ident.none,
+        ),
+      ).toBe("table-row");
+    });
+
+    it("does not if there is content that is not in a row, or no cell", async function () {
+      for (const [display, children, pseudos] of [
+        ["table", ["table-cell", "table-row"]],
+        ["table", ["table-caption", "table-cell"]],
+        ["table", ["table-cell", "contents"]],
+        ["table", ["table-cell"], { before: "table-caption" }],
+        ["table", ["block"]],
+        ["table-row", ["table-cell"]],
+      ]) {
+        expect(await getTemplate(display, children, pseudos)).toBe(null);
+      }
+      expect(await getTemplate("table-cell", [])).toBe("table-cell");
+    });
+  });
+
   describe("DefaultClientLayout", function () {
     it("returns the displayed position of rows in vertical tables (Issue #2893)", function () {
       const row = (text) =>

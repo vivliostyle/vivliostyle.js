@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Table cells without a table row (Issue #2936)</title>
+    <style>
+      @page {
+        size: 300px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 13px / 20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .table {
+        display: table;
+        border-spacing: 4px;
+      }
+      .group {
+        display: table-row-group;
+      }
+      .cell {
+        display: table-cell;
+        width: 80px;
+        padding: 0 5px;
+        border: 1px solid;
+      }
+      .numbered::before {
+        content: "No. 1";
+        display: table-cell;
+        width: 50px;
+      }
+      .rows .row {
+        display: table-row;
+        counter-increment: row;
+      }
+      .rows .row::before {
+        content: "No. " counter(row);
+        display: table-cell;
+        width: 50px;
+      }
+      .next {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Cells in a table</p>
+    <div class="table">
+      <div class="cell">a1<br />a2<br />a3<br />a4<br />a5<br />a6<br />a7<br />a8<br />a9<br />a10<br />a11<br />a12<br />a13<br />a14<br />a15<br />a16</div>
+      <div class="cell">b1<br />b2<br />b3</div>
+    </div>
+    <p>After the table</p>
+    <p class="next">Cells in a row group</p>
+    <div class="table">
+      <div class="group">
+        <div class="cell">c1<br />c2<br />c3</div>
+        <div class="cell">d1<br />d2<br />d3<br />d4<br />d5<br />d6<br />d7<br />d8<br />d9<br />d10<br />d11<br />d12<br />d13<br />d14<br />d15<br />d16<br />d17<br />d18<br />d19<br />d20<br />d21<br />d22<br />d23<br />d24<br />d25<br />d26<br />d27<br />d28<br />d29<br />d30</div>
+      </div>
+    </div>
+    <p>After the table</p>
+    <p class="next">With ::before as the first cell</p>
+    <div class="table numbered">
+      <div class="cell">e1<br />e2<br />e3<br />e4<br />e5<br />e6<br />e7<br />e8<br />e9<br />e10<br />e11<br />e12<br />e13<br />e14<br />e15<br />e16<br />e17<br />e18</div>
+    </div>
+    <p>After the table</p>
+    <p class="next">With ::before of the rows as the first cell (Issue #2937)</p>
+    <div class="table rows">
+      <div class="row">
+        <div class="cell">f1<br />f2<br />f3<br />f4<br />f5<br />f6<br />f7<br />f8<br />f9<br />f10<br />f11<br />f12<br />f13<br />f14<br />f15<br />f16</div>
+      </div>
+      <div class="row">
+        <div class="cell">g1<br />g2</div>
+      </div>
+    </div>
+    <p>After the table</p>
+    <p class="next">Cells in two row groups</p>
+    <div class="table">
+      <div class="group">
+        <div class="cell">h1<br />h2<br />h3</div>
+        <div class="cell">i1</div>
+      </div>
+      <div class="group">
+        <div class="cell">j1<br />j2<br />j3<br />j4<br />j5<br />j6<br />j7<br />j8<br />j9<br />j10<br />j11<br />j12<br />j13<br />j14<br />j15<br />j16</div>
+        <div class="cell">k1<br />k2<br />k3</div>
+      </div>
+    </div>
+    <p>After the table</p>
+  </body>
+</html>
