@@ -3710,6 +3710,27 @@
     - 3
     - 4
     - 5
+- id: "0536"
+  category: Table
+  title: "Cells with rowspan that end in a row without cells (Issue #2916)"
+  file: table/rowspan-ending-in-empty-row.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2917 (Issue #2916)"
+  approvedViewer: https://vivliostyle-git-fix-rowspan-empty-last-row-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/rowspan-ending-in-empty-row.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/rowspan-ending-in-empty-row.html&zoom=1&spread=false
+  pageCountActual: 7
+  pageCountBaseline: 5
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
 - id: "0539"
   category: Table
   title: "Forced breaks in tables (Issue #2904)"
@@ -3773,6 +3794,25 @@
   diffPages:
     - 1
     - 2
+- id: "0541"
+  category: Table
+  title: "Rows after a nested table with a repeated header (Issue #2919)"
+  file: table/row-after-nested-table-header.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2920 (Issue #2919)"
+  approvedViewer: https://vivliostyle-git-fix-row-after-nested-table-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/row-after-nested-table-header.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/row-after-nested-table-header.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
+    - 5
+    - 6
 - id: "0545"
   category: Table
   title: "Table repeating header/footer (PR #319)"
@@ -3979,6 +4019,26 @@
   diffPages:
     - 1
     - 2
+- id: "0578"
+  category: Table
+  title: "Text in divided table cells is not repeated (Issue #2914)"
+  file: table/repeated-text-in-divided-cell.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2915 (Issue #2914)"
+  approvedViewer: https://vivliostyle-git-fix-doubled-text-in-table-cell-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/repeated-text-in-divided-cell.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/repeated-text-in-divided-cell.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 5
+    - 7
+    - 8
 - id: "0581"
   category: Float and clear
   title: "Lines beside a shape with percentages in a block formatting context (Issue #2844)"
@@ -4298,6 +4358,23 @@
   errorSide: stable
   errorName: TimeoutError
   errorMessage: "Timeout (30000ms): waiting for viewer ready"
+- id: "0735"
+  category: Footnotes
+  title: "Footnotes in page floats of the page, a region, or a column (Issue #2921)"
+  file: footnotes/footnote-in-page-float-references.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2924 (Issue #2921)"
+  approvedViewer: https://vivliostyle-git-fix-footnote-in-column-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-page-float-references.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-page-float-references.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: Error
+  errorMessage: "Viewer error: Error: No PageFloatLayoutContext for column"
 - id: "0759"
   category: Footnotes
   title: "Footnotes and page floats in nested tables (Issue #2908)"
