@@ -2090,6 +2090,7 @@ export class StyleInstance
 
     const frame = Task.newFrame<boolean>("layoutDeferredPageFloats");
     let invalidated = false;
+    let hasFloatWithoutSpace = false;
     let i = 0;
     frame
       .loopWithFrame((loopFrame) => {
@@ -2099,6 +2100,11 @@ export class StyleInstance
         }
         const continuation = deferredFloats[i++];
         const float = continuation.float;
+        if (hasFloatWithoutSpace && !("footnotePolicy" in float)) {
+          // Only footnotes can be placed before a preceding float.
+          loopFrame.continueLoop();
+          return;
+        }
 
         // Prevent deferred page floats from appearing in the preceding pages
         // (Issue #681)
@@ -2121,14 +2127,16 @@ export class StyleInstance
           pageFloatLayoutContext.hasPrecedingFloatsDeferredToNext(float)
         ) {
           pageFloatLayoutContext.deferPageFloat(continuation);
-          loopFrame.breakLoop();
+          hasFloatWithoutSpace = true;
+          loopFrame.continueLoop();
           return;
         }
         column
           .layoutPageFloatInner(continuation, strategy, null, pageFloatFragment)
           .then((success) => {
             if (!success) {
-              loopFrame.breakLoop();
+              hasFloatWithoutSpace = true;
+              loopFrame.continueLoop();
               return;
             }
             const parentInvalidated =

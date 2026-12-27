@@ -6734,6 +6734,100 @@ describe("content(first-letter)", function () {
   });
 });
 
+describe("quote depth and style containment (Issue #2538)", function () {
+  /**
+   * Cascade the elements in tree order. Those with the class "open" have an
+   * open-quote and those with the class "close" a close-quote before the
+   * content.
+   * @returns the quote depth after the body element
+   */
+  function getQuoteDepth(html, done) {
+    const scope = new adapt_exprs.LexicalScope(null);
+    const validatorSet = adapt_cssvalid.baseValidatorSet();
+    const owner = new adapt_cssparse.DispatchParserHandler(
+      scope,
+      (dispatchHandler) =>
+        new adapt_csscasc.CascadeParserHandler(
+          scope,
+          dispatchHandler,
+          null,
+          null,
+          null,
+          validatorSet,
+          null,
+        ),
+    );
+    const handler = owner.initialSlave;
+    owner.startStylesheet(adapt_cssparse.StylesheetFlavor.AUTHOR);
+    adapt_task.start(function () {
+      adapt_cssparse
+        .parseStylesheetFromText(
+          `.open::before { content: open-quote }
+          .close::before { content: close-quote }`,
+          owner,
+          null,
+          null,
+        )
+        .then(function () {
+          const doc = new DOMParser().parseFromString(html, "text/html");
+          const styles = new Map();
+          const cascade = handler.cascade.createInstance(
+            new adapt_exprs.Context(scope, 800, 600, 16),
+            { countersOfId: () => {}, getExprContentListener: () => {} },
+            { setNamedString: () => {}, setBookmark: () => {} },
+            null,
+            null,
+            doc.documentElement,
+            scope,
+            validatorSet,
+            { styleOf: (element) => styles.get(element) },
+            null,
+          );
+          const visit = (element) => {
+            const style = {};
+            const contain = element.getAttribute("data-contain");
+            if (contain) {
+              style.contain = new adapt_csscasc.CascadeValue(
+                adapt_cssparse.parseValue(
+                  scope,
+                  new adapt_csstok.Tokenizer(contain, null),
+                  "",
+                ),
+                0,
+              );
+            }
+            styles.set(element, style);
+            cascade.pushElement(element, style, 0);
+            Array.from(element.children).forEach(visit);
+            cascade.popElement(element);
+          };
+          visit(doc.documentElement);
+          done(cascade.quoteDepth);
+        });
+      return adapt_task.newResult(true);
+    });
+  }
+
+  for (const [contain, expected] of [
+    ["none", 2],
+    ["style", 1],
+    ["layout style", 1],
+    ["content", 1],
+    ["strict", 1],
+    ["layout paint", 2],
+  ]) {
+    it(`restores the depth after an element with contain: ${contain} only if it has style containment`, function (done) {
+      getQuoteDepth(
+        `<p class="open"><b class="open" data-contain="${contain}"></b></p>`,
+        (depth) => {
+          expect(depth).toBe(expected);
+          done();
+        },
+      );
+    });
+  }
+});
+
 describe("counter properties on elements", function () {
   const proto = adapt_csscasc.CascadeInstance.prototype;
 
