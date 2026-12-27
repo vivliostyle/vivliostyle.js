@@ -989,9 +989,8 @@ function layoutFloatOrFootnoteIfNeeded(
   column: Layout.Column,
   state: LayoutUtil.RenderedActiveLayoutIteratorState,
 ): Task.Result<boolean> | null {
-  // Column.asFloatNodeContext drops the float that opened a page float area.
-  // This edge asks about that float too.
-  const nodeContext = VtreeImpl.asFloatNodeContext(state.nodeContext);
+  // Not for the table itself if it is the content of the page float area
+  const nodeContext = column.asFloatNodeContext(state.nodeContext);
   if (
     !nodeContext ||
     !(

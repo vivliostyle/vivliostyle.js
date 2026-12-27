@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Captions of tables that are page floats (Issue #2927)</title>
+    <style>
+      @page {
+        size: 360px 260px;
+        margin: 30px 20px;
+        @top-center {
+          content: "Page " counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .page {
+        break-before: page;
+      }
+      table {
+        border-collapse: collapse;
+        float: top;
+      }
+      .bottom caption {
+        caption-side: bottom;
+      }
+      td {
+        border: 1px solid;
+        padding: 2px 6px;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+  <body>
+    <p>1. The caption is after the last row on page 3.</p>
+    <table class="bottom" style="float-reference: page">
+      <caption>Table 1</caption>
+      <tr><td>Row 1</td><td>Text</td></tr><tr><td>Row 2</td><td>Text</td></tr><tr><td>Row 3</td><td>Text</td></tr><tr><td>Row 4</td><td>Text</td></tr><tr><td>Row 5</td><td>Text</td></tr><tr><td>Row 6</td><td>Text</td></tr><tr><td>Row 7</td><td>Text</td></tr><tr><td>Row 8</td><td>Text</td></tr><tr><td>Row 9</td><td>Text</td></tr><tr><td>Row 10</td><td>Text</td></tr><tr><td>Row 11</td><td>Text</td></tr>
+    </table>
+    <p>The end of the first part.</p>
+    <p class="page">2. The caption is after the last row on page 5.</p>
+    <table class="bottom" style="float-reference: column">
+      <caption>Table 2</caption>
+      <tr><td>Row 1</td><td>Text</td></tr><tr><td>Row 2</td><td>Text</td></tr><tr><td>Row 3</td><td>Text</td></tr><tr><td>Row 4</td><td>Text</td></tr><tr><td>Row 5</td><td>Text</td></tr><tr><td>Row 6</td><td>Text</td></tr><tr><td>Row 7</td><td>Text</td></tr><tr><td>Row 8</td><td>Text</td></tr><tr><td>Row 9</td><td>Text</td></tr><tr><td>Row 10</td><td>Text</td></tr><tr><td>Row 11</td><td>Text</td></tr><tr><td>Row 12</td><td>Text</td></tr>
+    </table>
+    <p>The end of the second part.</p>
+    <p class="page">3. The caption is above the first row on page 6.</p>
+    <table style="float-reference: page">
+      <caption>Table 3</caption>
+      <tr>
+        <td>Line 1<br />Line 2<br />Line 3<br />Line 4<br />Line 5<br />Line 6<br />Line 7<br />Line 8<br />Line 9<br />Line 10<br />Line 11<br />Line 12</td>
+        <td>Text</td>
+      </tr>
+    </table>
+    <p>The end of the third part.</p>
+  </body>
+</html>
