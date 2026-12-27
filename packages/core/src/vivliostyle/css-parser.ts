@@ -3320,16 +3320,18 @@ function parseStylesheetInternal(
             parser.importURL as string,
             baseURL,
           );
-          if (parser.importHasLayer) {
-            handler.startLayerRule(parser.importLayerNames);
-            handler.startRuleBody();
-          }
           const conditions = [
             parser.importSupports,
             parser.importCondition,
           ].filter((condition) => condition !== null);
           for (const condition of conditions) {
             handler.startMediaRule(condition);
+            handler.startRuleBody();
+          }
+          // In the conditions, because the layer is not added to the layer order
+          // if they are false (Issue #2812)
+          if (parser.importHasLayer) {
+            handler.startLayerRule(parser.importLayerNames);
             handler.startRuleBody();
           }
           const innerFrame: Task.Frame<boolean> = Task.newFrame(

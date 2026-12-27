@@ -2132,6 +2132,20 @@ describe("css-parser", function () {
         });
       });
 
+      it("puts the layer inside the conditions of the @import (Issue #2812)", function (done) {
+        spyOn(handler, "startMediaRule");
+        parse(
+          done,
+          "@import " + emptySheet + " layer(A) supports(color: red) print;",
+          function () {
+            expect(handler.startMediaRule).toHaveBeenCalledTimes(2);
+            expect(handler.startMediaRule).toHaveBeenCalledBefore(
+              handler.startLayerRule,
+            );
+          },
+        );
+      });
+
       it("does not carry the layer over to the next @import", function (done) {
         var text =
           "@import " + emptySheet + " layer(A); @import " + emptySheet + ";";

@@ -2343,6 +2343,25 @@
     - 8
     - 9
     - 10
+- id: "0435"
+  category: Page breaks
+  title: "Paragraphs with break-inside: avoid that are taller than the page (Issue #2945)"
+  file: page_breaks/tall-avoid-paragraph.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2946 (Issue #2945)"
+  approvedViewer: https://vivliostyle-git-fix-tall-unbreakable-paragraph-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/tall-avoid-paragraph.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/tall-avoid-paragraph.html&zoom=1&spread=false
+  pageCountActual: 6
+  pageCountBaseline: 7
+  diffPages:
+    - 5
+    - 6
 - id: "0439"
   category: Table
   title: "Page break at a ::before or ::after with display: table (Issue #2405)"
@@ -4012,6 +4031,23 @@
   diffPages:
     - 1
     - 2
+- id: "0554"
+  category: Table
+  title: "Table cells without a table row (Issue #2936)"
+  file: table/table-cells-without-row.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2942 (Issue #2936)"
+  approvedViewer: https://vivliostyle-git-fix-table-cells-without-row-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cells-without-row.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-cells-without-row.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: Error
+  errorMessage: "Viewer error: Error: Internal error"
 - id: "0555"
   category: Float and clear
   title: "Size of floated tables, flex and grid containers (Issue #2646, Issue #2648)"
@@ -4543,6 +4579,24 @@
   pageCountBaseline: 4
   diffPages:
     - 1
+    - 2
+    - 3
+    - 4
+- id: "0775"
+  category: Footnotes
+  title: "Order of footnotes in a divided table row (Issue #2935)"
+  file: footnotes/footnote-order-in-divided-row.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2939 (Issue #2935)"
+  approvedViewer: https://vivliostyle-git-fix-footnote-order-in-divided-rows-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-order-in-divided-row.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-order-in-divided-row.html&zoom=1&spread=false
+  diffPages:
     - 2
     - 3
     - 4
