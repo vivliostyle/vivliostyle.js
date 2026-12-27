@@ -1469,14 +1469,18 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
    */
   findBrokenCellAtSlot(
     slotIndex: number,
-    sourceNode: Node,
+    nodeContext: Vtree.NodeContext,
   ): { position: BrokenTableCellPosition; index: number } | null {
     const cellBreakPositions = this.formattingContext.cellBreakPositions;
     for (let i = 0; i < cellBreakPositions.length; i++) {
       const p = cellBreakPositions[i];
       if (
         p.cell.anchorColumnIndex === slotIndex &&
-        p.cellNodePosition.steps[0].node === sourceNode
+        isSameSourceNode(
+          p.cellNodePosition.steps[0].node,
+          getPseudoElementOwner(p.cellNodePosition.steps[0]),
+          nodeContext,
+        )
       ) {
         return { position: p, index: i };
       }
@@ -1721,8 +1725,9 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       const cellBreakPosition = this.formattingContext.cellBreakPositions.find(
         (p) => p.cell === cell,
       );
-      if (cellBreakPosition) {
-        const tdNodeStep = cellBreakPosition.cellNodePosition.steps[0];
+      const tdNodeStep = cellBreakPosition?.cellNodePosition.steps[0];
+      // Pseudo-elements have no offset, as in ViewFactory.createElementView()
+      if (tdNodeStep && !tdNodeStep.shadowContext) {
         const offset = (
           this.column.layoutContext as Vgen.ViewFactory
         ).xmldoc.getElementOffset(tdNodeStep.node as Element);
@@ -1762,7 +1767,7 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     // Use sourceNode matching instead of sequential index to support layout retry (issue #1663)
     const brokenCell = this.findBrokenCellAtSlot(
       cell.anchorColumnIndex,
-      nodeContext.sourceNode,
+      nodeContext,
     );
     if (brokenCell) {
       const cellBreakPosition = brokenCell.position;
@@ -2052,42 +2057,41 @@ type TableLayoutOptionCacheEntry = {
 const tableLayoutOptionCache: TableLayoutOptionCacheEntry[] = [];
 
 /**
- * The element that owns the table root if the table root is a pseudo-element
- * (e.g. `::before` with `display: table`), or null.
+ * The element that owns the pseudo-element (e.g. `::before` with
+ * `display: table`) at the position, or null if it is not a pseudo-element.
  */
-function getPseudoElementOwner(
-  tableNodeContext: Vtree.NodeContext,
-): Element | null {
-  const { sourceNode, shadowContext } = tableNodeContext;
+function getPseudoElementOwner({
+  node,
+  shadowContext,
+}: Pick<Vtree.NodePositionStep, "node" | "shadowContext">): Element | null {
   return shadowContext &&
-    sourceNode.nodeType === 1 &&
-    PseudoElement.getPseudoName(sourceNode as Element)
+    node.nodeType === 1 &&
+    PseudoElement.getPseudoName(node as Element)
     ? shadowContext.owner
     : null;
 }
 
 /**
- * Whether the cache entry is for the table at the node context. A
- * pseudo-element is created anew each time the element that owns it is laid
- * out, so a table that is a pseudo-element is identified by that element and
- * the pseudo-element name, as in ViewFactory.isSameNodePositionStep().
- * Otherwise the option would never be found when the layout rejected by
- * EntireTableLayoutConstraint is retried, and the same layout would be
- * rejected and retried forever. (Issue #2405)
+ * Whether the node is the source node of the node context. A pseudo-element is
+ * created anew each time the element that owns it is laid out, so it is
+ * identified by that element and the pseudo-element name, as in
+ * ViewFactory.isSameNodePositionStep(). Otherwise the layout option of a table
+ * would never be found when the layout rejected by EntireTableLayoutConstraint
+ * is retried, and the same layout would be rejected and retried forever.
+ * (Issue #2405)
  */
-function isSameTableRoot(
-  entry: TableLayoutOptionCacheEntry,
-  tableNodeContext: Vtree.NodeContext,
+function isSameSourceNode(
+  node: Node,
+  pseudoElementOwner: Element | null,
+  { sourceNode, shadowContext }: Vtree.NodeContext,
 ): boolean {
-  if (entry.root === tableNodeContext.sourceNode) {
-    return true;
-  }
-  const owner = getPseudoElementOwner(tableNodeContext);
   return (
-    !!owner &&
-    owner === entry.pseudoElementOwner &&
-    PseudoElement.getPseudoName(entry.root as Element) ===
-      PseudoElement.getPseudoName(tableNodeContext.sourceNode as Element)
+    node === sourceNode ||
+    (!!pseudoElementOwner &&
+      pseudoElementOwner ===
+        getPseudoElementOwner({ node: sourceNode, shadowContext }) &&
+      PseudoElement.getPseudoName(node as Element) ===
+        PseudoElement.getPseudoName(sourceNode as Element))
   );
 }
 
@@ -2099,7 +2103,7 @@ function takeTableLayoutOption(
   tableNodeContext: Vtree.NodeContext,
 ): TableLayoutOption | null {
   const i = tableLayoutOptionCache.findIndex((entry) =>
-    isSameTableRoot(entry, tableNodeContext),
+    isSameSourceNode(entry.root, entry.pseudoElementOwner, tableNodeContext),
   );
   if (i < 0) {
     return null;
@@ -3157,7 +3161,10 @@ export class EntireTableLayoutConstraint
   ) {
     tableLayoutOptionCache.push({
       root: positionAfter.sourceNode,
-      pseudoElementOwner: getPseudoElementOwner(positionAfter),
+      pseudoElementOwner: getPseudoElementOwner({
+        node: positionAfter.sourceNode,
+        shadowContext: positionAfter.shadowContext,
+      }),
       tableLayoutOption: {
         calculateBreakPositionsInside: true,
       } as TableLayoutOption,
