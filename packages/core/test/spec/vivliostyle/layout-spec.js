@@ -1014,6 +1014,36 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#layout on a page full of page floats (Issue #2967)", function () {
+    function expectLaidOut(pseudoParent, expected, done) {
+      const column = Object.create(adapt_layout.Column.prototype);
+      Object.assign(column, {
+        chunkPositions: [],
+        element: document.createElement("div"),
+        pseudoParent,
+        isZeroBlockSizeRegion: () => false,
+        isFullWithPageFloats: () => true,
+        openAllViews: jasmine
+          .createSpy("openAllViews")
+          .and.returnValue({ then: () => {} }),
+      });
+      Task.start(() => {
+        column.layout({ primary: { steps: [{}, {}], after: false } }, true);
+        expect(column.openAllViews.calls.any()).toBe(expected);
+        done();
+        return Task.newResult(true);
+      });
+    }
+
+    it("does not lay out the content of a column", function (done) {
+      expectLaidOut(null, false, done);
+    });
+
+    it("lays out the content of a table cell, so that it has break positions", function (done) {
+      expectLaidOut({}, true, done);
+    });
+  });
+
   describe("PseudoColumn#findAcceptableBreakPosition", function () {
     // Break positions after three blocks, at the given edges, in a column
     // that ends at 100
@@ -1356,6 +1386,43 @@ describe("layout", function () {
         area.pageFloatLayoutContext.addPageFloatAnchorsFrom,
       ).toHaveBeenCalledOnceWith(other.pageFloatLayoutContext);
     });
+  });
+
+  describe("PageFloatArea#updateComputedBlockSizeForFootnoteArea", function () {
+    for (const writingMode of ["horizontal-tb", "vertical-rl", "vertical-lr"]) {
+      it(`ignores a footnote removed from the area (${writingMode}, Issue #2967)`, function () {
+        const element = document.createElement("div");
+        element.style.cssText = `position: absolute; left: 50px; top: 50px; writing-mode: ${writingMode}`;
+        element.innerHTML =
+          '<div style="inline-size: 100px; block-size: 30px"></div>';
+        document.body.appendChild(element);
+        const vertical = writingMode !== "horizontal-tb";
+        const area = Object.create(adapt_layout.PageFloatArea.prototype);
+        const clientLayout = new Vgen.DefaultClientLayout({
+          layoutBox: document.body,
+          window,
+        });
+        const { left, right, top } = clientLayout.getElementClientRect(element);
+        Object.assign(area, {
+          element,
+          vertical,
+          writingMode,
+          clientLayout,
+          beforeEdge: vertical
+            ? writingMode === "vertical-rl"
+              ? right
+              : left
+            : top,
+          rootViewNodes: [
+            document.createElement("div"),
+            element.firstElementChild,
+          ],
+        });
+        area.updateComputedBlockSizeForFootnoteArea();
+        element.remove();
+        expect(area.computedBlockSize).toBe(30);
+      });
+    }
   });
 
   describe("Column#layoutPageFloatInner", function () {

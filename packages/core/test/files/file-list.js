@@ -2515,6 +2515,16 @@ module.exports = [
         title: "Divided table row below a page float (Issue #2882)",
       },
       {
+        file: "table/page-high-float-in-divided-row.html",
+        title:
+          "Page float that fills the page in a divided table row (Issue #2967)",
+      },
+      {
+        file: "table/deferred-footnote-in-vertical-row.html",
+        title:
+          "Footnote that does not fit on the page in a vertical table row (Issue #2967)",
+      },
+      {
         file: "table/caption-of-page-float-table.html",
         title: "Captions of tables that are page floats (Issue #2927)",
       },

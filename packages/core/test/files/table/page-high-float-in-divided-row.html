@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Page float that fills the page in a divided table row (Issue #2967)
+    </title>
+    <style>
+      @page {
+        size: 320px 200px;
+        margin: 18px 28px;
+        border: 2px solid gray;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        padding: 0 4px;
+        border: 1px solid;
+        vertical-align: top;
+      }
+      .figure {
+        float: bottom;
+        float-reference: page;
+        height: 160px;
+        background: lightblue;
+      }
+      .figure.small {
+        height: 60px;
+        float-min-wrap-block: 120px;
+      }
+      .new-page {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <table>
+      <tr>
+        <td>
+          Line 1<br />Line 2<br />Line 3<br />Line 4<br />Line 5<br />Line 6<br />Line
+          7<br />Line 8<br />Line 9
+          <div class="figure">Figure called on page 2, on page 3</div>
+          Line 10, on page 2
+        </td>
+        <td>
+          Line 1<br />Line 2<br />Line 3<br />Line 4<br />Line 5<br />Line 6<br />Line
+          7<br />Line 8<br />Line 9
+        </td>
+      </tr>
+    </table>
+    <table class="new-page">
+      <tr>
+        <td>
+          Line 1<br />Line 2<br />Line 3<br />Line 4<br />Line 5<br />Line 6<br />Line
+          7<br />Line 8<br />Line 9
+          <div class="figure small">Figure called on page 5, on page 6</div>
+          Line 10, on page 5
+        </td>
+        <td>
+          Line 1<br />Line 2<br />Line 3<br />Line 4<br />Line 5<br />Line 6<br />Line
+          7<br />Line 8<br />Line 9
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

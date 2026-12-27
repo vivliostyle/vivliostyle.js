@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Footnote that does not fit on the page in a vertical table row (Issue
+      #2967)
+    </title>
+    <style>
+      @page {
+        size: 300px 240px;
+        margin: 18px;
+        border: 2px solid gray;
+      }
+      html {
+        writing-mode: vertical-rl;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        padding: 0;
+        vertical-align: top;
+      }
+      .figure {
+        float: block-end;
+        float-reference: page;
+        background: lightblue;
+      }
+      .note {
+        float: footnote;
+        font-size: 11px;
+        line-height: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <table>
+      <tr>
+        <td>
+          Line 1<br />Line 2<br />Line 3<br />Line 4<br />Line 5<br />Line 6<br />
+          Line 7<br />Line 8<br />Line 9<br />Line 10<br />Line 11<br />Line 12<br />
+          Page 2<span class="note">On page 3<br />Line 2<br />Line 3</span
+          ><br />Line 14
+        </td>
+        <td>
+          Line 1<br />Line 2
+          <div class="figure">
+            Figure<span class="note">On page 2<br />Line 2<br />Line 3</span
+            ><br />on page 2
+          </div>
+          <br />Line 3<br />Line 4<br />Line 5<br />Line 6<br />Line 7<br />
+          Line 8<br />Line 9<br />Line 10<br />Line 11<br />Line 12
+          <span class="note">On page 2<br />Line 2<br />Line 3</span
+          ><br />Line 13
+        </td>
+      </tr>
+    </table>
+    <p>End, on page 2</p>
+  </body>
+</html>
