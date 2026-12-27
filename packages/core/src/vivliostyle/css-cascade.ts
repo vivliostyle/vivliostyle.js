@@ -5940,6 +5940,8 @@ export class Cascade {
     styles: StyleReader,
     mergeValidatorSet: CssValidator.ValidatorSet | null,
   ): CascadeInstance {
+    // The order is the same for all instances of this cascade: they are for the
+    // documents of a publication that are displayed in the same viewport.
     for (const tree of this.layerTrees.values()) {
       tree.applyConditions(context);
     }
