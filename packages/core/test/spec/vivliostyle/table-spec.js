@@ -377,16 +377,9 @@ describe("table", function () {
       null,
       document.createElement("table"),
     );
-    const addCell = (
-      rowIndex,
-      columnIndex,
-      rowSpan,
-      headerHeight,
-      colSpan = 1,
-    ) => {
+    const addCell = (rowIndex, columnIndex, rowSpan, headerHeight) => {
       const td = document.createElement("td");
       td.rowSpan = rowSpan;
-      td.colSpan = colSpan;
       context.addCell(rowIndex, columnIndex, td);
       const offset = {
         calculateOffset: () => headerHeight,
@@ -408,22 +401,25 @@ describe("table", function () {
     addCell(0, 2, 1, 30);
     addCell(0, 3, 2, 50);
     addCell(1, 0, 1, 0);
-    addCell(2, 0, 1, 20, 2);
+    addCell(2, 0, 1, 20);
     addCell(3, 0, 1, 0);
     addCell(3, 1, 1, 30);
-    addCell(4, 0, 1, 0);
+    addCell(4, 0, 2, 10);
 
-    const calculateOffset = (rowIndex) =>
+    const calculateOffset = (rowCount) =>
       breakPosition.calculateOffset(
         null,
-        context.collectElementsOffsetOfUpperCells({ rowIndex, columnIndex: 0 }),
+        context.collectElementsOffsetOfRows(rowCount),
       ).current;
     expect(calculateOffset(0)).toBe(0);
     // The cell that spans the second row is beside it.
     expect(calculateOffset(1)).toBe(30);
     expect(calculateOffset(2)).toBe(50);
-    // The second column: 20 (first row) + 20 (cell with colspan) + 30
-    expect(calculateOffset(4)).toBe(70);
+    // The rows after it are higher because of cells in different columns.
+    expect(calculateOffset(3)).toBe(70);
+    expect(calculateOffset(4)).toBe(100);
+    // After the table, also with a rowspan larger than the number of the rows
+    expect(calculateOffset()).toBe(110);
   });
 
   describe("displayTableHeadersAndFootersAsRowGroups", function () {
