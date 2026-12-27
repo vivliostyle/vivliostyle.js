@@ -7791,6 +7791,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       .then(() => {
         if (lastAfterNodeContext) {
           this.lastAfterPosition = lastAfterNodeContext.toNodePosition();
+        } else if (this.pageBreakType && !leadingEdge) {
+          // The break is right after e.g. text, which must not be laid out
+          // again from the last position. (Issue #2961)
+          this.lastAfterPosition = null;
         }
         frame.finish(nodeContext);
       });

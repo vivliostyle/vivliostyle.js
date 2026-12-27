@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Text with a footnote before a forced break in the same element (Issue #2961)</title>
+    <style>
+      @page {
+        size: 320px 300px;
+        margin: 18px 28px;
+        border: 2px solid gray;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .fn {
+        float: footnote;
+        font-size: 12px;
+        line-height: 16px;
+      }
+      .figure {
+        float: top;
+        float-reference: page;
+        width: 100%;
+        height: 60px;
+        background: lightblue;
+      }
+      .text {
+        background: lightyellow;
+      }
+      .new-page {
+        break-before: page;
+        background: white;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The text with a yellow background is displayed only once.<br />
+      <br /><br /><br /><br /><br /><br /><br /><br />Line 11
+    </p>
+    <div class="text">
+      Text 1<span class="fn">Footnote 1, on the page after its call</span><br />
+      Last line of text 1
+      <div class="new-page">New page after text 1</div>
+    </div>
+    <p>
+      The same with a page float instead of a footnote.<br />
+      <br /><br /><br /><br /><br />Line 9
+    </p>
+    <div class="text">
+      Text 2<span class="figure">Page float</span><br />
+      Last line of text 2
+      <div class="new-page">New page after text 2</div>
+    </div>
+    <p>End</p>
+  </body>
+</html>

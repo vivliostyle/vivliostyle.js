@@ -3455,6 +3455,11 @@ module.exports = [
           "Default white-space-trim and wrap-before on footnote calls (Issue #2396, #2397)",
       },
       {
+        file: "footnotes/footnote-text-before-forced-break.html",
+        title:
+          "Text with a footnote before a forced break in the same element (Issue #2961)",
+      },
+      {
         file: "footnotes/footnote-marker-outside-style.html",
         title:
           "::footnote-marker with list-style-position: outside (Issue #1702)",
