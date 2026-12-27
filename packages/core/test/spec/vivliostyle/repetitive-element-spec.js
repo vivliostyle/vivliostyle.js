@@ -207,15 +207,19 @@ describe("repetitive-element", function () {
     it("are around the table in a box that contains the content of an ancestor", function () {
       // e.g. the box in a table cell that contains a nested table
       const box = document.createElement("div");
-      const createBoxPosition = (after) => ({
-        sourceNode: box,
-        shadowContext: createShadow(owner),
-        after,
-      });
-      expect(elements.calculateOffset(createBoxPosition(false))).toBe(0);
-      expect(elements.calculateOffset(createBoxPosition(true))).toBe(20);
-      expect(elements.isAfterLastContent(createBoxPosition(false))).toBe(false);
-      expect(elements.isAfterLastContent(createBoxPosition(true))).toBe(true);
+      const firstLine = document.createElement("span");
+      firstLine.setAttribute("data-adapt-pseudo", "first-line");
+      for (const sourceNode of [box, firstLine]) {
+        for (const after of [false, true]) {
+          const position = {
+            sourceNode,
+            shadowContext: createShadow(owner),
+            after,
+          };
+          expect(elements.calculateOffset(position)).toBe(after ? 20 : 0);
+          expect(elements.isAfterLastContent(position)).toBe(after);
+        }
+      }
     });
 
     it("in nested shadow trees are in the outermost element", function () {

@@ -113,11 +113,15 @@ export class RepetitiveElementsOwnerFormattingContext
   restoreState(state: any) {}
 }
 
+/**
+ * @return the name of the pseudo-element that the node is in, except for
+ *     `first-line` and `first-letter`, which contain the content of the element.
+ */
 function getContainingPseudoName(node: Node): string | null {
   const element = node.nodeType === 1 ? (node as Element) : node.parentElement;
   return (
     element
-      ?.closest("[data-adapt-pseudo]")
+      ?.closest('[data-adapt-pseudo]:not([data-adapt-pseudo^="first-"])')
       ?.getAttribute("data-adapt-pseudo") ?? null
   );
 }
@@ -492,7 +496,7 @@ export class RepetitiveElements
   ): boolean {
     // The source node of e.g. a pseudo-element is not in the document. Its
     // position is in the element that it belongs to: before or after the
-    // content if it is a pseudo-element. (Issue #2959)
+    // content if it is e.g. ::before or ::after. (Issue #2959)
     let sourceNode = nodeContext.sourceNode;
     let after = nodeContext.after;
     for (
