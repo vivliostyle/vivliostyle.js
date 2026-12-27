@@ -77,7 +77,7 @@ describe("table", function () {
     });
   });
 
-  describe("captions in the state of a table (Issue #2912)", function () {
+  describe("captions of a divided table (Issue #2912)", function () {
     let formattingContext, caption;
 
     beforeEach(function () {
@@ -89,17 +89,32 @@ describe("table", function () {
       viewNode.textContent = "Caption";
       document.createElement("table").appendChild(viewNode);
       caption = new table.TableCaptionView(viewNode, "bottom");
-      formattingContext.captions = [caption, null];
+      formattingContext.captions = [caption];
     });
 
-    it("are restored", function () {
+    it("are placed again when the first fragment is laid out again", function () {
+      const addCaptions = () => {
+        const root = document.createElement("table");
+        new table.TableLayoutProcessor().addCaptions(
+          formattingContext,
+          root,
+          null,
+        );
+        return [...root.childNodes];
+      };
+      const top = new table.TableCaptionView(
+        document.createElement("caption"),
+        "top",
+      );
+      formattingContext.captions = [];
       const state = formattingContext.saveState();
-      formattingContext.captions[0] = null;
-      formattingContext.restoreState(state);
-      expect(formattingContext.captions).toEqual([caption, null]);
-      formattingContext.captions[0] = null;
-      formattingContext.restoreState(state);
-      expect(formattingContext.captions).toEqual([caption, null]);
+      // Found in the first layout of the table, after the state was saved
+      formattingContext.captions = [top, caption];
+      for (let i = 0; i < 2; i++) {
+        expect(addCaptions()).toEqual([top.viewNode, caption.viewNode]);
+        expect(addCaptions()).toEqual([caption.viewNode]);
+        formattingContext.restoreState(state);
+      }
     });
 
     it("are in the columns that are used, with copies in the others", function () {
@@ -120,7 +135,6 @@ describe("table", function () {
       expect(columns.map(({ element }) => element.textContent)).toEqual(
         columns.map(() => viewNode.textContent),
       );
-      expect(formattingContext.captions).toEqual([caption, null]);
 
       formattingContext.restoreFragments([columns[1]]);
       expect(columns.map(hasCaption)).toEqual([false, true, false]);
@@ -128,22 +142,6 @@ describe("table", function () {
       // Only for the columns laid out in one place
       formattingContext.restoreFragments([columns[0]]);
       expect(columns.map(hasCaption)).toEqual([false, true, false]);
-    });
-
-    it("are kept when the table is laid out again in the same place", function () {
-      const column = { breakPositions: [], fragmentLayoutConstraints: [] };
-      const nodeContext = new vtree.NodeContext(
-        formattingContext.tableSourceNode,
-        null,
-        0,
-        formattingContext,
-      );
-      const retryer = new table.LayoutRetryer(formattingContext, null);
-      formattingContext.captions = [];
-      retryer.saveState(nodeContext, column);
-      formattingContext.captions = [caption];
-      retryer.restoreState(nodeContext, column);
-      expect(formattingContext.captions).toEqual([caption]);
     });
   });
 

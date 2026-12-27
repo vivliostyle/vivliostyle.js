@@ -463,7 +463,7 @@ export type BrokenTableCellPosition = {
 
 type TableState = {
   cellBreakPositions: BrokenTableCellPosition[];
-  captions: (TableCaptionView | null)[];
+  topCaptionsPlaced: boolean;
 };
 
 /**
@@ -479,7 +479,9 @@ export class TableFormattingContext
   /** Number of columns, including those only in the header or footer */
   columnCount: number = 0;
   tableWidth: number = 0;
-  captions: (TableCaptionView | null)[] = [];
+  captions: TableCaptionView[] = [];
+  /** If the captions at the top are in a previous fragment */
+  topCaptionsPlaced: boolean = false;
   private readonly captionCopies = new Map<Element, Element>();
   colGroups: DocumentFragment | null = null;
   colWidths: number[] | null = null;
@@ -572,6 +574,7 @@ export class TableFormattingContext
   clearRows() {
     this.columnCount = -1;
     this.captions = [];
+    this.topCaptionsPlaced = false;
     this.rows = [];
     this.slots = [];
   }
@@ -804,7 +807,7 @@ export class TableFormattingContext
   override saveState(): TableState {
     return {
       cellBreakPositions: [...this.cellBreakPositions],
-      captions: [...this.captions],
+      topCaptionsPlaced: this.topCaptionsPlaced,
     };
   }
 
@@ -840,7 +843,7 @@ export class TableFormattingContext
     // Create a fresh copy to prevent the saved state from being mutated
     // during subsequent layout attempts (issue #1667).
     this.cellBreakPositions = [...state.cellBreakPositions];
-    this.captions = [...state.captions];
+    this.topCaptionsPlaced = state.topCaptionsPlaced;
   }
 
   /**
@@ -848,8 +851,7 @@ export class TableFormattingContext
    * it in the columns. (Issue #2912)
    */
   keepFragments(columns: Layout.Column[]) {
-    for (const caption of this.captions) {
-      const viewNode = caption?.viewNode;
+    for (const { viewNode } of this.captions) {
       if (columns.some(({ element }) => element.contains(viewNode))) {
         const copy = viewNode.cloneNode(true) as Element;
         viewNode.replaceWith(copy);
@@ -2453,15 +2455,12 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
     rootViewNode: Element,
     firstChild: Node | null,
   ) {
-    const captions = formattingContext.captions;
-    captions.forEach((caption, i) => {
-      if (caption) {
-        rootViewNode.insertBefore(caption.viewNode, firstChild);
-        if (caption.side === "top") {
-          captions[i] = null;
-        }
+    for (const { viewNode, side } of formattingContext.captions) {
+      if (side !== "top" || !formattingContext.topCaptionsPlaced) {
+        rootViewNode.insertBefore(viewNode, firstChild);
       }
-    });
+    }
+    formattingContext.topCaptionsPlaced = true;
   }
 
   addColGroups(
@@ -3048,10 +3047,7 @@ export class LayoutRetryer extends LayoutRetryers.AbstractLayoutRetryer {
   }
 
   override restoreState(nodeContext: Vtree.NodeContext, column: Layout.Column) {
-    // The captions can have been found since then.
-    const { captions } = this.tableFormattingContext;
     super.restoreState(nodeContext, column);
-    this.tableFormattingContext.captions = captions;
     this.tableFormattingContext.finishFragment();
   }
 }
