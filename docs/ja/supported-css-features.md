@@ -669,8 +669,9 @@ Vivliostyle は CSS マルチカラムレイアウトをサポートしていま
 
 行送りの補正（[Issue #1604](https://github.com/vivliostyle/vivliostyle.js/issues/1604)）:
 
-- ChromiumとWebKitでは、ページ・ルート段の先頭行のblock-start側だけを補正します。対象は文書のルートのblock formatting context内にあり、対象ブロックとその本文の祖先ボックスにblock-start側のborderがない場合です。page boxのborderはこの条件に含めません。Firefoxにはルビのマージン補正を加えません。
-- 非ルート段組などの別のformatting contextは、この補正の対象外です。WebKitのルビやChromiumの横書きunderルビでは段落境界の行間が広がる場合があり、block-end側の注釈でもページ・段に入る行数が減る場合があります。over／under側の注釈の重なりを防ぐために必要な行間は維持します。
+- ChromiumとWebKitでは、ページ・ルート段の先頭行のblock-start側を補正します。対象は文書のルートのblock formatting context内にあり、対象ブロックとその本文の祖先ボックスにblock-start側のborderがない場合です。page boxのborderはこの条件に含めません。Firefoxにはルビのマージン補正を加えません。
+- WebKitは、ルビが行間に収まる場合でも、ルビのあるほかの行の前にも余白を加えます。この余白はすべての行で取り除きます（[Issue #2891](https://github.com/vivliostyle/vivliostyle.js/issues/2891)）。段落の先頭行では、直前の内容の末尾の行間が空いている必要があります。たとえば、直前にborder、表、大きな画像、隣り合う側のルビや圏点がある場合や、段落にblock-start側のborder、負のblock-startマージン、異なる書字方向、`visible`以外の`overflow`がある場合は、余白が残ります。
+- 非ルート段組と、その他の別のformatting contextの先頭行は、この補正の対象外です。そこではWebKitのルビで段落境界の行間が広がる場合があり、Chromiumの横書きunderルビでも同様です。また、block-end側の注釈でもページ・段に入る行数が減る場合があります。over／under側の注釈の重なりを防ぐために必要な行間は維持します。
 - 全称セレクタによるリセットなど、通常のゼロマージンでは補正を無効にしません。ブラウザ本来の行送りを維持するには、`rt`または`display: ruby-text`の要素に`margin-block-start: 0 !important`を指定してください。作者が指定した非ゼロのマージンは尊重します。
 
 <!--

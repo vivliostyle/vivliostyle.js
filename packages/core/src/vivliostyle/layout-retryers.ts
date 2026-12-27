@@ -18,6 +18,7 @@
  */
 import * as Asserts from "./asserts";
 import * as Base from "./base";
+import * as LayoutUtil from "./layout-util";
 import * as Task from "./task";
 import { Layout, Vtree } from "./types";
 import { restoreSplitText, trackSplitText, untrackSplitText } from "./vtree";
@@ -33,7 +34,8 @@ const MAX_LAYOUT_RETRIES = 1000;
  */
 export abstract class AbstractLayoutRetryer {
   initialBreakPositions: Layout.BreakPosition[] | null = null;
-  initialStateOfFormattingContext: unknown = null;
+  initialFormattingContextStates: LayoutUtil.FormattingContextStates | null =
+    null;
   initialPosition: Vtree.NodeContext | null = null;
   initialFragmentLayoutConstraints: Layout.FragmentLayoutConstraint[] | null =
     null;
@@ -132,15 +134,18 @@ export abstract class AbstractLayoutRetryer {
     this.initialFragmentLayoutConstraints = [
       ...column.fragmentLayoutConstraints,
     ];
-    this.initialStateOfFormattingContext =
-      nodeContext.formattingContext.saveState();
+    this.initialFormattingContextStates = new Map();
+    LayoutUtil.saveFormattingContextState(
+      nodeContext.formattingContext,
+      this.initialFormattingContextStates,
+    );
   }
 
   restoreState(nodeContext: Vtree.NodeContext, column: Layout.Column) {
     column.breakPositions = this.initialBreakPositions;
     column.fragmentLayoutConstraints = this.initialFragmentLayoutConstraints;
-    nodeContext.formattingContext.restoreState(
-      this.initialStateOfFormattingContext,
+    LayoutUtil.restoreFormattingContextStates(
+      this.initialFormattingContextStates,
     );
   }
 }

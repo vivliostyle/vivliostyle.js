@@ -87,6 +87,8 @@ export class TableSlot {
 export class TableCellFragment {
   pseudoColumn: Layout.PseudoColumn;
   empty: boolean = false;
+  /** Whether the contents continue after a forced break */
+  hasForcedBreak: boolean = false;
 
   constructor(
     public readonly column: Layout.Column,
@@ -189,6 +191,17 @@ export class TableCaptionView {
   ) {}
 }
 
+/**
+ * The value of the forced break that the cells are broken at, if any
+ */
+function getForcedBreakTypeInCells(
+  cellBreakPositions: Layout.BreakPositionAndNodeContext[],
+): string | null {
+  return cellBreakPositions
+    .map((bp) => bp.breakPosition.forcedBreakType)
+    .reduce(Break.resolveEffectiveBreakValue, null);
+}
+
 export class BetweenTableRowBreakPosition
   extends BreakPosition.EdgeBreakPosition
 {
@@ -276,6 +289,12 @@ export class BetweenTableRowBreakPosition
     return this.acceptableCellBreakPositions;
   }
 
+  override breakPositionChosen(column: Layout.Column): void {
+    column.pageBreakTypeInCells = getForcedBreakTypeInCells(
+      this.getAcceptableCellBreakPositions(),
+    );
+  }
+
   private getRowIndex(): number {
     if (this.rowIndex != null) {
       return this.rowIndex;
@@ -324,10 +343,9 @@ export class InsideTableRowBreakPosition
     const foundBreakInsideCell = acceptableCellBreakPositions.some(
       (bp, index) => {
         const pseudoColumn = cellFragments[index].pseudoColumn;
-        const nodeContext = bp.nodeContext;
         return (
-          !pseudoColumn.isStartNodeContext(nodeContext) &&
-          !pseudoColumn.isLastAfterNodeContext(nodeContext)
+          !isBrokenAtStart(pseudoColumn, bp) &&
+          !pseudoColumn.isLastAfterNodeContext(bp.nodeContext)
         );
       },
     );
@@ -344,14 +362,19 @@ export class InsideTableRowBreakPosition
   override getMinBreakPenalty(): number {
     const formattingContext = this.formattingContext;
     formattingContext.getRowByIndex(this.rowIndex);
-    let penalty = this.beforeNodeContext.breakPenalty;
+    let penalty = 0;
 
     const breakPositions = this.getAcceptableCellBreakPositions();
     const cellFragments = this.getCellFragments();
-    penalty += Math.max(
-      0,
-      ...cellFragments.map((cf) => cf.cellNodeContext.breakPenalty),
-    );
+    this.forcedBreakType = getForcedBreakTypeInCells(breakPositions);
+    // `break-inside: avoid` does not prevent a forced break.
+    if (!this.forcedBreakType) {
+      penalty += this.beforeNodeContext.breakPenalty;
+      penalty += Math.max(
+        0,
+        ...cellFragments.map((cf) => cf.cellNodeContext.breakPenalty),
+      );
+    }
 
     // If there is a box break in a row-spanning cell, do not add penalty.
     // This is to prevent the cell content from disappearing due to the situation
@@ -401,6 +424,12 @@ export class InsideTableRowBreakPosition
     return this.acceptableCellBreakPositions;
   }
 
+  override breakPositionChosen(column: Layout.Column): void {
+    column.pageBreakTypeInCells = getForcedBreakTypeInCells(
+      this.getAcceptableCellBreakPositions(),
+    );
+  }
+
   private getCellFragments() {
     return this.formattingContext
       .getCellsFallingOnRow(this.rowIndex)
@@ -409,6 +438,21 @@ export class InsideTableRowBreakPosition
         this.formattingContext,
       );
   }
+}
+
+/**
+ * Whether the break is before all contents of the cell in this fragment. If
+ * they start with a broken row of a nested table and the row is broken again,
+ * the node is the same, but the break is inside the row.
+ */
+function isBrokenAtStart(
+  pseudoColumn: Layout.PseudoColumn,
+  { breakPosition, nodeContext }: Layout.BreakPositionAndNodeContext,
+): boolean {
+  return (
+    pseudoColumn.isStartNodeContext(nodeContext) &&
+    !(breakPosition instanceof InsideTableRowBreakPosition)
+  );
 }
 
 export type BrokenTableCellPosition = {
@@ -499,6 +543,19 @@ export class TableFormattingContext
 
   override getParent(): Vtree.FormattingContext | null {
     return this.parent;
+  }
+
+  /**
+   * The break after the last row is after the table, unless the footer comes
+   * after the row.
+   */
+  propagateBreakAfter(tableNodeContext: Vtree.NodeContext) {
+    if (!this.getRepetitiveElements()?.isFooterRegistered()) {
+      tableNodeContext.breakAfter = Break.resolveEffectiveBreakValue(
+        this.rows.at(-1)?.breakAfter,
+        tableNodeContext.breakAfter,
+      );
+    }
   }
 
   finishFragment() {
@@ -889,6 +946,12 @@ function skipNestedTable(
     return column
       .buildDeepElementView(nodeContext)
       .thenAsync((nodeContextAfter) => {
+        if (!nodeContextAfter) {
+          // Stopped at a footnote or page float, for which the page is laid out
+          // again. Continue after the nested table.
+          nodeContextAfter = nodeContext.modify();
+          nodeContextAfter.after = true;
+        }
         state.nodeContext = nodeContextAfter;
         return Task.newResult(true);
       });
@@ -933,6 +996,7 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
   // cells of previous rows still span in each column
   private nextColumn: number = 0;
   private remainingRowSpans: number[] = [];
+  private rowGroupBreakBefore: string | null = null;
   violatesLayoutConstraint: boolean = false;
 
   constructor(
@@ -961,6 +1025,12 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     const repetitiveElements = formattingContext.getRepetitiveElements();
     if (isTableRowGrouping(display)) {
       this.endColumnsOfRow(true);
+      // The break before the first row is before the table, not between the
+      // header and the row.
+      this.rowGroupBreakBefore =
+        this.rowIndex < 0 && repetitiveElements.isHeaderRegistered()
+          ? null
+          : nodeContext.breakBefore;
     } else if (display === "table-row" && this.nextColumn > 0) {
       // End the anonymous row of the cells before this row
       this.endColumnsOfRow();
@@ -1006,11 +1076,14 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
             this.rowIndex,
             new TableRow(this.rowIndex, nodeContext.sourceNode),
           );
-          // Capture row's own breakBefore for forced break detection
-          if (nodeContext.breakBefore) {
-            formattingContext.rows[this.rowIndex].breakBefore =
-              nodeContext.breakBefore;
-          }
+          // Capture the breakBefore of the row, and of the row group if this is
+          // its first row, for forced break detection
+          formattingContext.rows[this.rowIndex].breakBefore =
+            Break.resolveEffectiveBreakValue(
+              this.rowGroupBreakBefore,
+              nodeContext.breakBefore,
+            );
+          this.rowGroupBreakBefore = null;
           if (!repetitiveElements.firstContentSourceNode) {
             repetitiveElements.firstContentSourceNode =
               nodeContext.sourceNode as Element;
@@ -1049,10 +1122,12 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       formattingContext.getRepetitiveElements().lastContentSourceNode =
         state.lastAfterNodeContext &&
         (state.lastAfterNodeContext.sourceNode as Element);
+      formattingContext.propagateBreakAfter(nodeContext);
       state.break = true;
     } else {
       if (isTableRowGrouping(display)) {
         this.endColumnsOfRow(true);
+        this.rowGroupBreakBefore = null;
         let parent = nodeContext.parent;
         while (parent?.display === "contents") {
           parent = parent.parent;
@@ -1063,6 +1138,13 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
           parent?.sourceNode === formattingContext.tableSourceNode
         ) {
           formattingContext.clipRowSpans(this.rowIndex);
+          const lastRow = formattingContext.rows[this.rowIndex];
+          if (lastRow && nodeContext.breakAfter) {
+            lastRow.breakAfter = Break.resolveEffectiveBreakValue(
+              lastRow.breakAfter,
+              nodeContext.breakAfter,
+            );
+          }
         }
       } else if (display === "table-row") {
         this.endColumnsOfRow();
@@ -1345,7 +1427,9 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     }
     return cellFragment.pseudoColumn
       .layout(startChunkPosition, true)
-      .thenAsync(() => {
+      .thenAsync((endPosition) => {
+        const { pageBreakType } = cellFragment.pseudoColumn.getColumn();
+        cellFragment.hasForcedBreak = !!endPosition && !!pageBreakType;
         fixTableCellWrapperForBaseline(cellViewNode);
         return Task.newResult(true);
       });
@@ -1550,12 +1634,19 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
 
         // Check for forced break before this row
         if (!state.leadingEdge && Break.isForcedBreakValue(breakAtEdge)) {
+          const { breakPositions } = this.column;
+          const previousBreakPosition = breakPositions.at(-1);
           this.column.checkOverflowAndSaveEdgeAndBreakPosition(
             state.lastAfterNodeContext,
             null,
             true,
             breakAtEdge,
           );
+          const breakPosition = breakPositions.at(-1);
+          if (breakPosition !== previousBreakPosition) {
+            // For the outer cell if this is a nested table
+            breakPosition.forcedBreakType = breakAtEdge;
+          }
           nodeContext.viewNode?.remove();
           // Set block-end box-break flags on the table and its ancestors
           // since doFinishBreak skips finishBreak when pageBreakType is set
@@ -1813,6 +1904,7 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
         nodeContext,
         null,
       );
+      this.formattingContext.propagateBreakAfter(nodeContext);
       this.resetColumn();
       state.break = true;
     } else if (display === "table-row" && !this.inHeader && !this.inFooter) {
@@ -1848,9 +1940,10 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
                 this.formattingContext.getCellFragmentOfCell(cell);
               const pseudoColumn = fragment?.pseudoColumn.getColumn();
               if (
-                pseudoColumn?.breakPositions.some(
-                  (bp) => bp.isContentOverflown,
-                ) &&
+                (fragment?.hasForcedBreak ||
+                  pseudoColumn?.breakPositions.some(
+                    (bp) => bp.isContentOverflown,
+                  )) &&
                 endsInThisRow(cell)
               ) {
                 // For the outer cell if this is a nested table
@@ -2202,6 +2295,7 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
         (!tableLayoutOption ||
           !tableLayoutOption.calculateBreakPositionsInside) &&
         !this.hasForcedBreakInRows(formattingContext) &&
+        !this.hasForcedBreakInCells(tableElement) &&
         !this.hasUnfinishedFirstLine(tableElement) &&
         !this.hasContentPastPageEnd(tableElement, column, offset)
       ) {
@@ -2283,6 +2377,17 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       }
     }
     return false;
+  }
+
+  /**
+   * Check if the content of any cell has a forced break, which is `column` in
+   * the view (see ViewFactory.createElementView()).
+   */
+  private hasForcedBreakInCells(tableElement: Element): boolean {
+    const inCell = `${LayoutHelper.TABLE_CELL_CONTAINER} [style*="break-`;
+    return !!tableElement.querySelector(
+      `${inCell}before: column"], ${inCell}after: column"]`,
+    );
   }
 
   /**
@@ -2562,8 +2667,9 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
             }
             const cell = cells[i++];
             const cellFragment = formattingContext.getCellFragmentOfCell(cell);
-            const breakNodeContext =
-              cellFragment.findAcceptableBreakPosition().nodeContext;
+            const cellBreakPosition =
+              cellFragment.findAcceptableBreakPosition();
+            const breakNodeContext = cellBreakPosition.nodeContext;
             const cellNodeContext = cellFragment.cellNodeContext;
             const cellNodePosition = cellNodeContext.toNodePosition();
             const breakChunkPosition = new VtreeImpl.ChunkPosition(
@@ -2587,8 +2693,10 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
               // Remove the contents if nothing fits on this page. They are laid
               // out again on the next page. (Issue #2882)
               const { pseudoColumn } = cellFragment;
-              const removeAll =
-                pseudoColumn.isStartNodeContext(breakNodeContext);
+              const removeAll = isBrokenAtStart(
+                pseudoColumn,
+                cellBreakPosition,
+              );
               if (removeAll && !breakNodeContext.viewNode) {
                 // The start is after a node on the previous page, e.g. <br>.
                 const parent = breakNodeContext.parent?.viewNode as Element;
@@ -2947,6 +3055,8 @@ export class LayoutEntireTable extends RepetitiveElementImpl.LayoutEntireBlock {
 }
 
 export class EntireTableBreakPosition extends BreakPosition.EdgeBreakPosition {
+  override readonly isInside = true;
+
   constructor(tableNodeContext: Vtree.NodeContext) {
     super(tableNodeContext, null, tableNodeContext.overflow, 0);
   }
@@ -3091,7 +3201,9 @@ export class LayoutFragmentedTable
  * compared in the shadow tree of the table (e.g. included content): a position
  * in a pseudo-element counts by the element that owns it, and is not after the
  * table if that element is the table or contains it. A position outside the
- * shadow tree of the table is not after the table.
+ * shadow tree of the table is not after the table, unless it is at the end of a
+ * shadow element that contains the table, e.g. the container of the contents of
+ * a table cell.
  */
 export function isAfterTable(
   nodeContext: Vtree.NodeContext,
@@ -3100,6 +3212,21 @@ export function isAfterTable(
 ): boolean {
   const tableShadow = tableNodeContext?.shadowContext ?? null;
   const sourceNode = nodeContext.sourceNode;
+  for (
+    let ancestor = tableNodeContext?.parent;
+    ancestor;
+    ancestor = ancestor.parent
+  ) {
+    if (
+      ancestor.sourceNode === sourceNode &&
+      VtreeImpl.isSameShadowContext(
+        ancestor.shadowContext,
+        nodeContext.shadowContext,
+      )
+    ) {
+      return nodeContext.after;
+    }
+  }
   let node = sourceNode;
   let shadow = nodeContext.shadowContext ?? null;
   while (shadow && shadow !== tableShadow) {

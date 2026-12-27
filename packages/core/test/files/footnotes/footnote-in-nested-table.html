@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Footnotes and page floats in nested tables (Issue #2908)</title>
+    <style>
+      @page {
+        size: 340px 260px;
+        margin: 30px 20px;
+        @top-center {
+          content: "Page " counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        border: 1px solid;
+        padding: 2px 6px;
+        vertical-align: top;
+      }
+      .footnote {
+        float: footnote;
+        font-size: 11px;
+        line-height: 14px;
+      }
+      .page-float {
+        float: bottom;
+        float-reference: page;
+        background: #def;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The notes are on the pages of their calls.</p>
+    <table>
+      <tr>
+        <td>
+          <table>
+            <tr>
+              <td>
+                Row 1<span class="footnote">Note of row 1</span>
+              </td>
+              <td>Text</td>
+            </tr>
+            <tr>
+              <td>Row 2</td>
+              <td>Text<span class="footnote">Note of row 2</span></td>
+            </tr>
+            <tr>
+              <td>Row 3</td>
+              <td>Text</td>
+            </tr>
+            <tr>
+              <td>Row 4</td>
+              <td>Text</td>
+            </tr>
+            <tr>
+              <td>Row 5</td>
+              <td>Text</td>
+            </tr>
+            <tr>
+              <td>Row 6<span class="footnote">Note of row 6</span></td>
+              <td>Text</td>
+            </tr>
+            <tr>
+              <td>Row 7</td>
+              <td>Text</td>
+            </tr>
+          </table>
+        </td>
+        <td>Outer cell</td>
+      </tr>
+    </table>
+    <p>The page float is at the bottom of this page.</p>
+    <table>
+      <tr>
+        <td>
+          <table>
+            <tr>
+              <td>
+                Text
+                <div class="page-float">Page float</div>
+                and text
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+    <p>The end</p>
+  </body>
+</html>
