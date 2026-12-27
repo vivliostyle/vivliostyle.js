@@ -179,6 +179,10 @@ module.exports = [
           "Absolutely positioned rt at a page break (vertical, Issue #2162)",
       },
       {
+        file: "ruby-text-emphasis/ruby-paragraph-start.html",
+        title: "Ruby on the first line of a paragraph (Issue #2891)",
+      },
+      {
         file: "ruby-text-emphasis/ruby-annotation-line-count.html",
         title: "Ruby annotations are not counted as lines (Issue #2440)",
       },
@@ -1401,6 +1405,11 @@ module.exports = [
         title:
           ":blank on a page re-rendered for target-counter() (Issue #2300)",
       },
+      {
+        file: "blank-page/empty-element-before-tall-content.html",
+        title:
+          "Empty element before content taller than the page (Issue #1495)",
+      },
     ],
   },
   {
@@ -2444,6 +2453,10 @@ module.exports = [
         file: "multi-column/multicol-page-block-end-float.html",
         title: "Multi-column text and page block-end float (Issue #1826)",
       },
+      {
+        file: "multi-column/page-breaks.html",
+        title: "Page breaks in multi-column elements (Issue #1821)",
+      },
     ],
   },
   {
@@ -2487,6 +2500,14 @@ module.exports = [
       {
         file: "table/tall-header.html",
         title: "Tables with a tall header (Issue #2890)",
+      },
+      {
+        file: "table/forced-breaks-in-table.html",
+        title: "Forced breaks in tables (Issue #2904)",
+      },
+      {
+        file: "table/forced-breaks-in-table-columns.html",
+        title: "Forced page breaks in tables in two columns (Issue #2904)",
       },
       {
         file: "table/rules-attribute.html",

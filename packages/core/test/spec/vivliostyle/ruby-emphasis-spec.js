@@ -75,7 +75,13 @@ function measuredLayout(
 
 describe("ruby and emphasis boundary leading", () => {
   const startLeading = Base.browserType === "firefox" ? null : "7";
-  const startMargin = Base.browserType === "firefox" ? "" : "-7px";
+  // The start margin of annotations on the first line of a column, and on the
+  // other lines. In WebKit, both depend on the ascent and descent of the font.
+  // (Issue #2891)
+  const negativeMargin = jasmine.stringMatching(/^-/);
+  const startMargin =
+    { chromium: "-7px", webkit: negativeMargin }[Base.browserType] ?? "";
+  const lineMargin = Base.browserType === "webkit" ? jasmine.any(String) : "";
   const emphasisEnabled = Base.browserType === "chromium";
   // The fixtures write annotation styles directly (e.g. insertAdjacentHTML),
   // not through Base.setCSSProperty() as the view generation does, so the
@@ -343,6 +349,7 @@ describe("ruby and emphasis boundary leading", () => {
   const actualLayout = () => ({
     getElementComputedStyle: (element) => getComputedStyle(element),
     getElementClientRect: (element) => element.getBoundingClientRect(),
+    getElementClientRects: (element) => Array.from(element.getClientRects()),
     getRangeClientRects: (range) => Array.from(range.getClientRects()),
   });
 
@@ -390,7 +397,7 @@ describe("ruby and emphasis boundary leading", () => {
     expect(layout.getElementClientRect).not.toHaveBeenCalled();
   });
 
-  it("defers ruby margins until layout and adjusts only the first base line", () => {
+  it("defers ruby margins until layout and adjusts the first base line", () => {
     for (const mode of ["horizontal-tb", "vertical-rl"])
       for (const css of [false, true]) {
         const root = column(mode);
@@ -402,11 +409,11 @@ describe("ruby and emphasis boundary leading", () => {
         const second = addRuby(block, "over", css);
         expect(first.lastChild.style.marginBlockStart).toBe("");
         RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
-        expect(first.lastChild.style.marginBlockStart).toBe(startMargin);
-        expect(second.lastChild.style.marginBlockStart).toBe("");
+        expect(first.lastChild.style.marginBlockStart).toEqual(startMargin);
+        expect(second.lastChild.style.marginBlockStart).toEqual(lineMargin);
         RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
-        expect(first.lastChild.style.marginBlockStart).toBe(startMargin);
-        expect(second.lastChild.style.marginBlockStart).toBe("");
+        expect(first.lastChild.style.marginBlockStart).toEqual(startMargin);
+        expect(second.lastChild.style.marginBlockStart).toEqual(lineMargin);
       }
   });
 
@@ -422,7 +429,7 @@ describe("ruby and emphasis boundary leading", () => {
     block.appendChild(document.createElement("br"));
     const element = addRuby(block);
     RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
-    expect(element.lastChild.style.marginBlockStart).toBe("");
+    expect(element.lastChild.style.marginBlockStart).toEqual(lineMargin);
   });
 
   for (const mode of ["horizontal-tb", "vertical-rl"]) {
@@ -465,8 +472,8 @@ describe("ruby and emphasis boundary leading", () => {
             .withContext(wraps ? "wrapped" : "same line")
             .toBe(!wraps);
           RubyEmphasis.adjustAnnotationsForNodes(nodes(block), layout);
-          expect(element.lastChild.style.marginBlockStart).toBe(
-            wraps ? "" : startMargin,
+          expect(element.lastChild.style.marginBlockStart).toEqual(
+            wraps ? lineMargin : startMargin,
           );
         }
       });
@@ -538,7 +545,7 @@ describe("ruby and emphasis boundary leading", () => {
       page.appendChild(root);
       const element = addRuby(root, mode === "vertical-lr" ? "under" : "over");
       RubyEmphasis.adjustAnnotationsForNodes(nodes(root), actualLayout());
-      expect(element.lastChild.style.marginBlockStart).toBe(startMargin);
+      expect(element.lastChild.style.marginBlockStart).toEqual(startMargin);
     }
   });
 
@@ -583,7 +590,7 @@ describe("ruby and emphasis boundary leading", () => {
         RubyEmphasis.adjustAnnotationsForNodes(nodes(wrapper), actualLayout());
         expect(element.lastChild.style.marginBlockStart)
           .withContext(rule)
-          .toBe(startMargin);
+          .toEqual(startMargin);
       }
     }
   });
@@ -595,7 +602,7 @@ describe("ruby and emphasis boundary leading", () => {
       root.appendChild(wrapper);
       const element = addRuby(wrapper);
       RubyEmphasis.adjustAnnotationsForNodes(nodes(wrapper), actualLayout());
-      expect(element.lastChild.style.marginBlockStart).toBe(startMargin);
+      expect(element.lastChild.style.marginBlockStart).toEqual(startMargin);
       RubyEmphasis.registerViewContext(
         wrapper,
         {
@@ -642,7 +649,7 @@ describe("ruby and emphasis boundary leading", () => {
       RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
       expect(element.lastChild.style.marginBlockStart)
         .withContext(rule)
-        .toBe(startMargin);
+        .toEqual(startMargin);
     }
   });
 
@@ -685,7 +692,7 @@ describe("ruby and emphasis boundary leading", () => {
             border === "zero" ? "0 solid" : "1px none";
         const element = addRuby(block);
         RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
-        expect(element.lastChild.style.marginBlockStart).toBe(startMargin);
+        expect(element.lastChild.style.marginBlockStart).toEqual(startMargin);
       }
   });
 
@@ -696,14 +703,14 @@ describe("ruby and emphasis boundary leading", () => {
     root.appendChild(block);
     const element = addRuby(block);
     RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
-    expect(element.lastChild.style.marginBlockStart).toBe(startMargin);
+    expect(element.lastChild.style.marginBlockStart).toEqual(startMargin);
     block.style.borderTop = "1px solid";
     RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
     expect(element.lastChild.style.marginBlockStart).toBe("");
     // A sliced continuation discards the used start border.
     block.style.setProperty("border-block-start-width", "0", "important");
     RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
-    expect(element.lastChild.style.marginBlockStart).toBe(startMargin);
+    expect(element.lastChild.style.marginBlockStart).toEqual(startMargin);
   });
 
   it("ignores the internal page-area border but honors transparent author borders", () => {
@@ -715,7 +722,7 @@ describe("ruby and emphasis boundary leading", () => {
     root.appendChild(block);
     const element = addRuby(block);
     RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
-    expect(element.lastChild.style.marginBlockStart).toBe(startMargin);
+    expect(element.lastChild.style.marginBlockStart).toEqual(startMargin);
     block.style.borderTop = "1px solid transparent";
     RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
     expect(element.lastChild.style.marginBlockStart).toBe("");
@@ -735,17 +742,227 @@ describe("ruby and emphasis boundary leading", () => {
     expect(root.style.cssText).toBe(original);
   });
 
-  it("does not mistake a paragraph start or a line following an empty line for the column start", () => {
-    for (const prefix of ["<p>前の行</p>", "<br>"]) {
+  it("does not mistake a line following an empty line for the column start", () => {
+    const root = column();
+    const block = document.createElement("p");
+    block.style.cssText = "margin:0";
+    block.innerHTML = "<br>";
+    root.appendChild(block);
+    const element = addRuby(block);
+    RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
+    expect(element.lastChild.style.marginBlockStart).toBe("");
+  });
+
+  // Only WebKit does not let the ruby on the first line of a paragraph use the
+  // leading after the previous line. (Issue #2891)
+  const image = `<img style="width: 20px; height: SIZE" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>">`;
+  for (const [title, prefix, usesLeading, blockStyle = ""] of [
+    ["a paragraph", "<p>前の行</p>", true],
+    ["nested blocks", "<div><div><p>前の行</p></div> </div>\n", true],
+    ["text without a paragraph", "前の行", true],
+    ["margins", `<p style="margin-block-end: 9px">前の行</p>`, true],
+    ["an empty block", "<p>前の行</p><p></p>", true],
+    ["ruby on the other side", "<p>前の<ruby>行<rt>x</rt></ruby></p>", true],
+    ["smaller leading", `<p style="line-height: 26px">前の行</p>`, true],
+    ["insufficient leading", `<p style="line-height: 24px">前の行</p>`, true],
+    ["no leading", `<p style="line-height: 1">前の行</p>`, false],
+    [
+      "a character image",
+      `<p>前の${image.replace("SIZE", "20px")}行</p>`,
+      true,
+    ],
+    ["a larger image", `<p>${image.replace("SIZE", "40px")}行</p>`, false],
+    [
+      "superscripts",
+      `<p>前の行<sup style="font-size: 50%; line-height: 0">1</sup></p>`,
+      true,
+    ],
+    ["larger text", `<p>前の<b style="font-size: 30px">行</b></p>`, true],
+    [
+      "ruby on the same side",
+      `<p>前の<ruby style="ruby-position: under">行<rt>x</rt></ruby></p>`,
+      false,
+    ],
+    [
+      "ruby on the same side of an earlier line",
+      `<p><ruby style="ruby-position: under">行<rt>x</rt></ruby><br>前の行</p>`,
+      true,
+    ],
+    [
+      "ruby on the same side before a wrapped line",
+      `<p style="width: 60px"><ruby style="ruby-position: under">行<rt>x</rt></ruby>前の行前の行</p>`,
+      true,
+    ],
+    [
+      "a larger image on an earlier line",
+      `<p>${image.replace("SIZE", "40px")}<br>前の行</p>`,
+      true,
+    ],
+    [
+      "emphasis marks on an earlier line",
+      `<p><b style="text-emphasis: dot; text-emphasis-position: under right">行</b><br>前の行</p>`,
+      true,
+    ],
+    [
+      "emphasis marks on the last line",
+      `<p>前の行<br><b style="text-emphasis: dot; text-emphasis-position: under right">行</b></p>`,
+      false,
+    ],
+    [
+      "text in a wrapper with `display: contents`",
+      `<p>前の<span style="display: contents">行</span></p>`,
+      true,
+    ],
+    [
+      "ruby on the same side in such a wrapper",
+      `<p>前の<span style="display: contents"><ruby style="ruby-position: under">行<rt>x</rt></ruby></span></p>`,
+      false,
+    ],
+    [
+      "ruby on the same side in such a wrapper on an earlier line",
+      `<p><span style="display: contents"><ruby style="ruby-position: under">行<rt>x</rt></ruby></span><br>前の行</p>`,
+      true,
+    ],
+    [
+      "a paragraph in such a wrapper",
+      `<div style="display: contents"><p>前の行</p></div>`,
+      false,
+    ],
+    ["a border", `<p style="border-block-end: 1px solid">前の行</p>`, false],
+    [
+      "an inline border",
+      `<p>前の<span style="border-block-end: 7px solid">行</span></p>`,
+      false,
+    ],
+    ["a specified inline size", `<p style="width: 100%">前の行</p>`, true],
+    ["an automatic size", `<p style="height: auto">前の行</p>`, true],
+    ["a specified size", `<p style="height: 60px">前の行</p>`, false],
+    ["a table", "<table><tr><td>前の行</td></tr></table>", false],
+    ["a border of the block", "<p>前の行</p>", false, "border-top: 1px solid"],
+    ["a negative margin", "<p>前の行</p>", false, "margin-block-start: -5px"],
+    [
+      "text outside a clipped block",
+      "<p>前の行</p>",
+      false,
+      "overflow: hidden",
+    ],
+    [
+      "text in another direction",
+      "<p>前の行</p>",
+      false,
+      "writing-mode: vertical-rl",
+    ],
+  ]) {
+    it(`uses the leading before a paragraph after ${title}`, () => {
       const root = column();
+      root.innerHTML = prefix;
+      root.querySelectorAll("p").forEach((p) => {
+        p.style.marginBlockStart = "0";
+        p.style.marginBlockEnd ||= "0";
+      });
       const block = document.createElement("p");
-      block.style.cssText = "margin:0";
-      if (prefix.startsWith("<p>")) root.innerHTML = prefix;
-      else block.innerHTML = prefix;
+      block.style.cssText = `margin: 0; ${blockStyle}`;
       root.appendChild(block);
-      const element = addRuby(block);
-      RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
-      expect(element.lastChild.style.marginBlockStart).toBe("");
+      const first = addRuby(block);
+      block.appendChild(document.createElement("br"));
+      const second = addRuby(block);
+      const margin =
+        Base.browserType === "webkit" && usesLeading ? negativeMargin : "";
+      for (let i = 0; i < 2; i++) {
+        RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
+        expect(first.lastChild.style.marginBlockStart).toEqual(margin);
+        expect(second.lastChild.style.marginBlockStart).toEqual(lineMargin);
+      }
+    });
+  }
+
+  // Returns the margins of the ruby on two lines after another paragraph.
+  function marginsInBox(boxStyle, wrapperStyle = "") {
+    const root = column();
+    root.style.lineHeight = "34px";
+    root.innerHTML = `<p style="margin: 0">前の行</p>
+      <section><div><p style="margin: 0">前の行</p>
+        <p style="margin: 0"><span></span></p></div></section>`;
+    const box = root.querySelector("div");
+    const block = box.lastElementChild;
+    const wrapper = block.firstChild;
+    wrapper.style.cssText = wrapperStyle;
+    const first = addRuby(wrapper);
+    wrapper.appendChild(document.createElement("br"));
+    const second = addRuby(wrapper);
+    // The annotations are prepared before the style of the box is known.
+    box.style.cssText = boxStyle;
+    for (const element of [block, box, box.parentElement]) {
+      RubyEmphasis.adjustAnnotationsForNodes(nodes(element), actualLayout());
+    }
+    return [first, second].map((ruby) => ruby.lastChild.style.marginBlockStart);
+  }
+
+  it("does not use the leading of a flex or grid item beside the paragraph (Issue #2891)", () => {
+    for (const style of [
+      "display: flex",
+      "display: grid; grid-template-columns: 1fr 1fr",
+    ]) {
+      expect(marginsInBox(style)).withContext(style).toEqual(["", lineMargin]);
+    }
+  });
+
+  it("does not change ruby in nested columns of a block (Issue #2891)", () => {
+    expect(marginsInBox("column-count: 2")).toEqual(["", ""]);
+  });
+
+  it("finds the first line in a wrapper with `display: contents` (Issue #2891)", () => {
+    const margins = marginsInBox("");
+    expect(margins[0]).toEqual(
+      Base.browserType === "webkit" ? negativeMargin : "",
+    );
+    expect(marginsInBox("", "display: contents")).toEqual(margins);
+  });
+
+  it("adds space only if ruby does not fit between the lines (Issue #2891)", () => {
+    // The other browsers depend on the ascent and descent of the font.
+    if (Base.browserType !== "webkit") return;
+    for (const mode of ["horizontal-tb", "vertical-rl"]) {
+      for (const lineHeight of [24, 26, 30, 32, 34, 40]) {
+        const root = column(mode);
+        root.style.lineHeight = `${lineHeight}px`;
+        const block = document.createElement("p");
+        block.style.cssText = "margin:0;padding:0";
+        block.textContent = "前の行";
+        root.appendChild(block);
+        const next = block.cloneNode();
+        root.appendChild(next);
+        const elements = [addRuby(next)];
+        next.appendChild(document.createElement("br"));
+        elements.push(addRuby(next));
+        const layout = actualLayout();
+        RubyEmphasis.adjustAnnotationsForNodes(nodes(block), layout);
+        RubyEmphasis.adjustAnnotationsForNodes(nodes(next), layout);
+        const range = document.createRange();
+        const center = (node) => {
+          range.selectNodeContents(node);
+          const rect = range.getBoundingClientRect();
+          return mode === "horizontal-tb"
+            ? (rect.top + rect.bottom) / 2
+            : -(rect.left + rect.right) / 2;
+        };
+        const lines = [block, ...elements].map((e) => center(e.firstChild));
+        for (const i of [1, 2]) {
+          const context = `${mode} ${lineHeight} ${i}`;
+          // The font sizes of the base and the annotation are 20px and 10px.
+          const distance = lines[i] - lines[i - 1];
+          expect(Math.abs(distance - Math.max(lineHeight, 30)))
+            .withContext(`${context} ${distance}`)
+            .toBeLessThan(0.2);
+          const annotation = center(elements[i - 1].lastChild);
+          expect(annotation - lines[i - 1])
+            .withContext(context)
+            .toBeGreaterThan(14.8);
+          expect(lines[i] - annotation)
+            .withContext(context)
+            .toBeGreaterThan(14.8);
+        }
+      }
     }
   });
 
@@ -768,11 +985,13 @@ describe("ruby and emphasis boundary leading", () => {
       RubyEmphasis.prepareRubyAnnotation(rt, ruby, rtStyle(), window);
     RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
     const annotations = [...ruby.querySelectorAll("rt")];
-    expect(annotations[0].style.marginBlockStart).toBe(startMargin);
-    expect(annotations.at(-1).style.marginBlockStart).toBe("");
-    expect(
-      annotations.filter((rt) => rt.style.marginBlockStart).length,
-    ).toBeLessThan(annotations.length);
+    expect(annotations[0].style.marginBlockStart).toEqual(startMargin);
+    expect(annotations.at(-1).style.marginBlockStart).toEqual(lineMargin);
+    if (Base.browserType !== "webkit") {
+      expect(
+        annotations.filter((rt) => rt.style.marginBlockStart).length,
+      ).toBeLessThan(annotations.length);
+    }
   });
 
   it("keeps opposing under/over ruby spacing in the same or adjacent paragraphs", () => {
@@ -798,9 +1017,15 @@ describe("ruby and emphasis boundary leading", () => {
           nodes(first).concat(nodes(second)),
           actualLayout(),
         );
-        expect(position(over) - position(under)).toBeCloseTo(interval, 1);
         expect(under.lastChild.style.marginBlockEnd).toBe("");
-        expect(over.lastChild.style.marginBlockStart).toBe("");
+        if (!separate && Base.browserType === "webkit") {
+          // Two annotations of 10px still fit between the bases of 20px.
+          expect(position(over) - position(under)).toBeGreaterThan(40);
+          expect(over.lastChild.style.marginBlockStart).toEqual(lineMargin);
+        } else {
+          expect(position(over) - position(under)).toBeCloseTo(interval, 1);
+          expect(over.lastChild.style.marginBlockStart).toBe("");
+        }
       }
   });
 
@@ -820,10 +1045,14 @@ describe("ruby and emphasis boundary leading", () => {
     };
     const gap = top(nextOver) - top(firstUnder);
     RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
-    expect(firstOver.lastChild.style.marginBlockStart).toBe(startMargin);
+    expect(firstOver.lastChild.style.marginBlockStart).toEqual(startMargin);
     expect(firstUnder.lastChild.style.marginBlockEnd).toBe("");
-    expect(nextOver.lastChild.style.marginBlockStart).toBe("");
-    expect(top(nextOver) - top(firstUnder)).toBeCloseTo(gap, 1);
+    expect(nextOver.lastChild.style.marginBlockStart).toEqual(lineMargin);
+    if (Base.browserType === "webkit") {
+      expect(top(nextOver) - top(firstUnder)).toBeGreaterThan(40);
+    } else {
+      expect(top(nextOver) - top(firstUnder)).toBeCloseTo(gap, 1);
+    }
   });
 
   it("leaves all non-root ruby and emphasis, measurement sizes and following flow unchanged", () => {
@@ -1169,6 +1398,26 @@ describe("ruby and emphasis boundary leading", () => {
       RubyEmphasis.finishAnnotationLayout(root, actualLayout());
       LayoutHelper.unsetBrowserColumnBreaking(root);
       expect(root.style.cssText).toBe(before);
+    }
+  });
+
+  it("disables WebKit's column breaking for ruby on any line in vertical writing (Issue #2891)", () => {
+    for (const mode of ["horizontal-tb", "vertical-rl", "vertical-lr"]) {
+      const root = column(mode);
+      const block = document.createElement("p");
+      block.style.margin = "0";
+      block.append("前の行", document.createElement("br"));
+      root.appendChild(block);
+      addRuby(block, mode === "vertical-lr" ? "under" : "over");
+      root.style.columnCount = "1";
+      RubyEmphasis.adjustAnnotationsForNodes(nodes(block), actualLayout());
+      expect(root.style.columnCount)
+        .withContext(mode)
+        .toBe(
+          Base.browserType === "webkit" && mode !== "horizontal-tb"
+            ? "auto"
+            : "1",
+        );
     }
   });
 });
