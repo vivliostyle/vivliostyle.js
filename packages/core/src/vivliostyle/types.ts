@@ -1255,8 +1255,9 @@ export namespace Vtree {
     /**
      * Called before the content is laid out again while the view nodes of the
      * layout so far are kept, as they may be used.
+     * @param hrefHandler The click listener for the links on the page
      */
-    keepFragments?(): void;
+    keepFragments?(hrefHandler: (e: Event) => void): void;
     /**
      * Returns if the content after a break in this formatting context is laid
      * out the same as after the same break in the other one, a formatting

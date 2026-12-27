@@ -2747,7 +2747,7 @@ export class StyleInstance
       restoreFormattingContextStates(formattingContextStatesAtContainerStart);
       if (!isFirstTime) {
         for (const fc of formattingContextStatesAtContainerStart.keys()) {
-          fc.keepFragments?.();
+          fc.keepFragments?.(page.hrefHandler);
         }
       }
       return this.layoutFlowColumns(

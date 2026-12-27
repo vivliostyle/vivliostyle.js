@@ -104,13 +104,18 @@ describe("table", function () {
 
     it("are copied to keep the fragments laid out so far", function () {
       const fragment = caption.viewNode.parentNode;
-      formattingContext.keepFragments();
+      caption.viewNode.innerHTML = 'Caption <a href="#id">link</a>';
+      const hrefHandler = jasmine.createSpy("hrefHandler");
+      formattingContext.keepFragments(hrefHandler);
       const [copy, noCaption] = formattingContext.captions;
       expect(noCaption).toBe(null);
       expect(copy.viewNode).not.toBe(caption.viewNode);
-      expect(copy.viewNode.textContent).toBe("Caption");
+      expect(copy.viewNode.textContent).toBe("Caption link");
       expect(copy.side).toBe("bottom");
       expect(caption.viewNode.parentNode).toBe(fragment);
+
+      copy.viewNode.querySelector("a").dispatchEvent(new Event("click"));
+      expect(hrefHandler).toHaveBeenCalledTimes(1);
     });
 
     it("are kept when the table is laid out again in the same place", function () {
