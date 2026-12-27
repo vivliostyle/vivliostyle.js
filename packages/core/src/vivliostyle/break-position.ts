@@ -82,6 +82,8 @@ export class EdgeBreakPosition
   private edge: number = 0;
   private isInFloatRow: boolean = false;
   edgeWhenSaved: number = NaN;
+  /** Whether the break is in the element at the position, not before it. */
+  readonly isInside: boolean = false;
 
   constructor(
     public readonly position: Vtree.NodeContext,

@@ -5624,18 +5624,24 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     let found: BreakPositionAndNodeContext | null = null;
     let penalty = 0;
     let nextPenalty = 0;
+    let first = 0;
     do {
       penalty = nextPenalty;
       if (penalty > maxPenalty) {
         break;
       }
       nextPenalty = Number.MAX_VALUE;
-      for (let i = this.breakPositions.length - 1; i >= 0 && !found; --i) {
+      for (let i = this.breakPositions.length - 1; i >= first && !found; --i) {
         const bp = this.breakPositions[i];
+        // Skip breaks before findAcceptableBreak(), which sets
+        // computedBlockSize for the break.
         if (this.isBreakBesideCssFloat(bp)) {
-          // Skip it before findAcceptableBreak(), which sets
-          // computedBlockSize for the break.
           continue;
+        }
+        if (this.isBreakAfterEmptyElements(bp)) {
+          // So are the breaks before it.
+          first = i + 1;
+          break;
         }
         const nodeContext = bp.findAcceptableBreak(this, penalty);
         if (nodeContext) {
@@ -6013,6 +6019,99 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     }
     edge *= this.vertical && boxDir < 0 ? -1 : 1;
     return Number.isFinite(edge) ? edge : null;
+  }
+
+  /**
+   * Whether only empty elements that take no space come before the break, and
+   * the boxes around it do not have a margin, border or padding at the start.
+   * Such a break would leave a blank page, and the content after it does not
+   * get more space on the next one. (Issue #1495)
+   */
+  private isBreakAfterEmptyElements(bp: Layout.BreakPosition): boolean {
+    if (this.pseudoParent) {
+      return false;
+    }
+    let viewNode: Node | null = null;
+    let node: Node | null = null;
+    if (bp instanceof BreakPosition.EdgeBreakPosition) {
+      if (bp.isInside) {
+        return false;
+      }
+      viewNode = bp.position.viewNode;
+      node = bp.position.after ? viewNode : viewNode?.previousSibling;
+    } else if (bp instanceof BoxBreakPosition) {
+      // All the inline content has to be empty.
+      viewNode = node = bp.checkPoints.at(-1)?.viewNode;
+    }
+    const blockStart = (insets: GeometryUtil.Insets) =>
+      !this.vertical
+        ? insets.top
+        : this.getBoxDir() < 0
+          ? insets.right
+          : insets.left;
+    let parent = viewNode?.parentElement;
+    while (parent) {
+      for (; node; node = node.previousSibling) {
+        if (!this.isEmptyWithoutSpace(node)) {
+          return false;
+        }
+      }
+      if (parent === this.element) {
+        return true;
+      }
+      if (
+        blockStart(this.getComputedMargin(parent)) ||
+        blockStart(this.getComputedPaddingBorder(parent))
+      ) {
+        return false;
+      }
+      node = parent.previousSibling;
+      parent = parent.parentElement;
+    }
+    return false;
+  }
+
+  private isEmptyWithoutSpace(node: Node): boolean {
+    const { clientLayout } = this;
+    if (node.nodeType !== 1) {
+      const style = clientLayout.getElementComputedStyle(node.parentElement);
+      return VtreeImpl.canIgnore(
+        node,
+        VtreeImpl.whitespaceFromCollapseValue(style.whiteSpaceCollapse || "") ??
+          VtreeImpl.whitespaceFromPropertyValue(style.whiteSpace),
+      );
+    }
+    const element = node as Element;
+    if (
+      element.localName === "br" ||
+      LayoutHelper.isSpecial(element) ||
+      LayoutHelper.isCssFloat(element)
+    ) {
+      return false;
+    }
+    if (LayoutHelper.isPositionedOutOfFlow(element)) {
+      return true;
+    }
+    const { width, height } = clientLayout.getElementClientRect(element);
+    const { display } = clientLayout.getElementComputedStyle(element);
+    if (
+      display.startsWith("inline-") ||
+      (display === "inline" &&
+        LayoutHelper.REPLACED_OR_CONTROL.test(element.localName))
+    ) {
+      // It is in a line, which has a height even if the element has no size.
+      return false;
+    }
+    const margin = this.getComputedMargin(element);
+    const isInline = display === "inline";
+    return (
+      // An empty inline box has the height of the font. With an inline margin,
+      // it makes a line.
+      (isInline ? !width || !height : !(this.vertical ? width : height)) &&
+      ((!isInline && this.vertical) || (!margin.top && !margin.bottom)) &&
+      ((!isInline && !this.vertical) || (!margin.left && !margin.right)) &&
+      [...element.childNodes].every((child) => this.isEmptyWithoutSpace(child))
+    );
   }
 
   /**
