@@ -4148,7 +4148,12 @@ export class BaseParserHandler extends CssCascade.CascadeParserHandler {
   }
 
   override startLayerRule(nameList: string[] | null): void {
-    const layer = this.cascade.registerLayer(this.flavor, this.layer, nameList);
+    const layer = this.cascade.registerLayer(
+      this.flavor,
+      this.layer,
+      nameList,
+      this.condition,
+    );
     this.owner.delegateTo((delegation) => {
       const handler = new BaseParserHandler(
         this.masterHandler,
