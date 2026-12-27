@@ -1045,7 +1045,10 @@ describe("layout", function () {
     }
 
     function createFragment(...floats) {
-      return { continuations: floats.map((float) => ({ float })) };
+      return {
+        floatReference: floats[0].floatReference,
+        continuations: floats.map((float) => ({ float })),
+      };
     }
 
     function layoutPageFloatInner(float) {
@@ -1092,25 +1095,44 @@ describe("layout", function () {
         );
     });
 
-    it("removes only the footnotes of a page float that does not fit (Issue #2921)", async function () {
+    it("removes only the new footnotes of a page float that does not fit (Issue #2921)", async function () {
       const pageFloat = createFloat(null);
       const nestedFloat = createFloat(pageFloat);
-      const footnote = createFloat(null);
-      const ownFragment = createFragment(
-        createFloat(pageFloat),
-        createFloat(nestedFloat),
+      const footnote = createFloat(null, "page");
+      const newFootnotes = [pageFloat, nestedFloat, pageFloat].map((parent) =>
+        createFloat(parent, "page"),
       );
+      const ownFragment = createFragment(newFootnotes[0], newFootnotes[1]);
       context.floatFragments = [
         createFragment(footnote),
         ownFragment,
-        createFragment(footnote, createFloat(pageFloat)),
-        createFragment(createFloat(footnote)),
+        createFragment(createFloat(footnote, "page")),
+        createFragment(createFloat(pageFloat, "page")),
       ];
+      let footnoteCount = 2;
+      column.layoutSinglePageFloatFragment.and.callFake(() => {
+        newFootnotes
+          .slice(0, footnoteCount)
+          .forEach((float) => pageFloat.newFloatsInside.add(float));
+        return Task.newResult({ floatArea: null, pageFloatFragment: null });
+      });
       expect(await layoutPageFloatInner(pageFloat)).toBe(false);
+      expect(pageContext.invalidate).not.toHaveBeenCalled();
       expect(context.removePageFloatFragment.calls.allArgs()).toEqual([
         [ownFragment, true],
       ]);
       expect(context.deferPageFloat).toHaveBeenCalledTimes(1);
+
+      // A new footnote in an area with other footnotes stays until the end of
+      // the page layout, so the columns must be laid out again.
+      context.floatFragments.push(createFragment(footnote, newFootnotes[2]));
+      footnoteCount = 3;
+      expect(await layoutPageFloatInner(pageFloat)).toBe(false);
+      expect(context.removePageFloatFragment.calls.allArgs()).toEqual([
+        [ownFragment, true],
+        [ownFragment, true],
+      ]);
+      expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
     });
 
     it("divides a page float if only its own footnotes are on the page (Issue #2921)", async function () {

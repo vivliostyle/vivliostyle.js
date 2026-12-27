@@ -708,7 +708,7 @@ export namespace PageFloats {
     id: PageFloatID | null;
     insidePageFloatArea: boolean;
     parentPageFloat: PageFloat | null;
-    readonly newReferencesInside: Set<FloatReference>;
+    readonly newFloatsInside: Set<PageFloat>;
     readonly nodePosition: Vtree.NodePosition;
     readonly floatReference: FloatReference;
     readonly floatSide: string;

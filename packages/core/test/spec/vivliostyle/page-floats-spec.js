@@ -2287,6 +2287,28 @@ describe("page-floats", function () {
             expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
           });
 
+          it("moves the page floats off the page one by one", function () {
+            const [firstContinuation] = fragment.continuations;
+            const otherParentFloat = new PageFloat(
+              dummyNodePosition(),
+              FloatReference.COLUMN,
+              "block-start",
+              null,
+              "body",
+            );
+            pageContext.addPageFloat(otherParentFloat);
+            firstFloat.insidePageFloatArea = true;
+            firstFloat.parentPageFloat = otherParentFloat;
+            setParentFloat(FloatReference.COLUMN);
+            fragment.continuations.unshift(firstContinuation);
+
+            pageContext.finish();
+
+            expect(pageContext.findPageFloatFragment(firstFloat)).toBe(null);
+            expect(columnContext.isForbidden(parentFloat)).toBe(true);
+            expect(columnContext.isForbidden(otherParentFloat)).toBe(false);
+          });
+
           it("does not retry its size if the page float has moved", function () {
             setParentFloat(FloatReference.REGION);
             secondFloat.footnotePolicy = null;
@@ -2298,14 +2320,22 @@ describe("page-floats", function () {
             expect(columnContext.isForbidden(parentFloat)).toBe(true);
           });
 
-          it("lays out the page float again if the footnotes are removed", function () {
+          it("lays out the page floats that contain it again if it is removed", function () {
+            setParentFloat(FloatReference.PAGE);
+            const innerFloat = parentFloat;
+            pageContext.addPageFloatFragment(parentFragment, true);
+            fragment.continuations.unshift(null);
             setParentFloat(FloatReference.PAGE);
             pageContext.addPageFloatFragment(parentFragment, true);
+            secondFloat.parentPageFloat = innerFloat;
+            innerFloat.parentPageFloat = parentFloat;
 
             pageContext.removePageFloatFragment(fragment);
 
-            expect(pageContext.findPageFloatFragment(parentFloat)).toBe(null);
-            expect(pageContext.isForbidden(parentFloat)).toBe(false);
+            for (const float of [innerFloat, parentFloat]) {
+              expect(pageContext.findPageFloatFragment(float)).toBe(null);
+              expect(pageContext.isForbidden(float)).toBe(false);
+            }
           });
         });
 

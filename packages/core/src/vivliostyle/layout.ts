@@ -3670,9 +3670,26 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       !!pageFloatFragment &&
       !pageFloatFragment.hasFloat(float);
 
-    float.newReferencesInside.clear();
+    const isInsidePageFloat = !!context.generatingNodePosition;
+    float.newFloatsInside.clear();
     if (!layoutLineFootnoteSeparately) {
       context.stashEndFloatFragments(float);
+    }
+
+    /**
+     * E.g. a footnote of a page float in a column takes space from the columns
+     * before it, too. (Issue #2921)
+     */
+    function layoutPageAgainIfFloatsInsideAreNew() {
+      for (const floatInside of float.newFloatsInside) {
+        if (isInsidePageFloat) {
+          float.parentPageFloat?.newFloatsInside.add(floatInside);
+        } else {
+          context
+            .getPageFloatLayoutContext(floatInside.floatReference)
+            .invalidate();
+        }
+      }
     }
 
     function cancelLayout(floatArea, pageFloatFragment) {
@@ -3686,8 +3703,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       // page float area's content layout. These fragments were added to
       // ancestor contexts (e.g. PAGE level) but the parent page float that
       // contains them was cancelled, so they are orphaned. (Issue #1675)
-      // An area with other footnotes, too, is removed at the end of the page
-      // layout, which is done again (see checkAndForbidNotAllowedFloat).
+      // Those that were there before stay: the page float can fit in the next
+      // column. If it is not on the page at the end of the page layout, they
+      // are removed then (see checkAndForbidNotAllowedFloat), and so are
+      // areas with other footnotes, too.
       const fragmentsToRemove: PageFloats.PageFloatFragment[] = [];
       for (
         let ctx: PageFloats.PageFloatLayoutContext | null =
@@ -3696,14 +3715,20 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         ctx = ctx.effectiveParent
       ) {
         for (const frag of ctx.floatFragments) {
-          if (frag.continuations.every((c) => c.float.isInside(float))) {
+          const floats = frag.continuations.map((c) => c.float);
+          if (
+            floats.some((f) => float.newFloatsInside.has(f)) &&
+            floats.every((f) => f.isInside(float))
+          ) {
             fragmentsToRemove.push(frag);
+            floats.forEach((f) => float.newFloatsInside.delete(f));
           }
         }
       }
       for (const frag of fragmentsToRemove) {
         context.removePageFloatFragment(frag, true);
       }
+      layoutPageAgainIfFloatsInsideAreNew();
 
       context.restoreStashedFragments(float.floatReference);
       context.deferPageFloat(continuation);
@@ -3765,7 +3790,6 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               pageFloatFragment.addContinuations(newFragment.continuations);
               fragmentForContext = pageFloatFragment;
             }
-            const isInsidePageFloat = !!context.generatingNodePosition;
             // Issue #2024, #2026: Placing a `footnote-policy: line` footnote
             // shrinks the body area and invalidates the page so the body
             // reflows. On each page-layout retry the same footnote is placed
@@ -3791,19 +3815,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               isInsidePageFloat || alreadyInvalidatedForLineFootnote,
             );
             if (isInsidePageFloat) {
-              const outerReferences =
-                float.parentPageFloat?.newReferencesInside;
-              outerReferences?.add(float.floatReference);
-              float.newReferencesInside.forEach((reference) =>
-                outerReferences?.add(reference),
-              );
-            } else {
-              // E.g. a footnote of a page float in a column takes space from
-              // the columns before it, too. (Issue #2921)
-              float.newReferencesInside.forEach((reference) =>
-                context.getPageFloatLayoutContext(reference).invalidate(),
-              );
+              float.parentPageFloat?.newFloatsInside.add(float);
             }
+            layoutPageAgainIfFloatsInsideAreNew();
             if (
               isLineFootnoteForInvalidation &&
               !alreadyInvalidatedForLineFootnote

@@ -155,10 +155,10 @@ export class PageFloat implements PageFloats.PageFloat {
   parentPageFloat: PageFloat | null = null;
 
   /**
-   * The references of the footnotes and page floats inside this float that were
-   * placed in its last layout and not before
+   * The footnotes and page floats inside this float that were placed in its last
+   * layout and not before
    */
-  readonly newReferencesInside = new Set<FloatReference>();
+  readonly newFloatsInside = new Set<PageFloats.PageFloat>();
 
   constructor(
     public readonly nodePosition: Vtree.NodePosition,
@@ -1510,14 +1510,19 @@ export class AttachedPageFloatLayoutContext
               float.getId(),
             );
             // A footnote in a page float is placed when the page float is laid
-            // out, so the page float must be laid out again, too.
-            const parentFragment =
-              float.parentPageFloat &&
-              this.floatFragments.find((f) =>
-                f.hasFloat(float.parentPageFloat),
+            // out, so the page float must be laid out again, and so must the
+            // page floats that contain it.
+            for (
+              let outer = float.parentPageFloat;
+              outer;
+              outer = outer.parentPageFloat
+            ) {
+              const outerFragment = this.floatFragments.find((f) =>
+                f.hasFloat(outer),
               );
-            if (parentFragment) {
-              this.removePageFloatFragment(parentFragment, true);
+              if (outerFragment) {
+                this.removePageFloatFragment(outerFragment, true);
+              }
             }
           }
           this.invalidate();
@@ -1706,15 +1711,15 @@ export class AttachedPageFloatLayoutContext
       const fragment = this.floatFragments[i];
       // Remove a shared footnote area only when all its continuations are
       // stale. If some anchors remain on the page, let the normal placement
-      // check below retry sizing or forbid the footnote whose anchor moved.
+      // check below retry sizing or forbid the footnote whose anchor moved. It
+      // also moves the page floats whose footnotes do not fit, one by one.
       const staleLineFootnote = fragment.continuations.every((continuation) => {
         const float = continuation.float;
         return (
           "footnotePolicy" in float &&
           float.footnotePolicy === Css.ident.line &&
-          !(float.insidePageFloatArea
-            ? float.isAllowedOnContext(this)
-            : this.hasCurrentAnchor(float.getId())) &&
+          !float.insidePageFloatArea &&
+          !this.hasCurrentAnchor(float.getId()) &&
           !this.state.floatsDeferredFromPrevious.some(
             (previous) => previous.float === float,
           )
@@ -1730,7 +1735,6 @@ export class AttachedPageFloatLayoutContext
           fragment.continues &&
           fragment.continuations.length === 1 &&
           float &&
-          !float.insidePageFloatArea &&
           !isFloatInTable(float) &&
           this.hasInvalidatedForLineFootnote(float) &&
           !this.state.staleSplitFootnotesRetried.has(float.getId())
