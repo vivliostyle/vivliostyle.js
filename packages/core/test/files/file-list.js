@@ -2489,6 +2489,11 @@ module.exports = [
         title: "Cells that span past the end of their row group (Issue #2886)",
       },
       {
+        file: "table/rowspan-ending-in-empty-row.html",
+        title:
+          "Cells with rowspan that end in a row without cells (Issue #2916)",
+      },
+      {
         file: "table/header-more-columns.html",
         title:
           "Divided tables whose header has more columns than the rows (Issue #2884)",

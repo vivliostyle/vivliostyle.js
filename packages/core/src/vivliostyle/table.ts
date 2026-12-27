@@ -1848,6 +1848,16 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     }
   }
 
+  /**
+   * A row without cells can have the end of cells of the rows before it, which
+   * may be divided there. (Issue #2916)
+   */
+  override endEmptyNonInlineBox(
+    state: LayoutUtil.RenderedActiveLayoutIteratorState,
+  ): Task.Result<boolean> {
+    return this.endNonInlineBox(state);
+  }
+
   endNonInlineBox(
     state: LayoutUtil.RenderedActiveLayoutIteratorState,
   ): Task.Result<boolean> {
@@ -3000,6 +3010,10 @@ function adjustRowHeight(nodeContext: Vtree.NodeContext): void {
         break;
       }
     }
+  }
+  if (!rowToBeAdjusted.childElementCount) {
+    // WebKit keeps the height of the preceding row if this row has no cells.
+    return;
   }
   const rowRect = rowToBeAdjusted.getBoundingClientRect();
   const rowHeight = nodeContext.vertical ? rowRect.width : rowRect.height;

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cells with rowspan that end in a row without cells</title>
+    <style>
+      @page {
+        size: 360px 268px;
+        margin: 30px 20px;
+        border: 1px solid;
+        @top-center {
+          content: "Page " counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        font: 14px/20px Arial, sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      td {
+        padding: 0 5px;
+        border: 1px solid;
+        vertical-align: top;
+      }
+      .new-page {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The table has lines 1 to 34 on pages 1 to 4.</p>
+    <table>
+      <tr>
+        <td rowspan="2">
+          Line 1<br>
+          Line 2<br>
+          Line 3<br>
+          Line 4<br>
+          Line 5<br>
+          Line 6<br>
+          Line 7<br>
+          Line 8<br>
+          Line 9<br>
+          Line 10<br>
+          Line 11<br>
+          Line 12<br>
+          Line 13<br>
+          Line 14<br>
+          Line 15<br>
+          Line 16<br>
+          Line 17<br>
+          Line 18<br>
+          Line 19<br>
+          Line 20<br>
+          Line 21<br>
+          Line 22<br>
+          Line 23<br>
+          Line 24<br>
+          Line 25<br>
+          Line 26<br>
+          Line 27<br>
+          Line 28<br>
+          Line 29<br>
+          Line 30<br>
+          Line 31<br>
+          Line 32<br>
+          Line 33<br>
+          Line 34
+        </td>
+        <td rowspan="2">Second cell</td>
+      </tr>
+      <tr></tr>
+    </table>
+    <p class="new-page">The table has lines 1 to 24 on pages 5 to 7.</p>
+    <table>
+      <tr>
+        <td rowspan="3">
+          Line 1<br>
+          Line 2<br>
+          Line 3<br>
+          Line 4<br>
+          Line 5<br>
+          Line 6<br>
+          Line 7<br>
+          Line 8<br>
+          Line 9<br>
+          Line 10<br>
+          Line 11<br>
+          Line 12<br>
+          Line 13<br>
+          Line 14<br>
+          Line 15<br>
+          Line 16<br>
+          Line 17<br>
+          Line 18<br>
+          Line 19<br>
+          Line 20<br>
+          Line 21<br>
+          Line 22<br>
+          Line 23<br>
+          Line 24
+        </td>
+        <td>Second cell</td>
+      </tr>
+      <tr></tr>
+      <tr></tr>
+      <tr>
+        <td>Last row</td>
+        <td>Last row</td>
+      </tr>
+    </table>
+  </body>
+</html>
