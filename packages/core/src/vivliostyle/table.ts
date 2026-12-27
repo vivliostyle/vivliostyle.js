@@ -596,18 +596,23 @@ export class TableFormattingContext
     let rowSlots = this.slots[rowIndex];
     if (!rowSlots) {
       rowSlots = this.slots[rowIndex] = [];
-      // The cells that span this row
-      this.slots[rowIndex - 1]?.forEach(({ cell, columnIndex }) => {
-        if (cell.rowIndex + cell.rowSpan > rowIndex) {
-          this.slots[rowIndex][columnIndex] = new TableSlot(
-            rowIndex,
-            columnIndex,
-            cell,
-          );
-        }
-      });
+      if (rowIndex > 0) {
+        // The cells that span this row
+        this.getRowSpanningCellsOverflowingTheRow(rowIndex - 1)
+          .sort((cell1, cell2) => cell1.rowIndex - cell2.rowIndex)
+          .forEach((cell) => this.addSlots(rowIndex, cell));
+      }
     }
     return rowSlots;
+  }
+
+  private addSlots(rowIndex: number, cell: TableCell) {
+    const rowSlots = this.getRowSlots(rowIndex);
+    const columnUpper = cell.anchorColumnIndex + cell.colSpan;
+    for (let i = cell.anchorColumnIndex; i < columnUpper; i++) {
+      // The cell can overlap one that spans this row from a row before it
+      rowSlots[i] ??= new TableSlot(rowIndex, i, cell);
+    }
   }
 
   addCell(rowIndex: number, columnIndex: number, viewElement: Element) {
@@ -628,11 +633,7 @@ export class TableFormattingContext
       viewElement,
     );
     row.addCell(cell);
-    const columnUpper = anchorColumnIndex + cell.colSpan;
-    for (let i = anchorColumnIndex; i < columnUpper; i++) {
-      // It can overlap a cell that spans this row.
-      rowSlots[i] ??= new TableSlot(rowIndex, i, cell);
-    }
+    this.addSlots(rowIndex, cell);
   }
 
   /**
@@ -682,7 +683,7 @@ export class TableFormattingContext
   getCellsFallingOnRow(rowIndex: number): TableCell[] {
     const rowSlots = this.getRowSlots(rowIndex);
     return rowSlots.reduce((uniqueCells, slot) => {
-      if (slot.cell !== uniqueCells.at(-1)) {
+      if (!uniqueCells.includes(slot.cell)) {
         return uniqueCells.concat(slot.cell);
       } else {
         return uniqueCells;

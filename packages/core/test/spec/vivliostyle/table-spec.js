@@ -778,17 +778,33 @@ describe("table", function () {
         columnIndex,
         Object.assign(document.createElement("td"), attributes),
       );
+    const getCells = (rowIndex) =>
+      context
+        .getCellsFallingOnRow(rowIndex)
+        .map((cell) => [cell.rowIndex, cell.anchorColumnIndex]);
     addCell(0, 0, {});
     addCell(0, 1, { rowSpan: 3 });
-    addCell(1, 0, { colSpan: 2 });
+    addCell(1, 0, { colSpan: 3, rowSpan: 3 });
     addCell(2, 0, {});
-    const spanningCell = context.getRowByIndex(0).cells[1];
-    for (const rowIndex of [0, 1, 2]) {
-      expect(context.getCellsFallingOnRow(rowIndex)).toEqual([
-        context.getRowByIndex(rowIndex).cells[0],
-        spanningCell,
-      ]);
-    }
+    addCell(3, 0, {});
+    expect(getCells(0)).toEqual([
+      [0, 0],
+      [0, 1],
+    ]);
+    expect(getCells(1)).toEqual([
+      [1, 0],
+      [0, 1],
+    ]);
+    expect(getCells(2)).toEqual([
+      [1, 0],
+      [0, 1],
+      [2, 3],
+    ]);
+    // The overlapping cell keeps its columns after the end of the other one.
+    expect(getCells(3)).toEqual([
+      [1, 0],
+      [3, 3],
+    ]);
   });
 
   it("measures the columns of a table whose last row is spanned past its end (Issue #2928)", function () {
