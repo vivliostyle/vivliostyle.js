@@ -3035,14 +3035,29 @@ export class OPFView implements Vgen.CustomRendererFactory {
     if (!first) {
       return Task.newResult(result);
     }
-    return this.resolveDeferredReferencesAfterCounterScope(
-      first.viewItem,
-      first.page,
-      first.pageIndex,
-      first.nextLayoutPosition,
-    ).thenAsync(() =>
-      // Lay out the pages that have been added, if any
-      this.renderPagesUpto(finalPosition, false),
+    // Navigation must not lay out an added page at the same time.
+    const currentTask = Task.currentTask();
+    this.beginRenderingPage(currentTask);
+    return Task.handle(
+      "resolvePostponedReferences",
+      (frame) => {
+        this.resolveDeferredReferencesAfterCounterScope(
+          first.viewItem,
+          first.page,
+          first.pageIndex,
+          first.nextLayoutPosition,
+        )
+          // Lay out the pages that have been added, if any
+          .thenAsync(() => this.renderPagesUpto(finalPosition, false))
+          .then((lastResult) => {
+            this.endRenderingPage(currentTask);
+            frame.finish(lastResult);
+          });
+      },
+      (frame, err) => {
+        this.endRenderingPage(currentTask);
+        frame.task.raise(err, frame.parent);
+      },
     );
   }
 

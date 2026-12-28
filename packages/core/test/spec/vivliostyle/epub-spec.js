@@ -2730,9 +2730,12 @@ describe("epub", function () {
         view.isInCounterResolveScope = function () {
           return false;
         };
-        spyOn(view, "getPageViewItem").and.returnValue(
-          adapt_task.newResult(null),
-        );
+        view.renderingPageTasks = new Map();
+        var renderingTaskCounts = [];
+        spyOn(view, "getPageViewItem").and.callFake(function () {
+          renderingTaskCounts.push(view.renderingPageTasks.size);
+          return adapt_task.newResult(null);
+        });
 
         var finalPosition = {};
         view.viewItemsWithPostponedReferences = new Set();
@@ -2758,6 +2761,9 @@ describe("epub", function () {
             expect(result).toBe("last page");
             expect(view.getPageViewItem.calls.allArgs()).toEqual([[1], [2]]);
             expect(view.viewItemsWithPostponedReferences).toBeNull();
+            // Navigation waits only while the postponed ones are resolved
+            expect(renderingTaskCounts).toEqual([0, 1, 1]);
+            expect(view.renderingPageTasks.size).toBe(0);
             done();
           });
         return adapt_task.newResult(true);
