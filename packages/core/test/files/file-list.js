@@ -2530,6 +2530,10 @@ module.exports = [
         title: "Multi-column body with a specified width (Issue #2461)",
       },
       {
+        file: "multi-column/column-span-with-float.html",
+        title: "Floats after an element with column-span: all (Issue #3017)",
+      },
+      {
         file: "multi-column/column-rule-page-floats-footnotes.html",
         title: "Column rule with page floats and footnotes (Issue #1493)",
       },
