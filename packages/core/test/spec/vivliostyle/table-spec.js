@@ -401,6 +401,45 @@ describe("table", function () {
     expect(nextInTree).not.toHaveBeenCalled();
   });
 
+  it("stops the layout of a divided table at a row if the page is laid out again (Issue #3048)", function () {
+    const root = document.createElement("table");
+    const context = new table.TableFormattingContext(null, root);
+    const column = {
+      stopAtOverflow: true,
+      pageFloatLayoutContext: { isInvalidated: () => true },
+    };
+    const strategy = new table.TableLayoutStrategy(context, column);
+    expect(column.stopAtOverflow).toBe(false);
+    const state = { nodeContext: {}, break: false };
+
+    strategy.startTableRow(state);
+    expect(state.break).toBe(true);
+    expect(column.stopAtOverflow).toBe(true);
+    expect(strategy.inRow).toBe(false);
+  });
+
+  it("collects the cells of a fragment in the order of the rows (Issue #3048)", function () {
+    const context = new table.TableFormattingContext(null, null);
+    const createFragment = () => {
+      const column = {};
+      return { column, pseudoColumn: { getColumn: () => column } };
+    };
+    const [first, second, spanning] = [0, 0, 0].map(createFragment);
+    context.addCellFragment(1000, 0, first);
+    // A row-spanning cell from the previous page
+    context.addCellFragment(998, 1, spanning);
+    context.addCellFragment(1001, 0, second);
+
+    const rowIndices = (rowCount) =>
+      context.getCellFragmentsOfRows(rowCount).map(([rowIndex]) => rowIndex);
+    expect(rowIndices(Infinity)).toEqual([998, 1000, 1001]);
+    expect(rowIndices(1000)).toEqual([998]);
+    expect(context.findRowIndexOfColumn(spanning.column)).toBe(998);
+    expect(context.findRowIndexOfColumn(second.column)).toBe(1001);
+    expect(context.findRowIndexOfColumn(null)).toBeUndefined();
+    expect(context.findRowIndexOfColumn({})).toBeUndefined();
+  });
+
   describe("nested tables in the first layout of a table", function () {
     let nestedTable, strategy, state;
 
@@ -594,6 +633,7 @@ describe("table", function () {
       column.checkOverflowAndSaveEdgeAndBreakPosition = () =>
         column.breakPositions.push(beforeRow);
       column.layoutContext = { processFragmentedBlockEdge: () => {} };
+      column.pageFloatLayoutContext = { isInvalidated: () => false };
       column.lastAfterPosition = "end of the block before the table";
       const state = { nodeContext, lastAfterNodeContext: rowContext };
       strategy.startTableRow(state).get();

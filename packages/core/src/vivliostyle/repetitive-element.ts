@@ -126,6 +126,15 @@ function getContainingPseudoName(node: Node): string | null {
   );
 }
 
+/**
+ * Results for positions, by their source node in the document, as e.g. all
+ * table cells share the source nodes of their template
+ */
+type NodeContextCache = Map<
+  Node,
+  { nodeContext: Vtree.NodeContext; result: boolean }[]
+>;
+
 export class RepetitiveElements
   implements RepetitiveElement.RepetitiveElements
 {
@@ -152,14 +161,8 @@ export class RepetitiveElements
   isHeaderReleased: boolean = false;
   firstContentSourceNode: Element | null = null;
   lastContentSourceNode: Element | null = null;
-  private affectedNodeCache: {
-    nodeContext: Vtree.NodeContext;
-    result: boolean;
-  }[] = [];
-  private afterLastContentNodeCache: {
-    nodeContext: Vtree.NodeContext;
-    result: boolean;
-  }[] = [];
+  private affectedNodeCache: NodeContextCache = new Map();
+  private afterLastContentNodeCache: NodeContextCache = new Map();
   allowInsertRepeatitiveElements: boolean = false;
 
   constructor(
@@ -465,25 +468,29 @@ export class RepetitiveElements
 
   private findResultFromCache(
     nodeContext: Vtree.NodeContext,
-    cache: { nodeContext: Vtree.NodeContext; result: boolean }[],
+    cache: NodeContextCache,
     calculator: (p1: Vtree.NodeContext) => boolean,
   ): boolean {
-    const cacheEntry = cache.filter(
-      (cache) =>
-        cache.nodeContext.sourceNode === nodeContext.sourceNode &&
-        VtreeImpl.isSameShadowContext(
-          cache.nodeContext.shadowContext,
-          nodeContext.shadowContext,
-        ) &&
-        cache.nodeContext.after === nodeContext.after,
-    );
-    if (cacheEntry.length > 0) {
-      return cacheEntry[0].result;
-    } else {
-      const result = calculator(nodeContext);
-      cache.push({ nodeContext, result });
-      return result;
+    const { sourceNode, shadowContext, after } = nodeContext;
+    const key = shadowContext?.owner ?? sourceNode;
+    let entries = cache.get(key);
+    if (!entries) {
+      cache.set(key, (entries = []));
     }
+    let entry = entries.find(
+      (entry) =>
+        entry.nodeContext.sourceNode === sourceNode &&
+        entry.nodeContext.after === after &&
+        VtreeImpl.isSameShadowContext(
+          entry.nodeContext.shadowContext,
+          shadowContext,
+        ),
+    );
+    if (!entry) {
+      entry = { nodeContext, result: calculator(nodeContext) };
+      entries.push(entry);
+    }
+    return entry.result;
   }
 
   private isAfterNodeContextOf(
@@ -507,37 +514,22 @@ export class RepetitiveElements
       }
       sourceNode = shadow.owner;
     }
-    const parentsOfNode: Node[] = [];
-    for (let n: Node | null = node; n; n = n.parentNode) {
-      if (sourceNode === n) {
-        return n === node && sourceNode !== nodeContext.sourceNode
-          ? includeChildren
-          : after;
-      } else {
-        parentsOfNode.push(n);
-      }
+    if (sourceNode === node) {
+      return sourceNode !== nodeContext.sourceNode ? includeChildren : after;
     }
-    for (
-      let currentParent: Node | null = sourceNode;
-      currentParent;
-      currentParent = currentParent.parentNode
-    ) {
-      const index = parentsOfNode.indexOf(currentParent);
-      if (index >= 0) {
-        return includeChildren ? index === 0 : false;
-      } else {
-        for (
-          let current: Element | null = currentParent as Element;
-          current;
-          current = current.previousElementSibling
-        ) {
-          if (parentsOfNode.includes(current)) {
-            return true;
-          }
-        }
-      }
+    const position =
+      node?.compareDocumentPosition(sourceNode) ??
+      Node.DOCUMENT_POSITION_DISCONNECTED;
+    if (position & Node.DOCUMENT_POSITION_DISCONNECTED) {
+      return nodeContext.after;
     }
-    return nodeContext.after;
+    if (position & Node.DOCUMENT_POSITION_CONTAINS) {
+      return after;
+    }
+    if (position & Node.DOCUMENT_POSITION_CONTAINED_BY) {
+      return includeChildren;
+    }
+    return !!(position & Node.DOCUMENT_POSITION_FOLLOWING);
   }
 
   isFirstContentNode(nodeContext: Vtree.NodeContext): boolean {
