@@ -4616,7 +4616,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    */
   private takeOutEmptyBlockAtEnd(nodeContext: Vtree.NodeContext): boolean {
     const isIgnored = (node: Node, { whitespace }: Vtree.NodeContext) =>
-      /^(script|style|template)$/.test((node as Element).localName) ||
+      (node as Element).localName === "script" ||
       VtreeImpl.canIgnore(node, whitespace);
     const isEmptyBlock = (
       nc: Vtree.NodeContext | null,
