@@ -335,6 +335,7 @@ See also: [Properties in CSS Fonts 3](#css-fonts-3-2)
 - [page-break-before](https://www.w3.org/TR/CSS2/page.html#propdef-page-break-before)
 - [page-break-inside](https://www.w3.org/TR/CSS2/page.html#propdef-page-break-inside)
 - [position](https://www.w3.org/TR/CSS2/visuren.html#propdef-position)
+  - Elements with `fixed` are displayed on the page where they occur and repeated on the following pages of the document. They are positioned relative to the page area; use negative insets to place them in the page margins.
 - [quotes](https://www.w3.org/TR/CSS2/generate.html#propdef-quotes)
   - Also supported in `@page` rules and page-margin boxes. See [PR #2290](https://github.com/vivliostyle/vivliostyle.js/pull/2290)
   - `auto` selects the quotation marks based on the language of the parent element, such as 「」 and 『』 in Japanese.

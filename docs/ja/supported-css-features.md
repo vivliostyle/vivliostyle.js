@@ -335,6 +335,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [page-break-before](https://www.w3.org/TR/CSS2/page.html#propdef-page-break-before)
 - [page-break-inside](https://www.w3.org/TR/CSS2/page.html#propdef-page-break-inside)
 - [position](https://www.w3.org/TR/CSS2/visuren.html#propdef-position)
+  - `fixed`の要素は、その要素が現れるページに表示され、文書の以降のページにも繰り返し表示されます。位置の基準はページ領域です。ページの余白に置くには、`top`などに負の値を指定します。
 - [quotes](https://www.w3.org/TR/CSS2/generate.html#propdef-quotes)
   - `@page` ルール内とページマージンボックスでもサポートします。[PR #2290](https://github.com/vivliostyle/vivliostyle.js/pull/2290) を参照
   - `auto` は親要素の言語に応じた引用符を使用します（日本語では「」と『』）。

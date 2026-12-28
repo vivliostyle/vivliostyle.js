@@ -3202,7 +3202,7 @@ export class CounterStore {
         }
         const clonedElem = runningElem.cloneNode(true) as HTMLElement;
         clonedElem.setAttribute("data-viv-running-clone", "");
-        this.fixPageCounterInRunningElement(clonedElem);
+        this.fixPageCounterInCopiedElement(clonedElem);
         clonedElem.style.position = "";
         clonedElem.style.visibility = "";
         return clonedElem;
@@ -3265,7 +3265,7 @@ export class CounterStore {
     return elemList.length ? elemList[elemList.length - 1] : null;
   }
 
-  private fixPageCounterInRunningElement(runningElem: Element): void {
+  fixPageCounterInCopiedElement(runningElem: Element): void {
     const nodes = runningElem.querySelectorAll(`[${PAGE_COUNTER_ATTR}]`);
     for (const node of nodes) {
       const key = node.getAttribute(PAGE_COUNTER_ATTR);

@@ -2193,6 +2193,9 @@ export class PageRulePartitionInstance
       "data-vivliostyle-page-area-container",
       true,
     );
+    // The page area is the containing block of `position: fixed` boxes.
+    // (Issue #563)
+    container.element.style.contain = "layout";
     super.prepareContainer(context, container, page, docFaces, clientLayout);
   }
 }
