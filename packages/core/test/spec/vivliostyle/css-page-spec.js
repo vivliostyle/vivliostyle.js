@@ -318,6 +318,13 @@ describe("css-page", function () {
       expect(evaluate("padding-left", "max(1em, 5px)")).toBe(16);
     });
 
+    it("evaluates floor() and ceil() (Issue #3030)", function () {
+      expect(evaluate("margin-left", "calc(1em * floor(100px / 1em))")).toBe(
+        96,
+      );
+      expect(evaluate("margin-left", "calc(1px * CEIL(9.5))")).toBe(10);
+    });
+
     it("ignores a calculated page size of zero or less", function () {
       for (const text of ["-16px 300px", "300px 0px"]) {
         const { width, height } = module.resolvePageSizeAndBleed({

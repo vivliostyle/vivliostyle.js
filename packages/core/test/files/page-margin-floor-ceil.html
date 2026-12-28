@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>floor() and ceil() in page margins (Issue #3030)</title>
+    <style>
+      :root {
+        font: 16px/28px sans-serif;
+      }
+      @page {
+        size: 400px 300px;
+        margin: 30px;
+        margin-left: calc(1px * floor(30.5));
+        @top-left {
+          content: "Header";
+          margin-left: calc(
+            100pvw - 60px - 1rlh * floor((100pvw - 60px) / 1rlh) +
+              (1rlh - 1rem) / 2
+          );
+        }
+        @bottom-left {
+          content: "Footer";
+          margin-left: calc(1px * ceil(9.5));
+        }
+      }
+      body {
+        margin: 0;
+      }
+      p {
+        margin: 0;
+        padding-left: 10px;
+        background: linear-gradient(to right, skyblue 10px, lightyellow 10px);
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The header and the footer should start at the same position as this text,
+      10px to the right of the page area.
+    </p>
+  </body>
+</html>
