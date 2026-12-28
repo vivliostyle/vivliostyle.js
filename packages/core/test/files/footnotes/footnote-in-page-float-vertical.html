@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Footnote in a page float in vertical writing (Issue #2965)</title>
+    <style>
+      @page {
+        size: 300px 320px;
+        margin: 28px 18px;
+        border: 2px solid gray;
+      }
+      html {
+        writing-mode: vertical-rl;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .figure {
+        float: block-start;
+        float-reference: column;
+        background: lightblue;
+      }
+      .fn {
+        float: footnote;
+        font-size: 12px;
+        line-height: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The text on the next page ends before the footnote.<br />
+      <br /><br /><br /><br /><br /><br /><br /><br /><br />Line 12
+    </p>
+    <div class="figure">
+      Page float<span class="fn">Footnote in the page float</span><br />
+      <br />Last line of the page float
+    </div>
+    <p>
+      Line 1<br />Line 2<br />Line 3<br />Line 4<br />Line 5<br />Line 6<br />Line
+      7<br />Line 8<br />Line 9<br />Line 10<br />Line 11<br />Line 12<br />Line 13
+    </p>
+  </body>
+</html>

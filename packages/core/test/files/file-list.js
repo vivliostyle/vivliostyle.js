@@ -3479,6 +3479,10 @@ module.exports = [
           "Default white-space-trim and wrap-before on footnote calls (Issue #2396, #2397)",
       },
       {
+        file: "footnotes/footnote-in-page-float-vertical.html",
+        title: "Footnote in a page float in vertical writing (Issue #2965)",
+      },
+      {
         file: "footnotes/footnote-text-before-forced-break.html",
         title:
           "Text with a footnote before a forced break in the same element (Issue #2961)",
