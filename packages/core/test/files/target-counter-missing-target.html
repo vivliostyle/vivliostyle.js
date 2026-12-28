@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Table of contents with a link to a missing target</title>
+    <style>
+      @page {
+        size: 320px 240px;
+        margin: 20px;
+        @bottom-center {
+          content: counter(page);
+        }
+      }
+      html {
+        font: 14px/20px sans-serif;
+      }
+      nav a::after {
+        content: leader(dotted) target-counter(attr(href), page);
+      }
+      nav p {
+        margin: 0;
+      }
+      h2 {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <p>Page numbers 2, 3, "??" (missing target), 4 and 3</p>
+      <p><a href="#one">One</a></p>
+      <p><a href="#two">Two</a></p>
+      <p><a href="#missing">Missing</a></p>
+      <p><a href="#three">Three</a></p>
+      <p><a href="#in-two">In section two</a></p>
+    </nav>
+    <h2 id="one">One</h2>
+    <p>Text</p>
+    <h2 id="two">Two</h2>
+    <p id="in-two">Text</p>
+    <h2 id="three">Three</h2>
+    <p>Text</p>
+  </body>
+</html>
