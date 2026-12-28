@@ -55,6 +55,7 @@ import {
 import * as Logging from "./logging";
 import * as Net from "./net";
 import * as PageFloats from "./page-floats";
+import * as PageType from "./page-type";
 import * as CssPage from "./css-page";
 import * as Plugin from "./plugin";
 import * as PseudoElement from "./pseudo-element";
@@ -1251,29 +1252,12 @@ export class StyleInstance
     return this.isForcedPageBreakValue(resolvedBreakValue);
   }
 
-  private getExplicitPageType(style: CssCascade.ElementStyle): string | null {
-    const pageValue = CssCascade.getProp(style, "page");
-    // `page` is non-inherited; defaulting values and `auto` do not establish a
-    // named page group and must not keep a stale named page alive.
-    if (!pageValue || Css.isDefaultingValue(pageValue.value)) {
-      return null;
-    }
-    const pageType = pageValue.evaluate(this, "page").toString();
-    if (!pageType || pageType.toLowerCase() === "auto") {
-      return null;
-    }
-    return pageType;
-  }
-
   private getPageGroupPageType(element: Element): string | null {
     if (this.isInlineLevelElement(element)) {
       return null;
     }
     const style = this.styler.getStyle(element, false);
-    if (!style) {
-      return null;
-    }
-    return this.getExplicitPageType(style);
+    return PageType.getExplicitPageType(style, this);
   }
 
   getPageStartPageType(
@@ -1350,38 +1334,17 @@ export class StyleInstance
   }
 
   private getEffectiveFirstPageType(element: Element | null): string | null {
-    let currentElement = element;
-    let effectivePageType = currentElement
-      ? this.getPageGroupPageType(currentElement)
-      : null;
-    while (currentElement) {
-      const child = this.getFirstInFlowChildElement(currentElement);
-      if (!child) {
-        return effectivePageType;
-      }
-      const childPageType = this.getPageGroupPageType(child);
-      if (childPageType) {
-        effectivePageType = childPageType;
-      }
-      currentElement = child;
-    }
-    return effectivePageType;
+    return (
+      element &&
+      this.getPageGroupPageType(this.getEffectivePageGroupStartElement(element))
+    );
   }
 
   private getEffectivePageGroupStartElement(startElement: Element): Element {
-    let effectiveStartElement = startElement;
-    let currentElement: Element | null = startElement;
-    while (currentElement) {
-      const child = this.getFirstInFlowChildElement(currentElement);
-      if (!child) {
-        return effectiveStartElement;
-      }
-      if (this.getPageGroupPageType(child)) {
-        effectiveStartElement = child;
-      }
-      currentElement = child;
-    }
-    return effectiveStartElement;
+    return (
+      PageType.getStartPageTypeElement(startElement, this.styler, this) ??
+      startElement
+    );
   }
 
   /**
@@ -1451,7 +1414,7 @@ export class StyleInstance
       return false;
     }
 
-    const previousPageType = this.getExplicitPageType(previousStyle);
+    const previousPageType = PageType.getExplicitPageType(previousStyle, this);
     return previousPageType !== pageType;
   }
 
@@ -1642,29 +1605,7 @@ export class StyleInstance
   }
 
   private getFirstInFlowChildElement(root: Element): Element | null {
-    let child = root.firstChild;
-    while (child) {
-      if (child.nodeType === Node.TEXT_NODE) {
-        if (!Vtree.canIgnore(child)) {
-          return null;
-        }
-        child = child.nextSibling;
-        continue;
-      }
-      if (child.nodeType !== Node.ELEMENT_NODE) {
-        child = child.nextSibling;
-        continue;
-      }
-      const element = child as Element;
-      if (this.isNormalFlowElement(element)) {
-        if (this.isInlineLevelElement(element)) {
-          return null;
-        }
-        return element;
-      }
-      child = child.nextSibling;
-    }
-    return null;
+    return PageType.getFirstInFlowChildElement(root, this.styler, this);
   }
 
   private isPageBoundaryCandidateElement(element: Element): boolean {
@@ -1675,37 +1616,7 @@ export class StyleInstance
 
   private isNormalFlowElement(element: Element): boolean {
     const style = this.styler.getStyle(element, false);
-    const display = this.getDisplayValue(element);
-    if (display === Css.ident.none) {
-      return false;
-    }
-    if (display.toString() === "contents") {
-      // `position` and `float` have no effect without a box.
-      return true;
-    }
-    const positionVal = (
-      style?.["position"] as CssCascade.CascadeValue
-    )?.evaluate(this.styler.context, "position");
-    const position =
-      positionVal && !Css.isDefaultingValue(positionVal)
-        ? positionVal
-        : Css.ident.static;
-    if (
-      Display.isRunning(position) ||
-      Display.isAbsolutelyPositioned(position)
-    ) {
-      return false;
-    }
-    const floatVal = (style?.["float"] as CssCascade.CascadeValue)?.evaluate(
-      this.styler.context,
-      "float",
-    );
-    const float =
-      floatVal && !Css.isDefaultingValue(floatVal) ? floatVal : Css.ident.none;
-    if (float !== Css.ident.none) {
-      return false;
-    }
-    return true;
+    return !!PageType.getNormalFlowDisplay(style, this);
   }
 
   private isInlineLevelElement(element: Element): boolean {

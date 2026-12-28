@@ -1578,6 +1578,10 @@ module.exports = [
           "Page names in wrappers, out-of-flow boxes, and inline-blocks (Issue #2684)",
       },
       {
+        file: "named-pages/page-name-in-flex.html",
+        title: "Page names in flex containers (Issue #2975)",
+      },
+      {
         file: "named-pages/page-rule-override-first-page.html",
         title: "@page override on first page (Issue #2002)",
       },
