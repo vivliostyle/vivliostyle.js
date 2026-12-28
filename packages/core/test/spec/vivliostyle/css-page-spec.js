@@ -26,6 +26,7 @@ import {
   PageBoxInstance,
   RootPageBox,
 } from "../../../src/vivliostyle/page-master";
+import * as adapt_task from "../../../src/vivliostyle/task";
 
 describe("css-page", function () {
   var module = vivliostyle_css_page;
@@ -582,11 +583,15 @@ describe("css-page", function () {
         scope,
         () => new adapt_cssparse.ParserHandler(scope),
       );
-      return dispatchHandler.delegateTo(
+      return delegatePageRule(dispatchHandler);
+    }
+
+    function delegatePageRule(owner) {
+      return owner.delegateTo(
         (delegation) =>
           new vivliostyle_css_page.PageParserHandler(
-            scope,
-            dispatchHandler,
+            owner.scope,
+            owner,
             null,
             null,
             pageProps,
@@ -600,26 +605,39 @@ describe("css-page", function () {
       handler = createHandler();
     });
 
-    it("does not handle the rule after an invalid page selector (Issue #2631)", function () {
+    it("does not handle the rules around an invalid @page rule (Issue #2631)", function (done) {
       const { owner } = handler;
-      const outer = handler.delegation.outer;
-      handler.startPageRule();
-      owner.pseudoclassSelector("foo", null);
-      owner.startRuleBody();
-      owner.endRule();
-      expect(owner.slave).toBe(outer);
-
-      handler = createHandler();
-      handler.startPageRule();
-      handler.owner.tagSelector(null, null);
-      handler.owner.startRuleBody();
-      handler.owner.endRule();
-      expect(handler.owner.slave).toBe(handler.delegation.outer);
-
-      handler = createHandler();
-      handler.startPageRule();
-      handler.owner.error("E_CSS_SYNTAX", null);
-      expect(handler.owner.slave).toBe(handler.delegation.outer);
+      const outer = owner.initialSlave;
+      const properties = [];
+      owner.takeBack(handler.delegation);
+      outer.startPageRule = () => delegatePageRule(owner).startPageRule();
+      outer.property = (name) => properties.push(name);
+      spyOn(owner, "errorMsg");
+      const invalidPageRules = [
+        "@page :foo { margin: 0 }",
+        "@page * { margin: 0 }",
+        "@page # { margin: 0 }",
+        "@page , { margin: 0 }",
+        "@page :foo, { margin: 0 }",
+        "@page *, { margin: 0 }",
+        "@page;",
+        "@page #;",
+        "@page :foo;",
+      ];
+      const css = invalidPageRules.map((rule, i) => `p { a${i}: 0 } ${rule}`);
+      adapt_task.start(() => {
+        adapt_cssparse
+          .parseStylesheetFromText(`${css.join(" ")} p { b: 0 }`, owner)
+          .then(() => {
+            expect(properties).toEqual([
+              ...invalidPageRules.map((_, i) => `a${i}`),
+              "b",
+            ]);
+            expect(owner.slave).toBe(outer);
+            done();
+          });
+        return adapt_task.newResult(true);
+      });
     });
 
     it("'bleed' and 'marks' specified in @page rule without page selectors are effective", function () {

@@ -156,6 +156,9 @@ export class ParserHandler implements CssTokenizer.TokenizerHandler {
 
   startPageRule(): void {}
 
+  /** Called after a `@page` rule that was skipped because of a syntax error */
+  cancelPageRule(): void {}
+
   startPageMarginBoxRule(name: string): void {}
 
   startWhenRule(expr: Css.Expr): void {}
@@ -254,13 +257,14 @@ export class DispatchParserHandler<
 
   readonly initialSlave: T;
   slave: ParserHandler;
+  private pageRuleOuter: ParserHandler;
 
   constructor(
     scope: Exprs.LexicalScope,
     makeSlave: (owner: DispatchParserHandler) => T,
   ) {
     super(scope);
-    this.initialSlave = this.slave = makeSlave(this);
+    this.initialSlave = this.slave = this.pageRuleOuter = makeSlave(this);
   }
 
   delegateTo<S extends ParserHandler>(
@@ -401,7 +405,12 @@ export class DispatchParserHandler<
   }
 
   override startPageRule(): void {
+    this.pageRuleOuter = this.slave;
     this.slave.startPageRule();
+  }
+
+  override cancelPageRule(): void {
+    this.slave = this.pageRuleOuter;
   }
 
   override startPageMarginBoxRule(name: string): void {
@@ -1631,6 +1640,17 @@ export class Parser {
 
     for (; count > 0; --count) {
       token = tokenizer.token();
+
+      if (this.pageRule && !parsingFunctionParam) {
+        // A syntax error in the page selector (Issue #2631)
+        if (this.actions === actionsErrorSelector) {
+          // An at-rule can end with a semicolon.
+          this.actions = actionsError;
+        } else if (this.actions === actionsBase) {
+          this.pageRule = false;
+          handler.cancelPageRule();
+        }
+      }
 
       // For relational pseudo-class `:has()` support: capture raw selector text
       // so matching can be delegated to querySelector later.
@@ -3235,10 +3255,6 @@ export class Parser {
               this.actions = actionsError;
             } else if (this.inStyleDeclaration) {
               this.actions = actionsErrorDecl;
-            } else if (this.pageRule) {
-              // An invalid `@page` can end with a semicolon (Issue #2631)
-              this.pageRule = false;
-              this.actions = actionsError;
             } else {
               this.actions = actionsErrorSelector;
             }

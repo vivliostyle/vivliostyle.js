@@ -24,7 +24,6 @@ import * as Css from "./css";
 import * as CssCascade from "./css-cascade";
 import * as CssLogicalUtil from "./css-logical-util";
 import * as CssParser from "./css-parser";
-import * as CssTokenizer from "./css-tokenizer";
 import * as CssValidator from "./css-validator";
 import * as Exprs from "./exprs";
 import { markFixedBackground } from "./fixed-background";
@@ -3535,13 +3534,12 @@ export class PageParserHandler
     this.startSelectorRule();
   }
 
-  override error(mnemonics: string, token: CssTokenizer.Token | null): void {
-    const inSelector = this.state === CssCascade.ParseState.SELECTOR;
-    super.error(mnemonics, token);
-    if (inSelector) {
-      // The rule is skipped, and the next rule is not a page rule (Issue #2631)
+  override reportAndSkip(message: string): void {
+    if (this.state === CssCascade.ParseState.SELECTOR) {
+      // The rule after the skipped one is not a page rule (Issue #2631)
       this.endDelegation();
     }
+    super.reportAndSkip(message);
   }
 
   override tagSelector(ns: string | null, name: string | null): void {
