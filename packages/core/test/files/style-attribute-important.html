@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>!important in the style attribute</title>
+    <style>
+      @layer base {
+        .layer {
+          color: red !important;
+        }
+      }
+      p,
+      #id {
+        color: red !important;
+        margin-block: 0 !important;
+      }
+      .normal {
+        color: green !important;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 style="font-size: 1em">All paragraphs should be green.</h1>
+    <p style="color: green !important">!important in the style attribute</p>
+    <p id="id" style="color: green !important">
+      !important in the style attribute, and a rule with an ID
+    </p>
+    <p class="layer" style="color: green !important">
+      !important in the style attribute, and a rule in a layer
+    </p>
+    <p class="normal" style="color: red">
+      !important only in the style sheet
+    </p>
+  </body>
+</html>

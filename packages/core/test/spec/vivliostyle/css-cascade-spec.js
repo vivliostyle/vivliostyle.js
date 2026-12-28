@@ -4340,6 +4340,41 @@ describe("css-cascade", function () {
       expect(resolved(style)).toBe(green);
     });
 
+    it("prefers the style attribute to style sheets of the same importance (Issue #3015)", function () {
+      const value = (priority) => new adapt_csscasc.CascadeValue(red, priority);
+      for (const [higher, lower] of [
+        [
+          adapt_cssparse.SPECIFICITY_STYLE,
+          adapt_cssparse.SPECIFICITY_AUTHOR + 0x10000,
+        ],
+        [
+          adapt_cssparse.SPECIFICITY_STYLE_IMPORTANT,
+          adapt_cssparse.SPECIFICITY_AUTHOR_IMPORTANT + 0x10000,
+        ],
+        [
+          adapt_cssparse.SPECIFICITY_AUTHOR_IMPORTANT,
+          adapt_cssparse.SPECIFICITY_STYLE,
+        ],
+      ]) {
+        expect(
+          adapt_csscasc.comparePriority(value(higher), value(lower)),
+        ).toBeGreaterThan(0);
+      }
+    });
+
+    it("rolls an important revert-layer in the style attribute back to the style sheets", function () {
+      const style = {};
+      declare(style, red, adapt_cssparse.SPECIFICITY_STYLE);
+      declare(style, green, adapt_cssparse.SPECIFICITY_AUTHOR_IMPORTANT);
+      declare(
+        style,
+        adapt_css.ident.revert_layer,
+        adapt_cssparse.SPECIFICITY_STYLE_IMPORTANT,
+      );
+
+      expect(resolved(style)).toBe(green);
+    });
+
     it("rolls a user declaration back past the author origin", function () {
       var style = {};
       declare(style, green, adapt_cssparse.SPECIFICITY_USER_AGENT);

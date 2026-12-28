@@ -49,14 +49,14 @@ export const SPECIFICITY_AUTHOR: number = 0x2000000;
 export const SPECIFICITY_STYLE: number = 0x3000000;
 
 /**
- * Style attribute base specificity when !important is used.
- */
-export const SPECIFICITY_STYLE_IMPORTANT: number = 0x4000000;
-
-/**
  * Author stylesheet base specificity when !important is used.
  */
-export const SPECIFICITY_AUTHOR_IMPORTANT: number = 0x5000000;
+export const SPECIFICITY_AUTHOR_IMPORTANT: number = 0x4000000;
+
+/**
+ * Style attribute base specificity when !important is used.
+ */
+export const SPECIFICITY_STYLE_IMPORTANT: number = 0x5000000;
 
 /**
  * User stylesheet base specificity when !important is used.

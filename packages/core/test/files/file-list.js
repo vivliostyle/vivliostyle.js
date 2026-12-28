@@ -454,6 +454,10 @@ module.exports = [
         title: "Cascade layers in conditional rules (Issue #2812)",
       },
       {
+        file: "style-attribute-important.html",
+        title: "!important in the style attribute (Issue #3015)",
+      },
+      {
         file: "cascade-layers-counter-style.html",
         title: "Cascade layers with @counter-style (Issue #2110)",
       },
