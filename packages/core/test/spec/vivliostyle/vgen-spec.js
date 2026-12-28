@@ -1757,6 +1757,8 @@ describe("vgen", function () {
       expect(getFlexBreaks({})).toBe(null);
       expect(getFlexBreaks({ "flex-direction": "inherit" })).toBe(null);
       expect(getFlexBreaks({ ...column, "flex-wrap": "wrap" })).toBe(null);
+      expect(getFlexBreaks({ ...column, height: "inherit" })).toBe(null);
+      expect(getFlexBreaks({ ...column, width: "inherit" })).toBe("items");
       expect(getFlexBreaks(column, { display: "contents" })).toBe(null);
       expect(getFlexBreaks(column, { order: "1" })).toBe(null);
       expect(getFlexBreaks(column, {}, { order: "1" })).toBe(null);

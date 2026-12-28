@@ -1557,6 +1557,8 @@ export class ViewFactory
     );
     if (
       !(isColumn || (/^row(-reverse)?$/.test(direction) && wrap === "wrap")) ||
+      computedStyle[nodeContext.vertical ? "width" : "height"] ===
+        Css.ident.inherit ||
       // An orthogonal flow
       (nodeContext.parent &&
         nodeContext.parent.vertical !== nodeContext.vertical) ||
@@ -3633,8 +3635,14 @@ export class ViewFactory
       });
       return frame.result();
     }
-    if (nodeContext.parent?.flexBreaks && element.localName !== "br") {
+    const isFlexItem =
+      nodeContext.parent?.flexBreaks && element.localName !== "br";
+    if (isFlexItem) {
       // Page breaks are possible before and after flex items.
+      if (!display || Display.isInlineLevel(display)) {
+        // The page names of inline elements are ignored (see page-type.ts).
+        delete computedStyle["page"];
+      }
       display = Display.blockify(display as Css.Ident);
       if (element.localName !== "math") {
         // The browser gives math elements `display: block math`.
@@ -3933,8 +3941,9 @@ export class ViewFactory
         position === Css.ident.absolute && !!nodeContext.parent?.inline;
       nodeContext.inline =
         (!floating && !display) ||
-        Display.isInlineLevel(display) ||
-        Display.isRubyInternalDisplay(display) ||
+        (!isFlexItem &&
+          (Display.isInlineLevel(display) ||
+            Display.isRubyInternalDisplay(display))) ||
         isAbsolutelyPositionedInInline;
       nodeContext.display = display ? display.toString() : "inline";
       nodeContext.floatSide = floating ? floatSideName : null;
