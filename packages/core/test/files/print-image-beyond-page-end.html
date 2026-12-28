@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Images extending beyond the page end in PDF output</title>
+    <style>
+      @page {
+        size: 300px 200px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      img {
+        display: block;
+        width: 100px;
+        height: 260px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Print this to PDF. The next page has a green box that is cut off at the
+      page end, as on the screen.
+    </p>
+    <img
+      alt=""
+      src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 26'><rect width='10' height='26' fill='green'/></svg>"
+    />
+    <p>Page 3</p>
+  </body>
+</html>

@@ -2494,6 +2494,11 @@ module.exports = [
         file: "print_media/styles-in-body.html",
         title: "Style elements in the body elements (PR #78)",
       },
+      {
+        file: "print-image-beyond-page-end.html",
+        title:
+          "Images extending beyond the page end in PDF output (Issue #3025)",
+      },
     ],
   },
   {

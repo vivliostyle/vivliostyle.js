@@ -211,6 +211,12 @@ export const VivliostyleViewportCss = `
     height: auto !important;
   }
 
+  /* The browser must not divide the contents of the pages: it would move an
+     image that extends beyond the page end to the next sheet (Issue #3025) */
+  [data-vivliostyle-bleed-box] {
+    contain: size;
+  }
+
   [data-vivliostyle-spread-container] {
     --viv-outputScale: 1 !important;
     --viv-devicePixelRatio: 1 !important;
