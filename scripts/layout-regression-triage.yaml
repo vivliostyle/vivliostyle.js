@@ -4872,8 +4872,8 @@
   file: footnotes/footnote-in-cell-cross-reference.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2956 (Issue #2954)"
-  approvedViewer: https://vivliostyle-git-fix-deferred-footnote-in-cell-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2956 (Issue #2954), improved by PR #2958 (Issue #2955): no separator without a footnote"
+  approvedViewer: https://vivliostyle-git-fix-empty-footnote-area-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-cell-cross-reference.html&zoom=1&spread=false
