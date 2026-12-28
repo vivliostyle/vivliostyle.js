@@ -2,11 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>inherit in table cells (Issue #3003)</title>
+    <title>inherit in table cells, floats, footnotes and running elements (Issue #3003)</title>
     <style>
       @page {
         size: 300px 300px;
-        margin: 20px;
+        margin: 40px 20px 20px;
+        @top-center {
+          content: element(header);
+          width: 100%;
+        }
       }
       html {
         box-sizing: border-box;
@@ -33,6 +37,23 @@
         padding: 5px;
         background: linear-gradient(to right, yellow, lightgreen);
       }
+      .header {
+        position: running(header);
+        border: 1px solid blue;
+      }
+      .page-float {
+        float: block-end;
+        float-reference: page;
+      }
+      .footnote {
+        float: footnote;
+      }
+      .half {
+        float: left;
+        width: 50%;
+        padding: 0 20px;
+        background: lightblue;
+      }
       .full {
         width: 100%;
         padding: 0 20px;
@@ -46,6 +67,7 @@
     </style>
   </head>
   <body>
+    <div class="header"><p class="full">The orange box fits into the header.</p></div>
     <table>
       <tr>
         <td>
@@ -67,5 +89,11 @@
         </td>
       </tr>
     </table>
+    <p class="half">Two floats</p>
+    <p class="half">side by side</p>
+    <p class="full page-float">Page float as wide as the page area</p>
+    <p>
+      Text with a footnote<span class="footnote full">This is as wide as the page area.</span>
+    </p>
   </body>
 </html>

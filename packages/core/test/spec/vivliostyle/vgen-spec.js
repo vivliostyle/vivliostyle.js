@@ -2146,42 +2146,79 @@ describe("vgen", function () {
     });
   });
 
-  describe("inheritFromTableCell", function () {
-    it("takes the values of the cell instead of the generated box (Issue #3003)", function () {
-      const { inherit } = Css.ident;
-      const root = document.createElement("div");
-      root.innerHTML = `<div style="box-sizing: border-box">
-        <div style="box-sizing: inherit; border-top-style: solid">
-          <div class="-vivliostyle-table-cell-column">
-            <div class="-vivliostyle-table-cell-container"></div>
-          </div>
-        </div>
-      </div>`;
-      const box = root.querySelector(".-vivliostyle-table-cell-container");
-      const getStyle = () => ({
-        "box-sizing": inherit,
-        "border-top-style": inherit,
-        "border-left-style": inherit,
-        "border-right-style": Css.ident.none,
-        display: inherit,
-        color: inherit,
+  describe("inheritFromSource (Issue #3003)", function () {
+    const { inherit, initial, fixed } = Css.ident;
+    const root = document.createElement("div");
+    root.innerHTML = "<div><div><p></p></div></div>";
+    const p = root.querySelector("p");
+    const cascValue = (value) => new CssCascade.CascadeValue(value, 0);
+    const styles = new Map([
+      [root, { "box-sizing": cascValue(Css.getName("border-box")) }],
+      [root.firstChild, { "box-sizing": cascValue(inherit) }],
+      [
+        p.parentNode,
+        {
+          "box-sizing": cascValue(inherit),
+          "border-top-style": cascValue(Css.getName("solid")),
+        },
+      ],
+    ]);
+    const styler = { getStyle: (element) => styles.get(element) };
+    const getStyle = (props) => ({
+      "box-sizing": inherit,
+      "border-top-style": inherit,
+      "border-left-style": inherit,
+      "border-right-style": Css.ident.none,
+      display: inherit,
+      color: inherit,
+      ...props,
+    });
+    const getResult = (nodeContext, props) => {
+      const style = getStyle(props);
+      Vgen.inheritFromSource(
+        style,
+        { sourceNode: p, shadowContext: null, ...nodeContext },
+        styler,
+        null,
+      );
+      return style;
+    };
+    const resolved = getStyle({
+      "box-sizing": Css.getName("border-box"),
+      "border-top-style": Css.getName("solid"),
+      "border-left-style": initial,
+    });
+    const viewNode = document.createElement("div");
+    const parent = { viewNode };
+
+    it("resolves inherit for elements with another parent in the view", function () {
+      const cellBox = document.createElement("div");
+      cellBox.className = "-vivliostyle-table-cell-container";
+      expect(getResult({ parent: { viewNode: cellBox } })).toEqual(resolved);
+      expect(getResult({ parent: null })).toEqual(resolved);
+      expect(getResult({ parent, floatSide: "left" })).toEqual(resolved);
+      expect(getResult({ parent }, { position: fixed })).toEqual({
+        ...resolved,
+        position: fixed,
       });
+    });
 
-      const style = getStyle();
-      Vgen.inheritFromTableCell(style, box);
-      expect(style["box-sizing"].toString()).toBe("border-box");
-      expect(style["border-top-style"].toString()).toBe("solid");
-      expect(style["border-left-style"]).toBe(inherit);
-      expect(style["border-right-style"]).toBe(Css.ident.none);
-      expect(style["display"]).toBe(inherit);
-      expect(style["color"]).toBe(inherit);
+    it("takes the values of the owner of a shadow tree", function () {
+      const shadowRoot = document.createElement("div");
+      const sourceNode = shadowRoot.appendChild(document.createElement("span"));
+      const shadowContext = {
+        root: shadowRoot,
+        owner: p.parentNode,
+        parentShadow: null,
+        styler: { getStyle: () => ({}) },
+      };
+      expect(getResult({ parent: null, sourceNode, shadowContext })).toEqual(
+        resolved,
+      );
+    });
 
-      // Other elements inherit from their parent in the browser.
-      const style2 = getStyle();
-      Vgen.inheritFromTableCell(style2, box.closest("[style*=border]"));
-      expect(style2).toEqual(getStyle());
-      Vgen.inheritFromTableCell(style2, null);
-      expect(style2).toEqual(getStyle());
+    it("leaves other elements to the browser", function () {
+      expect(getResult({ parent })).toEqual(getStyle());
     });
   });
 

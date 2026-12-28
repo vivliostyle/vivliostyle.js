@@ -1498,8 +1498,6 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     }
     const pseudoColumnContainer =
       cellViewNode.ownerDocument.createElement("div");
-    // For inheritFromTableCell()
-    pseudoColumnContainer.className = "-vivliostyle-table-cell-column";
     cellViewNode.appendChild(pseudoColumnContainer);
     const cellFragment = new TableCellFragment(
       this.column,

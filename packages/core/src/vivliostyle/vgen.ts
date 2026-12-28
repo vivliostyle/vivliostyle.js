@@ -973,38 +973,56 @@ function giveWayToFirstLetter(
 }
 
 /**
- * Resolve `inherit` in the style of a child of the boxes generated in a table
- * cell, which have none of the values of the cell. (Issue #3003)
+ * Resolve `inherit` of properties that are not inherited by default, from the
+ * parent in the source. This is only for elements whose parent in the view is
+ * another one: floats, which can get a wrapper, running elements, elements in
+ * the generated boxes of a table, and roots, e.g. page floats and footnotes.
+ * (Issue #3003)
  */
-export function inheritFromTableCell(
+export function inheritFromSource(
   computedStyle: { [key: string]: Css.Val },
-  viewParent: Element | null,
+  nodeContext: Vtree.NodeContext,
+  mainStyler: CssStyler.AbstractStyler,
+  context: Exprs.Context,
 ): void {
-  const isGenerated = (element: Element) =>
-    /^-vivliostyle-table-/.test(element.className);
-  if (!viewParent || !isGenerated(viewParent)) {
+  if (
+    nodeContext.parent &&
+    !nodeContext.floatSide &&
+    computedStyle["position"] !== Css.ident.fixed && // also running elements
+    !/^-vivliostyle-table-/.test(
+      (nodeContext.parent.viewNode as Element)?.className,
+    )
+  ) {
     return;
   }
+  const { inherit, initial } = Css.ident;
   for (const name in computedStyle) {
     if (
-      computedStyle[name] !== Css.ident.inherit ||
-      CssCascade.isInherited(name) ||
-      name === "display" // Another table cell would not be laid out as such.
+      name === "display" || // Another table cell would not be laid out as such.
+      CssCascade.isInherited(name)
     ) {
       continue;
     }
-    let value = "inherit";
-    for (
-      let element: Element | null = viewParent;
-      element && value === "inherit";
-      element = element.parentElement
-    ) {
-      if (!isGenerated(element)) {
-        value = (element as HTMLElement).style.getPropertyValue(name);
+    let node: Node | null = nodeContext.sourceNode;
+    let shadow = nodeContext.shadowContext;
+    while (node && computedStyle[name] === inherit) {
+      if (shadow?.root === node) {
+        node = shadow.owner;
+        shadow = shadow.parentShadow;
+      } else {
+        node = node.parentNode;
       }
-    }
-    if (value && value !== "inherit") {
-      computedStyle[name] = new Css.AnyToken(value);
+      if (shadow?.root !== node || !node) {
+        const styler = (shadow?.styler ??
+          mainStyler) as CssStyler.AbstractStyler;
+        computedStyle[name] =
+          (node?.nodeType === 1 &&
+            CssCascade.getProp(
+              styler.getStyle(node as Element, false),
+              name,
+            )?.evaluate(context, name)) ||
+          initial;
+      }
     }
   }
 }
@@ -4736,9 +4754,11 @@ export class ViewFactory
 
         makeScrollContainerDivisible(nodeContext, computedStyle);
         this.preprocessElementStyle(nodeContext, computedStyle);
-        inheritFromTableCell(
+        inheritFromSource(
           computedStyle,
-          nodeContext.parent?.viewNode as Element | null,
+          nodeContext,
+          this.styler,
+          this.context,
         );
         // The relative lengths of the moved marker, e.g., `font-size: 0.8em`,
         // are relative to the list item
