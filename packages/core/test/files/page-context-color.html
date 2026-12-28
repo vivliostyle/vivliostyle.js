@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Color of the page context</title>
+    <style>
+      @page {
+        size: 400px 260px;
+        margin: 40px;
+        border: 8px solid;
+        padding: 10px;
+        color: green;
+        @top-center {
+          content: "Page " counter(page);
+        }
+      }
+      @page currentcolor {
+        color: blue;
+        border-color: currentcolor transparent;
+        outline: 2px dashed;
+        outline-offset: 4px;
+        background: linear-gradient(currentcolor, white 10px);
+      }
+      @page other {
+        border-left-color: orange;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      div + div {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <div>The border and the page number are green. This text is black.</div>
+    <div style="page: currentcolor">
+      The top and bottom border, the dashed outline, the page number and the
+      gradient at the top of the page are blue. This text is black.
+    </div>
+    <div style="page: other">
+      The border is green, on the left side orange. This text is black.
+    </div>
+  </body>
+</html>

@@ -922,6 +922,62 @@ export const marginBoxesKey: string = "_marginBoxes";
  */
 export const footnoteAreaKey: string = "_footnoteArea";
 
+class CurrentColorFilter extends Css.FilterVisitor {
+  constructor(private readonly color: Css.Val) {
+    super();
+  }
+
+  override visitIdent(ident: Css.Ident): Css.Val {
+    return CssCascade.hasKeywordName(ident, "currentcolor")
+      ? this.color
+      : ident;
+  }
+}
+
+/**
+ * Replace `currentcolor`, also as the initial color of the borders and the
+ * outline, with the `color` of the page context. The elements of the page
+ * cannot have this `color`, because the content of the document would inherit
+ * it. (Issue #2973)
+ */
+export function resolveCurrentColor(
+  style: CssCascade.ElementStyle,
+): CssCascade.ElementStyle {
+  const color = style["color"];
+  if (
+    !(color instanceof CssCascade.CascadeValue) ||
+    Css.isDefaultingValue(color.value) ||
+    CssCascade.hasKeywordName(color.value, "currentcolor") ||
+    // A value with var() can be invalid
+    !CSS.supports("color", `${color.value}`)
+  ) {
+    return style;
+  }
+  const filter = new CurrentColorFilter(color.value);
+  if (color.value.visit(filter) !== color.value) {
+    // `currentcolor` in the color itself, e.g., in color-mix()
+    return style;
+  }
+  const result = { ...style };
+  for (const name in style) {
+    const value = style[name];
+    if (value instanceof CssCascade.CascadeValue) {
+      result[name] = value.filterValue(filter);
+    }
+  }
+  for (const name in propertiesAppliedToPartition) {
+    if (name.endsWith("-color")) {
+      const value = style[name] as CssCascade.CascadeValue | undefined;
+      if (!value) {
+        result[name] = new CssCascade.CascadeValue(color.value, 0);
+      } else if (Css.isDefaultingValue(value.value)) {
+        result[name] = value.withValue(color.value);
+      }
+    }
+  }
+  return result;
+}
+
 /**
  * Represent a page master generated for `@page` rules
  * @param style Cascaded style for `@page` rules
@@ -936,14 +992,16 @@ export class PageRuleMaster extends PageMaster.PageMaster<PageRuleMasterInstance
   ) {
     super(scope, null, pageRuleMasterPseudoName, [], parent, null, 0);
     const pageSize = resolvePageSizeAndBleed(style as any);
+    const pageBoxStyle = resolveCurrentColor(style);
     this.pageRulePartition = new PageRulePartition(
       this.scope,
       this,
-      style,
+      pageBoxStyle,
       pageSize,
     );
+    // The margin boxes can have another `color`
     this.createPageMarginBoxes(style);
-    this.applySpecified(style, pageSize);
+    this.applySpecified(pageBoxStyle, pageSize);
   }
 
   /**
