@@ -20,6 +20,7 @@ import * as adapt_ops from "../../../src/vivliostyle/ops";
 import * as adapt_css from "../../../src/vivliostyle/css";
 import * as adapt_cssparse from "../../../src/vivliostyle/css-parser";
 import * as adapt_csstok from "../../../src/vivliostyle/css-tokenizer";
+import * as adapt_expr from "../../../src/vivliostyle/exprs";
 import * as adapt_task from "../../../src/vivliostyle/task";
 import { UserAgentCounterStylesCss } from "../../../src/vivliostyle/assets";
 
@@ -27,7 +28,7 @@ describe("css-counter-style", function () {
   /**
    * @param {() => any} done
    * @param {string} css
-   * @param {(result: boolean, counterStyles: typeof adapt_ops.StyleParserHandler.prototype.counterStyles) => any} fn
+   * @param {(result: boolean, counterStyles: typeof adapt_ops.StyleParserHandler.prototype.counterStyles, applyConditions: (viewportWidth: number) => any) => any} fn
    */
   function parseStylesheet(done, css, fn) {
     var validatorSet = adapt_cssvalid.baseValidatorSet();
@@ -36,7 +37,18 @@ describe("css-counter-style", function () {
       adapt_cssparse
         .parseStylesheetFromText(css, handler, "", null)
         .then(function (result) {
-          fn(result, handler.counterStyles);
+          const applyConditions = (viewportWidth) =>
+            handler.counterStyles.applyConditions(
+              new adapt_expr.Context(
+                handler.rootScope,
+                viewportWidth,
+                600,
+                16,
+                20,
+              ),
+            );
+          applyConditions(800);
+          fn(result, handler.counterStyles, applyConditions);
           done();
         });
       return adapt_task.newResult(true);
@@ -1730,6 +1742,79 @@ describe("css-counter-style", function () {
           expect(result).toBeTruthy();
           expect(counterStyles.formatMarker("test", 1)).toBe("A:");
           expect(counterStyles.formatMarker("test", 2)).toBe("2:");
+        },
+      );
+    });
+  });
+
+  describe("rules in conditional rules (Issue #2970)", function () {
+    const rule = (name, symbol) =>
+      `@counter-style ${name} { system: cyclic; symbols: ${symbol}; }`;
+
+    it("should ignore the rules whose condition is false", function (done) {
+      parseStylesheet(
+        done,
+        `${rule("a", "A")}
+        @media not all { ${rule("a", "X")} ${rule("b", "X")} }
+        @media (max-width: 700px) { ${rule("a", "X")} ${rule("cjk-decimal", "X")} }
+        @media all { @media not all { ${rule("a", "X")} } }`,
+        function (result, counterStyles) {
+          expect(result).toBeTruthy();
+          expect(counterStyles.format("a", 1)).toBe("A");
+          expect(counterStyles.getStyle("b")).toBeNull();
+          expect(counterStyles.format("cjk-decimal", 1)).not.toBe("X");
+        },
+      );
+    });
+
+    it("should use the rules whose condition is true", function (done) {
+      parseStylesheet(
+        done,
+        `${rule("a", "X")}
+        @media all { ${rule("a", "A")} }
+        @media (min-width: 700px) { ${rule("b", "B")} }`,
+        function (result, counterStyles) {
+          expect(result).toBeTruthy();
+          expect(counterStyles.format("a", 1)).toBe("A");
+          expect(counterStyles.format("b", 1)).toBe("B");
+        },
+      );
+    });
+
+    it("should follow a change of the condition", function (done) {
+      parseStylesheet(
+        done,
+        `${rule("a", "A")}
+        @media (min-width: 700px) {
+          ${rule("a", "W")} ${rule("b", "W")} ${rule("ethiopic-numeric", "W")}
+        }`,
+        function (result, counterStyles, applyConditions) {
+          expect(result).toBeTruthy();
+          const names = ["a", "b", "ethiopic-numeric"];
+          const format = () =>
+            names.map((name) => counterStyles.format(name, 1));
+          expect(format()).toEqual(["W", "W", "W"]);
+          applyConditions(600);
+          expect(format()).toEqual(["A", "1", "\u1369"]);
+          applyConditions(800);
+          expect(format()).toEqual(["W", "W", "W"]);
+        },
+      );
+    });
+
+    it("should prefer the rules in later layers and outside of layers", function (done) {
+      parseStylesheet(
+        done,
+        `@layer one, two;
+        @layer two { ${rule("a", "TWO")} @media not all { ${rule("b", "X")} } }
+        @layer one { ${rule("a", "ONE")} ${rule("b", "ONE")} }
+        ${rule("c", "C")}
+        @layer two { ${rule("c", "TWO")} }`,
+        function (result, counterStyles) {
+          expect(result).toBeTruthy();
+          expect(
+            ["a", "b", "c"].map((name) => counterStyles.format(name, 1)),
+          ).toEqual(["TWO", "ONE", "C"]);
         },
       );
     });

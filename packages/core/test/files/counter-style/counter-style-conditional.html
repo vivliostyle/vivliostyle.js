@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>@counter-style in @media and @supports</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      ol {
+        margin: 0;
+        list-style-position: inside;
+      }
+
+      @counter-style before {
+        system: cyclic;
+        symbols: OK;
+      }
+      @media not all {
+        @counter-style before {
+          system: cyclic;
+          symbols: BAD;
+        }
+        @counter-style undefined-1 {
+          system: cyclic;
+          symbols: BAD;
+        }
+      }
+      @supports (color: invalid(1)) {
+        @counter-style before {
+          system: cyclic;
+          symbols: BAD;
+        }
+        @counter-style undefined-2 {
+          system: cyclic;
+          symbols: BAD;
+        }
+        @counter-style lower-roman {
+          system: cyclic;
+          symbols: BAD;
+        }
+      }
+
+      @counter-style after {
+        system: cyclic;
+        symbols: BAD;
+      }
+      @media print {
+        @supports (color: red) {
+          @counter-style after {
+            system: cyclic;
+            symbols: OK;
+          }
+        }
+      }
+
+      @layer one, two;
+      @layer two {
+        @counter-style layered {
+          system: cyclic;
+          symbols: OK;
+        }
+      }
+      @layer one {
+        @media print {
+          @counter-style layered {
+            system: cyclic;
+            symbols: BAD;
+          }
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <ol>
+      <li style="list-style-type: before">should be “OK”</li>
+      <li style="list-style-type: after">should be “OK”</li>
+      <li style="list-style-type: layered">should be “OK”</li>
+      <li style="list-style-type: undefined-1">should be “4”</li>
+      <li style="list-style-type: undefined-2">should be “5”</li>
+      <li style="list-style-type: lower-roman">should be “vi”</li>
+    </ol>
+  </body>
+</html>

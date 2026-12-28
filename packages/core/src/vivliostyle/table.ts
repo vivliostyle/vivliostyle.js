@@ -193,9 +193,13 @@ function fixReplacedElementBlockSizes(
 }
 
 export class TableCaptionView {
+  /**
+   * @param page The page that the view node was generated for
+   */
   constructor(
     public readonly viewNode: Element,
     public readonly side: string,
+    public readonly page: VtreeImpl.Page,
   ) {}
 }
 
@@ -242,35 +246,10 @@ export class BetweenTableRowBreakPosition
     // because finishBreak for between-row breaks only saves break positions
     // for row-spanning cells. An InsideTableRowBreakPosition should be used
     // instead. (Issue #1663)
-    if (this.hasUnfinishedCells()) {
+    if (this.formattingContext.hasUnfinishedCells(this.getRowIndex())) {
       return null;
     }
     return breakNodeContext;
-  }
-
-  /**
-   * Check if any non-spanning cell in the row has content that wasn't fully
-   * rendered. This happens when page floats (footnotes) reduce available space
-   * during a retry, causing cell content to overflow within the row even though
-   * the row boundary appears acceptable. (Issue #1663)
-   */
-  private hasUnfinishedCells(): boolean {
-    const rowIndex = this.getRowIndex();
-    const allCells = this.formattingContext.getCellsFallingOnRow(rowIndex);
-    for (const cell of allCells) {
-      // Skip row-spanning cells (handled by getAcceptableCellBreakPositions)
-      if (cell.rowIndex + cell.rowSpan - 1 > rowIndex) {
-        continue;
-      }
-      const cellFragment = this.formattingContext.getCellFragmentOfCell(cell);
-      if (cellFragment) {
-        const bp = cellFragment.findAcceptableBreakPosition();
-        if (!cellFragment.pseudoColumn.isLastAfterNodeContext(bp.nodeContext)) {
-          return true;
-        }
-      }
-    }
-    return false;
   }
 
   override getMinBreakPenalty(): number {
@@ -341,6 +320,14 @@ export class InsideTableRowBreakPosition
     if (
       this !== column.breakPositions[0] && // Fix for issue #1458, case 2
       penalty < this.getMinBreakPenalty()
+    ) {
+      return null;
+    }
+    // Without cells in the row, only the rows before it can tell that it is out
+    // of the column. (Issue #2947)
+    if (
+      !this.formattingContext.getRowByIndex(this.rowIndex).cells.length &&
+      this.formattingContext.hasUnfinishedCells(this.rowIndex - 1, false)
     ) {
       return null;
     }
@@ -471,6 +458,7 @@ export type BrokenTableCellPosition = {
 type TableState = {
   cellBreakPositions: BrokenTableCellPosition[];
   topCaptionsPlaced: boolean;
+  bottomCaptionViews: Element[];
 };
 
 /**
@@ -489,7 +477,10 @@ export class TableFormattingContext
   captions: TableCaptionView[] = [];
   /** If the captions at the top are in a previous fragment */
   topCaptionsPlaced: boolean = false;
-  private readonly captionCopies = new Map<Element, Element>();
+  /** The captions at the bottom of the fragment laid out last */
+  bottomCaptionViews: Element[] = [];
+  /** The copies of the captions at the bottom in all fragments */
+  readonly bottomCaptionCopies = new WeakSet<Element>();
   colGroups: DocumentFragment | null = null;
   colWidths: number[] | null = null;
   inlineBorderSpacing: number = 0;
@@ -698,6 +689,34 @@ export class TableFormattingContext
     );
   }
 
+  /**
+   * Check if any cell that ends in the row has content that wasn't fully
+   * rendered. This happens when page floats (footnotes) reduce available space
+   * during a retry, causing cell content to overflow within the row even though
+   * the row boundary appears acceptable. (Issue #1663) If the row has no cells,
+   * the cells of the last row before it that has cells are checked.
+   * @param allowOverflow whether a cell with all its content out of the column
+   *     counts as finished
+   */
+  hasUnfinishedCells(rowIndex: number, allowOverflow = true): boolean {
+    // All cells that fall on rows without cells fall on the row before them, too.
+    let i = rowIndex;
+    while (i > 0 && !this.getRowByIndex(i).cells.length) {
+      i--;
+    }
+    return this.getCellsFallingOnRow(i).some((cell) => {
+      const cellFragment = this.getCellFragmentOfCell(cell);
+      if (cell.rowIndex + cell.rowSpan - 1 > rowIndex || !cellFragment) {
+        return false;
+      }
+      const { nodeContext } = cellFragment.findAcceptableBreakPosition();
+      return (
+        (!allowOverflow && nodeContext.overflow) ||
+        !cellFragment.pseudoColumn.isLastAfterNodeContext(nodeContext)
+      );
+    });
+  }
+
   getCellFragmentOfCell(cell: TableCell): TableCellFragment {
     return (
       this.cellFragments[cell.rowIndex] &&
@@ -798,13 +817,15 @@ export class TableFormattingContext
     return {
       cellBreakPositions: [...this.cellBreakPositions],
       topCaptionsPlaced: this.topCaptionsPlaced,
+      bottomCaptionViews: this.bottomCaptionViews,
     };
   }
 
   /**
    * The continuation of the table is laid out with the column widths measured
    * at its start, which can change when the start is laid out again, e.g.
-   * with the resolved values of target-counter() (Issue #2346).
+   * with the resolved values of target-counter() (Issue #2346), and with copies
+   * of the captions generated there.
    */
   isSameLayoutAs(other: Vtree.FormattingContext): boolean {
     if (!(other instanceof TableFormattingContext)) {
@@ -812,12 +833,22 @@ export class TableFormattingContext
     }
     const colWidths = this.colWidths;
     const otherColWidths = other.colWidths;
+    if (this.getBottomCaptionText() !== other.getBottomCaptionText()) {
+      return false;
+    }
     return (
       !colWidths ||
       !otherColWidths ||
       (colWidths.length === otherColWidths.length &&
         colWidths.every((width, i) => width === otherColWidths[i]))
     );
+  }
+
+  private getBottomCaptionText(): string {
+    return this.captions
+      .filter(({ side }) => side !== "top")
+      .map(({ viewNode }) => viewNode.textContent)
+      .join("\n");
   }
 
   /**
@@ -834,29 +865,17 @@ export class TableFormattingContext
     // during subsequent layout attempts (issue #1667).
     this.cellBreakPositions = [...state.cellBreakPositions];
     this.topCaptionsPlaced = state.topCaptionsPlaced;
+    this.bottomCaptionViews = state.bottomCaptionViews;
   }
 
   /**
-   * A caption at the bottom is moved from fragment to fragment. Leave a copy of
-   * it in the columns. (Issue #2912)
+   * The captions at the bottom are shown in the last fragment only. Remove them
+   * from this one.
    */
-  keepFragments(columns: Layout.Column[]) {
-    for (const { viewNode } of this.captions) {
-      if (columns.some(({ element }) => element.contains(viewNode))) {
-        const copy = viewNode.cloneNode(true) as Element;
-        viewNode.replaceWith(copy);
-        this.captionCopies.set(copy, viewNode);
-      }
+  removeContentForLastFragment(): void {
+    for (const view of this.bottomCaptionViews) {
+      view.remove();
     }
-  }
-
-  restoreFragments(columns: Layout.Column[]) {
-    this.captionCopies.forEach((viewNode, copy) => {
-      if (columns.some(({ element }) => element.contains(copy))) {
-        copy.replaceWith(viewNode);
-      }
-    });
-    this.captionCopies.clear();
   }
 }
 
@@ -1091,6 +1110,7 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
         const captionView = new TableCaptionView(
           nodeContext.viewNode as Element,
           nodeContext.captionSide,
+          this.column.layoutContext.page,
         );
         formattingContext.captions.push(captionView);
         break;
@@ -1489,9 +1509,13 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
           LayoutHelper.TABLE_CELL_CONTAINER.slice(1);
       }
     }
+    const { style } = cellViewNode as HTMLElement;
+    const { verticalAlign } = style;
     return cellFragment.pseudoColumn
       .layout(startChunkPosition, true)
       .thenAsync((endPosition) => {
+        // It can have been changed by layoutPageFloat().
+        style.verticalAlign = verticalAlign;
         const { pageBreakType } = cellFragment.pseudoColumn.getColumn();
         cellFragment.hasForcedBreak = !!endPosition && !!pageBreakType;
         fixTableCellWrapperForBaseline(cellViewNode);
@@ -1723,6 +1747,9 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
             );
           }
           this.column.pageBreakType = breakAtEdge;
+          // The rows before the break must not be laid out again from the last
+          // position, which is before the table. (Issue #2961)
+          this.column.lastAfterPosition = null;
           this.resetColumn();
           state.break = true;
           return Task.newResult(true);
@@ -2338,6 +2365,8 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       ) {
         tableElement.parentNode?.removeChild(tableElement);
         column.pageBreakType = firstRow.breakBefore;
+        // The same applies to text right before the table. (Issue #2961)
+        column.lastAfterPosition = null;
         frame.finish(initialNodeContext);
         return;
       }
@@ -2486,10 +2515,25 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
     formattingContext: TableFormattingContext,
     rootViewNode: Element,
     firstChild: Node | null,
+    page: VtreeImpl.Page,
   ) {
-    for (const { viewNode, side } of formattingContext.captions) {
-      if (side !== "top" || !formattingContext.topCaptionsPlaced) {
-        rootViewNode.insertBefore(viewNode, firstChild);
+    const isContinued = formattingContext.topCaptionsPlaced;
+    formattingContext.bottomCaptionViews = [];
+    for (const caption of formattingContext.captions) {
+      const isAtTop = caption.side === "top";
+      if (isAtTop && isContinued) {
+        continue;
+      }
+      let view = caption.viewNode;
+      if (isContinued) {
+        // Not the same element as before, because the pages and columns can be
+        // laid out again one by one. (Issues #2912, #2952)
+        view = page.copyElement(view, caption.page);
+        formattingContext.bottomCaptionCopies.add(view);
+      }
+      rootViewNode.insertBefore(view, firstChild);
+      if (!isAtTop) {
+        formattingContext.bottomCaptionViews.push(view);
       }
     }
     formattingContext.topCaptionsPlaced = true;
@@ -2543,8 +2587,20 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
     const rootViewNode = formattingContext.getRootViewNode(
       nodeContext,
     ) as Element;
+    formattingContext.removeContentForLastFragment();
+    // Also those of an earlier layout of this fragment
+    for (const child of [...rootViewNode.children]) {
+      if (formattingContext.bottomCaptionCopies.has(child)) {
+        child.remove();
+      }
+    }
     const firstChild = rootViewNode.firstChild;
-    this.addCaptions(formattingContext, rootViewNode, firstChild);
+    this.addCaptions(
+      formattingContext,
+      rootViewNode,
+      firstChild,
+      column.layoutContext.page,
+    );
     this.addColGroups(formattingContext, rootViewNode, firstChild);
     const strategy = new TableLayoutStrategy(formattingContext, column);
     const iterator = new LayoutUtil.LayoutIterator(

@@ -645,6 +645,22 @@
   diffPages:
     - 5
     - 6
+- id: "0102"
+  category: Cascade layers
+  title: "Cascade layers in conditional rules (Issue #2812)"
+  file: cascade-layers-conditional.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2951 (Issue #2812)"
+  approvedViewer: https://vivliostyle-git-fix-layer-order-false-condition-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/cascade-layers-conditional.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/cascade-layers-conditional.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0103"
   category: Fonts and relative units
   title: "CSS-wide keyword from a var() substitution (PR #2176)"
@@ -4001,8 +4017,8 @@
   file: table/table-after-content-with-footnote.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2944 (Issue #2941)"
-  approvedViewer: https://vivliostyle-git-fix-table-shown-twice-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2944 (Issue #2941); PR #2960: the footnote is on the page of its call"
+  approvedViewer: https://vivliostyle-git-fix-footer-before-pseudo-element-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-after-content-with-footnote.html&zoom=1&spread=false
@@ -4135,6 +4151,27 @@
   diffPages:
     - 1
     - 2
+- id: "0567"
+  category: Table
+  title: "Repeating table footer and block-level pseudo-elements (Issue #2959)"
+  file: table/repeating-footer-pseudo-element.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2960 (Issue #2959)"
+  approvedViewer: https://vivliostyle-git-fix-footer-before-pseudo-element-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/repeating-footer-pseudo-element.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/repeating-footer-pseudo-element.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
 - id: "0578"
   category: Table
   title: "Text in divided table cells is not repeated (Issue #2914)"
@@ -4338,6 +4375,26 @@
     - 2
     - 3
     - 4
+    - 5
+    - 6
+- id: "0596"
+  category: Table
+  title: "Bottom table captions and cross-references (Issues #2923, #2952)"
+  file: table/bottom-caption-cross-reference.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2953 (Issues #2923, #2952)"
+  approvedViewer: https://vivliostyle-git-fix-bottom-caption-shown-twice-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/bottom-caption-cross-reference.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/bottom-caption-cross-reference.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
     - 5
     - 6
 - id: "0603"
@@ -4561,6 +4618,26 @@
     - 2
     - 3
     - 4
+- id: "0764"
+  category: Footnotes
+  title: "Text with a footnote before a forced break in the same element (Issue #2961)"
+  file: footnotes/footnote-text-before-forced-break.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2962 (Issue #2961)"
+  approvedViewer: https://vivliostyle-git-fix-doubled-text-at-forced-break-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-text-before-forced-break.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-text-before-forced-break.html&zoom=1&spread=false
+  pageCountActual: 4
+  pageCountBaseline: 6
+  diffPages:
+    - 2
+    - 3
+    - 4
 - id: "0766"
   category: Footnotes
   title: "Footnote after long text in a nested table (Issue #2925)"
@@ -4632,3 +4709,26 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/repeating_elements/repeating_page_floats_vertical.html&zoom=1&spread=false
   diffPages:
     - 2
+- id: "0783"
+  category: Footnotes
+  title: "Footnotes in a divided cell after a cross-reference (Issue #2954)"
+  file: footnotes/footnote-in-cell-cross-reference.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2956 (Issue #2954)"
+  approvedViewer: https://vivliostyle-git-fix-deferred-footnote-in-cell-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-cell-cross-reference.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-cell-cross-reference.html&zoom=1&spread=false
+  pageCountActual: 7
+  pageCountBaseline: 8
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7

@@ -426,6 +426,10 @@ module.exports = [
         title: "Cascade layers with @import (Issue #977)",
       },
       {
+        file: "cascade-layers-conditional.html",
+        title: "Cascade layers in conditional rules (Issue #2812)",
+      },
+      {
         file: "cascade-layers-counter-style.html",
         title: "Cascade layers with @counter-style (Issue #2110)",
       },
@@ -1234,6 +1238,10 @@ module.exports = [
           "@counter-style: names, invalid rules, chained extends, calc(), Chinese styles beyond 9999 (Issues #2436, #2437, #2438, #2443, #2448)",
       },
       {
+        file: "counter-style/counter-style-conditional.html",
+        title: "@counter-style in @media and @supports (Issue #2970)",
+      },
+      {
         file: "counter-style/cjk-names.html",
         title: "New names of the CJK counter styles (Issue #2459)",
       },
@@ -2022,7 +2030,8 @@ module.exports = [
       },
       {
         file: "page_breaks/tall-avoid-paragraph.html",
-        title: "Paragraphs with break-inside: avoid that are taller than the page (Issue #2945)",
+        title:
+          "Paragraphs with break-inside: avoid that are taller than the page (Issue #2945)",
       },
       {
         file: "page_breaks/break_values.html",
@@ -2224,6 +2233,15 @@ module.exports = [
         file: "absolute-inline-line-numbers-vertical.html",
         title:
           "Code pagination with absolutely positioned line numbers and annotations (vertical, PR #2183)",
+      },
+      {
+        file: "orphans-widows-superscript.html",
+        title: "Orphans and widows in lines with superscripts (Issue #2969)",
+      },
+      {
+        file: "orphans-widows-superscript-vertical.html",
+        title:
+          "Orphans and widows in lines with superscripts (vertical, Issue #2969)",
       },
       {
         file: "absolute-inline-static-position.html",
@@ -2506,6 +2524,11 @@ module.exports = [
           "Cells with rowspan that end in a row without cells (Issue #2916)",
       },
       {
+        file: "table/empty-row-after-divided-cells.html",
+        title:
+          "Rows with a rowspan that ends in a row without cells, and other tall cells (Issue #2947)",
+      },
+      {
         file: "table/header-more-columns.html",
         title:
           "Divided tables whose header has more columns than the rows (Issue #2884)",
@@ -2547,6 +2570,11 @@ module.exports = [
       {
         file: "table/forced-breaks-in-table-columns.html",
         title: "Forced page breaks in tables in two columns (Issue #2904)",
+      },
+      {
+        file: "table/first-row-break-after-page-float.html",
+        title:
+          "Forced break before the first row after a page float (Issue #2963)",
       },
       {
         file: "table/rules-attribute.html",
@@ -2606,6 +2634,11 @@ module.exports = [
       {
         file: "table/table_repeating_header_footer_vertical.html",
         title: "Table repeating header/footer (vertical writing-mode, PR #319)",
+      },
+      {
+        file: "table/repeating-footer-pseudo-element.html",
+        title:
+          "Repeating table footer and block-level pseudo-elements (Issue #2959)",
       },
       {
         file: "table/break_after_table.html",
@@ -2735,6 +2768,10 @@ module.exports = [
       {
         file: "table/bottom-caption-in-columns.html",
         title: "Bottom table captions in balanced columns (Issue #2912)",
+      },
+      {
+        file: "table/bottom-caption-cross-reference.html",
+        title: "Bottom table captions and cross-references (Issues #2923, #2952)",
       },
       {
         file: "table/float-after-repeated-header.html",
@@ -3465,6 +3502,15 @@ module.exports = [
           "Default white-space-trim and wrap-before on footnote calls (Issue #2396, #2397)",
       },
       {
+        file: "footnotes/footnote-in-page-float-vertical.html",
+        title: "Footnote in a page float in vertical writing (Issue #2965)",
+      },
+      {
+        file: "footnotes/footnote-text-before-forced-break.html",
+        title:
+          "Text with a footnote before a forced break in the same element (Issue #2961)",
+      },
+      {
         file: "footnotes/footnote-marker-outside-style.html",
         title:
           "::footnote-marker with list-style-position: outside (Issue #1702)",
@@ -3534,8 +3580,22 @@ module.exports = [
         title: "Footnote after long text in a nested table (Issue #2925)",
       },
       {
+        file: "footnotes/footnote-in-middle-aligned-cell.html",
+        title:
+          "Footnotes in table cells that are not aligned to the top (Issue #2949)",
+      },
+      {
         file: "footnotes/footnote-order-in-divided-row.html",
         title: "Order of footnotes in a divided table row (Issue #2935)",
+      },
+      {
+        file: "footnotes/footnote-moved-without-separator.html",
+        title:
+          "Footnotes moved to the next page without a separator (Issue #2955)",
+      },
+      {
+        file: "footnotes/footnote-in-cell-cross-reference.html",
+        title: "Footnotes in a divided cell after a cross-reference (Issue #2954)",
       },
       {
         file: "footnotes/footnote-marker-with-float.html",

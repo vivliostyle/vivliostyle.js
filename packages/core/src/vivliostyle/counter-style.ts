@@ -1749,15 +1749,25 @@ class EthiopicNumeric extends CounterStyle {
   }
 }
 
+/**
+ * Where a `@counter-style` rule sits in the cascade, and the condition of the
+ * conditional rules around it
+ */
+type CounterStyleRule = CssCascade.CascadePriority & {
+  readonly condition: Exprs.Val | null;
+};
+
 export class CounterStyleStore {
   #store: CounterStyleStoreMap;
 
-  /**
-   * What the cascade sorted the currently winning definition of each name by,
-   * so that a definition parsed later cannot override one from a
-   * higher-priority origin or cascade layer (css-cascade-5 §6.4).
-   */
-  #winners: Map<string, CssCascade.CascadePriority> = new Map();
+  /** The `@counter-style` rules */
+  readonly #rules: (CounterStyleRule & {
+    name: string;
+    counterStyle: CounterStyle;
+  })[] = [];
+
+  /** The styles that do not come from `@counter-style` rules */
+  readonly #predefined: CounterStyleStoreMap;
 
   constructor() {
     this.#store = new Map();
@@ -1794,35 +1804,51 @@ export class CounterStyleStore {
       "ethiopic-numeric",
       CounterStyle.createEthiopicNumeric(this.#store),
     );
+
+    this.#predefined = new Map(this.#store);
   }
 
   /**
-   * @param priority where the `@counter-style` rule sits in the cascade. When
-   *     omitted, the definition simply overrides the previous one.
+   * Add a `@counter-style` rule. It has no effect until `applyConditions()` is
+   * called.
    */
   define(
     name: string,
     descriptors: CssCascade.ElementStyle,
-    priority?: CssCascade.CascadePriority,
+    rule: CounterStyleRule,
   ): CounterStyle | null {
     name = normalizeName(name);
     if (!validateNameForDefinition(name) || !hasRequiredSymbols(descriptors)) {
       return null;
     }
     const counterStyle = CounterStyle.create(this.#store, descriptors);
-    const winner = priority && this.#winners.get(name);
-    if (winner && CssCascade.comparePriority(priority, winner) < 0) {
-      // A definition of the same name in a higher-priority origin or cascade
-      // layer has already won.
-      return counterStyle;
-    }
-    if (priority) {
-      this.#winners.set(name, priority);
-    } else {
-      this.#winners.delete(name);
-    }
-    this.#store.set(name, counterStyle);
+    this.#rules.push({ ...rule, name, counterStyle });
     return counterStyle;
+  }
+
+  /**
+   * Select the winning `@counter-style` rule of each name: the last one in the
+   * order of the cascade (css-cascade-5 §6.4), without the rules in conditional
+   * rules whose condition is false. (Issue #2970)
+   */
+  applyConditions(context: Exprs.Context): void {
+    for (const { name } of this.#rules) {
+      const predefined = this.#predefined.get(name);
+      if (predefined) {
+        this.#store.set(name, predefined);
+      } else {
+        this.#store.delete(name);
+      }
+    }
+    const rules = this.#rules
+      .filter(
+        ({ condition }) =>
+          !condition || CssCascade.isConditionMet(condition, context),
+      )
+      .sort(CssCascade.comparePriority);
+    for (const { name, counterStyle } of rules) {
+      this.#store.set(name, counterStyle);
+    }
   }
 
   /**

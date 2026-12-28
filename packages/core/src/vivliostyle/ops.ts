@@ -47,6 +47,7 @@ import * as LayoutHelper from "./layout-helper";
 import * as LayoutProcessor from "./layout-processor";
 import {
   FormattingContextStates,
+  getContinuedFormattingContexts,
   restoreFormattingContextStates,
   saveStatesInChunkPosition,
   saveStatesInNodePosition,
@@ -114,6 +115,7 @@ class CounterStyleParserHandler extends CssCascade.PropSetParserHandler {
     private readonly counterStyleName: string,
     private readonly counterStyles: CounterStyle.CounterStyleStore,
     delegation: CssParser.Delegation,
+    private readonly ruleCondition: Exprs.Val | null,
     layer: CssCascade.CascadeLayer | null,
   ) {
     super(
@@ -132,6 +134,7 @@ class CounterStyleParserHandler extends CssCascade.PropSetParserHandler {
     super.endRule();
     if (
       !this.counterStyles.define(this.counterStyleName, this.elementStyle, {
+        condition: this.ruleCondition,
         priority: this.getBaseSpecificity(),
         layer: this.layer,
       })
@@ -2051,42 +2054,6 @@ export class StyleInstance
     const pageFloatLayoutContext = column.pageFloatLayoutContext;
     const deferredFloats =
       pageFloatLayoutContext.getDeferredPageFloatContinuations();
-    const inCounterResolveScope =
-      this.counterStore.currentPageCountersStack.length > 0;
-
-    // Prevent deferred page floats from appearing in the preceding pages,
-    // e.g., during re-layout the TOC page with target-counter() referencing
-    // later sections containing page floats. (Issue #681)
-    const checkPageFloatForLaterPage = (
-      float: PageFloats.PageFloat,
-    ): boolean => {
-      if (!inCounterResolveScope) {
-        return false;
-      }
-      // FIXME: This check is incomplete when float-reference is other than "page".
-      // so give up for now to prevent another problem (Issue #962, #1273).
-      if (float.floatReference !== PageFloats.FloatReference.PAGE) {
-        return false;
-      }
-      const pageStartPos =
-        this.layoutPositionAtPageStart?.flowPositions?.body || null;
-      const pageStartOffsetFromBody = pageStartPos
-        ? this.getConsumedOffset(pageStartPos)
-        : Number.NaN;
-      const pageStartOffset = isFinite(pageStartOffsetFromBody)
-        ? pageStartOffsetFromBody
-        : this.getPageStartOffset(this.layoutPositionAtPageStart, true);
-      const deferredFloatOffset = this.xmldoc.getNodeOffset(
-        float.nodePosition.steps[0].node,
-        0,
-        false,
-      );
-      return (
-        deferredFloatOffset != null &&
-        isFinite(pageStartOffset) &&
-        deferredFloatOffset > pageStartOffset
-      );
-    };
 
     const frame = Task.newFrame<boolean>("layoutDeferredPageFloats");
     let invalidated = false;
@@ -2103,13 +2070,6 @@ export class StyleInstance
         if (hasFloatWithoutSpace && !("footnotePolicy" in float)) {
           // Only footnotes can be placed before a preceding float.
           loopFrame.continueLoop();
-          return;
-        }
-
-        // Prevent deferred page floats from appearing in the preceding pages
-        // (Issue #681)
-        if (checkPageFloatForLaterPage(float)) {
-          loopFrame.breakLoop();
           return;
         }
 
@@ -2711,7 +2671,6 @@ export class StyleInstance
       flowNameStr,
     );
     let isFirstTime = true;
-    const previousColumns: LayoutType.Column[] = [];
 
     const layoutColumns = () => {
       this.currentLayoutPosition = this.restoreLayoutPosition(
@@ -2719,9 +2678,6 @@ export class StyleInstance
         encounteredFlowChunkCountAtContainerStart,
       );
       restoreFormattingContextStates(formattingContextStatesAtContainerStart);
-      for (const fc of formattingContextStatesAtContainerStart.keys()) {
-        fc.keepFragments?.(previousColumns);
-      }
       return this.layoutFlowColumns(
         page,
         boxInstance,
@@ -2736,7 +2692,6 @@ export class StyleInstance
         isFirstTime,
       ).thenAsync((columns) => {
         if (columns) {
-          previousColumns.push(...columns);
           return Task.newResult({
             columns,
             position: this.currentLayoutPosition,
@@ -2786,9 +2741,6 @@ export class StyleInstance
           regionPageFloatLayoutContext.unlock();
           this.currentLayoutPosition = result.position;
           restoreFormattingContextStates(result.formattingContextStates);
-          for (const fc of formattingContextStatesAtContainerStart.keys()) {
-            fc.restoreFragments?.(result.columns);
-          }
           return Task.newResult(result.columns);
         });
     });
@@ -4011,6 +3963,16 @@ export class StyleInstance
       })
       .then(() => {
         page.pageFloatLayoutContext = attachedPageFloatLayoutContext;
+        for (const formattingContext of getContinuedFormattingContexts([
+          ...Object.values(this.currentLayoutPosition.flowPositions)
+            .flatMap(({ positions }) => positions)
+            .map(({ chunkPosition }) => chunkPosition),
+          ...this.getPageFloatContinuationsDeferredToNextPage().map(
+            ({ nodePosition }) => new Vtree.ChunkPosition(nodePosition),
+          ),
+        ])) {
+          formattingContext.removeContentForLastFragment?.();
+        }
         // Size the margin boxes with the values of the targets laid out so
         // far, including those on this page, in their running elements.
         // (Issue #2342)
@@ -4148,7 +4110,12 @@ export class BaseParserHandler extends CssCascade.CascadeParserHandler {
   }
 
   override startLayerRule(nameList: string[] | null): void {
-    const layer = this.cascade.registerLayer(this.flavor, this.layer, nameList);
+    const layer = this.cascade.registerLayer(
+      this.flavor,
+      this.layer,
+      nameList,
+      this.condition,
+    );
     this.owner.delegateTo((delegation) => {
       const handler = new BaseParserHandler(
         this.masterHandler,
@@ -4215,6 +4182,7 @@ export class BaseParserHandler extends CssCascade.CascadeParserHandler {
           name,
           this.masterHandler.counterStyles,
           delegation,
+          this.condition,
           this.layer,
         ),
     );

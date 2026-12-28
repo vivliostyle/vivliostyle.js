@@ -15,9 +15,12 @@
  * along with Vivliostyle.js.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import * as css from "../../../src/vivliostyle/css";
 import * as task from "../../../src/vivliostyle/task";
 import * as layout from "../../../src/vivliostyle/layout";
+import * as geometryUtil from "../../../src/vivliostyle/geometry-util";
 import * as layoutHelper from "../../../src/vivliostyle/layout-helper";
+import * as layoutUtil from "../../../src/vivliostyle/layout-util";
 import * as breakPosition from "../../../src/vivliostyle/break-position";
 import * as table from "../../../src/vivliostyle/table";
 import * as vtree from "../../../src/vivliostyle/vtree";
@@ -78,72 +81,191 @@ describe("table", function () {
     });
   });
 
-  describe("captions of a divided table (Issue #2912)", function () {
-    let formattingContext, caption;
+  describe("captions of a divided table (Issues #2912, #2952)", function () {
+    let formattingContext, page, top, bottom;
+
+    function createPage() {
+      const container = document.createElement("div");
+      return new vtree.Page(container, container);
+    }
+
+    function createCaption(side) {
+      const viewNode = document.createElement("caption");
+      viewNode.textContent = `Caption at the ${side}`;
+      return new table.TableCaptionView(viewNode, side, page);
+    }
+
+    // Lay out a fragment, and return its captions
+    function layOutFragment(
+      pageOfFragment = page,
+      root = document.createElement("table"),
+    ) {
+      const processor = new table.TableLayoutProcessor();
+      formattingContext.getRootViewNode = () => root;
+      spyOn(processor, "addColGroups").and.callFake(() => {
+        throw "end";
+      });
+      expect(() =>
+        processor.doLayout(
+          { formattingContext },
+          { layoutContext: { page: pageOfFragment } },
+        ),
+      ).toThrow("end");
+      return root.children;
+    }
+
+    const textOf = (captions) => [...captions].map((e) => e.textContent);
 
     beforeEach(function () {
       formattingContext = new table.TableFormattingContext(
         null,
         document.createElement("table"),
       );
-      const viewNode = document.createElement("caption");
-      viewNode.textContent = "Caption";
-      document.createElement("table").appendChild(viewNode);
-      caption = new table.TableCaptionView(viewNode, "bottom");
-      formattingContext.captions = [caption];
+      page = createPage();
+      top = createCaption("top");
+      bottom = createCaption("bottom");
     });
 
     it("are placed again when the first fragment is laid out again", function () {
-      const addCaptions = () => {
-        const root = document.createElement("table");
-        new table.TableLayoutProcessor().addCaptions(
-          formattingContext,
-          root,
-          null,
-        );
-        return [...root.childNodes];
-      };
-      const top = new table.TableCaptionView(
-        document.createElement("caption"),
-        "top",
-      );
-      formattingContext.captions = [];
       const state = formattingContext.saveState();
       // Found in the first layout of the table, after the state was saved
-      formattingContext.captions = [top, caption];
+      formattingContext.captions = [top, bottom];
       for (let i = 0; i < 2; i++) {
-        expect(addCaptions()).toEqual([top.viewNode, caption.viewNode]);
-        expect(addCaptions()).toEqual([caption.viewNode]);
+        const first = layOutFragment();
+        expect([...first]).toEqual([top.viewNode, bottom.viewNode]);
+        const second = layOutFragment();
+        expect(textOf(first)).toEqual(["Caption at the top"]);
+        expect(textOf(second)).toEqual(["Caption at the bottom"]);
         formattingContext.restoreState(state);
       }
     });
 
-    it("are in the columns that are used, with copies in the others", function () {
-      const { viewNode } = caption;
-      const columns = [1, 2, 3].map(() => {
-        const element = document.createElement("div");
-        element.appendChild(document.createElement("table"));
-        return { element };
+    it("stay in the other fragments when a fragment is laid out again", function () {
+      formattingContext.captions = [bottom];
+      layOutFragment();
+      const state = formattingContext.saveState();
+      const layouts = [1, 2].map(() => {
+        formattingContext.restoreState(state);
+        return [layOutFragment(), layOutFragment()];
       });
-      const hasCaption = ({ element }) => element.contains(viewNode);
-      const usedColumns = [];
-      for (const column of columns) {
-        formattingContext.keepFragments(usedColumns);
-        column.element.firstChild.appendChild(viewNode);
-        usedColumns.push(column);
+      for (const [second, third] of layouts) {
+        expect(textOf(second)).toEqual([]);
+        expect(textOf(third)).toEqual(["Caption at the bottom"]);
       }
-      expect(columns.map(hasCaption)).toEqual([false, false, true]);
-      expect(columns.map(({ element }) => element.textContent)).toEqual(
-        columns.map(() => viewNode.textContent),
-      );
-
-      formattingContext.restoreFragments([columns[1]]);
-      expect(columns.map(hasCaption)).toEqual([false, true, false]);
-      expect(columns[1].element.firstChild.children.length).toBe(1);
-      // Only for the columns laid out in one place
-      formattingContext.restoreFragments([columns[0]]);
-      expect(columns.map(hasCaption)).toEqual([false, true, false]);
     });
+
+    it("are not repeated if a fragment is laid out again in the same element", function () {
+      formattingContext.captions = [top, bottom];
+      layOutFragment();
+      const state = formattingContext.saveState();
+      const root = document.createElement("table");
+      for (let i = 0; i < 2; i++) {
+        formattingContext.restoreState(state);
+        expect(textOf(layOutFragment(page, root))).toEqual([
+          "Caption at the bottom",
+        ]);
+      }
+      layOutFragment();
+      expect(textOf(root.children)).toEqual([]);
+    });
+
+    it("are removed from the page if the table is continued on the next page", function () {
+      formattingContext.captions = [top, bottom];
+      const captions = layOutFragment();
+      formattingContext.removeContentForLastFragment();
+      expect(textOf(captions)).toEqual(["Caption at the top"]);
+    });
+
+    it("are registered on the page where they are displayed (Issue #2923)", function () {
+      bottom.viewNode.innerHTML =
+        '<a href="#x" data-vivliostyle-id="name-a">1</a><b data-vivliostyle-id="b">2</b>';
+      const [a, b] = bottom.viewNode.children;
+      const options = {};
+      page.registerElementWithId(a, "a", true, options);
+      page.registerElementWithId(a, "name-a", true, options);
+      page.registerElementWithId(b, "b", false);
+      formattingContext.captions = [bottom];
+      layOutFragment();
+
+      const nextPage = createPage();
+      const onHyperlink = jasmine.createSpy("hyperlink");
+      nextPage.addEventListener("hyperlink", onHyperlink);
+      const [copy] = layOutFragment(nextPage);
+      nextPage.container.appendChild(copy);
+      const [copyOfA, copyOfB] = copy.children;
+      expect(nextPage.getReferenceTargets("a")).toEqual([copyOfA]);
+      expect(nextPage.getReferenceTargets("name-a")).toEqual([copyOfA]);
+      expect(nextPage.getFirstLetterOptions(copyOfA)).toBe(options);
+      expect(nextPage.elementsById["b"]).toEqual([copyOfB]);
+      expect(nextPage.getReferenceTargets("b")).toEqual([]);
+      copyOfA.click();
+      expect(onHyperlink).toHaveBeenCalledTimes(1);
+    });
+
+    it("have the styles that are applied at the end of the page", function () {
+      bottom.viewNode.innerHTML = "<b>1</b>";
+      const value = css.ident.auto;
+      page.delayedItems.push(
+        new vtree.DelayedItem(bottom.viewNode, "top", value),
+        new vtree.DelayedItem(bottom.viewNode.firstChild, "left", value),
+        new vtree.DelayedItem(top.viewNode, "top", value),
+      );
+      formattingContext.captions = [bottom];
+      layOutFragment();
+
+      // The next column of the page
+      const [copy] = layOutFragment();
+      expect(
+        page.delayedItems.slice(3).map(({ target, name }) => [target, name]),
+      ).toEqual([
+        [copy, "top"],
+        [copy.firstChild, "left"],
+      ]);
+
+      // They have been applied to the caption at the end of the page.
+      const nextPage = createPage();
+      layOutFragment(nextPage);
+      expect(nextPage.delayedItems).toEqual([]);
+    });
+
+    it("are laid out again on the next page if their text has changed", function () {
+      const other = new table.TableFormattingContext(
+        null,
+        formattingContext.tableSourceNode,
+      );
+      formattingContext.captions = [top, bottom];
+      other.captions = [createCaption("bottom")];
+      expect(formattingContext.isSameLayoutAs(other)).toBe(true);
+      other.captions[0].viewNode.textContent += " p. 2";
+      expect(formattingContext.isSameLayoutAs(other)).toBe(false);
+    });
+  });
+
+  it("finds the formatting contexts of the boxes that are continued", function () {
+    const createContext = (chunkPositions) => ({
+      getStateChunkPositions: () => chunkPositions,
+    });
+    const createPosition = (formattingContexts, after) =>
+      new vtree.ChunkPosition({
+        steps: formattingContexts.map((formattingContext) => ({
+          formattingContext,
+        })),
+        after,
+      });
+    const ended = createContext([]);
+    const nested = createContext([]);
+    const outer = createContext([
+      createPosition([ended], true),
+      createPosition([nested], false),
+    ]);
+    const other = createContext([]);
+    expect([
+      ...layoutUtil.getContinuedFormattingContexts([
+        createPosition([null, outer, outer, null], false),
+        createPosition([other, other], true),
+        createPosition([ended, null], true),
+      ]),
+    ]).toEqual([outer, nested, other]);
   });
 
   describe("Divided cells that are pseudo-elements (Issue #2937)", function () {
@@ -191,7 +313,9 @@ describe("table", function () {
       null,
       document.createElement("table"),
     );
-    const strategy = new table.TableLayoutStrategy(formattingContext, {});
+    const strategy = new table.TableLayoutStrategy(formattingContext, {
+      layoutContext: {},
+    });
     const root = document.createElement("table");
     const caption = root.appendChild(document.createElement("caption"));
     const nodeContext = new vtree.NodeContext(
@@ -428,6 +552,7 @@ describe("table", function () {
       column.checkOverflowAndSaveEdgeAndBreakPosition = () =>
         column.breakPositions.push(beforeRow);
       column.layoutContext = { processFragmentedBlockEdge: () => {} };
+      column.lastAfterPosition = "end of the block before the table";
       const state = { nodeContext, lastAfterNodeContext: rowContext };
       strategy.startTableRow(state).get();
 
@@ -435,6 +560,9 @@ describe("table", function () {
       expect(column.pageBreakType).toBe("page");
       expect(beforeRow.forcedBreakType).toBe("page");
       expect(column.breakPositions[0].forcedBreakType).toBeNull();
+      // If a footnote is deferred, the row before the break is not laid out
+      // again. (Issue #2961)
+      expect(column.lastAfterPosition).toBeNull();
     });
 
     it("continues to the last row that a cell with a forced break spans", function () {
@@ -797,6 +925,40 @@ describe("table", function () {
         );
       });
     });
+  });
+
+  it("does not regard the boxes that exclude a page float as content before the table (Issue #2963)", function () {
+    const element = document.createElement("div");
+    const tableElement = document.createElement("table");
+    element.append(tableElement);
+    const column = Object.assign(Object.create(layout.Column.prototype), {
+      element,
+      viewDocument: document,
+      clientLayout: { pixelRatio: 1 },
+      floatSpacers: [],
+      vertical: false,
+      rtl: false,
+      width: 260,
+      height: 200,
+      startEdge: 0,
+      endEdge: 260,
+      beforeEdge: 0,
+      afterEdge: 200,
+      footnoteEdge: 200,
+      // A page float at the top of the page, and the area below it
+      exclusionBands: [
+        new geometryUtil.Band(0, 60, 260, 260),
+        new geometryUtil.Band(60, 200, 0, 260),
+      ],
+      adjustColumnBlockSizeForBlockEndFloats: () => {},
+    });
+    column.createFloats();
+    expect(tableElement.previousSibling).not.toBeNull();
+
+    const processor = new table.TableLayoutProcessor();
+    expect(processor.hasInFlowContentBefore(tableElement, column)).toBe(false);
+    tableElement.before(document.createElement("p"));
+    expect(processor.hasInFlowContentBefore(tableElement, column)).toBe(true);
   });
 
   it("finds the anonymous rows of row groups, which have the same source node (Issue #2936)", function () {
@@ -1171,7 +1333,7 @@ describe("table", function () {
   });
 
   describe("InsideTableRowBreakPosition#findAcceptableBreak", function () {
-    function isRowBroken(breakPosition, isStart) {
+    function isRowBroken(breakPosition, isStart, formattingContext) {
       const rowContext = { breakPenalty: 0 };
       const cell = {
         findAcceptableBreakPosition: () => ({
@@ -1189,6 +1351,8 @@ describe("table", function () {
         {
           getCellsFallingOnRow: () => [cell],
           getCellFragmentOfCell: (c) => c,
+          getRowByIndex: () => ({ cells: [cell] }),
+          ...formattingContext,
         },
       );
       const column = { breakPositions: [rowBreakPosition] };
@@ -1203,6 +1367,88 @@ describe("table", function () {
     it("breaks the row if a row of a nested table at the start of the cell is broken (Issue #2906)", function () {
       const nested = new table.InsideTableRowBreakPosition(0, {}, {});
       expect(isRowBroken(nested, true)).toBe(true);
+    });
+
+    it("does not break a row without cells if cells before it continue (Issue #2947)", function () {
+      for (const unfinished of [true, false]) {
+        const hasUnfinishedCells = () => unfinished;
+        const getRowByIndex = () => ({ cells: [] });
+        expect(isRowBroken({}, false, { hasUnfinishedCells })).toBe(true);
+        expect(
+          isRowBroken({}, false, { hasUnfinishedCells, getRowByIndex }),
+        ).toBe(!unfinished);
+      }
+    });
+  });
+
+  describe("TableFormattingContext#hasUnfinishedCells", function () {
+    // Row 0: a cell with rowspan=3 and a cell; rows 1 and 2: no cells
+    let formattingContext, cellEnd;
+    beforeEach(function () {
+      const root = document.createElement("table");
+      formattingContext = new table.TableFormattingContext(null, root);
+      for (let i = 0; i < 3; i++) {
+        const row = root.appendChild(document.createElement("tr"));
+        formattingContext.addRow(i, new table.TableRow(i, row));
+      }
+      cellEnd = { isLast: true, overflow: false };
+      const spanningCellEnd = { isLast: false, overflow: false };
+      [spanningCellEnd, cellEnd].forEach((end, columnIndex) => {
+        const cell = document.createElement("td");
+        cell.rowSpan = end === cellEnd ? 1 : 3;
+        formattingContext.addCell(0, columnIndex, cell);
+        formattingContext.addCellFragment(0, columnIndex, {
+          findAcceptableBreakPosition: () => ({ nodeContext: end }),
+          pseudoColumn: { isLastAfterNodeContext: ({ isLast }) => isLast },
+        });
+      });
+    });
+
+    it("looks at the cells of the rows before rows without cells (Issue #2947)", function () {
+      for (const isLast of [true, false]) {
+        cellEnd.isLast = isLast;
+        expect(formattingContext.hasUnfinishedCells(0)).toBe(!isLast);
+        expect(formattingContext.hasUnfinishedCells(1)).toBe(!isLast);
+      }
+      // The cell with rowspan ends in the last row.
+      cellEnd.isLast = true;
+      expect(formattingContext.hasUnfinishedCells(2)).toBe(true);
+    });
+
+    it("can treat cells with all their content out of the column as unfinished (Issue #2947)", function () {
+      cellEnd.overflow = true;
+      expect(formattingContext.hasUnfinishedCells(1)).toBe(false);
+      expect(formattingContext.hasUnfinishedCells(1, false)).toBe(true);
+    });
+  });
+
+  describe("TableLayoutStrategy#layoutCell", function () {
+    it("restores the alignment of the cell (Issue #2949)", function () {
+      const cellElement = document.createElement("td");
+      const nodeContext = new vtree.NodeContext(cellElement, null, 0);
+      nodeContext.viewNode = cellElement;
+      const formattingContext = new table.TableFormattingContext(
+        null,
+        document.createElement("table"),
+      );
+      const strategy = new table.TableLayoutStrategy(formattingContext, {
+        calculateClonedPaddingBorder: () => 0,
+        layoutContext: { clone: () => null },
+      });
+      formattingContext.addRow(0, new table.TableRow(0, null));
+      formattingContext.addCell(0, 0, cellElement);
+      const cell = formattingContext.getRowByIndex(0).cells[0];
+      spyOn(layout.PseudoColumn.prototype, "layout").and.callFake(() => {
+        cellElement.style.verticalAlign = "top"; // by layoutPageFloat()
+        return task.newResult(null);
+      });
+      for (const value of ["middle", ""]) {
+        cellElement.style.verticalAlign = value;
+        strategy
+          .layoutCell(cell, nodeContext, { primary: { steps: [] } }, null)
+          .get();
+        expect(cellElement.style.verticalAlign).toBe(value);
+      }
     });
   });
 

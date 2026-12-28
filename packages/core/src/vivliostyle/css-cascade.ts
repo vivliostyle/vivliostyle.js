@@ -276,6 +276,21 @@ const couplingMapRightPage = buildCouplingMap(
 );
 
 /**
+ * Evaluates the condition of a conditional rule. It is false on an error.
+ */
+export function isConditionMet(
+  condition: Exprs.Val,
+  context: Exprs.Context,
+): boolean {
+  try {
+    return !!condition.evaluate(context);
+  } catch (err) {
+    Logging.logger.warn(err);
+  }
+  return false;
+}
+
+/**
  * A cascade layer (CSS `@layer`, css-cascade-5 §6.4).
  *
  * `order` is (re)assigned by {@link CascadeLayerTree} whenever a layer is added
@@ -285,6 +300,11 @@ const couplingMapRightPage = buildCouplingMap(
 export class CascadeLayer {
   order: number = 0;
   readonly children: CascadeLayer[] = [];
+  /**
+   * The places where the layer is named, up to the first one that is not in a
+   * conditional rule.
+   */
+  readonly occurrences: { index: number; condition: Exprs.Val | null }[] = [];
 
   constructor(
     public readonly name: string | null,
@@ -299,32 +319,54 @@ export class CascadeLayer {
  */
 export class CascadeLayerTree {
   readonly root = new CascadeLayer(null, null);
+  private occurrenceCount = 0;
 
   /**
    * @param nameList `null` for an anonymous layer, otherwise the dot-separated
    *     `<layer-name>` split into its parts.
+   * @param condition The condition of the conditional rules around the rule.
    */
   register(
     parent: CascadeLayer | null,
     nameList: string[] | null,
+    condition: Exprs.Val | null = null,
   ): CascadeLayer {
+    const index = this.occurrenceCount++;
     let layer = parent ?? this.root;
-    if (nameList) {
-      for (const name of nameList) {
-        let child = layer.children.find((c) => c.name === name);
-        if (!child) {
-          child = new CascadeLayer(name, layer);
-          layer.children.push(child);
-        }
-        layer = child;
+    for (const name of nameList ?? [null]) {
+      let child = name !== null && layer.children.find((c) => c.name === name);
+      if (!child) {
+        child = new CascadeLayer(name, layer);
+        layer.children.push(child);
       }
-    } else {
-      const child = new CascadeLayer(null, layer);
-      layer.children.push(child);
+      const { occurrences } = child;
+      if (occurrences[occurrences.length - 1]?.condition !== null) {
+        occurrences.push({ index, condition });
+      }
       layer = child;
     }
     this.renumber();
     return layer;
+  }
+
+  /**
+   * Orders the layers by the first place where they are named, without the
+   * conditional rules whose condition is false. (Issue #2812)
+   */
+  applyConditions(context: Exprs.Context): void {
+    const visit = (layer: CascadeLayer): void => {
+      const indices = new Map<CascadeLayer, number>();
+      for (const child of layer.children) {
+        const occurrence = child.occurrences.find(
+          ({ condition }) => !condition || isConditionMet(condition, context),
+        );
+        indices.set(child, occurrence?.index ?? this.occurrenceCount);
+        visit(child);
+      }
+      layer.children.sort((a, b) => indices.get(a) - indices.get(b));
+    };
+    visit(this.root);
+    this.renumber();
   }
 
   private renumber(): void {
@@ -562,12 +604,7 @@ export class ConditionalCascadeValue extends CascadeValue {
   }
 
   isEnabled(context: Exprs.Context): boolean {
-    try {
-      return !!this.condition.evaluate(context);
-    } catch (err) {
-      Logging.logger.warn(err);
-    }
-    return false;
+    return isConditionMet(this.condition, context);
   }
 }
 
@@ -5870,18 +5907,20 @@ export class Cascade {
   /**
    * Returns the cascade layer for a `@layer` rule of the given origin.
    * @param nameList `null` for an anonymous layer.
+   * @param condition The condition of the conditional rules around the rule.
    */
   registerLayer(
     flavor: string,
     parent: CascadeLayer | null,
     nameList: string[] | null,
+    condition: Exprs.Val | null,
   ): CascadeLayer {
     let tree = this.layerTrees.get(flavor);
     if (!tree) {
       tree = new CascadeLayerTree();
       this.layerTrees.set(flavor, tree);
     }
-    return tree.register(parent, nameList);
+    return tree.register(parent, nameList, condition);
   }
 
   insertInTable(table: ActionTable, key: string, action: CascadeAction): void {
@@ -5904,6 +5943,13 @@ export class Cascade {
     styles: StyleReader,
     mergeValidatorSet: CssValidator.ValidatorSet | null,
   ): CascadeInstance {
+    // The conditions are the same for all instances of this cascade: they are
+    // for the documents of a publication that are displayed in the same
+    // viewport.
+    for (const tree of this.layerTrees.values()) {
+      tree.applyConditions(context);
+    }
+    counterStyleStore.applyConditions(context);
     return new CascadeInstance(
       this,
       context,
@@ -8438,7 +8484,12 @@ export class CascadeParserHandler
 
   override layerStatementRule(nameLists: string[][]): void {
     for (const nameList of nameLists) {
-      this.cascade.registerLayer(this.flavor, this.layer, nameList);
+      this.cascade.registerLayer(
+        this.flavor,
+        this.layer,
+        nameList,
+        this.condition,
+      );
     }
   }
 

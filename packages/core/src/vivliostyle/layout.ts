@@ -1551,6 +1551,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         foundNonZeroWidthBand = band;
       } else if (!foundNonZeroWidthBand) {
         Base.setCSSProperty(band.right, "float", "none");
+        // It is no content before e.g. a table at the page start. (Issue #2963)
+        band.right.setAttribute(LayoutHelper.SPECIAL_ATTR, "1");
       }
     }
 
@@ -3603,37 +3605,43 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             // Footnote content could not be placed (e.g., widows/orphans
             // constraints prevented fragmentation). Fail the layout so
             // the footnote is deferred to the next page.
-            // Exception: during iterative footnote sizing, an empty first
-            // fragment can mean we need to start or continue the retry cycle
-            // instead of deferring the whole footnote. This is what lets the
-            // moved-call multicol case retry on the current page (#1891).
+            // Exception: an empty first fragment can mean we need to start
+            // the iterative footnote sizing instead of deferring the whole
+            // footnote. This is what lets the moved-call multicol case retry
+            // on the current page (#1891).
             const floatContext = context.getPageFloatLayoutContext(
               firstFloat.floatReference,
             );
-            if (floatContext.footnoteMaxBlockSize == null) {
-              if (
-                floatContext.initFootnoteRetryFromEmptyFragment(
-                  firstFloat,
-                  floatArea,
-                )
-              ) {
-                if (floatArea.element.parentNode) {
-                  floatArea.element.parentNode.removeChild(floatArea.element);
-                }
-                this.layoutSinglePageFloatFragment(
-                  continuations,
-                  floatSide,
-                  clearSide,
-                  allowFragmented,
-                  strategy,
-                  anchorEdge,
-                ).then((retryResult) => {
-                  frame.finish(retryResult);
-                });
-                return;
+            if (
+              floatContext.initFootnoteRetryFromEmptyFragment(
+                firstFloat,
+                floatArea,
+              )
+            ) {
+              if (floatArea.element.parentNode) {
+                floatArea.element.parentNode.removeChild(floatArea.element);
               }
-              failed = true;
+              this.layoutSinglePageFloatFragment(
+                continuations,
+                floatSide,
+                clearSide,
+                allowFragmented,
+                strategy,
+                anchorEdge,
+              ).then((retryResult) => {
+                frame.finish(retryResult);
+              });
+              return;
             }
+            // Keep the empty area of a `footnote-policy: line` footnote while
+            // the size is reduced: without it, the text of table cells beside
+            // the call can run past the end of the column.
+            failed =
+              floatContext.footnoteMaxBlockSize == null ||
+              !(
+                firstFloat instanceof Footnote &&
+                firstFloat.footnotePolicy === Css.ident.line
+              );
           }
           if (!failed) {
             Asserts.assert(floatArea);
@@ -4126,14 +4134,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         context.deferPageFloat(continuation);
         context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
         return Task.newResult(nodeContextAfter as Vtree.NodeContext);
-      } else if (this.nodeContextOverflowingDueToRepetitiveElements) {
-        // Go on in a table cell, whose layout does not stop at the page end:
-        // without the content that follows, the row would be taken as complete.
-        // (Issue #2925)
-        if (!this.stopAtOverflow) {
-          context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
-          return Task.newResult(nodeContextAfter as Vtree.NodeContext);
-        }
+      } else if (
+        this.nodeContextOverflowingDueToRepetitiveElements &&
+        this.stopAtOverflow
+      ) {
         return Task.newResult(null);
       } else {
         const getFootnoteEdgeFromViewNode = (viewNode: Node | null): number => {
@@ -4150,6 +4154,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           }
           return NaN;
         };
+        // The content of a table cell that is not aligned to the top is lower
+        // beside a taller cell, until the cell is complete. (Issue #2949)
+        for (let column: Column = this; column; column = column.pseudoParent) {
+          if (column.tableCell) {
+            (column.tableCell as HTMLElement).style.verticalAlign = "top";
+          }
+        }
         let edge = LayoutHelper.calculateEdge(
           nodeContextAfter,
           this.clientLayout,
@@ -5141,7 +5152,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           lineLength == 0 ||
           overlap >= MID_OVERLAP ||
           (overlap >= LOW_OVERLAP &&
-            this.getInlineDir() * (this.getStartEdge(box) - lineEnd) >= -1)
+            (this.getInlineDir() * (this.getStartEdge(box) - lineEnd) >= -1 ||
+              this.isBesideSmallerBox(box, boxes.slice(i - lineLength, i))))
         ) {
           lineEnd = this.getEndEdge(box);
           // A box without inline extent (e.g. `<br>`) does not contain any
@@ -5193,6 +5205,27 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       positions.reverse();
     }
     return positions;
+  }
+
+  /**
+   * Whether the box is directly beside a smaller box of the line and overlaps
+   * it in the block direction, e.g. the text beside a superscript, which begins
+   * above the text. Line break markers have no inline size.
+   */
+  private isBesideSmallerBox(
+    box: Vtree.ClientRect,
+    lineBoxes: Vtree.ClientRect[],
+  ): boolean {
+    return lineBoxes.some(
+      (other) =>
+        this.getInlineSize(other) > 0 &&
+        this.getBoxSize(other) < this.getBoxSize(box) &&
+        this.getBoxDir() *
+          (this.getAfterEdge(other) - this.getBeforeEdge(box)) >
+          0 &&
+        (Math.abs(this.getEndEdge(box) - this.getStartEdge(other)) <= 1 ||
+          Math.abs(this.getStartEdge(box) - this.getEndEdge(other)) <= 1),
+    );
   }
 
   calculateClonedPaddingBorder(nodeContext: Vtree.NodeContext): number {
@@ -7791,6 +7824,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       .then(() => {
         if (lastAfterNodeContext) {
           this.lastAfterPosition = lastAfterNodeContext.toNodePosition();
+        } else if (this.pageBreakType && !leadingEdge) {
+          // The break is right after e.g. text, which must not be laid out
+          // again from the last position. (Issue #2961)
+          this.lastAfterPosition = null;
         }
         frame.finish(nodeContext);
       });
@@ -8082,6 +8119,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   private measure(): GeometryUtil.Band[] {
+    // Also restore the position of the element. (Issue #2965)
+    this.restoreColumnBlockSize();
     Base.setCSSProperty(this.element, "width", `${this.width}px`);
     Base.setCSSProperty(this.element, "height", `${this.height}px`);
     // Use a probe element to measure the content area via

@@ -18,6 +18,7 @@
 
 import * as adapt_base from "../../../src/vivliostyle/base";
 import { VivliostylePolyfillCss } from "../../../src/vivliostyle/assets";
+import { CounterStyleStore } from "../../../src/vivliostyle/counter-style";
 import * as adapt_css from "../../../src/vivliostyle/css";
 // Registers the hook that converts page-break-* properties
 import "../../../src/vivliostyle/break";
@@ -3643,7 +3644,7 @@ describe("css-cascade", function () {
           {},
           null,
           null,
-          null,
+          new CounterStyleStore(),
           null,
           document.documentElement,
           new adapt_exprs.LexicalScope(null),
@@ -4151,6 +4152,60 @@ describe("css-cascade", function () {
       applyAttrFilter(style, element);
 
       expect(style["font-size"].value.toString()).toBe("50px");
+    });
+  });
+
+  describe("CascadeLayerTree#applyConditions (Issue #2812)", function () {
+    const scope = new adapt_exprs.LexicalScope(null);
+    const context = new adapt_exprs.Context(scope, 800, 600, 16);
+    const met = new adapt_exprs.Const(scope, true);
+    const notMet = new adapt_exprs.Const(scope, false);
+    let tree;
+
+    beforeEach(function () {
+      tree = new adapt_csscasc.CascadeLayerTree();
+    });
+
+    it("ignores the places in rules whose condition is false", function () {
+      const b = tree.register(null, ["b"], notMet);
+      const a = tree.register(null, ["a"]);
+      tree.register(null, ["b"]);
+      expect(b.order).toBeLessThan(a.order);
+      tree.applyConditions(context);
+      expect(a.order).toBeLessThan(b.order);
+    });
+
+    it("keeps the places in rules whose condition is true", function () {
+      const b = tree.register(null, ["b"], met);
+      const a = tree.register(null, ["a"]);
+      tree.register(null, ["b"]);
+      tree.applyConditions(context);
+      expect(b.order).toBeLessThan(a.order);
+    });
+
+    it("orders nested layers", function () {
+      const parent = tree.register(null, ["parent"]);
+      const b = tree.register(parent, ["b"], notMet);
+      const a = tree.register(null, ["parent", "a"]);
+      tree.register(null, ["parent", "b"]);
+      const last = tree.register(null, ["last"]);
+      tree.applyConditions(context);
+      expect([a, b, parent, last].map((layer) => layer.order)).toEqual([
+        0, 1, 2, 3,
+      ]);
+    });
+
+    it("orders the layers again for another context", function () {
+      const wide = {
+        evaluate: ({ viewportWidth }) => viewportWidth > 1000,
+      };
+      const b = tree.register(null, ["b"], wide);
+      const a = tree.register(null, ["a"]);
+      tree.register(null, ["b"]);
+      tree.applyConditions(context);
+      expect(a.order).toBeLessThan(b.order);
+      tree.applyConditions({ viewportWidth: 1200 });
+      expect(b.order).toBeLessThan(a.order);
     });
   });
 
@@ -6775,7 +6830,7 @@ describe("quote depth and style containment (Issue #2538)", function () {
             new adapt_exprs.Context(scope, 800, 600, 16),
             { countersOfId: () => {}, getExprContentListener: () => {} },
             { setNamedString: () => {}, setBookmark: () => {} },
-            null,
+            new CounterStyleStore(),
             null,
             doc.documentElement,
             scope,
