@@ -380,6 +380,7 @@ describe("css-page", function () {
         ["nearest, 9.1px, 2px", 10],
         ["DOWN, 10%, 1em", 32],
         ["up, round(down, 9.9px, 2px) + 1px, 5px", 10],
+        ["to-zero, 5px, infinity * 1px", 0],
       ]) {
         expect(evaluate("margin-left", `round(${args})`))
           .withContext(args)

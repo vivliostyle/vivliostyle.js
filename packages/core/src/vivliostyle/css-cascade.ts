@@ -10652,9 +10652,9 @@ export class RootSizingCalcFilterVisitor extends CalcFilterVisitor {
 }
 
 /**
- * Replaces lengths and percentages with px values, and `round()` with a
- * rounding strategy, which the expression evaluator does not know, with other
- * functions
+ * Replaces lengths and percentages with px values, and e.g. `round(up, 5px, 2px)`
+ * with `round-up(5px, 2px)`, because the expression evaluator does not know the
+ * keywords
  */
 class LengthToPxVisitor extends Css.FilterVisitor {
   constructor(
@@ -10665,22 +10665,10 @@ class LengthToPxVisitor extends Css.FilterVisitor {
   }
 
   override visitFunc(func: Css.Func): Css.Val {
-    const value = super.visitFunc(func) as Css.Func;
-    if (!CssValidator.hasRoundingStrategy(value)) {
-      return value;
-    }
-    const [strategy, a, b = "1"] = value.values.map(String);
-    const text = {
-      up: `calc(ceil((${a}) / abs(${b})) * abs(${b}))`,
-      down: `calc(floor((${a}) / abs(${b})) * abs(${b}))`,
-      nearest: `round(${a}, ${b})`,
-      "to-zero": `calc(sign(${a}) * floor(abs(${a}) / abs(${b})) * abs(${b}))`,
-    }[strategy.toLowerCase()];
-    return CssParser.parseValue(
-      this.context.rootScope,
-      new CssTokenizer.Tokenizer(text, null),
-      "",
-    );
+    const { name, values } = super.visitFunc(func) as Css.Func;
+    return CssValidator.hasRoundingStrategy(func)
+      ? new Css.Func(`${name}-${values[0]}`.toLowerCase(), values.slice(1))
+      : new Css.Func(name, values);
   }
 
   override visitNumeric(numeric: Css.Numeric): Css.Val {

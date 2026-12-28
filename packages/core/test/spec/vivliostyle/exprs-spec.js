@@ -133,6 +133,26 @@ describe("exprs", function () {
       expect(Object.is(1 / call("round", -0, Infinity), -Infinity)).toBe(true);
       expect(Object.is(call("round", -3.5, Infinity), -0)).toBe(true);
       expect(Object.is(call("round", 3.5, Infinity), 0)).toBe(true);
+      for (const [strategy, positive, negative] of [
+        ["nearest", 0, -0],
+        ["up", Infinity, -0],
+        ["down", 0, -Infinity],
+        ["to-zero", 0, -0],
+      ]) {
+        const name = `round-${strategy}`;
+        expect(call(name, 3.5, Infinity))
+          .withContext(name)
+          .toBe(positive);
+        expect(call(name, -3.5, Infinity))
+          .withContext(name)
+          .toBe(negative);
+        expect(call(name, 0, Infinity))
+          .withContext(name)
+          .toBe(0);
+        expect(call(name, -0, Infinity))
+          .withContext(name)
+          .toBe(-0);
+      }
       expect(call("rem", 7, Infinity)).toBe(7);
       expect(call("mod", 7, Infinity)).toBe(7);
       expectResult(call("mod", -7, Infinity), NaN);

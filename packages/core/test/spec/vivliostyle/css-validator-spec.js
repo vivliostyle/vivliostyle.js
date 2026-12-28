@@ -567,6 +567,8 @@ describe("css-validator", function () {
       for (const text of [
         "calc(1px * sin(1))",
         "calc(round(up,16px,1px * sin(1)) + 1px)",
+        "calc(round(up,16px,5px,1px) + 1px)",
+        "calc(round(up) + 1px)",
         "calc(env(foo,1px) + 1px)",
       ]) {
         expect(expand("margin", text, "page"))

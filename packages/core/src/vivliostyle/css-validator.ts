@@ -419,6 +419,7 @@ export function isMathFunction(val: Css.Val): val is Css.Func {
 export function hasRoundingStrategy(func: Css.Func): boolean {
   return (
     func.name.toLowerCase() === "round" &&
+    (func.values.length === 2 || func.values.length === 3) &&
     /^(up|down|nearest|to-zero)$/i.test(String(func.values[0]))
   );
 }
