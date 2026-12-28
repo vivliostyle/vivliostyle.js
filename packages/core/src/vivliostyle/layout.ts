@@ -7032,6 +7032,32 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * Limit the minimum block size of a flex container at the start of the column
+   * to the column. Otherwise, items that grow, are stretched or are placed at
+   * the end of the container would not fit in any column. (Issue #594)
+   */
+  private limitMinBlockSize(container: HTMLElement): void {
+    const { boxSizing, minBlockSize } =
+      this.clientLayout.getElementComputedStyle(container);
+    const rect = LayoutHelper.getElementClientRectAdjusted(
+      this.clientLayout,
+      container,
+      this.writingMode,
+    );
+    let limit =
+      (this.footnoteEdge - this.getBeforeEdge(rect)) * this.getBoxDir();
+    if (boxSizing !== "border-box") {
+      const insets = this.getComputedPaddingBorder(container);
+      limit -= this.vertical
+        ? insets.left + insets.right
+        : insets.top + insets.bottom;
+    }
+    if (limit > 0 && this.parseComputedLength(minBlockSize) > limit) {
+      container.style.minBlockSize = `${limit}px`;
+    }
+  }
+
+  /**
    * Restore the block-end margin of an item of a flex container at its end.
    * If there is no room for the whole margin, it is truncated, because browsers
    * do not truncate it as they do for blocks, but move the item to the next
@@ -7705,6 +7731,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                   nodeContext.viewNode as Element,
                   "block-end",
                 );
+              }
+              if (nodeContext.flexBreaks && leadingEdge) {
+                this.limitMinBlockSize(nodeContext.viewNode as HTMLElement);
               }
               // Check break opportunity between anonymous block box and block-level box
               // (Issue #611)

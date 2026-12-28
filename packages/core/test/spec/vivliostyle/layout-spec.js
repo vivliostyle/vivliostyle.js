@@ -1132,6 +1132,29 @@ describe("layout", function () {
       return result;
     }
 
+    it("limits the minimum block size to the column", function () {
+      const getBlockSize = (writingMode, style) => {
+        root.style.cssText = `position: absolute; top: 0; left: 0; width: 200px; height: 200px; writing-mode: ${writingMode}`;
+        root.innerHTML = `<div style="padding: 10px; ${style}"></div>`;
+        const column = createColumn(writingMode);
+        column.footnoteEdge = column.vertical ? 50 : 150;
+        column.limitMinBlockSize(root.firstChild);
+        const rect = root.firstChild.getBoundingClientRect();
+        return column.vertical ? rect.width : rect.height;
+      };
+      for (const writingMode of ["horizontal-tb", "vertical-rl"]) {
+        expect(getBlockSize(writingMode, "")).toBe(20);
+        expect(getBlockSize(writingMode, "min-block-size: 130px")).toBe(150);
+        expect(getBlockSize(writingMode, "min-block-size: 140px")).toBe(150);
+        expect(
+          getBlockSize(
+            writingMode,
+            "min-block-size: 300px; box-sizing: border-box",
+          ),
+        ).toBe(150);
+      }
+    });
+
     it("finds the items in the same line", function () {
       const expected = [false, true, false, false, true];
       for (const style of [
