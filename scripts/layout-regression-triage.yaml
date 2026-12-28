@@ -1457,6 +1457,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-combine-upright/digits-marker.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0278"
+  category: Counter style and list-style
+  title: "@counter-style in @media and @supports (Issue #2970)"
+  file: counter-style/counter-style-conditional.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2984 (Issue #2970)"
+  approvedViewer: https://vivliostyle-git-fix-counter-style-in-false-c-48fa4e-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/counter-style-conditional.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/counter-style/counter-style-conditional.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0283"
   category: Named pages
   title: "Page names in wrappers, out-of-flow boxes, and inline-blocks (Issue #2684)"
@@ -1549,6 +1565,22 @@
     - 3
     - 4
     - 5
+- id: "0313"
+  category: Hanging punctuation
+  title: "hanging-punctuation and text-spacing-trim in inline-blocks (Issue #2972)"
+  file: text-spacing/hanging-punctuation-inline-block.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2988 (Issue #2972)"
+  approvedViewer: https://vivliostyle-git-fix-hanging-punctuation-in-i-481285-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/hanging-punctuation-inline-block.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/hanging-punctuation-inline-block.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0325"
   category: Running elements
   title: "string() and element() on a page with only deferred page floats and footnotes (Issue #2375)"
@@ -2877,6 +2909,44 @@
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-at-page-end-columns.html&zoom=1&spread=false
   diffPages:
+    - 3
+    - 4
+- id: "0480"
+  category: Positioning and fragmentation
+  title: "Orphans and widows in lines with superscripts (Issue #2969)"
+  file: orphans-widows-superscript.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2980 (Issue #2969)"
+  approvedViewer: https://vivliostyle-git-fix-orphans-with-superscript-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/orphans-widows-superscript.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/orphans-widows-superscript.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+- id: "0481"
+  category: Positioning and fragmentation
+  title: "Orphans and widows in lines with superscripts (vertical, Issue #2969)"
+  file: orphans-widows-superscript-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2980 (Issue #2969)"
+  approvedViewer: https://vivliostyle-git-fix-orphans-with-superscript-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/orphans-widows-superscript-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/orphans-widows-superscript-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
     - 3
     - 4
 - id: "0487"
@@ -4659,6 +4729,23 @@
     - 2
     - 3
     - 4
+- id: "0768"
+  category: Footnotes
+  title: "Footnote in a page float in vertical writing (Issue #2965)"
+  file: footnotes/footnote-in-page-float-vertical.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2966 (Issue #2965); stable shows an error"
+  approvedViewer: https://vivliostyle-git-fix-vertical-column-position-e46b3f-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-page-float-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-page-float-vertical.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: Error
+  errorMessage: "Viewer error: Error: No PageFloatLayoutContext for column"
 - id: "0775"
   category: Footnotes
   title: "Order of footnotes in a divided table row (Issue #2935)"
@@ -4732,3 +4819,23 @@
     - 5
     - 6
     - 7
+- id: "0788"
+  category: Footnotes
+  title: "Footnotes moved to the next page without a separator (Issue #2955)"
+  file: footnotes/footnote-moved-without-separator.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2958 (Issue #2955)"
+  approvedViewer: https://vivliostyle-git-fix-empty-footnote-area-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-moved-without-separator.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-moved-without-separator.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
