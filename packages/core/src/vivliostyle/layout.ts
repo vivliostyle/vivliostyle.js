@@ -5837,6 +5837,36 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * Remove `break-before: avoid` and `break-after: avoid` from the view. The
+   * browser has moved the boxes that they join to its next column as a whole
+   * if they do not fit in the column, so that there is no break position in
+   * the column. (Issue #3022)
+   * @returns whether any were removed
+   */
+  private separateMovedBoxes(): boolean {
+    if (this.pseudoParent || (this.isFootnote && !this.forceFootnote)) {
+      return false;
+    }
+    let removed = false;
+    for (const { style } of this.element.querySelectorAll<HTMLElement>(
+      "[style*='avoid']",
+    )) {
+      for (const name of ["breakBefore", "breakAfter"] as const) {
+        if (Break.isAvoidBreakValue(style[name])) {
+          style[name] = "";
+          removed = true;
+        }
+      }
+    }
+    for (const bp of this.breakPositions) {
+      if (bp instanceof BreakPosition.EdgeBreakPosition) {
+        bp.isEdgeUpdated = false;
+      }
+    }
+    return removed;
+  }
+
+  /**
    * @param maxPenalty only break positions with up to this penalty are used.
    */
   findAcceptableBreakPosition(
@@ -5890,7 +5920,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     ) {
       return (
         this.findBreakInMovedBox(this.breakPositions.slice(first).reverse()) ??
-        found
+        (this.separateMovedBoxes() ? this.findAcceptableBreakPosition() : found)
       );
     }
     return found;

@@ -1137,6 +1137,7 @@ describe("layout", function () {
       const column = Object.create(adapt_layout.Column.prototype);
       Object.assign(column, {
         forceNonfitting: true,
+        pseudoParent: {},
         floatsBeforeBreakPositions: new Map(),
         isOverflown: (edge) => edge > 100,
         getBoxDir: () => 1,
@@ -1307,6 +1308,51 @@ describe("layout", function () {
         );
         expect(box.style.breakInside).toBe(overflow ? "auto" : "avoid");
       }
+    });
+
+    it("separates the boxes that are joined by avoid values (Issue #3022)", function () {
+      const element = document.createElement("div");
+      element.innerHTML =
+        '<div style="break-after: avoid-page"></div><div style="break-before: avoid; break-inside: avoid"></div>';
+      column.element = element;
+      column.writingMode = "horizontal-tb";
+      column.clientLayout = {
+        // The browser moves the first box to the next column (see BIG_GAP in
+        // layout-helper.ts) if it is joined with the second.
+        getElementClientRect: () =>
+          element.querySelector(
+            "[style*='break-after'], [style*='break-before']",
+          )
+            ? { left: 100000, right: 100100, top: 0, bottom: 150 }
+            : { left: 0, right: 100, top: 0, bottom: 150 },
+        getElementComputedStyle: (element) => window.getComputedStyle(element),
+      };
+      spyOn(column, "calculateClonedPaddingBorder").and.returnValue(0);
+      spyOn(column, "getEdgeBetweenCssFloats").and.returnValue(NaN);
+      spyOn(column, "isBreakInFloatRow").and.returnValue(false);
+      spyOn(column, "collectElementsOffset").and.returnValue([]);
+      spyOn(column, "isOverflown").and.callFake((edge) => edge > 200);
+      const position = {
+        viewNode: element.firstChild,
+        after: true,
+        inline: false,
+        parent: null,
+      };
+      column.breakPositions = [
+        new BreakPosition.EdgeBreakPosition(position, "avoid", false, 0),
+      ];
+      spyOn(column, "findEdgeBreakPosition").and.returnValue(position);
+
+      column.isFootnote = true;
+      expect(column.findAcceptableBreakPosition().nodeContext.overflow).toBe(
+        true,
+      );
+      column.isFootnote = false;
+      expect(column.findAcceptableBreakPosition().nodeContext.overflow).toBe(
+        false,
+      );
+      expect(element.lastChild.style.breakBefore).toBe("");
+      expect(element.lastChild.style.breakInside).toBe("avoid");
     });
 
     it("does not divide a footnote that can move to the next page", function () {

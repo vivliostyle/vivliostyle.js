@@ -2145,6 +2145,10 @@ module.exports = [
         title: "Flex container before a forced break (Issue #627)",
       },
       {
+        file: "page_breaks/avoid-between-flex.html",
+        title: "break-before: avoid between flex containers (Issue #3022)",
+      },
+      {
         file: "page_breaks/page-break-in-style-attribute.html",
         title: "page-break-* in style attributes (Issue #2475)",
       },
