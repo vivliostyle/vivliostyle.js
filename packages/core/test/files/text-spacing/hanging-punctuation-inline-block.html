@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hanging punctuation in inline-blocks</title>
+    <style>
+      @page {
+        size: 440px 480px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      .t {
+        display: inline-block;
+        box-sizing: border-box;
+        inline-size: 90px;
+        margin: 4px;
+        border: 1px solid blue;
+      }
+      .tall {
+        display: inline-block;
+        block-size: 100px;
+        inline-size: 60px;
+        background: lightblue;
+      }
+      .vertical {
+        writing-mode: vertical-rl;
+        width: 160px;
+        height: 260px;
+      }
+      .allow-end {
+        inline-size: 82px;
+        hanging-punctuation: allow-end;
+      }
+    </style>
+  </head>
+  <body>
+    <p>枠の中はどれも1行になる</p>
+    <div>
+      <span class="tall"></span>
+      <div class="t allow-end">あいうえお。</div>
+      <div class="t">あいうえお。</div>
+    </div>
+    <div class="vertical">
+      <span class="tall"></span>
+      <div class="t allow-end">あいうえお。</div>
+      <div class="t">あいうえお。</div>
+    </div>
+  </body>
+</html>

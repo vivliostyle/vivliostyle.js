@@ -1416,6 +1416,38 @@ describe("text-polyfill", function () {
       );
     });
 
+    it("hangs punctuation at the end of the last line in an inline-block (Issue #2972)", function () {
+      // The inline-block is aligned by the baseline of its last line, so the
+      // punctuation stays at the same place when it moves to the line before
+      for (const writingMode of [
+        "horizontal-tb",
+        "vertical-rl",
+        "vertical-lr",
+      ]) {
+        const line = document.createElement("div");
+        line.style.writingMode = writingMode;
+        line.innerHTML =
+          '<span style="display:inline-block;inline-size:9px;block-size:100px"></span>';
+        element.before(line);
+        line.append(element);
+        element.style.cssText = `display:inline-block;margin:0;font:16px/20px "${cjkFontFamily}";inline-size:calc(4em + ${textRunRoundingAllowance})`;
+        element.innerHTML = "国国国国。";
+        const { blockContext, points } = createCheckPoints(
+          { "hanging-punctuation": "allow-end" },
+          { vertical: writingMode !== "horizontal-tb" },
+        );
+        polyfill.postLayoutBlock(blockContext, points);
+        expect(element.querySelector("viv-ts-close")?.className)
+          .withContext(writingMode)
+          .toBe("viv-hang-end");
+        // There is only one line
+        expect(Math.min(element.offsetWidth, element.offsetHeight))
+          .withContext(writingMode)
+          .toBe(20);
+        line.replaceWith(element);
+      }
+    });
+
     it("centers the fullwidth dot punctuation in Traditional Chinese that does not hang", function () {
       element.lang = "zh-Hant";
       element.innerHTML = "國。國";

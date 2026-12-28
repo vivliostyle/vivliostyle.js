@@ -1395,6 +1395,11 @@ module.exports = [
         title:
           "hanging-punctuation allow-end/force-end on full lines in vertical text (Issue #2249)",
       },
+      {
+        file: "text-spacing/hanging-punctuation-inline-block.html",
+        title:
+          "hanging-punctuation and text-spacing-trim in inline-blocks (Issue #2972)",
+      },
     ],
   },
   {
