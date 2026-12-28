@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>column-fill: auto with unbreakable table rows (Issue #3041)</title>
+    <style>
+      @page {
+        size: 320px 260px;
+        margin: 20px;
+      }
+      html {
+        font: 12px/16px sans-serif;
+      }
+      h2 {
+        font: bold 14px/18px sans-serif;
+        margin: 8px 0 4px;
+        break-after: avoid;
+      }
+      p {
+        margin: 0 0 6px;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        border: 1px solid;
+        padding: 1px 3px;
+      }
+      .columns {
+        column-count: 2;
+        column-gap: 10px;
+        column-fill: auto;
+        break-inside: avoid;
+      }
+      .first {
+        padding: 6px;
+      }
+      .second {
+        break-before: page;
+        padding: 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Chromium did not finish the layout of this box. -->
+    <div class="columns first">
+      <h2>Heading</h2>
+      <p>a1<br />a2<br />a3<br />a4<br />a5</p>
+      <table>
+        <tr>
+          <td>1</td>
+          <td>b1<br />b2<br />b3<br />b4<br />b5<br />b6</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>c1<br />c2<br />c3<br />c4<br />c5<br />c6<br />c7</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>d1<br />d2<br />d3<br />d4<br />d5</td>
+        </tr>
+      </table>
+    </div>
+    <!-- The last row was in a third column outside of the page. -->
+    <div class="columns second">
+      <h2>Heading</h2>
+      <p>a1<br />a2<br />a3</p>
+      <table>
+        <tr>
+          <td>1</td>
+          <td>b1<br />b2<br />b3<br />b4<br />b5<br />b6<br />b7</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>c1<br />c2<br />c3<br />c4<br />c5<br />c6<br />c7<br />c8</td>
+        </tr>
+      </table>
+    </div>
+  </body>
+</html>
