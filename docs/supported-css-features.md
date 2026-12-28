@@ -438,6 +438,7 @@ See also:
     - See [PR #1444](https://github.com/vivliostyle/vivliostyle.js/pull/1444)
 - [float-reference](https://drafts.csswg.org/css-page-floats/#propdef-float-reference)
   - Specify `float-reference: page` (or `column`/`region`) to enable page (or column/region) float.
+  - `auto` margins in the inline direction fill the space beside a page float at the block-start or block-end edge. For example, `margin: 0 auto` centers the float, and no in-flow content is placed beside it.
 - float-min-wrap-block
   - Applies to a page float
   - A percentage value is respect to the block dimension of the float reference of the page float

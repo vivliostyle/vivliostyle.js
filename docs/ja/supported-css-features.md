@@ -438,6 +438,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
     - [PR #1444](https://github.com/vivliostyle/vivliostyle.js/pull/1444) を参照
 - [float-reference](https://drafts.csswg.org/css-page-floats/#propdef-float-reference)
   - `float-reference: page`（または `column` / `region`）を指定してページ（またはカラム/リージョン）フロートを有効化します。
+  - block-start 端または block-end 端のページフロートにインライン方向の `auto` マージンを指定すると、マージンがフロートの横の空間を埋めます。例えば `margin: 0 auto` でフロートは中央に配置され、その横にインフローコンテンツは入りません。
 - float-min-wrap-block
   - ページフロートに対して適用されます
   - パーセンテージ値は、ページフロートのフロート参照のブロック寸法に対して解釈されます

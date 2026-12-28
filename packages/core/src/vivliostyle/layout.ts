@@ -9509,6 +9509,8 @@ export class PageFloatArea extends Column implements Layout.PageFloatArea {
   private rootViewNodes: Element[] = [];
   private floatMargins: GeometryUtil.Insets[] = [];
   adjustContentRelativeSize: boolean = true;
+  /** Whether the float has an `auto` margin in the inline direction */
+  private hasAutoMargin: boolean = false;
 
   constructor(
     public readonly floatSide: string,
@@ -9597,6 +9599,11 @@ export class PageFloatArea extends Column implements Layout.PageFloatArea {
     Asserts.assert(nodeContext.viewNode.nodeType === 1);
     const rootViewNode = nodeContext.viewNode as Element;
     this.rootViewNodes.push(rootViewNode);
+    const autoMargins = (
+      this.vertical
+        ? ["margin-top", "margin-bottom"]
+        : ["margin-left", "margin-right"]
+    ).filter((name) => Base.getCSSProperty(rootViewNode, name) === "auto");
     if (this.adjustContentRelativeSize) {
       this.convertPercentageSizesToPx(rootViewNode);
     }
@@ -9607,7 +9614,15 @@ export class PageFloatArea extends Column implements Layout.PageFloatArea {
         "block-end",
         container.writingMode,
       );
-      if (this.floatSide === "block-end" || this.floatSide === blockEnd) {
+      if (autoMargins.length > 0) {
+        this.hasAutoMargin = true;
+        for (const name of autoMargins) {
+          Base.setCSSProperty(rootViewNode, name, "auto");
+        }
+      } else if (
+        this.floatSide === "block-end" ||
+        this.floatSide === blockEnd
+      ) {
         const inlineSize = Base.getCSSProperty(
           rootViewNode,
           container.vertical ? "height" : "width",
@@ -9676,6 +9691,8 @@ export class PageFloatArea extends Column implements Layout.PageFloatArea {
 
   getContentInlineSize(): number {
     return Math.max(
+      // `auto` margins fill the space beside the float. (Issue #1553)
+      this.hasAutoMargin ? (this.vertical ? this.height : this.width) : 0,
       ...this.rootViewNodes.map((r, i) => {
         const box = LayoutHelper.getElementClientRectAdjusted(
           this.clientLayout,
