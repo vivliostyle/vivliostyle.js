@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Page breaks in column flex containers</title>
+    <style>
+      @page {
+        size: 320px 240px;
+        margin: 20px;
+        @bottom-center {
+          content: "Page " counter(page);
+          font: 10px sans-serif;
+        }
+      }
+      html {
+        orphans: 1;
+        widows: 1;
+      }
+      body {
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 15px;
+      }
+      .flex {
+        display: flex;
+        flex-direction: column;
+      }
+      .box {
+        border: 2px solid #46a;
+        background: #cdf;
+      }
+      .clip {
+        overflow: hidden;
+        border-radius: 10px;
+      }
+      .new {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Each box or paragraph is on the page that it names. No text is cut off at
+      the page end.
+    </p>
+    <div class="flex">
+      <p>Page 1<br />1</p>
+      <p>Page 1<br />1<br />1<br />The space after this fits only in part.</p>
+      <p>Page 2<br />2<br />2</p>
+      <p>Page 2<br />2<br />2</p>
+      <p>Page 2<br />2<br />Page 3 from this line<br />3</p>
+      <p>Page 3</p>
+      <p class="new">Page 4 (forced break)</p>
+      <p style="break-after: page">Page 4</p>
+      <p>Page 5 (forced break)<br />5<br />5</p>
+    </div>
+    <div class="flex box clip">
+      <div>Page 5<br />5</div>
+      <div>
+        Page 5<br />5<br />5<br />5<br />Page 6 from this line<br />6
+      </div>
+      <div class="flex">
+        <span>Page 6 (nested)</span>
+        <span>Page 6 (nested)</span>
+      </div>
+    </div>
+    <p>Page 6</p>
+    <div class="flex box" style="break-inside: avoid">
+      <div>Page 7 (break-inside: avoid)<br />7</div>
+      <div>Page 7<br />7<br />7</div>
+    </div>
+    <p>Page 7</p>
+  </body>
+</html>

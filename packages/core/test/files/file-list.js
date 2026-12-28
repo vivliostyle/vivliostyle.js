@@ -2145,6 +2145,15 @@ module.exports = [
         title: "Flex container before a forced break (Issue #627)",
       },
       {
+        file: "page_breaks/flex-column.html",
+        title: "Page breaks in column flex containers (Issue #594)",
+      },
+      {
+        file: "page_breaks/flex-wrap.html",
+        title:
+          "Page breaks between the lines of flex containers (Issue #594, Issue #2442)",
+      },
+      {
         file: "page_breaks/page-break-in-style-attribute.html",
         title: "page-break-* in style attributes (Issue #2475)",
       },

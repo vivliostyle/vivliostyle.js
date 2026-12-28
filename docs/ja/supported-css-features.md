@@ -657,6 +657,12 @@ Vivliostyle は CSS マルチカラムレイアウトをサポートしていま
 - [justify-content](https://www.w3.org/TR/css-flexbox-1/#propdef-justify-content)
 - [order](https://www.w3.org/TR/css-flexbox-1/#propdef-order)
 
+フレックスコンテナ内のページと段の区切り（[Issue #594](https://github.com/vivliostyle/vivliostyle.js/issues/594)、[Issue #2442](https://github.com/vivliostyle/vivliostyle.js/issues/2442) を参照）：
+
+- `flex-direction: column` で `flex-wrap: nowrap` の場合：ブロックコンテナと同じように、アイテムの間と中で区切ることができます。
+- `flex-direction: row | row-reverse` で `flex-wrap: wrap` の場合：行の間でだけ区切ることができます。行の途中のアイテムの前または後の強制改ページは、その行の前または後での改ページになります。
+- 制限：それ以外のフレックスコンテナと、ブロック方向のサイズ（`height` など）の指定、`order` を指定したアイテム、または折り返す行の中に直接書かれたテキストがあるものは、分割されません。フレックスコンテナを分割しないブラウザ（現在は Safari）では、ページの残りに収まらないコンテナは次のページから始まります。
+
 ### [CSS Transforms 1](https://www.w3.org/TR/css-transforms-1/)
 
 - [transform](https://www.w3.org/TR/css-transforms-1/#propdef-transform)

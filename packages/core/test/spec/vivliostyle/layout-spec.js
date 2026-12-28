@@ -986,7 +986,7 @@ describe("layout", function () {
     });
   });
 
-  describe("Column#isBreakInFloatRow", function () {
+  describe("Column#isBreakInRow", function () {
     let root;
 
     beforeEach(function () {
@@ -1025,7 +1025,7 @@ describe("layout", function () {
         floatsBeforeBreakPositions: new Map([[breakPosition, [float1]]]),
       });
       setUp?.(column, float2);
-      const result = column.isBreakInFloatRow(breakPosition);
+      const result = column.isBreakInRow(breakPosition);
       expect(root.children.length).toBe(2);
       return result;
     }
@@ -1076,6 +1076,101 @@ describe("layout", function () {
       };
       expect(isInRow(float, float, { setUp })).toBe(false);
       expect(isInRow(float, "display: block")).toBe(false);
+    });
+  });
+
+  describe("Column in flex containers (Issue #594)", function () {
+    let root;
+
+    beforeEach(function () {
+      root = document.createElement("div");
+      document.body.appendChild(root);
+    });
+
+    afterEach(function () {
+      root.remove();
+    });
+
+    function createColumn(writingMode) {
+      const vertical = writingMode !== "horizontal-tb";
+      return Object.assign(Object.create(adapt_layout.Column.prototype), {
+        vertical,
+        writingMode,
+        clientLayout: {
+          getElementClientRect: (element) => element.getBoundingClientRect(),
+          getElementComputedStyle: (element) =>
+            window.getComputedStyle(element),
+          adjustLengthValue: (value) => value,
+        },
+        getBoxDir: () => (vertical ? -1 : 1),
+        floatsBeforeBreakPositions: new Map(),
+      });
+    }
+
+    // The items that are in the line of the item before them
+    function getItemsInLines(style, writingMode = "horizontal-tb") {
+      root.style.cssText = `position: absolute; display: flex; flex-wrap: wrap; inline-size: 100px; writing-mode: ${writingMode}; ${style}`;
+      root.innerHTML =
+        '<i style="inline-size: 20px"></i><i style="inline-size: 60px"></i>' +
+        '<b style="position: absolute; inline-size: 5px"></b>' +
+        '<i style="inline-size: 90px"></i><i style="inline-size: 30px"></i>' +
+        '<i style="inline-size: 30px; margin-inline-start: -10px"></i>';
+      const column = createColumn(writingMode);
+      const items = [...root.querySelectorAll("i")];
+      items.forEach((item, i) => {
+        item.style.blockSize = `${10 + i}px`;
+      });
+      const isInRow = (item, after) =>
+        column.isBreakInRow({
+          position: { viewNode: item, after, parent: { flexBreaks: "lines" } },
+        });
+      const result = items.map((item) => isInRow(item, false));
+      expect(items.map((item) => isInRow(item, true))).toEqual([
+        ...result.slice(1),
+        false,
+      ]);
+      return result;
+    }
+
+    it("finds the items in the same line", function () {
+      const expected = [false, true, false, false, true];
+      for (const style of [
+        "",
+        "align-items: flex-end",
+        "justify-content: center; gap: 5px",
+        "justify-content: space-between; gap: 10px",
+        "flex-direction: row-reverse; gap: 10px",
+        "direction: rtl; gap: 10px",
+        "direction: rtl; flex-direction: row-reverse; gap: 10px",
+      ]) {
+        expect(getItemsInLines(style)).withContext(style).toEqual(expected);
+        expect(getItemsInLines(style, "vertical-rl"))
+          .withContext(`vertical-rl; ${style}`)
+          .toEqual(expected);
+      }
+    });
+
+    it("restores as much of the margin of an item as fits", function () {
+      const getMargin = (footnoteEdge) => {
+        root.style.cssText =
+          "position: absolute; top: 0; display: flex; flex-direction: column";
+        root.innerHTML =
+          '<div data-viv-margin-discard="block-start block-end" style="height: 50px; margin-bottom: 20px"></div>';
+        const item = root.firstChild;
+        const column = createColumn("horizontal-tb");
+        column.footnoteEdge = footnoteEdge;
+        column.restoreEndMargin(item);
+        expect(item.getAttribute("data-viv-margin-discard")).toBe(
+          "block-start",
+        );
+        return window.getComputedStyle(item).marginBottom;
+      };
+      expect(getMargin(100)).toBe("20px");
+      expect(getMargin(70)).toBe("20px");
+      expect(getMargin(65)).toBe("15px");
+      expect(getMargin(50)).toBe("0px");
+      // It is moved to the next column anyway.
+      expect(getMargin(40)).toBe("20px");
     });
   });
 
