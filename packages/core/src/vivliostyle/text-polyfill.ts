@@ -2709,20 +2709,51 @@ export class TextSpacingPolyfill {
       );
     }
 
+    // Ruby annotations and the inline boxes taken out of the flow form a
+    // separate text stream from their bases and surrounding text; they are not
+    // adjacent for text spacing. The annotation or the box containing each
+    // element is cached, since it is looked up for every check point scanned
+    // for the adjacent text, and the processing below does not move or restyle
+    // the existing elements.
+    const outOfLineBoxes = new Set(
+      checkPoints.map((p) => p.viewNode).filter(isOutOfLine),
+    );
+    const separateStreams = new Map<Element, Element | null>();
+    function separateStream(node: Node): Element | null {
+      const element = node.parentElement;
+      if (!element) {
+        return null;
+      }
+      let annotation = separateStreams.get(element);
+      if (annotation === undefined) {
+        annotation =
+          isRubyAnnotationElement(element) || outOfLineBoxes.has(element)
+            ? element
+            : separateStream(element);
+        separateStreams.set(element, annotation);
+      }
+      return annotation;
+    }
+
     // Split the text nodes where the polyfill needs character boundaries.
     // All the offsets are found before splitting, which changes the layout.
     const splits: { index: number; offsets: number[]; deferTail: boolean }[] =
       [];
+    function getInFlowText(p: Vtree.RenderedNodeContext): Text | null {
+      const text = getTextToProcess(p)?.viewNode ?? null;
+      let element = text && separateStream(text);
+      while (element && !outOfLineBoxes.has(element)) {
+        element = separateStream(element);
+      }
+      return element ? null : text;
+    }
     // The text of the list item after its outside marker is first
     const firstTextIndex = checkPoints.findIndex((p) => {
-      const textP = getTextToProcess(p);
-      return textP && !outsideMarkerOf(textP.viewNode);
+      const text = getInFlowText(p);
+      return text && !outsideMarkerOf(text);
     });
     let lastTextIndex = checkPoints.length - 1;
-    while (
-      lastTextIndex >= 0 &&
-      !getTextToProcess(checkPoints[lastTextIndex])
-    ) {
+    while (lastTextIndex >= 0 && !getInFlowText(checkPoints[lastTextIndex])) {
       lastTextIndex--;
     }
     const rubyBlocks = new Set<HTMLElement>();
@@ -2743,7 +2774,8 @@ export class TextSpacingPolyfill {
         return;
       }
       // The first or last text in an atomic inline, such as an inline-block,
-      // may be at the start or end of the block (see the main loop below)
+      // or in a box taken out of the flow may be at the start or end of the
+      // block (see the main loop below)
       let parent = textP.parent;
       while (
         parent &&
@@ -2751,12 +2783,14 @@ export class TextSpacingPolyfill {
       ) {
         parent = parent.parent;
       }
-      const inInlineBlock = isAtomicInline(parent?.display);
+      const inSeparateBox =
+        isAtomicInline(parent?.display) ||
+        outOfLineBoxes.has(separateStream(textP.viewNode));
       const position: TextPosition = {
         mayBeFirstInBlock:
-          (index === firstTextIndex && isFirstFragment) || inInlineBlock,
+          (index === firstTextIndex && isFirstFragment) || inSeparateBox,
         mayBeContinued: index === firstTextIndex && !isAfterForcedLineBreak,
-        mayBeLastInBlock: index === lastTextIndex || inInlineBlock,
+        mayBeLastInBlock: index === lastTextIndex || inSeparateBox,
       };
       const textNode = textP.viewNode;
       let limit = getLookaheadLimit(textNode, textP.vertical);
@@ -2795,27 +2829,6 @@ export class TextSpacingPolyfill {
       node.replaceWith(placeholder);
       return { node, placeholder };
     });
-
-    // Ruby annotations form a separate text stream from their bases and
-    // surrounding text; they are not adjacent for text spacing. The annotation
-    // containing each element is cached, since it is looked up for every check
-    // point scanned for the adjacent text, and the processing below does not
-    // move or restyle the existing elements.
-    const rubyAnnotations = new Map<Element, Element | null>();
-    function rubyAnnotation(node: Node): Element | null {
-      const element = node.parentElement;
-      if (!element) {
-        return null;
-      }
-      let annotation = rubyAnnotations.get(element);
-      if (annotation === undefined) {
-        annotation = isRubyAnnotationElement(element)
-          ? element
-          : rubyAnnotation(element);
-        rubyAnnotations.set(element, annotation);
-      }
-      return annotation;
-    }
 
     // The text checked for the punctuation to be processed at the end of a
     // line (see below)
@@ -2965,7 +2978,7 @@ export class TextSpacingPolyfill {
             return false;
           }
 
-          const annotation = rubyAnnotation(textP.viewNode);
+          const annotation = separateStream(textP.viewNode);
           // Once an annotation's subtree ends, no later checkpoint can belong
           // to it. Stop there to avoid scanning the paragraph for every ruby.
 
@@ -2993,8 +3006,11 @@ export class TextSpacingPolyfill {
             ) {
               break;
             }
-            const prevAnnotation = rubyAnnotation(prevP.viewNode);
-            if (prevAnnotation && prevAnnotation !== annotation) {
+            const prevAnnotation = separateStream(prevP.viewNode);
+            if (
+              (prevAnnotation && prevAnnotation !== annotation) ||
+              (outOfLineBoxes.has(prevP.viewNode) && prev > 0)
+            ) {
               continue;
             }
             if (checkIfFirstAfterForcedLineBreak(prevP)) {
@@ -3070,8 +3086,8 @@ export class TextSpacingPolyfill {
             }
             if (
               annotation &&
-              nextP.viewNode !== annotation &&
-              !annotation.contains(nextP.viewNode)
+              (nextP.viewNode === annotation ||
+                !annotation.contains(nextP.viewNode))
             ) {
               isLastBeforeForcedLineBreak = true;
               // Only ignorable trailing text can be retained in nextNode
@@ -3079,8 +3095,12 @@ export class TextSpacingPolyfill {
               isLastInBlock = true;
               break;
             }
-            const nextAnnotation = rubyAnnotation(nextP.viewNode);
-            if (nextAnnotation && nextAnnotation !== annotation) {
+            const nextAnnotation = separateStream(nextP.viewNode);
+            if (
+              (nextAnnotation && nextAnnotation !== annotation) ||
+              (outOfLineBoxes.has(nextP.viewNode) &&
+                next < checkPoints.length - 1)
+            ) {
               continue;
             }
             if (checkIfLastBeforeForcedLineBreak(nextP)) {

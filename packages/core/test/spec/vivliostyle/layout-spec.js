@@ -1428,6 +1428,134 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#layoutUnbreakable (Issue #2971)", function () {
+    function createNodeContext(name, parent, position = "static") {
+      const viewNode = document.createElement(name);
+      viewNode.style.position = position;
+      const nodeContext = new adapt_vtree.NodeContext(viewNode, parent, 0);
+      nodeContext.viewNode = viewNode;
+      nodeContext.inline = name === "span";
+      return nodeContext;
+    }
+
+    function layOut(nodeContext) {
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.buildViewToNextBlockEdge = jasmine
+        .createSpy("buildViewToNextBlockEdge")
+        .and.callFake((position, checkPoints) => {
+          checkPoints.push(position);
+          return Task.newResult(position);
+        });
+      column.postLayoutBlock = jasmine.createSpy("postLayoutBlock");
+      column.buildDeepElementView = jasmine.createSpy("buildDeepElementView");
+      column.layoutUnbreakable(nodeContext);
+      return column;
+    }
+
+    it("lays out the inline content of an out-of-flow box at once", function () {
+      const block = createNodeContext("div", null);
+      for (const name of ["div", "span"]) {
+        const box = createNodeContext(name, block, "absolute");
+        const content = createNodeContext(
+          "span",
+          createNodeContext("span", box),
+        );
+        const column = layOut(content);
+        expect(column.buildViewToNextBlockEdge).toHaveBeenCalledOnceWith(
+          content,
+          [content],
+          box.viewNode,
+        );
+        expect(column.postLayoutBlock).toHaveBeenCalledOnceWith(content, [
+          content,
+        ]);
+        expect(column.buildDeepElementView).not.toHaveBeenCalled();
+      }
+    });
+
+    it("lays out other elements alone", function () {
+      const block = createNodeContext("div", null);
+      const box = createNodeContext("div", null, "absolute");
+      for (const nodeContext of [
+        createNodeContext("span", block),
+        createNodeContext("span", block, "absolute"),
+        createNodeContext("div", box),
+      ]) {
+        const column = layOut(nodeContext);
+        expect(column.buildDeepElementView).toHaveBeenCalledOnceWith(
+          nodeContext,
+        );
+        expect(column.buildViewToNextBlockEdge).not.toHaveBeenCalled();
+      }
+    });
+  });
+
+  describe("Column#skipEdges at the text of a running element (Issue #2983)", function () {
+    it("lays out the text without a break at it", async function () {
+      const viewNode = document.createElement("p");
+      viewNode.style.position = "fixed";
+      viewNode.textContent = "text";
+      const formattingContext =
+        new adapt_layoutprocessor.BlockFormattingContext(null);
+      const box = { viewNode, parent: null, formattingContext };
+      const text = {
+        after: false,
+        inline: true,
+        viewNode: viewNode.firstChild,
+        breakBefore: "page",
+        formattingContext,
+        parent: box,
+      };
+      const column = Object.create(adapt_layout.Column.prototype);
+      Object.assign(column, { breakPositions: [], pageBreakType: null });
+      spyOn(column, "layoutUnbreakable").and.returnValue(Task.newResult(null));
+      spyOn(column, "checkOverflowAndSaveEdgeAndBreakPosition").and.returnValue(
+        false,
+      );
+      const result = await new Promise((resolve) => {
+        Task.start(() =>
+          column.skipEdges(text, true, null).thenAsync((nodeContext) => {
+            resolve(nodeContext);
+            return Task.newResult(true);
+          }),
+        );
+      });
+      expect(result).toBe(null);
+      expect(column.layoutUnbreakable).toHaveBeenCalledOnceWith(text);
+      expect(column.pageBreakType).toBe(null);
+    });
+  });
+
+  describe("Column#buildViewToNextBlockEdge (Issue #2971)", function () {
+    it("stops at the end of the specified inline box", function (done) {
+      const nodeContexts = ["a", "b", "c", "d"].map((name) => {
+        const viewNode = document.createElement(name);
+        const nodeContext = new adapt_vtree.NodeContext(viewNode, null, 0);
+        nodeContext.viewNode = viewNode;
+        nodeContext.inline = true;
+        nodeContext.after = true;
+        return nodeContext;
+      });
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.layoutConstraint = { allowLayout: () => true };
+      column.maybePeelOff = (position) => Task.newResult(position);
+      column.nextInTree = (position) =>
+        Task.newResult(nodeContexts[nodeContexts.indexOf(position) + 1]);
+      const layOut = (endBox) =>
+        column.buildViewToNextBlockEdge(nodeContexts[0], [], endBox);
+      Task.start(() =>
+        layOut(nodeContexts[2].viewNode).thenAsync((end) => {
+          expect(end).toBe(nodeContexts[2]);
+          return layOut().thenAsync((end) => {
+            expect(end).toBeUndefined();
+            done();
+            return Task.newResult(true);
+          });
+        }),
+      );
+    });
+  });
+
   describe("Column#takeOutEmptyBlockAtEnd (Issue #2976)", function () {
     function takeOut(html, blockSize = 0, properties = {}) {
       const body = document.createElement("div");

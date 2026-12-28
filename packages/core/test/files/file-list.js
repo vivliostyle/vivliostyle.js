@@ -1405,6 +1405,16 @@ module.exports = [
           "hanging-punctuation allow-end/force-end on full lines in vertical text (Issue #2249)",
       },
       {
+        file: "text-spacing/positioned-block.html",
+        title:
+          "Text spacing and hanging-punctuation in absolutely positioned blocks (Issue #2971)",
+      },
+      {
+        file: "text-spacing/running-element.html",
+        title:
+          "Text spacing in running elements and position: fixed boxes (Issue #2983)",
+      },
+      {
         file: "text-spacing/hanging-punctuation-inline-block.html",
         title:
           "hanging-punctuation and text-spacing-trim in inline-blocks (Issue #2972)",

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>Text spacing in running elements and fixed boxes</title>
+    <style>
+      @page {
+        size: 440px 360px;
+        margin: 80px 20px;
+        @top-left {
+          content: element(header);
+        }
+        @bottom-left {
+          content: element(footer);
+        }
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .header {
+        position: running(header);
+      }
+      .footer {
+        position: running(footer);
+      }
+      .fixed {
+        position: fixed;
+        left: 20px;
+        top: 176px;
+      }
+      .initial::first-letter {
+        font-size: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <p>第1章「CSS」、「<b>HTML</b>」。</p>
+      <p class="initial">第2章「CSS」、「HTML」。</p>
+    </div>
+    <p class="footer">漢字<ruby>漢<rt>かん</rt></ruby>abc、「漢字」。</p>
+    <p>第1章「CSS」、「<b>HTML</b>」。</p>
+    <p class="initial">第2章「CSS」、「HTML」。</p>
+    <p>漢字<ruby>漢<rt>かん</rt></ruby>abc、「漢字」。</p>
+    <div class="fixed">
+      <p>第1章「CSS」、「<b>HTML</b>」。</p>
+      <p class="initial">第2章「CSS」、「HTML」。</p>
+      <p>漢字<ruby>漢<rt>かん</rt></ruby>abc、「漢字」。</p>
+    </div>
+  </body>
+</html>

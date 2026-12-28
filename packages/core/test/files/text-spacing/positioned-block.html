@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>Text spacing in absolutely positioned blocks</title>
+    <style>
+      @page {
+        size: 400px 520px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      .t {
+        box-sizing: border-box;
+        width: 88px;
+        margin-bottom: 8px;
+        border: 1px solid blue;
+      }
+      .positioned {
+        position: absolute;
+        left: 160px;
+        top: 32px;
+      }
+      p.inline {
+        position: relative;
+        margin: 0;
+      }
+      .inline span {
+        position: absolute;
+        left: 160px;
+        top: -34px;
+      }
+      .force-end {
+        hanging-punctuation: force-end;
+      }
+      .allow-end {
+        hanging-punctuation: allow-end;
+      }
+      .last {
+        width: 104px;
+        hanging-punctuation: last;
+      }
+      .wide {
+        width: 140px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>左右の枠の中は同じ結果になる</p>
+    <div>
+      <div class="t force-end">あいうえお。</div>
+      <div class="t allow-end">あいう<b>えお。</b></div>
+      <div class="t last">あい「う<i>えお」</i></div>
+      <div class="t wide">漢字<ruby>漢<rt>かん</rt></ruby>abc</div>
+      <div class="t wide">漢字<b>abc</b>漢字<i>「漢字</i>」、「漢字」。</div>
+    </div>
+    <div class="positioned">
+      <div class="t force-end">あいうえお。</div>
+      <div class="t allow-end">あいう<b>えお。</b></div>
+      <div class="t last">あい「う<i>えお」</i></div>
+      <div class="t wide">漢字<ruby>漢<rt>かん</rt></ruby>abc</div>
+      <div class="t wide">漢字<b>abc</b>漢字<i>「漢字</i>」、「漢字」。</div>
+    </div>
+    <div class="t allow-end">あいう<b>えお。</b></div>
+    <p class="inline">
+      <span class="t allow-end">あいう<b>えお。</b></span>後ろの文章
+    </p>
+    <div class="t allow-end">あいう<b>えお。</b></div>
+    <p class="inline">
+      前の<b><span class="t allow-end">あいう<b>えお。</b></span></b>文章
+    </p>
+  </body>
+</html>

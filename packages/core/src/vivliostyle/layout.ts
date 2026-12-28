@@ -910,11 +910,13 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * Builds the view until a CSS box edge is reached.
    * @param position start source position.
    * @param checkPoints array to append possible breaking points.
+   * @param endBox the inline box at the end of which to stop, if any.
    * @return holding box edge position reached or null if the source is exhausted.
    */
   buildViewToNextBlockEdge(
     position: Vtree.NodeContext,
     checkPoints: Vtree.RenderedNodeContext[],
+    endBox: Node | null = null,
   ): Task.Result<Vtree.NodeContext> {
     let violateConstraint = false;
     const frame: Task.Frame<Vtree.NodeContext> = Task.newFrame(
@@ -1012,7 +1014,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                   bodyFrame.continueLoop();
                 },
               );
-            } else if (!position.inline) {
+            } else if (
+              !position.inline ||
+              (position.after && endBox && position.viewNode === endBox)
+            ) {
               // Exit the loop
               bodyFrame.breakLoop();
             } else {
@@ -1900,11 +1905,39 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
-   * Layout a single unbreakable element.
+   * Layout a single unbreakable element, or the inline content of a box in an
+   * out-of-flow element.
    */
   layoutUnbreakable(
     nodeContextIn: Vtree.NodeContext,
   ): Task.Result<Vtree.NodeContext | null> {
+    if (
+      nodeContextIn.inline &&
+      !nodeContextIn.after &&
+      !LayoutHelper.isOutOfPagedFlow(nodeContextIn.viewNode)
+    ) {
+      // The block or the out-of-flow box that contains the inline content
+      let box = nodeContextIn.parent;
+      while (box?.inline && !LayoutHelper.isOutOfPagedFlow(box.viewNode)) {
+        box = box.parent;
+      }
+      if (this.isInOutOfPagedFlow(box)) {
+        // Lay out all the inline content up to the end of the box at once:
+        // text spacing etc. depend on the adjacent text and on the end of the
+        // box. (Issue #2971)
+        const checkPoints: Vtree.RenderedNodeContext[] = [];
+        return this.buildViewToNextBlockEdge(
+          nodeContextIn,
+          checkPoints,
+          box.viewNode,
+        ).thenAsync((nodeContext) => {
+          if (checkPoints.length > 0) {
+            this.postLayoutBlock(nodeContext, checkPoints);
+          }
+          return Task.newResult(nodeContext);
+        });
+      }
+    }
     return this.buildDeepElementView(nodeContextIn);
   }
 
@@ -6366,13 +6399,24 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * Check if the node is, or is in, an element whose contents cannot be divided
+   * at a page break because it is out-of-flow.
+   */
+  private isInOutOfPagedFlow(nodeContext: Vtree.NodeContext): boolean {
+    for (let nc: Vtree.NodeContext | null = nodeContext; nc; nc = nc.parent) {
+      if (LayoutHelper.isOutOfPagedFlow(nc.viewNode)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Determines if a page break is acceptable at this position
    */
   isBreakable(flowPosition: Vtree.NodeContext): boolean {
-    for (let nc: Vtree.NodeContext | null = flowPosition; nc; nc = nc.parent) {
-      if (LayoutHelper.isOutOfPagedFlow(nc.viewNode)) {
-        return false;
-      }
+    if (this.isInOutOfPagedFlow(flowPosition)) {
+      return false;
     }
     if (flowPosition.after) {
       return true; // may be an empty block
@@ -7386,7 +7430,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               // not position:absolute, to avoid breaking abspos layout.
               // (Issue #1833, #1869, #1870)
               if (this.hasFixedPositionAncestor(nodeContext)) {
-                break;
+                if (nodeContext.after) {
+                  break;
+                }
+                // Lay out the inline content up to the end of the box at once
+                // for text spacing etc. (Issue #2983)
+                this.layoutUnbreakable(nodeContext).then((nextNodeContext) => {
+                  nodeContext = nextNodeContext;
+                  loopFrame.continueLoop();
+                });
+                return;
               }
               if (!nodeContext.after) {
                 setBreakAtTheEdge(nodeContext.breakBefore);
