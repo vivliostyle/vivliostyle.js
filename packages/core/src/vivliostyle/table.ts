@@ -97,6 +97,8 @@ export class TableCellFragment {
   empty: boolean = false;
   /** Whether the contents continue after a forced break */
   hasForcedBreak: boolean = false;
+  /** Like `hasForcedBreak`, or there is such a cell in a nested table */
+  hasForcedBreakInside: boolean = false;
 
   constructor(
     public readonly column: Layout.Column,
@@ -368,7 +370,7 @@ export class InsideTableRowBreakPosition
     if (
       !this.acceptableCellBreakPositions &&
       rowPenalty > 0 &&
-      !this.hasForcedBreakInCells()
+      !cellFragments.some((cf) => cf.hasForcedBreakInside)
     ) {
       // Looking for a break in a cell removes the content after it, which would
       // be lost if a break after the row is chosen.
@@ -432,28 +434,13 @@ export class InsideTableRowBreakPosition
     return this.acceptableCellBreakPositions;
   }
 
-  /** Including the cells of nested tables */
-  private hasForcedBreakInCells(): boolean {
-    return this.getCellFragments().some(
-      ({ hasForcedBreak, pseudoColumn }) =>
-        hasForcedBreak ||
-        pseudoColumn
-          .getColumn()
-          .breakPositions.some(
-            (bp) =>
-              bp instanceof InsideTableRowBreakPosition &&
-              bp.hasForcedBreakInCells(),
-          ),
-    );
-  }
-
   override breakPositionChosen(column: Layout.Column): void {
     column.pageBreakTypeInCells = getForcedBreakTypeInCells(
       this.getAcceptableCellBreakPositions(),
     );
   }
 
-  private getCellFragments() {
+  getCellFragments(): TableCellFragment[] {
     return this.formattingContext
       .getCellsFallingOnRow(this.rowIndex)
       .map(
@@ -1559,8 +1546,16 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       .thenAsync((endPosition) => {
         // It can have been changed by layoutPageFloat().
         style.verticalAlign = verticalAlign;
-        const { pageBreakType } = cellFragment.pseudoColumn.getColumn();
+        const { pageBreakType, breakPositions } =
+          cellFragment.pseudoColumn.getColumn();
         cellFragment.hasForcedBreak = !!endPosition && !!pageBreakType;
+        cellFragment.hasForcedBreakInside =
+          cellFragment.hasForcedBreak ||
+          breakPositions.some(
+            (bp) =>
+              bp instanceof InsideTableRowBreakPosition &&
+              bp.getCellFragments().some((cf) => cf.hasForcedBreakInside),
+          );
         fixTableCellWrapperForBaseline(cellViewNode);
         return Task.newResult(true);
       });
