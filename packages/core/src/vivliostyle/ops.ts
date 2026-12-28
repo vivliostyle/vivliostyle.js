@@ -3952,7 +3952,10 @@ export class StyleInstance
       .filter(
         (element) =>
           element.style.visibility !== "hidden" && // not a running element
-          element.offsetParent === container && // not in a transformed element
+          // not in a transformed element
+          [page.pageAreaElement, container].includes(
+            element.offsetParent as HTMLElement,
+          ) &&
           !elements.some((e) => e !== element && e.contains(element)),
       )
       .map((element) => element.cloneNode(true) as Element);

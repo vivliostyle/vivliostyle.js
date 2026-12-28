@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>position: fixed on pages with padding and border</title>
+    <style>
+      @page {
+        size: 400px 240px;
+        margin: 30px;
+        border: 2px solid blue;
+        padding: 20px 40px;
+      }
+      body {
+        margin: 0;
+        height: 100%;
+        background: lightcyan;
+        font: 13px / 20px sans-serif;
+      }
+      p {
+        margin: 20px 0 0;
+      }
+      .top,
+      .bottom {
+        position: fixed;
+        left: 0;
+        width: 100%;
+        height: 10px;
+        background: orange;
+      }
+      .top {
+        top: 0;
+      }
+      .bottom {
+        bottom: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top"></div>
+    <div class="bottom"></div>
+    <p>
+      The orange lines are at the top and bottom of the page area on both pages.
+      There is space of the same color as the page between them and the blue
+      border.
+    </p>
+    <p style="break-before: page">Page 2</p>
+  </body>
+</html>
