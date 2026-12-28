@@ -415,6 +415,15 @@ export function isMathFunction(val: Css.Val): val is Css.Func {
   return name === "calc" || NON_CALC_MATH_FUNCTION_NAMES.includes(name);
 }
 
+/** Whether it is a `round()` with a rounding strategy, e.g. `round(up, 1, 2)` */
+export function hasRoundingStrategy(func: Css.Func): boolean {
+  return (
+    func.name.toLowerCase() === "round" &&
+    (func.values.length === 2 || func.values.length === 3) &&
+    /^(up|down|nearest|to-zero)$/i.test(String(func.values[0]))
+  );
+}
+
 /**
  * Validate a primitive CSS value (not a list or function).
  * @param allowed mask of ALLOW_*** constants.
@@ -3117,8 +3126,8 @@ export function baseValidatorSet(): ValidatorSet {
 /**
  * Whether the engine cannot evaluate the value numerically: it contains a
  * browser-only viewport unit, an `env()` with a fallback value, or a math
- * function with a keyword or a function that is not a math function, e.g.
- * `round(up, 16px, 5px)`.
+ * function with a function that is not a math function or with a keyword other
+ * than the rounding strategies.
  */
 export function isUnevaluableLength(value: Css.Val): boolean {
   const visitor = new UnevaluableLengthVisitor();
@@ -3178,7 +3187,7 @@ class UnevaluableLengthVisitor extends Css.Visitor {
     this.found ||= parentFunc === "math" && !isMath;
     // Keywords are allowed in e.g. `oklch(from red calc(l / 2) c h)`
     this.parentFunc = isMath && parentFunc !== "other" ? "math" : "other";
-    this.visitValues(func.values);
+    this.visitValues(func.values.slice(hasRoundingStrategy(func) ? 1 : 0));
     this.parentFunc = parentFunc;
     return null;
   }

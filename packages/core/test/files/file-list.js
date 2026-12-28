@@ -728,6 +728,10 @@ module.exports = [
         title: "calc() in headings and page properties (PR #2182)",
       },
       {
+        file: "page-margin-round.html",
+        title: "round() with a rounding strategy in page margins (Issue #3031)",
+      },
+      {
         file: "calc-number-division.html",
         title: "calc() with dimensional cancellation (PR #2182)",
       },

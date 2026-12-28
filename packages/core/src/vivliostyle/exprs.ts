@@ -134,6 +134,11 @@ export class LexicalScope {
       builtIns["floor"] = Math.floor;
       builtIns["ceil"] = Math.ceil;
       builtIns["round"] = round;
+      // `round()` with a rounding strategy (see LengthToPxVisitor)
+      builtIns["round-nearest"] = round;
+      builtIns["round-up"] = (...args) => roundWith(Math.ceil, args);
+      builtIns["round-down"] = (...args) => roundWith(Math.floor, args);
+      builtIns["round-to-zero"] = (...args) => roundWith(Math.trunc, args);
       builtIns["mod"] = mod;
       builtIns["log"] = log;
       builtIns["clamp"] = clamp;
@@ -367,13 +372,20 @@ function result(value: number): number {
  * step gives. (Review)
  */
 export function round(...args: unknown[]): number {
+  return roundWith(Math.round, args);
+}
+
+function roundWith(
+  toInteger: (value: number) => number,
+  args: unknown[],
+): number {
   const numbers = numericArgs(args, 1, 2);
   if (!numbers) {
     return NaN;
   }
   const [value, step] = numbers;
   if (step == null) {
-    return result(Math.round(value));
+    return result(toInteger(value));
   }
   if (step === 0) {
     return NaN;
@@ -387,10 +399,16 @@ export function round(...args: unknown[]): number {
     if (!Number.isFinite(value)) {
       return NaN;
     }
-    return value < 0 || Object.is(value, -0) ? -0 : 0;
+    // Rounding up a positive value or down a negative one gives an infinity.
+    const multiple = toInteger(Math.sign(value) / 4);
+    return multiple
+      ? multiple * Infinity
+      : value < 0 || Object.is(value, -0)
+        ? -0
+        : 0;
   }
   const interval = Math.abs(step);
-  return result(Math.round(value / interval) * interval);
+  return result(toInteger(value / interval) * interval);
 }
 
 /**
