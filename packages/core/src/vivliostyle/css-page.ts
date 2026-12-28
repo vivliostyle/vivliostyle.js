@@ -3534,13 +3534,22 @@ export class PageParserHandler
     this.startSelectorRule();
   }
 
-  override tagSelector(ns: string | null, name: string | null): void {
-    Asserts.assert(name);
-    this.currentNamedPageSelector = name ?? "";
-    if (name) {
-      this.chain.push(new CheckPageTypeAction(name));
-      this.specificity += 65536;
+  override reportAndSkip(message: string): void {
+    if (this.state === CssCascade.ParseState.SELECTOR) {
+      // The rule after the skipped one is not a page rule (Issue #2631)
+      this.endDelegation();
     }
+    super.reportAndSkip(message);
+  }
+
+  override tagSelector(ns: string | null, name: string | null): void {
+    if (!name) {
+      this.reportAndSkip("E_INVALID_PAGE_SELECTOR *");
+      return;
+    }
+    this.currentNamedPageSelector = name;
+    this.chain.push(new CheckPageTypeAction(name));
+    this.specificity += 65536;
   }
 
   override pseudoclassSelector(

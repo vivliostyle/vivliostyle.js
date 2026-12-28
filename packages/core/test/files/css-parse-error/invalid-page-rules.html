@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Rules after invalid @page rules (Issue #2631)</title>
+    <style>
+      @page;
+      @import "invalid-page-rules.css";
+    </style>
+    <style>
+      p {
+        background: pink;
+      }
+      @page foo;
+      .b {
+        background: lightgreen;
+      }
+      @page :unknown {
+        margin: 0;
+      }
+      @media all {
+        .c {
+          background: lightgreen;
+        }
+      }
+      @page :unknown {
+        margin: 0;
+      }
+      body .d {
+        background: lightgreen;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="a">This should be green: @import after "@page;"</p>
+    <p class="b">This should be green: a rule after "@page foo;"</p>
+    <p class="c">This should be green: @media after "@page :unknown {…}"</p>
+    <p class="d">This should be green: a rule after "@page :unknown {…}"</p>
+  </body>
+</html>

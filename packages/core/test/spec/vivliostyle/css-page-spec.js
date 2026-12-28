@@ -26,6 +26,7 @@ import {
   PageBoxInstance,
   RootPageBox,
 } from "../../../src/vivliostyle/page-master";
+import * as adapt_task from "../../../src/vivliostyle/task";
 
 describe("css-page", function () {
   var module = vivliostyle_css_page;
@@ -614,11 +615,15 @@ describe("css-page", function () {
         scope,
         () => new adapt_cssparse.ParserHandler(scope),
       );
-      return dispatchHandler.delegateTo(
+      return delegatePageRule(dispatchHandler);
+    }
+
+    function delegatePageRule(owner) {
+      return owner.delegateTo(
         (delegation) =>
           new vivliostyle_css_page.PageParserHandler(
-            scope,
-            dispatchHandler,
+            owner.scope,
+            owner,
             null,
             null,
             pageProps,
@@ -630,6 +635,41 @@ describe("css-page", function () {
     beforeEach(function () {
       pageProps = {};
       handler = createHandler();
+    });
+
+    it("does not handle the rules around an invalid @page rule (Issue #2631)", function (done) {
+      const { owner } = handler;
+      const outer = owner.initialSlave;
+      const properties = [];
+      owner.takeBack(handler.delegation);
+      outer.startPageRule = () => delegatePageRule(owner).startPageRule();
+      outer.property = (name) => properties.push(name);
+      spyOn(owner, "errorMsg");
+      const invalidPageRules = [
+        "@page :foo { margin: 0 }",
+        "@page * { margin: 0 }",
+        "@page # { margin: 0 }",
+        "@page , { margin: 0 }",
+        "@page :foo, { margin: 0 }",
+        "@page *, { margin: 0 }",
+        "@page;",
+        "@page #;",
+        "@page :foo;",
+      ];
+      const css = invalidPageRules.map((rule, i) => `p { a${i}: 0 } ${rule}`);
+      adapt_task.start(() => {
+        adapt_cssparse
+          .parseStylesheetFromText(`${css.join(" ")} p { b: 0 }`, owner)
+          .then(() => {
+            expect(properties).toEqual([
+              ...invalidPageRules.map((_, i) => `a${i}`),
+              "b",
+            ]);
+            expect(owner.slave).toBe(outer);
+            done();
+          });
+        return adapt_task.newResult(true);
+      });
     });
 
     it("'bleed' and 'marks' specified in @page rule without page selectors are effective", function () {
