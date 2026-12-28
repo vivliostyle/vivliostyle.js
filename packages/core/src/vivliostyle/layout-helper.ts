@@ -1047,7 +1047,9 @@ export function fixAutoFillMultiColumnBox(
   if (
     isUsingBrowserColumnBreaking(column) &&
     vertical === column.vertical &&
-    blockSize2 > maxBlockSize + layoutUnitAdj
+    !isInPositionedBox(element, column.element) &&
+    // Half of a layout unit, for rounding errors
+    blockSize2 > maxBlockSize + layoutUnitAdj / 2
   ) {
     // Do not try a block-size that exceeds the space left in the root column.
     // Chromium hangs if it exceeds the space by less than about a pixel.
