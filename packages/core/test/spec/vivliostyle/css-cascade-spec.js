@@ -6864,6 +6864,104 @@ describe("content(first-letter)", function () {
   });
 });
 
+/**
+ * Cascade the elements in tree order.
+ * @param done called with the styles by element and the cascade instance
+ */
+function cascadeDocument(css, html, done) {
+  const scope = new adapt_exprs.LexicalScope(null);
+  const validatorSet = adapt_cssvalid.baseValidatorSet();
+  const owner = new adapt_cssparse.DispatchParserHandler(
+    scope,
+    (dispatchHandler) =>
+      new adapt_csscasc.CascadeParserHandler(
+        scope,
+        dispatchHandler,
+        null,
+        null,
+        null,
+        validatorSet,
+        null,
+      ),
+  );
+  const handler = owner.initialSlave;
+  owner.startStylesheet(adapt_cssparse.StylesheetFlavor.AUTHOR);
+  adapt_task.start(function () {
+    adapt_cssparse
+      .parseStylesheetFromText(css, owner, null, null)
+      .then(function () {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const styles = new Map();
+        const cascade = handler.cascade.createInstance(
+          new adapt_exprs.Context(scope, 800, 600, 16),
+          { countersOfId: () => {}, getExprContentListener: () => {} },
+          { setNamedString: () => {}, setBookmark: () => {} },
+          new CounterStyleStore(),
+          null,
+          doc.documentElement,
+          scope,
+          validatorSet,
+          { styleOf: (element) => styles.get(element) },
+          null,
+        );
+        const visit = (element) => {
+          const style = {};
+          const contain = element.getAttribute("data-contain");
+          if (contain) {
+            style.contain = new adapt_csscasc.CascadeValue(
+              adapt_cssparse.parseValue(
+                scope,
+                new adapt_csstok.Tokenizer(contain, null),
+                "",
+              ),
+              0,
+            );
+          }
+          styles.set(element, style);
+          cascade.pushElement(element, style, 0);
+          Array.from(element.children).forEach(visit);
+          cascade.popElement(element);
+        };
+        visit(doc.documentElement);
+        done(styles, cascade);
+      });
+    return adapt_task.newResult(true);
+  });
+}
+
+describe("pseudo-classes that count the following siblings by type", function () {
+  for (const [selector, expected] of [
+    [":last-of-type", "cde"],
+    ["p:last-of-type", "c"],
+    ["p:is(:last-of-type, .x)", "c"],
+    [":nth-last-of-type(2)", "ab"],
+    [":nth-last-of-type(n + 2)", "abf"],
+    [":only-of-type", "d"],
+  ]) {
+    it(`${selector} matches the same elements as in browsers (Issue #3013)`, function (done) {
+      cascadeDocument(
+        `${selector} { color: red }`,
+        `<section>
+          <h2 id="a"></h2><p id="f"></p><p id="b"></p><p id="c"></p>
+          <div id="d"></div><h2 id="e"></h2>
+        </section>`,
+        (styles) => {
+          const matched = [...styles.keys()].filter(
+            (element) => element.id && styles.get(element).color,
+          );
+          expect(
+            matched
+              .map((element) => element.id)
+              .sort()
+              .join(""),
+          ).toBe(expected);
+          done();
+        },
+      );
+    });
+  }
+});
+
 describe("quote depth and style containment (Issue #2538)", function () {
   /**
    * Cascade the elements in tree order. Those with the class "open" have an
@@ -6872,70 +6970,12 @@ describe("quote depth and style containment (Issue #2538)", function () {
    * @returns the quote depth after the body element
    */
   function getQuoteDepth(html, done) {
-    const scope = new adapt_exprs.LexicalScope(null);
-    const validatorSet = adapt_cssvalid.baseValidatorSet();
-    const owner = new adapt_cssparse.DispatchParserHandler(
-      scope,
-      (dispatchHandler) =>
-        new adapt_csscasc.CascadeParserHandler(
-          scope,
-          dispatchHandler,
-          null,
-          null,
-          null,
-          validatorSet,
-          null,
-        ),
+    cascadeDocument(
+      `.open::before { content: open-quote }
+      .close::before { content: close-quote }`,
+      html,
+      (_styles, cascade) => done(cascade.quoteDepth),
     );
-    const handler = owner.initialSlave;
-    owner.startStylesheet(adapt_cssparse.StylesheetFlavor.AUTHOR);
-    adapt_task.start(function () {
-      adapt_cssparse
-        .parseStylesheetFromText(
-          `.open::before { content: open-quote }
-          .close::before { content: close-quote }`,
-          owner,
-          null,
-          null,
-        )
-        .then(function () {
-          const doc = new DOMParser().parseFromString(html, "text/html");
-          const styles = new Map();
-          const cascade = handler.cascade.createInstance(
-            new adapt_exprs.Context(scope, 800, 600, 16),
-            { countersOfId: () => {}, getExprContentListener: () => {} },
-            { setNamedString: () => {}, setBookmark: () => {} },
-            new CounterStyleStore(),
-            null,
-            doc.documentElement,
-            scope,
-            validatorSet,
-            { styleOf: (element) => styles.get(element) },
-            null,
-          );
-          const visit = (element) => {
-            const style = {};
-            const contain = element.getAttribute("data-contain");
-            if (contain) {
-              style.contain = new adapt_csscasc.CascadeValue(
-                adapt_cssparse.parseValue(
-                  scope,
-                  new adapt_csstok.Tokenizer(contain, null),
-                  "",
-                ),
-                0,
-              );
-            }
-            styles.set(element, style);
-            cascade.pushElement(element, style, 0);
-            Array.from(element.children).forEach(visit);
-            cascade.popElement(element);
-          };
-          visit(doc.documentElement);
-          done(cascade.quoteDepth);
-        });
-      return adapt_task.newResult(true);
-    });
   }
 
   for (const [contain, expected] of [

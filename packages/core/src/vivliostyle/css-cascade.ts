@@ -6908,20 +6908,9 @@ export class CascadeInstance {
       this.currentFollowingSiblingOrder = null;
     }
     followingSiblingOrderStack.push(null);
-    const followingSiblingTypeCountsStack =
-      this.followingSiblingTypeCountsStack;
-    const currentFollowingSiblingTypeCounts =
-      (this.currentFollowingSiblingTypeCounts =
-        followingSiblingTypeCountsStack.at(-1));
-    const followingNamespaceTypeCounts =
-      currentFollowingSiblingTypeCounts &&
-      (this.currentNamespace !== null
-        ? currentFollowingSiblingTypeCounts.byNamespace[this.currentNamespace]
-        : currentFollowingSiblingTypeCounts.noNamespace);
-    if (followingNamespaceTypeCounts) {
-      followingNamespaceTypeCounts[this.currentLocalName]--;
-    }
-    followingSiblingTypeCountsStack.push(emptySiblingTypeCounts());
+    this.currentFollowingSiblingTypeCounts =
+      this.followingSiblingTypeCountsStack.at(-1);
+    this.followingSiblingTypeCountsStack.push(emptySiblingTypeCounts());
     const cascadeInstance = new ElementCascadeInstance(
       this,
       baseStyle,
@@ -8380,6 +8369,16 @@ export class CascadeInstance {
     this.siblingTypeCountsStack.pop();
     this.followingSiblingOrderStack.pop();
     this.followingSiblingTypeCountsStack.pop();
+    // The counts include the current element until its end, because they may
+    // have been taken at an element of another type.
+    const typeCounts = this.followingSiblingTypeCountsStack.at(-1);
+    const namespaceTypeCounts =
+      element.namespaceURI !== null
+        ? typeCounts.byNamespace[element.namespaceURI]
+        : typeCounts.noNamespace;
+    if (namespaceTypeCounts) {
+      namespaceTypeCounts[element.localName]--;
+    }
     this.elementEndOffset = endOffset;
     try {
       this.pop();

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>:last-of-type without an element type</title>
+    <style>
+      h1 {
+        font-size: 1em;
+      }
+      section :is(h2, p) {
+        margin: 0;
+        font: inherit;
+      }
+      .last > :last-of-type,
+      .last-is > p:is(:last-of-type, .none),
+      .second-last > :nth-last-of-type(2),
+      .only > :only-of-type {
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>All lines that say “bold”, and no others, should be bold.</h1>
+    <section class="last">
+      <h2>heading</h2>
+      <p>paragraph</p>
+      <p>paragraph</p>
+      <p>bold paragraph</p>
+      <h2>bold heading</h2>
+    </section>
+    <hr />
+    <section class="last-is">
+      <h2>heading</h2>
+      <p>paragraph</p>
+      <p>paragraph</p>
+      <p>bold paragraph</p>
+      <h2>heading</h2>
+    </section>
+    <hr />
+    <section class="second-last">
+      <h2>bold heading</h2>
+      <p>paragraph</p>
+      <p>bold paragraph</p>
+      <p>paragraph</p>
+      <h2>heading</h2>
+    </section>
+    <hr />
+    <section class="only">
+      <h2>heading</h2>
+      <p>bold paragraph</p>
+      <h2>heading</h2>
+      <h2>heading</h2>
+    </section>
+  </body>
+</html>
