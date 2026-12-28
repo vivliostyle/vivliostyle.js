@@ -1460,6 +1460,65 @@ describe("text-polyfill", function () {
       }
     });
 
+    it("does not include the space added by text-align: justify in the advance of the punctuation that hangs", function () {
+      if (!CSS.supports("text-justify", "none")) {
+        pending("Safari does not support text-justify");
+      }
+      // The line with the punctuation, before it hangs, is 11px shorter than
+      // the line length
+      const spacer =
+        '<span style="display:inline-block;inline-size:5px;block-size:5px"></span>';
+      for (const writingMode of ["horizontal-tb", "vertical-rl"]) {
+        const vertical = writingMode !== "horizontal-tb";
+        element.style.cssText = `writing-mode:${writingMode};margin:0;font:16px/20px "${cjkFontFamily}";inline-size:calc(4em + ${textRunRoundingAllowance});text-align:justify;text-indent:1em`;
+        for (const [value, html, className, name] of [
+          [
+            "allow-end",
+            `国国国国国国国。${spacer}国国国国国`,
+            "viv-hang-end",
+            "--viv-ts-advance",
+          ],
+          [
+            "first",
+            `「国${spacer}国国国国`,
+            "viv-hang-first",
+            "--viv-ts-shift",
+          ],
+        ]) {
+          element.innerHTML = html;
+          const { blockContext, points } = createCheckPoints(
+            { "hanging-punctuation": value },
+            { vertical },
+          );
+          polyfill.postLayoutBlock(blockContext, points);
+          const hanging = element.querySelector(`.${className}`);
+          expect(hanging).withContext(`${writingMode} ${value}`).not.toBeNull();
+          expect(
+            parseFloat(
+              (value === "first"
+                ? hanging.firstElementChild
+                : hanging
+              ).style.getPropertyValue(name),
+            ),
+          )
+            .withContext(`${writingMode} ${value}`)
+            .toBeCloseTo(16, 0);
+        }
+      }
+    });
+
+    it("does not hang punctuation in the middle of a full line in vertical text", function () {
+      // Firefox rounds the advances to whole pixels in vertical text
+      element.style.cssText = `writing-mode:vertical-rl;margin:0;font:15.9833px/20px "${cjkFontFamily}";inline-size:64px`;
+      element.innerHTML = "国国。国国国";
+      const { blockContext, points } = createCheckPoints(
+        { "hanging-punctuation": "force-end" },
+        { vertical: true },
+      );
+      polyfill.postLayoutBlock(blockContext, points);
+      expect(element.querySelector(".viv-hang-end")).toBeNull();
+    });
+
     it("centers the fullwidth dot punctuation in Traditional Chinese that does not hang", function () {
       element.lang = "zh-Hant";
       element.innerHTML = "國。國";
