@@ -384,6 +384,7 @@ describe("vgen", function () {
       box.writingMode = "vertical-lr";
       expect(breakTypeAfter("start-margin")).toBe(null);
       factory.viewRoot.remove();
+      expect(breakTypeAfter("start-margin")).toBe("auto");
     });
   });
 

@@ -5100,13 +5100,17 @@ export class ViewFactory
         }
       }
       if (!parent) {
-        // The block-start edge of a box with another writing mode than the
-        // column can be at another side than the break. (Issue #3035)
-        const [boxSide, columnSide] = [
-          nodeContext.writingMode,
-          this.viewport.window.getComputedStyle(this.viewRoot).writingMode,
-        ].map((mode) => CssLogicalUtil.toPhysical("block-start", mode));
-        if (boxSide !== columnSide) {
+        // Empty if the column is not in the document, e.g. for a table cell
+        const columnWritingMode = this.viewport.window.getComputedStyle(
+          this.viewRoot,
+        ).writingMode;
+        if (
+          columnWritingMode &&
+          CssLogicalUtil.toPhysical("block-start", columnWritingMode) !==
+            CssLogicalUtil.toPhysical("block-start", nodeContext.writingMode)
+        ) {
+          // The block-start edge of a box with another writing mode than the
+          // column is not at the break. (Issue #3035)
           return null;
         }
         continue;
