@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>footnote-policy: line in a divided table row in columns</title>
+    <style>
+      @page {
+        size: 380px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        columns: 2;
+        column-gap: 20px;
+        font: 13px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-spacing: 0;
+      }
+      th,
+      td {
+        width: 60px;
+        padding: 0;
+        vertical-align: top;
+        text-align: start;
+      }
+      .next {
+        break-before: page;
+      }
+      .note {
+        float: footnote;
+        footnote-policy: line;
+        font-size: 11px;
+        line-height: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <table>
+      <thead>
+        <tr>
+          <th>Head A</th>
+          <th>Head B</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <!-- prettier-ignore -->
+            <p>A1<br />A2<br />A3<br />A4<br />A5<br />A6<br />A7<br />A8<br />A9<br />A10<br />A11<br />A12<br />A13<br />A14<br />A15<br />A16<br />A17<br />A18<br />A19<br />A20<br />A21<br />A22<br />A23<br />A24<br />A25<br />A26</p>
+            <!-- prettier-ignore -->
+            <p>Call 1<span class="note">Note 1, on the page of Call 1.</span><br />Line 2</p>
+          </td>
+          <td>
+            <!-- prettier-ignore -->
+            <p>B1<br />B2<br />B3<br />B4<br />B5<br />B6<br />B7<br />B8<br />B9<br />B10<br />B11</p>
+            <!-- prettier-ignore -->
+            <p>Call 2<span class="note">Note 2, on the page of Call 2.</span><br />Line 2</p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p>A1 to A26 and B1 to B11 are all displayed.</p>
+    <table class="next">
+      <thead>
+        <tr>
+          <th>Head A</th>
+          <th>Head B</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <!-- prettier-ignore -->
+            <p>A1<br />A2<br />A3<br />A4<br />A5<br />A6<br />A7<br />A8<br />A9<br />A10<br />A11<br />A12<br />A13<br />A14<br />A15<br />A16<br />A17<br />A18<br />A19<br />A20<br />A21<br />A22<br />A23<br />A24<br />A25<br />A26</p>
+            <!-- prettier-ignore -->
+            <p>Line 1<br />Call 3<span class="note">Note 3, on the page of Call 3.</span></p>
+          </td>
+          <td>
+            <!-- prettier-ignore -->
+            <p>B1<br />B2<br />B3<br />B4<br />B5<br />B6<br />B7<br />B8<br />B9</p>
+            <!-- prettier-ignore -->
+            <p>Line 1<br />Call 4<span class="note">Note 4, on the page of Call 4.</span></p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p>A1 to A26 and B1 to B9 are all displayed.</p>
+  </body>
+</html>

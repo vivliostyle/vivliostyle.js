@@ -205,5 +205,61 @@ describe("footnotes", function () {
       expect(constraint.allowLayout(preceding)).toBe(true);
       expect(constraint.allowLayout(following)).toBe(false);
     });
+
+    it("does not limit the content in the cells and columns beside the call", function () {
+      // Two columns with two cells in each
+      container.innerHTML = [0, 1]
+        .map(
+          () =>
+            `<div data-vivliostyle-column="true">${'<div style="display: table-cell"></div>'.repeat(2)}</div>`,
+        )
+        .join("");
+      const boxes = [...container.querySelectorAll("div")];
+      const inlineRanges = [
+        [0, 100],
+        [0, 50],
+        [50, 100],
+        [120, 220],
+        [120, 170],
+        [170, 220],
+      ];
+      const footnote = registerFootnote(sourcePosition);
+      for (const writingMode of ["horizontal-tb", "vertical-rl"]) {
+        const isVertical = writingMode !== "horizontal-tb";
+        // The line of the call is at 90px to 100px
+        const setRect = (node, [start, end], before, after) => {
+          const rect = isVertical
+            ? new DOMRect(-after, start, after - before, end - start)
+            : new DOMRect(start, before, end - start, after - before);
+          node.getBoundingClientRect = () => rect;
+          node.getClientRects = () => [rect];
+        };
+        boxes.forEach((box, i) => setRect(box, inlineRanges[i], 0, 300));
+        const createLine = (box, before, after) => {
+          const node = document.createElement("span");
+          boxes[box].append(node);
+          setRect(node, inlineRanges[box], before, after);
+          return node;
+        };
+        const constraint = new footnotes.LineFootnotePolicyLayoutConstraint(
+          footnote,
+          createLine(2, 90, 100),
+          writingMode,
+        );
+        const isAllowed = (box, before) => {
+          const line = currentCall(document.createElement("span"), null);
+          line.viewNode = createLine(box, before, before + 10);
+          return constraint.allowLayout(line);
+        };
+        const allowed = (before) =>
+          boxes.map((_, box) => isAllowed(box, before));
+        expect(allowed(80))
+          .withContext(writingMode)
+          .toEqual([true, true, true, true, true, true]);
+        expect(allowed(100))
+          .withContext(writingMode)
+          .toEqual([false, true, false, true, true, true]);
+      }
+    });
   });
 });

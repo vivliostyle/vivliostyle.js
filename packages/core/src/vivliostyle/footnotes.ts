@@ -218,6 +218,29 @@ function getBlockEndEdgeFromViewNode(
   return getBlockEndEdgeFromRects(rects, writingMode);
 }
 
+/**
+ * The inline range of the table cell or the column (or page float area) that
+ * contains the view node
+ */
+function getInlineRangeOfCellOrColumn(
+  viewNode: Node | null,
+  writingMode: boolean | string,
+): [start: number, end: number] | null {
+  const element =
+    viewNode?.nodeType === Node.ELEMENT_NODE
+      ? (viewNode as Element)
+      : viewNode?.parentElement;
+  const rect = element
+    ?.closest("[style*='display: table-cell'], [data-vivliostyle-column]")
+    ?.getBoundingClientRect();
+  if (!rect) {
+    return null;
+  }
+  return writingMode === false || writingMode === "horizontal-tb"
+    ? [rect.left, rect.right]
+    : [rect.top, rect.bottom];
+}
+
 function getNodeContextEdge(
   nodeContext: VtreeType.NodeContext,
   writingMode: boolean | string,
@@ -295,6 +318,7 @@ export class LineFootnotePolicyLayoutConstraint
   implements Layout.LayoutConstraint
 {
   private readonly anchorEdge: number;
+  private readonly anchorInlineRange: [start: number, end: number] | null;
 
   constructor(
     public readonly footnote: Footnote,
@@ -310,6 +334,10 @@ export class LineFootnotePolicyLayoutConstraint
       anchorViewNode && !anchorViewNode.isConnected
         ? NaN
         : getBlockEndEdgeFromViewNode(anchorViewNode, writingMode);
+    this.anchorInlineRange = getInlineRangeOfCellOrColumn(
+      anchorViewNode,
+      writingMode,
+    );
   }
 
   allowLayout(nodeContext: VtreeType.NodeContext): boolean {
@@ -332,7 +360,7 @@ export class LineFootnotePolicyLayoutConstraint
       // remain constrained by the float's registered before position.
       return false;
     }
-    if (!isNaN(this.anchorEdge)) {
+    if (!isNaN(this.anchorEdge) && !this.isBesideAnchor(nodeContext)) {
       const edge = getNodeContextEdge(nodeContext, this.writingMode);
       if (!isNaN(edge)) {
         // Normalize both values to block-progression order so vertical-rl uses
@@ -346,6 +374,21 @@ export class LineFootnotePolicyLayoutConstraint
     }
     const nodePosition = nodeContext.toNodePosition();
     return !Vtree.isSameNodePosition(nodePosition, this.footnote.nodePosition);
+  }
+
+  /**
+   * Whether the node is in a table cell or a column beside that of the anchor.
+   * The edge of the anchor line does not limit the content there.
+   */
+  private isBesideAnchor({ viewNode }: VtreeType.NodeContext): boolean {
+    const range = getInlineRangeOfCellOrColumn(viewNode, this.writingMode);
+    const anchorRange = this.anchorInlineRange;
+    return (
+      !!range &&
+      !!anchorRange &&
+      (range[0] > anchorRange[1] - LINE_POLICY_EDGE_EPSILON ||
+        range[1] < anchorRange[0] + LINE_POLICY_EDGE_EPSILON)
+    );
   }
 }
 
