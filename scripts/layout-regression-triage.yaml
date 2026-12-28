@@ -1599,6 +1599,38 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/hanging-punctuation-inline-block.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0314"
+  category: Hanging punctuation
+  title: "Text spacing and hanging-punctuation in absolutely positioned blocks (Issue #2971)"
+  file: text-spacing/positioned-block.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2985 (Issue #2971)"
+  approvedViewer: https://vivliostyle-git-fix-hanging-punctuation-in-p-85358b-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/positioned-block.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/positioned-block.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0315"
+  category: Hanging punctuation
+  title: "Text spacing in running elements and position: fixed boxes (Issue #2983)"
+  file: text-spacing/running-element.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2985 (Issue #2983)"
+  approvedViewer: https://vivliostyle-git-fix-hanging-punctuation-in-p-85358b-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/running-element.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/running-element.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0317"
   category: Blank page selector
   title: "No blank page for empty blocks after a margin at the page end (Issue #2976)"
@@ -4705,6 +4737,25 @@
   errorSide: stable
   errorName: Error
   errorMessage: "Viewer error: Error: No PageFloatLayoutContext for column"
+- id: "0736"
+  category: Footnotes
+  title: "footnote-policy: line in a divided table row in columns (Issue #2989)"
+  file: footnotes/footnote-policy-line-table-columns.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2990 (Issue #2989)"
+  approvedViewer: https://vivliostyle-git-fix-line-policy-footnotes-in-cells-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-policy-line-table-columns.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-policy-line-table-columns.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
 - id: "0739"
   category: Footnotes
   title: "Footnotes of a divided table that is a page float (Issue #2929)"
