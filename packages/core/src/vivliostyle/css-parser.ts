@@ -3234,6 +3234,10 @@ export class Parser {
               this.actions = actionsError;
             } else if (this.inStyleDeclaration) {
               this.actions = actionsErrorDecl;
+            } else if (this.pageRule) {
+              // An invalid `@page` can end with a semicolon (Issue #2631)
+              this.pageRule = false;
+              this.actions = actionsError;
             } else {
               this.actions = actionsErrorSelector;
             }

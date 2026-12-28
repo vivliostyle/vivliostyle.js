@@ -302,6 +302,10 @@ module.exports = [
         title: "Invalid selector in a rule (PR #2083)",
       },
       {
+        file: "css-parse-error/invalid-page-rules.html",
+        title: "Rules after invalid @page rules (Issue #2631)",
+      },
+      {
         file: "css-parse-error/pseudo-element-in-a-selector-list.html",
         title: "Pseudo-element in a selector list (PR #2083)",
       },

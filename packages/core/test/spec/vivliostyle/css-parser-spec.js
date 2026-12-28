@@ -722,6 +722,19 @@ describe("css-parser", function () {
         );
       });
 
+      it("ends an invalid @page rule at the semicolon (Issue #2631)", function (done) {
+        parse(
+          done,
+          `@page; .a { top: 0 } @page a :first; .b { left: 0 }
+          @page , { margin: 0; } .c { right: 0 } foo; .d { color: red } .e { bottom: 0 }`,
+          function () {
+            expect(events.join(" ")).toBe(
+              "{ top } { left } { right } { bottom }",
+            );
+          },
+        );
+      });
+
       it("ends the rule after an unknown at-rule without a semicolon", function (done) {
         parse(
           done,

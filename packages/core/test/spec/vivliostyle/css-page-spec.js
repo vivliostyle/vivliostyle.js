@@ -600,6 +600,21 @@ describe("css-page", function () {
       handler = createHandler();
     });
 
+    it("does not handle the rule after an invalid page selector (Issue #2631)", function () {
+      const { owner } = handler;
+      const outer = handler.delegation.outer;
+      handler.startPageRule();
+      owner.pseudoclassSelector("foo", null);
+      owner.startRuleBody();
+      owner.endRule();
+      expect(owner.slave).toBe(outer);
+
+      handler = createHandler();
+      handler.startPageRule();
+      handler.owner.error("E_CSS_SYNTAX", null);
+      expect(handler.owner.slave).toBe(handler.delegation.outer);
+    });
+
     it("'bleed' and 'marks' specified in @page rule without page selectors are effective", function () {
       handler.startSelectorRule();
       handler.startRuleBody();
