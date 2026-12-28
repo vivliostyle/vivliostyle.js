@@ -2789,6 +2789,10 @@ module.exports = [
         title: "Tables without rows and cells (Issue #373)",
       },
       {
+        file: "table/table-without-rows-with-caption.html",
+        title: "Tables with a caption and without rows (Issue #3011)",
+      },
+      {
         file: "table/table-row-broken-across-many-pages.html",
         title:
           "Table row broken across more than 100 pages, in the flow and in a page float (PR #2407)",

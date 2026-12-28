@@ -240,61 +240,86 @@ function firstContentChild(
   return null;
 }
 
+/** The computed display value of a child of a table or row group */
+function getTableChildDisplay(style: CssCascade.ElementStyle): string {
+  const value = (name: string) => CssCascade.getProp(style, name)?.value;
+  return `${
+    Display.getComputedDisplayValue(
+      value("display") as Css.Ident,
+      value("position") as Css.Ident,
+      value("float"),
+      false,
+    ).display
+  }`;
+}
+
+function isCaptionOrColumn(display: string): boolean {
+  return /^table-(caption|column)/.test(display);
+}
+
 /**
  * The template for the anonymous boxes that the table or row group needs, or
  * null: a row if it has table cells without a table row, or a row and a cell if
- * it has only other content. This is not supported if there is also something
- * outside the anonymous row, e.g. other rows.
+ * it has only other content. Captions and columns of a table are put before the
+ * row, if they are before or after the content. This is not supported if there
+ * is something else outside the anonymous row, e.g. other rows.
  */
 function getAnonymousTableTemplate(
+  isTable: boolean,
   element: Element,
   style: CssCascade.ElementStyle,
   styler: CssStyler.AbstractStyler,
-): "table-row" | "table-row-and-cell" | null {
-  const getDisplay = (style: CssCascade.ElementStyle): string => {
-    const value = (name: string) => CssCascade.getProp(style, name)?.value;
-    return `${
-      Display.getComputedDisplayValue(
-        value("display") as Css.Ident,
-        value("position") as Css.Ident,
-        value("float"),
-        false,
-      ).display
-    }`;
-  };
-  // An element with `display: contents` may contain a caption or rows.
-  const isOutsideRow = (display: string) =>
-    /^(contents|table-(?!cell))/.test(display);
+): string | null {
   const pseudoMap = CssCascade.getStyleMap(style, "_pseudos");
-  const pseudoStyles = ["before", "after"]
-    .map((name) => pseudoMap?.[name])
-    .filter(
-      (style) =>
-        style &&
-        Vtree.nonTrivialContent(CssCascade.getProp(style, "content")?.value),
-    );
+  const getPseudoStyles = (name: string) => {
+    const style = pseudoMap?.[name];
+    const content = style && CssCascade.getProp(style, "content")?.value;
+    return content && Vtree.nonTrivialContent(content) ? [style] : [];
+  };
+  let hasCaption = false;
+  let hasContent = false;
   let hasCell = false;
-  for (const item of [...pseudoStyles, ...element.children]) {
-    const display = getDisplay(
-      item instanceof Element ? styler.getStyle(item, false) : item,
-    );
-    if (isOutsideRow(display)) {
+  let contentEnded = false;
+  for (const item of [
+    ...getPseudoStyles("before"),
+    ...element.childNodes,
+    ...getPseudoStyles("after"),
+  ]) {
+    let display = "inline";
+    if (item instanceof Element) {
+      display = getTableChildDisplay(styler.getStyle(item, false));
+    } else if (!(item instanceof Node)) {
+      display = getTableChildDisplay(item);
+    } else if (item.nodeType !== Node.TEXT_NODE || Vtree.canIgnore(item)) {
+      continue;
+    }
+    if (display === "none") {
+      continue;
+    }
+    if (isTable && item instanceof Element && isCaptionOrColumn(display)) {
+      hasCaption = true;
+      contentEnded = hasContent;
+      continue;
+    }
+    // An element with `display: contents` may contain a caption or rows.
+    if (contentEnded || /^(contents|table-(?!cell))/.test(display)) {
       // Usually at the first child, so not all rows of a table are looked at.
       return null;
     }
+    hasContent = true;
     hasCell ||= display === "table-cell";
   }
+  const prefix = hasCaption ? "table-caption-and-" : "table-";
   if (hasCell) {
-    return "table-row";
+    return `${prefix}row`;
   }
-  return element.namespaceURI !== Base.NS.SVG &&
+  return hasContent &&
+    element.namespaceURI !== Base.NS.SVG &&
     element.namespaceURI !== Base.NS.MATHML &&
     !REPLACED_ELEMENTS.has(element.localName) &&
     element.localName !== "fieldset" && // The legend must be its child.
-    !PseudoElement.getPseudoName(element) &&
-    (pseudoStyles.some((style) => getDisplay(style) !== "none") ||
-      firstContentChild(element, styler))
-    ? "table-row-and-cell"
+    !PseudoElement.getPseudoName(element)
+    ? `${prefix}row-and-cell`
     : null;
 }
 
@@ -1934,7 +1959,12 @@ export class ViewFactory
           display === Css.ident.table_cell
             ? "table-cell"
             : /^table(-row-group)?$/.test(`${display}`)
-              ? getAnonymousTableTemplate(element, cascStyle, styler)
+              ? getAnonymousTableTemplate(
+                  display === Css.ident.table,
+                  element,
+                  cascStyle,
+                  styler,
+                )
               : null;
         if (template) {
           cont2 = this.createRefShadow(
@@ -5830,8 +5860,10 @@ export class ViewFactory
     // content that will be inserted
     let contentNode: Node | null;
     let contentShadowType: Vtree.ShadowType;
-    const contentShadow = shadow.subShadow || shadow.parentShadow;
-    if (shadow.subShadow) {
+    const forCaption = (pos.sourceNode as Element).className === "caption";
+    const contentShadow =
+      (!forCaption && shadow.subShadow) || shadow.parentShadow;
+    if (shadow.subShadow && !forCaption) {
       // If there is a nested shadow, insert that nested shadow's content
       // at this <shadow:content> slot.
       contentNode = shadow.subShadow.root;
@@ -5840,7 +5872,10 @@ export class ViewFactory
         contentNode = contentNode.firstChild;
       }
     } else {
-      contentNode = this.firstSourceChild(pos.parent, shadow.owner);
+      contentNode = this.skipToSlot(
+        this.firstSourceChild(pos.parent, shadow.owner),
+        pos.parent,
+      );
       contentShadowType = Vtree.ShadowType.ROOTLESS;
     }
     const nextSibling = pos.sourceNode.nextSibling;
@@ -5869,6 +5904,32 @@ export class ViewFactory
     return nextPos;
   }
 
+  /**
+   * In the anonymous boxes of a table with captions or columns, these are in the
+   * table and the other children in the row. Skip those of the other kind.
+   */
+  private skipToSlot(
+    child: Node | null,
+    parent: Vtree.NodeContext,
+  ): Node | null {
+    const table = child?.parentNode;
+    const inTable = !!table && parent.sourceNode === table;
+    let shadow = inTable ? parent.nodeShadow : parent.shadowContext;
+    while (shadow && shadow.owner !== table) {
+      shadow = shadow.parentShadow; // the shadow tree of the anonymous cell
+    }
+    if (shadow?.root.id.startsWith("table-caption-")) {
+      const styler = shadow.parentShadow?.styler ?? this.styler;
+      const isBeforeRow = (node: Node) =>
+        node instanceof Element &&
+        isCaptionOrColumn(getTableChildDisplay(styler.getStyle(node, false)));
+      while (child && isBeforeRow(child) !== inTable) {
+        child = child.nextSibling;
+      }
+    }
+    return child;
+  }
+
   private nextPositionInTree(
     pos: Vtree.NodeContext,
     preprocessedTextContent: Diff.Change[] | null,
@@ -5884,7 +5945,7 @@ export class ViewFactory
       // we are done with this sourceNode, see if there is a next sibling,
       // unless this is the root of the shadow tree
       if (cur.shadowType != Vtree.ShadowType.ROOTED) {
-        const next = cur.sourceNode.nextSibling;
+        const next = this.skipToSlot(cur.sourceNode.nextSibling, cur.parent);
         if (next) {
           cur = cur.modify();
 
