@@ -972,6 +972,43 @@ function giveWayToFirstLetter(
   }
 }
 
+/**
+ * Resolve `inherit` in the style of a child of the boxes generated in a table
+ * cell, which have none of the values of the cell. (Issue #3003)
+ */
+export function inheritFromTableCell(
+  computedStyle: { [key: string]: Css.Val },
+  viewParent: Element | null,
+): void {
+  const isGenerated = (element: Element) =>
+    /^-vivliostyle-table-/.test(element.className);
+  if (!viewParent || !isGenerated(viewParent)) {
+    return;
+  }
+  for (const name in computedStyle) {
+    if (
+      computedStyle[name] !== Css.ident.inherit ||
+      CssCascade.isInherited(name) ||
+      name === "display" // Another table cell would not be laid out as such.
+    ) {
+      continue;
+    }
+    let value = "inherit";
+    for (
+      let element: Element | null = viewParent;
+      element && value === "inherit";
+      element = element.parentElement
+    ) {
+      if (!isGenerated(element)) {
+        value = (element as HTMLElement).style.getPropertyValue(name);
+      }
+    }
+    if (value && value !== "inherit") {
+      computedStyle[name] = new Css.AnyToken(value);
+    }
+  }
+}
+
 function isScrollContainer(computedStyle: { [key: string]: Css.Val }): boolean {
   return ["overflow-x", "overflow-y"].some((name) =>
     /^(hidden|auto|scroll|overlay)$/i.test(String(computedStyle[name])),
@@ -4699,6 +4736,10 @@ export class ViewFactory
 
         makeScrollContainerDivisible(nodeContext, computedStyle);
         this.preprocessElementStyle(nodeContext, computedStyle);
+        inheritFromTableCell(
+          computedStyle,
+          nodeContext.parent?.viewNode as Element | null,
+        );
         // The relative lengths of the moved marker, e.g., `font-size: 0.8em`,
         // are relative to the list item
         this.computedStyleParentViewNodeOverride =

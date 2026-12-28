@@ -2647,6 +2647,10 @@ module.exports = [
         title: "Table cells without a table row (Issue #2936)",
       },
       {
+        file: "table/inherit-in-table-cells.html",
+        title: "inherit in table cells (Issue #3003)",
+      },
+      {
         file: "table/table-after-content-with-footnote.html",
         title:
           "Table that cannot be divided before its footnote at the start of a page (Issue #2941)",

@@ -2146,6 +2146,45 @@ describe("vgen", function () {
     });
   });
 
+  describe("inheritFromTableCell", function () {
+    it("takes the values of the cell instead of the generated box (Issue #3003)", function () {
+      const { inherit } = Css.ident;
+      const root = document.createElement("div");
+      root.innerHTML = `<div style="box-sizing: border-box">
+        <div style="box-sizing: inherit; border-top-style: solid">
+          <div class="-vivliostyle-table-cell-column">
+            <div class="-vivliostyle-table-cell-container"></div>
+          </div>
+        </div>
+      </div>`;
+      const box = root.querySelector(".-vivliostyle-table-cell-container");
+      const getStyle = () => ({
+        "box-sizing": inherit,
+        "border-top-style": inherit,
+        "border-left-style": inherit,
+        "border-right-style": Css.ident.none,
+        display: inherit,
+        color: inherit,
+      });
+
+      const style = getStyle();
+      Vgen.inheritFromTableCell(style, box);
+      expect(style["box-sizing"].toString()).toBe("border-box");
+      expect(style["border-top-style"].toString()).toBe("solid");
+      expect(style["border-left-style"]).toBe(inherit);
+      expect(style["border-right-style"]).toBe(Css.ident.none);
+      expect(style["display"]).toBe(inherit);
+      expect(style["color"]).toBe(inherit);
+
+      // Other elements inherit from their parent in the browser.
+      const style2 = getStyle();
+      Vgen.inheritFromTableCell(style2, box.closest("[style*=border]"));
+      expect(style2).toEqual(getStyle());
+      Vgen.inheritFromTableCell(style2, null);
+      expect(style2).toEqual(getStyle());
+    });
+  });
+
   describe("Table cells without a table row (Issue #2936)", function () {
     function getTemplate(
       display,

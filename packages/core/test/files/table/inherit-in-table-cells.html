@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>inherit in table cells (Issue #3003)</title>
+    <style>
+      @page {
+        size: 300px 300px;
+        margin: 20px;
+      }
+      html {
+        box-sizing: border-box;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: inherit;
+      }
+      body {
+        margin: 0;
+        font: 13px / 20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        margin-bottom: 10px;
+        border-spacing: 0;
+      }
+      td {
+        width: 200px;
+        border: 2px solid blue;
+        padding: 5px;
+        background: linear-gradient(to right, yellow, lightgreen);
+      }
+      .full {
+        width: 100%;
+        padding: 0 20px;
+        background: orange;
+      }
+      .inherit {
+        border: inherit;
+        padding: inherit;
+        background: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <table>
+      <tr>
+        <td>
+          <p class="full">The orange box fits into the cell.</p>
+        </td>
+      </tr>
+    </table>
+    <table>
+      <tr>
+        <td>
+          <p class="inherit">This box has the same border, padding and background as the cell.</p>
+        </td>
+      </tr>
+    </table>
+    <table>
+      <tr>
+        <td>
+          <p class="inherit">The same on both pages:<br />1<br />2<br />3<br />4<br />5<br />6<br />7<br />8</p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
