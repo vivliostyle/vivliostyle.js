@@ -83,6 +83,9 @@ export const Renderer = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<CoreViewer | undefined>(undefined);
   const stateRef = React.useRef<VolatileState | undefined>(undefined);
+  const pageRef = useRef(page);
+  pageRef.current = page;
+  const loadingRef = useRef(false);
   // Use a key to force re-creation of the container element on re-mount (e.g., in StrictMode)
   const [containerKey, setContainerKey] = React.useState(0);
 
@@ -96,6 +99,11 @@ export const Renderer = ({
       pageBorderWidth,
     };
     instanceRef.current!.setOptions(viewerOptions);
+  }
+
+  function navigateToPage() {
+    const epage = epageFromPageNumber(pageRef.current);
+    instanceRef.current?.navigateToPage(Navigation.EPAGE, epage);
   }
 
   function loadSource() {
@@ -160,20 +168,42 @@ export const Renderer = ({
       onReadyStateChange?.(readyState);
     }
 
+    function handleDone(payload: Payload) {
+      const { a: action } = payload as Payload & { a: string };
+      if (action === "loadXML" || action === "loadPublication") {
+        // The layout of the previous document is canceled, and the following
+        // position reports are about the new one.
+        loadingRef.current = true;
+      }
+    }
+
     function handleLoaded() {
       onLoad?.(stateRef.current!);
     }
 
     function handleNavigation(payload: NavigationPayload) {
-      const { docTitle, epageCount, epage, metadata } = payload;
+      const { docTitle, epageCount, epage, metadata, cfi } = payload;
       const currentState = {
         docTitle,
         epageCount,
-        epage: epage as number,
+        // Omitted if the page is still the same
+        epage: epage ?? stateRef.current?.epage ?? 0,
         metadata,
       };
       stateRef.current = currentState;
       onNavigation?.(currentState);
+      if (
+        loadingRef.current &&
+        cfi &&
+        instanceRef.current!.readyState === ReadyState.INTERACTIVE
+      ) {
+        // The viewer ignores the navigation to the page until it reports the
+        // position in the loaded document. (Issue #687)
+        loadingRef.current = false;
+        if (epage !== epageFromPageNumber(pageRef.current)) {
+          navigateToPage();
+        }
+      }
     }
 
     function handleHyperlink(payload: HyperlinkPayload) {
@@ -186,6 +216,7 @@ export const Renderer = ({
     instance.addListener("warn", handleWarn);
     instance.addListener("error", handleError);
     instance.addListener("readystatechange", handleReadyStateChange);
+    instance.addListener("done", handleDone);
     instance.addListener("loaded", handleLoaded);
     instance.addListener("nav", handleNavigation);
     instance.addListener("hyperlink", handleHyperlink);
@@ -197,6 +228,7 @@ export const Renderer = ({
       instance.removeListener("warn", handleWarn);
       instance.removeListener("error", handleError);
       instance.removeListener("readystatechange", handleReadyStateChange);
+      instance.removeListener("done", handleDone);
       instance.removeListener("loaded", handleLoaded);
       instance.removeListener("nav", handleNavigation);
       instance.removeListener("hyperlink", handleHyperlink);
@@ -251,8 +283,7 @@ export const Renderer = ({
 
   // sync location
   useEffect(() => {
-    const epage = epageFromPageNumber(page);
-    instanceRef.current?.navigateToPage(Navigation.EPAGE, epage);
+    navigateToPage();
   }, [page]);
 
   const container = (
