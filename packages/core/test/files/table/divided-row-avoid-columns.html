@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      Divided table rows in columns with break-inside: avoid (Issue #3043)
+    </title>
+    <style>
+      @page {
+        size: 320px 260px;
+        margin: 20px;
+      }
+      html {
+        font: 12px/16px sans-serif;
+      }
+      h2 {
+        font: bold 14px/18px sans-serif;
+        margin: 8px 0 4px;
+      }
+      p {
+        margin: 0 0 6px;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        border: 1px solid;
+        padding: 1px 3px;
+      }
+      .columns {
+        column-count: 2;
+        column-gap: 10px;
+        padding: 6px;
+      }
+      .avoid {
+        break-inside: avoid;
+      }
+      .page {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="columns avoid">
+      <h2>Lines b1–b9, c1–c4</h2>
+      <p>a1<br />a2<br />a3<br />a4<br />a5<br />a6</p>
+      <table>
+        <tr>
+          <td>1</td>
+          <td>b1<br />b2<br />b3<br />b4<br />b5<br />b6<br />b7<br />b8<br />b9</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>c1<br />c2<br />c3<br />c4</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>d1<br />d2<br />d3<br />d4<br />d5<br />d6</td>
+        </tr>
+      </table>
+    </div>
+    <div class="columns page">
+      <h2>Lines b1–b9, c1–c5</h2>
+      <p>a1<br />a2<br />a3<br />a4<br />a5<br />a6</p>
+      <table class="avoid">
+        <tr>
+          <td>1</td>
+          <td>b1<br />b2<br />b3<br />b4<br />b5<br />b6<br />b7<br />b8<br />b9</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>c1<br />c2<br />c3<br />c4<br />c5</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>d1<br />d2<br />d3<br />d4<br />d5</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>e1<br />e2<br />e3<br />e4<br />e5</td>
+        </tr>
+      </table>
+    </div>
+  </body>
+</html>

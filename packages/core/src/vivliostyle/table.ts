@@ -317,10 +317,8 @@ export class InsideTableRowBreakPosition
     column: Layout.Column,
     penalty: number,
   ): Vtree.NodeContext | null {
-    if (
-      this !== column.breakPositions[0] && // Fix for issue #1458, case 2
-      penalty < this.getMinBreakPenalty()
-    ) {
+    const isFirst = this === column.breakPositions[0]; // Fix for issue #1458, case 2
+    if (!isFirst && penalty < this.getMinBreakPenalty()) {
       return null;
     }
     // Without cells in the row, only the rows before it can tell that it is out
@@ -333,6 +331,9 @@ export class InsideTableRowBreakPosition
     }
     const cellFragments = this.getCellFragments();
     const acceptableCellBreakPositions = this.getAcceptableCellBreakPositions();
+    if (!isFirst && penalty < this.getMinBreakPenalty()) {
+      return null;
+    }
     const foundBreakInsideCell = acceptableCellBreakPositions.some(
       (bp, index) => {
         const pseudoColumn = cellFragments[index].pseudoColumn;
@@ -352,21 +353,34 @@ export class InsideTableRowBreakPosition
     }
   }
 
+  /**
+   * Until the breaks in the cells are looked for, this is only the penalty for
+   * a break in the row.
+   */
   override getMinBreakPenalty(): number {
-    const formattingContext = this.formattingContext;
-    formattingContext.getRowByIndex(this.rowIndex);
-    let penalty = 0;
-
-    const breakPositions = this.getAcceptableCellBreakPositions();
     const cellFragments = this.getCellFragments();
-    this.forcedBreakType = getForcedBreakTypeInCells(breakPositions);
-    // `break-inside: avoid` does not prevent a forced break.
-    if (!this.forcedBreakType) {
-      penalty += this.beforeNodeContext.breakPenalty;
-      penalty += Math.max(
+    const rowPenalty =
+      this.beforeNodeContext.breakPenalty +
+      Math.max(
         0,
         ...cellFragments.map((cf) => cf.cellNodeContext.breakPenalty),
       );
+    if (
+      !this.acceptableCellBreakPositions &&
+      rowPenalty > 0 &&
+      !this.hasForcedBreakInCells()
+    ) {
+      // Looking for a break in a cell removes the content after it, which would
+      // be lost if a break after the row is chosen.
+      return rowPenalty;
+    }
+    let penalty = 0;
+
+    const breakPositions = this.getAcceptableCellBreakPositions();
+    this.forcedBreakType = getForcedBreakTypeInCells(breakPositions);
+    // `break-inside: avoid` does not prevent a forced break.
+    if (!this.forcedBreakType) {
+      penalty += rowPenalty;
     }
 
     // If there is a box break in a row-spanning cell, do not add penalty.
@@ -416,6 +430,21 @@ export class InsideTableRowBreakPosition
       );
     }
     return this.acceptableCellBreakPositions;
+  }
+
+  /** Including the cells of nested tables */
+  private hasForcedBreakInCells(): boolean {
+    return this.getCellFragments().some(
+      ({ hasForcedBreak, pseudoColumn }) =>
+        hasForcedBreak ||
+        pseudoColumn
+          .getColumn()
+          .breakPositions.some(
+            (bp) =>
+              bp instanceof InsideTableRowBreakPosition &&
+              bp.hasForcedBreakInCells(),
+          ),
+    );
   }
 
   override breakPositionChosen(column: Layout.Column): void {

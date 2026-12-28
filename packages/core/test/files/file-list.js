@@ -2848,6 +2848,11 @@ module.exports = [
           "Table row with a nested table split at a page end in a multi-column element (Issue #2365)",
       },
       {
+        file: "table/divided-row-avoid-columns.html",
+        title:
+          "Divided table rows in columns with break-inside: avoid (Issue #3043)",
+      },
+      {
         file: "table/pseudo-element-table-page-break.html",
         title:
           "Page break at a ::before or ::after with display: table (Issue #2405)",
