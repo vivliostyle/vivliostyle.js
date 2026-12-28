@@ -2545,15 +2545,7 @@ export class StyleInstance
           // Issue #1842: columns after the first treat already-satisfied leading
           // column breaks differently.
           column.isNonFirstColumn = currentColumnIndex > 0;
-          // When a footnote with `footnote-policy: line` must not be on this
-          // page, the line of its call goes to the next page, even if it is the
-          // first one in this column. (Issue #2957)
-          column.forceNonfitting =
-            forceNonFitting &&
-            !(
-              column.isNonFirstColumn &&
-              columnPageFloatLayoutContext.getLayoutConstraints().length
-            );
+          column.forceNonfitting = forceNonFitting;
         } else {
           column = new Layout.Column(
             boxContainer,

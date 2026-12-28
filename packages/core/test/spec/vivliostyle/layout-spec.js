@@ -1896,6 +1896,9 @@ describe("layout", function () {
       expect(pageContext.getLayoutConstraints()).toEqual([constraints[0]]);
 
       // Not needed if the column can be left empty
+      column.isNonFirstColumn = true;
+      expect(await finishBreak()).toBe(nodeContext);
+      column.isNonFirstColumn = false;
       column.forceNonfitting = false;
       expect(await finishBreak()).toBe(nodeContext);
       expect(pageContext.invalidate).toHaveBeenCalledTimes(1);

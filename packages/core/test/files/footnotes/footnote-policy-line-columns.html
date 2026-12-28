@@ -21,6 +21,9 @@
       .page {
         break-before: page;
       }
+      .avoid {
+        break-inside: avoid;
+      }
       table {
         border-spacing: 0;
       }
@@ -59,5 +62,11 @@
         <td>Cell</td>
       </tr>
     </table>
+    <!-- The second column is used up to the line before the call. -->
+    <p class="page avoid">
+      D1<br />D2<br />D3<br />D4<br />D5<br />D6<br />D7<br />D8<br />D9<br />D10<br />D11<br />D12<br />D13<br />Call
+      4<span class="fn">Note 4<br />on the page<br />of Call 4</span
+      ><br />D15<br />D16<br />D17
+    </p>
   </body>
 </html>

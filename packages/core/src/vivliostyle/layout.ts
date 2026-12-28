@@ -5959,21 +5959,23 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       Task.newFrame("doFinishBreak");
     let forceRemoveSelf = false;
     if (!nodeContext) {
-      if (this.forceNonfitting) {
-        // Nothing comes before the line of the first call on this page, so it
-        // can not be moved to the next page with the footnote.
-        const [constraint] = this.getLineFootnoteConstraints().sort(
-          (a, b) => a.footnote.getOrder() - b.footnote.getOrder(),
-        );
-        if (constraint) {
-          constraint.release();
-          frame.finish(null);
-          return frame.result();
-        }
+      // A footnote that must not be on this page, and whose call comes first.
+      // The line of the call goes to the next page, even if this column is
+      // empty then. (Issue #2957)
+      const [constraint] = this.getLineFootnoteConstraints().sort(
+        (a, b) => a.footnote.getOrder() - b.footnote.getOrder(),
+      );
+      if (constraint && this.forceNonfitting && !this.isNonFirstColumn) {
+        // Nothing comes before the line on this page, so moving it would not
+        // help.
+        constraint.release();
+        frame.finish(null);
+        return frame.result();
       }
       // Last resort
       if (
         this.forceNonfitting &&
+        !constraint &&
         (!this.isFootnote || this.forceFootnote) &&
         !(this.pushedOutByStartMargin =
           this.isPushedOutByStartMargin(overflownNodeContext))
