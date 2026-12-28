@@ -162,22 +162,23 @@ describe("net", function () {
       ["object", "data"],
       ["embed", "src"],
     ]) {
-      const load = (attributes) =>
+      const load = (
+        attributes,
+        insert = (elem) => document.body.appendChild(elem),
+      ) =>
         new Promise((resolve) => {
           const elem = document.createElement(name);
           for (const key in attributes) {
             elem.setAttribute(key, attributes[key]);
           }
-          document.body.appendChild(elem);
-          adapt_task.start(function () {
-            adapt_net
-              .loadElement(elem)
-              .get()
-              .then(function (type) {
-                elem.remove();
-                resolve(type);
-              });
-            return adapt_task.newResult(true);
+          adapt_task.start(() => {
+            const fetcher = adapt_net.loadElement(elem);
+            insert(elem);
+            return fetcher.get().thenAsync((type) => {
+              elem.remove();
+              resolve(type);
+              return adapt_task.newResult(true);
+            });
           });
         });
 
@@ -217,6 +218,14 @@ describe("net", function () {
             .withContext(type)
             .toBe("load");
         }
+      });
+
+      it(`does not miss an early event of an ${name} element (Issue #2995)`, async function () {
+        const type = await load(
+          { [attribute]: "data:text/html,text" },
+          (elem) => elem.dispatchEvent(new Event("load")),
+        );
+        expect(type).toBe("load");
       });
 
       it(`does not use the type of an error response for an ${name} element`, async function () {

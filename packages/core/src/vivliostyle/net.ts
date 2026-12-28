@@ -368,13 +368,21 @@ export function loadElement(
   src?: string,
   alt?: string | null,
 ): TaskUtil.Fetcher<string> {
+  // The event can come before the fetcher starts. (Issue #2995)
+  let earlyEvent: Event | null = null;
+  let handler = (evt: Event): void => {
+    earlyEvent = evt;
+  };
+  for (const type of ["load", "error", "abort"]) {
+    elem.addEventListener(type, (evt) => handler(evt), false);
+  }
   const fetcher = new TaskUtil.Fetcher(
     () => {
       const frame: Task.Frame<string> = Task.newFrame("loadElement");
       const continuation = frame.suspend(elem);
       let done = false;
       let timeoutId: number | null = null;
-      const handler = (evt: Event) => {
+      handler = (evt: Event) => {
         if (done) {
           return;
         } else {
@@ -387,9 +395,6 @@ export function loadElement(
         }
         continuation.schedule(evt ? evt.type : "timeout");
       };
-      elem.addEventListener("load", handler, false);
-      elem.addEventListener("error", handler, false);
-      elem.addEventListener("abort", handler, false);
       if (elem.namespaceURI == Base.NS.SVG) {
         if (src) {
           elem.setAttributeNS(Base.NS.XLINK, "xlink:href", src);
@@ -433,8 +438,8 @@ export function loadElement(
         // No src provided: element already has its source attributes set
         // (e.g., <img srcset="...">, <embed src="...">, <object data="...">).
         // Check if already loaded and set a timeout as a safety net.
-        if ((elem as HTMLImageElement).complete) {
-          setTimeout(() => handler(new Event("load")), 0);
+        if (earlyEvent || (elem as HTMLImageElement).complete) {
+          setTimeout(() => handler(earlyEvent ?? new Event("load")), 0);
         } else {
           timeoutId = setTimeout(handler, 30000);
           const url =
