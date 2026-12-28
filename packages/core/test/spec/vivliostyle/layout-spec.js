@@ -1314,7 +1314,8 @@ describe("layout", function () {
       const element = document.createElement("div");
       element.innerHTML =
         '<div style="break-after: avoid"></div><div style="break-before: avoid; break-inside: avoid"></div>' +
-        '<div style="display: table-cell"><p style="break-before: avoid"></p></div>';
+        '<div style="display: table-cell"><p style="break-before: avoid"></p></div>' +
+        '<div style="column-count: 2"><p style="break-before: avoid"></p></div>';
       column.element = element;
       column.writingMode = "horizontal-tb";
       column.clientLayout = {
@@ -1357,7 +1358,9 @@ describe("layout", function () {
       expect(column.breakPositions[0].computedBlockSize).toBe(200);
       expect(element.children[1].style.breakBefore).toBe("");
       expect(element.children[1].style.breakInside).toBe("avoid");
-      expect(element.querySelector("p").style.breakBefore).toBe("avoid");
+      for (const paragraph of element.querySelectorAll("p")) {
+        expect(paragraph.style.breakBefore).toBe("avoid");
+      }
     });
 
     it("does not divide a footnote that can move to the next page", function () {

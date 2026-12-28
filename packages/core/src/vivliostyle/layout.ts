@@ -5848,10 +5848,14 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       return false;
     }
     let removed = false;
-    // not in table cells, which have their own columns
-    for (const { style } of this.element.querySelectorAll<HTMLElement>(
+    // not in table cells and multi-column elements, which have their own columns
+    for (const element of this.element.querySelectorAll<HTMLElement>(
       "[style*='avoid']:not([style*='table-cell'] *)",
     )) {
+      if (LayoutHelper.findAncestorNonRootMultiColumn(element.parentElement)) {
+        continue;
+      }
+      const { style } = element;
       for (const name of ["breakBefore", "breakAfter"] as const) {
         if (Break.isAvoidBreakValue(style[name])) {
           style[name] = "";
