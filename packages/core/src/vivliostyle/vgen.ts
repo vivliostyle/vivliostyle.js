@@ -41,6 +41,7 @@ import * as Logging from "./logging";
 import * as Matchers from "./matchers";
 import * as Net from "./net";
 import * as PageFloats from "./page-floats";
+import * as PageType from "./page-type";
 import * as Plugin from "./plugin";
 import * as PseudoElement from "./pseudo-element";
 import * as RepetitiveElement from "./repetitive-element";
@@ -1168,58 +1169,17 @@ export class ViewFactory
     );
   }
 
-  private getExplicitPageType(
-    style: CssCascade.ElementStyle | null | undefined,
-  ): string | null {
-    const pageValue = style?.["page"] as CssCascade.CascadeValue;
-    if (!pageValue || Css.isDefaultingValue(pageValue.value)) {
-      return null;
-    }
-    const pageType = pageValue.evaluate(this.context, "page").toString();
-    return !pageType || pageType.toLowerCase() === "auto" ? null : pageType;
-  }
-
   private getNormalFlowDisplay(
     style: CssCascade.ElementStyle,
     inheritedWritingMode?: string,
   ): Css.Ident | null {
-    const displayValue = (
-      style?.["display"] as CssCascade.CascadeValue
-    )?.evaluate(this.context, "display");
-    const display =
-      displayValue && !Css.isDefaultingValue(displayValue)
-        ? (displayValue as Css.Ident)
-        : Css.ident.inline;
-    if (display === Css.ident.none) {
-      return null;
-    }
-    if (display.toString() === "contents") {
-      // `position` and `float` have no effect without a box.
-      return display;
-    }
-    const positionValue = (
-      style?.["position"] as CssCascade.CascadeValue
-    )?.evaluate(this.context, "position");
-    const position =
-      positionValue && !Css.isDefaultingValue(positionValue)
-        ? positionValue
-        : Css.ident.static;
+    const display = PageType.getNormalFlowDisplay(style, this.context);
     if (
-      Display.isRunning(position) ||
-      Display.isAbsolutelyPositioned(position)
+      display &&
+      display.toString() !== "contents" &&
+      inheritedWritingMode &&
+      style["writing-mode"]
     ) {
-      return null;
-    }
-    const floatValue = (style?.["float"] as CssCascade.CascadeValue)?.evaluate(
-      this.context,
-      "float",
-    );
-    const float =
-      floatValue && !Css.isDefaultingValue(floatValue)
-        ? floatValue
-        : Css.ident.none;
-    if (float !== Css.ident.none) return null;
-    if (inheritedWritingMode && style["writing-mode"]) {
       const mode = CssCascade.resolveWritingMode(
         { "writing-mode": CssCascade.getProp(style, "writing-mode") },
         this.context,
@@ -1227,8 +1187,8 @@ export class ViewFactory
       );
       return Display.getComputedDisplayValue(
         display,
-        position as Css.Ident,
-        float,
+        Css.ident.static,
+        Css.ident.none,
         false,
         mode !== inheritedWritingMode,
       ).display;
@@ -1476,49 +1436,17 @@ export class ViewFactory
     return true;
   }
 
-  private getFirstInFlowChildElement(root: Element): Element | null {
-    let child = root.firstChild;
-    while (child) {
-      if (child.nodeType === Node.TEXT_NODE) {
-        if (!Vtree.canIgnore(child)) {
-          return null;
-        }
-        child = child.nextSibling;
-        continue;
-      }
-      if (child.nodeType !== Node.ELEMENT_NODE) {
-        child = child.nextSibling;
-        continue;
-      }
-      const element = child as Element;
-      const display = this.getNormalFlowDisplay(
-        this.styler.getStyle(element, false),
-      );
-      if (display) {
-        if (Display.isInlineLevel(display)) {
-          return null;
-        }
-        return element;
-      }
-      child = child.nextSibling;
-    }
-    return null;
-  }
-
   private readonly firstChildPageTypes = new Map<Element, string | null>();
 
-  /**
-   * The page name that an element starts with because of its first in-flow
-   * child, the first in-flow child of that child, and so on
-   */
+  /** The page name that an element starts with because of its descendants */
   private getFirstChildPageType(element: Element): string | null {
+    const { styler, context } = this;
     let pageType = this.firstChildPageTypes.get(element);
     if (pageType === undefined) {
-      const child = this.getFirstInFlowChildElement(element);
-      pageType = child
-        ? (this.getFirstChildPageType(child) ??
-          this.getExplicitPageType(this.styler.getStyle(child, false)))
-        : null;
+      const child = PageType.getStartPageTypeElement(element, styler, context);
+      pageType =
+        child &&
+        PageType.getExplicitPageType(styler.getStyle(child, false), context);
       this.firstChildPageTypes.set(element, pageType);
     }
     return pageType;
@@ -1557,12 +1485,17 @@ export class ViewFactory
       }
     } else if (
       hasExplicitPageType ||
+      nodeContext.flexContainer ||
       (cascade.currentPageType !== pageType && !nodeContext.shadowContext)
     ) {
       // The box starts with the page name of its first child.
       pageType = this.getFirstChildPageType(element) ?? pageType;
     }
     this.syncPageTypeBoundary(nodeContext, pageType);
+    if (nodeContext.flexContainer) {
+      // It cannot be broken, so all its contents have the same page name.
+      nodeContext.pageType = undefined;
+    }
   }
 
   private syncPageTypeBoundary(

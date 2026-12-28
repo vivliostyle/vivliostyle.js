@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Issue #2975: A flex container cannot be broken, so all of it is on pages with the page name that it starts with. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page names in flex containers</title>
+    <style>
+      @page {
+        size: 360px 200px;
+        margin: 40px 20px 20px;
+        @top-left {
+          content: "Page " counter(page) ", no name";
+        }
+      }
+      @page a {
+        background: #fff2a8;
+        @top-left {
+          content: "Page " counter(page) ", name: a";
+        }
+      }
+      @page b {
+        background: #dbeafe;
+        @top-left {
+          content: "Page " counter(page) ", name: b";
+        }
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .flex {
+        display: flex;
+        border: 1px solid;
+      }
+      .flex > * {
+        flex: 1;
+        padding: 0 4px;
+      }
+      .column {
+        flex-direction: column;
+      }
+      .a {
+        page: a;
+      }
+      .b {
+        page: b;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Page 1, no name</p>
+    <div class="flex">
+      <div class="a">Page 2, name: a</div>
+      <div class="b">Page 2, name: a</div>
+    </div>
+    <p>Page 3, no name</p>
+    <!-- The first name in a row is used. -->
+    <div class="flex">
+      <div>Page 4, name: b</div>
+      <div><p class="b">Page 4, name: b</p></div>
+    </div>
+    <div class="b">Page 4, name: b</div>
+    <!-- A column has the name of its first item, or its own. -->
+    <div class="a flex column">
+      <div>Page 5, name: a</div>
+      <div class="b">Page 5, name: a</div>
+    </div>
+    <p>Page 6, no name</p>
+    <div class="flex column">
+      <div>Page 6, no name</div>
+      <div class="b">Page 6, no name</div>
+    </div>
+    <p>Page 6, no name</p>
+  </body>
+</html>
