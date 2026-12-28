@@ -7425,7 +7425,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         while (nodeContext) {
           const layoutProcessor =
             new LayoutProcessor.LayoutProcessorResolver().find(
-              nodeContext.formattingContext,
+              // A repeated header or footer can establish its own context.
+              // (Issue #3028)
+              ((nodeContext.repeatOnBreak && nodeContext.parent) || nodeContext)
+                .formattingContext,
             );
 
           // A code block to be able to use break. Break moves to the next

@@ -192,20 +192,17 @@ export class RepetitiveElements
   }
 
   updateHeight(column: LayoutType.Column) {
+    // Positioned elements out of the flow need no room. (Issue #1237)
+    const getHeight = (viewNode: Element) =>
+      LayoutHelper.isPositionedOutOfFlow(viewNode)
+        ? 0
+        : LayoutHelper.getElementHeight(viewNode, column, this.writingMode);
     if (this.headerViewNode) {
-      this.headerHeight = LayoutHelper.getElementHeight(
-        this.headerViewNode,
-        column,
-        this.writingMode,
-      );
+      this.headerHeight = getHeight(this.headerViewNode);
       this.headerViewNode = null;
     }
     if (this.footerViewNode) {
-      this.footerHeight = LayoutHelper.getElementHeight(
-        this.footerViewNode,
-        column,
-        this.writingMode,
-      );
+      this.footerHeight = getHeight(this.footerViewNode);
       this.footerViewNode = null;
     }
   }
@@ -1027,8 +1024,9 @@ export class RepetitiveElementsOwnerLayoutProcessor
   }
 
   startNonInlineElementNode(nodeContext: Vtree.NodeContext): boolean {
-    const formattingContext =
-      getRepetitiveElementsOwnerFormattingContextOrNull(nodeContext);
+    const formattingContext = getRepetitiveElementsOwnerFormattingContextOrNull(
+      (nodeContext.repeatOnBreak && nodeContext.parent) || nodeContext,
+    );
     const repetitiveElements = formattingContext.getRepetitiveElements();
     if (!repetitiveElements) {
       return false;

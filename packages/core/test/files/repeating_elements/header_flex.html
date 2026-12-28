@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Repeated headers and footers with their own formatting context</title>
+    <style>
+      @page {
+        size: 320px 200px;
+        margin: 20px;
+      }
+      html {
+        orphans: 1;
+        widows: 1;
+      }
+      body {
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      .header {
+        repeat-on-break: header;
+        display: flex;
+        justify-content: space-between;
+        background: #cdf;
+      }
+      .footer {
+        repeat-on-break: footer;
+        display: flow-root;
+        background: #fdc;
+      }
+    </style>
+  </head>
+  <body>
+    <div>
+      <div class="header">
+        <span>Header</span><span>once on each page</span>
+      </div>
+      <div>
+        Page 1 has six lines.<br />2<br />3<br />4<br />5<br />6<br />
+        Page 2 has six lines.<br />2<br />3<br />4<br />5<br />6<br />
+        Page 3
+      </div>
+      <div class="footer">Footer once on each page</div>
+    </div>
+  </body>
+</html>
