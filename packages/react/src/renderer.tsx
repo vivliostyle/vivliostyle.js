@@ -108,7 +108,6 @@ export const Renderer = ({
 
   function loadSource() {
     const instance = instanceRef.current!;
-    loadingRef.current = true;
     const documentOptions = {
       ...(userStyleSheet
         ? {
@@ -169,6 +168,15 @@ export const Renderer = ({
       onReadyStateChange?.(readyState);
     }
 
+    function handleDone(payload: Payload) {
+      const { a: action } = payload as Payload & { a: string };
+      if (action === "loadXML" || action === "loadPublication") {
+        // The layout of the previous document is canceled, and the following
+        // position reports are about the new one.
+        loadingRef.current = true;
+      }
+    }
+
     function handleLoaded() {
       onLoad?.(stateRef.current!);
     }
@@ -208,6 +216,7 @@ export const Renderer = ({
     instance.addListener("warn", handleWarn);
     instance.addListener("error", handleError);
     instance.addListener("readystatechange", handleReadyStateChange);
+    instance.addListener("done", handleDone);
     instance.addListener("loaded", handleLoaded);
     instance.addListener("nav", handleNavigation);
     instance.addListener("hyperlink", handleHyperlink);
@@ -219,6 +228,7 @@ export const Renderer = ({
       instance.removeListener("warn", handleWarn);
       instance.removeListener("error", handleError);
       instance.removeListener("readystatechange", handleReadyStateChange);
+      instance.removeListener("done", handleDone);
       instance.removeListener("loaded", handleLoaded);
       instance.removeListener("nav", handleNavigation);
       instance.removeListener("hyperlink", handleHyperlink);

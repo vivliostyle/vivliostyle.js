@@ -1543,10 +1543,15 @@ export class AdaptiveViewer {
       }
     };
     viewer.sendCommand = (cmd) => {
-      if (command) {
+      const newCommand = maybeParse(cmd);
+      // Loading a document replaces the waiting command, which is about the
+      // document before.
+      const isLoading =
+        newCommand["a"] === "loadXML" || newCommand["a"] === "loadPublication";
+      if (command && !isLoading) {
         return false;
       }
-      command = maybeParse(cmd);
+      command = newCommand;
       viewer.kick();
       return true;
     };
