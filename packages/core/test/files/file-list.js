@@ -2141,6 +2141,10 @@ module.exports = [
         title: "Consumed break-before on a flex box at page start (PR #2132)",
       },
       {
+        file: "page_breaks/flex-before-forced-break.html",
+        title: "Flex container before a forced break (Issue #627)",
+      },
+      {
         file: "page_breaks/page-break-in-style-attribute.html",
         title: "page-break-* in style attributes (Issue #2475)",
       },

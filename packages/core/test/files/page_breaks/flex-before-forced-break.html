@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Flex container before a forced break</title>
+    <style>
+      @page {
+        size: 320px 240px;
+        margin: 20px;
+        @bottom-center {
+          content: "Page " counter(page);
+          font: 10px sans-serif;
+        }
+      }
+      @page named {
+        background: #ffc;
+      }
+      body {
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      p,
+      h2 {
+        margin: 0;
+        font-size: 12px;
+      }
+      h2 {
+        break-before: page;
+      }
+      .flex {
+        display: flex;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        height: 100px;
+      }
+      .flex > div,
+      .grid > div {
+        flex: 1;
+        border: 1px solid #46a;
+        background: #cdf;
+      }
+      .spacer {
+        height: 100px;
+        background: #eee;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The boxes with a blue background must not run off the page. They are on
+      the page that they name.
+    </p>
+    <div class="spacer">Page 1</div>
+    <div class="flex">
+      <div>Page 2<br />2<br />3<br />4</div>
+      <div>Page 2<br />2<br />3<br />4</div>
+    </div>
+
+    <h2>Page 3: h2 with break-before: page</h2>
+    <div class="spacer">Page 3</div>
+    <div class="flex" style="break-after: page">
+      <div>Page 4: flex container with break-after: page<br />3<br />4</div>
+      <div>Page 4</div>
+    </div>
+
+    <p>Page 5</p>
+    <div class="spacer">Page 5</div>
+    <section>
+      <div class="grid">
+        <div>Page 6: grid container with a height</div>
+        <div>Page 6</div>
+      </div>
+    </section>
+
+    <div style="page: named">
+      <p>Page 7: another page name</p>
+      <div class="spacer">Page 7</div>
+      <div class="flex">
+        <div>Page 7: flex container that fits<br />3</div>
+        <div>Page 7</div>
+      </div>
+    </div>
+
+    <h2>Page 8</h2>
+  </body>
+</html>
