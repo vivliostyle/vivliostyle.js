@@ -449,11 +449,11 @@ export function loadElement(
             // Browsers may not fire an event if the file does not exist or
             // can not be displayed. (Issue #2788, #2995)
             fetch(url, { method: "HEAD" }).then(
-              ({ status, headers }) => {
+              ({ ok, status, headers }) => {
                 if (
                   status === 404 ||
                   status === 410 ||
-                  isUnsupportedMediaType(headers.get("Content-Type"))
+                  (ok && isUnsupportedMediaType(headers.get("Content-Type")))
                 ) {
                   handler(new Event("error"));
                 }

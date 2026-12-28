@@ -218,6 +218,18 @@ describe("net", function () {
             .toBe("load");
         }
       });
+
+      it(`does not use the type of an error response for an ${name} element`, async function () {
+        // e.g. a server that does not allow the method HEAD
+        spyOn(window, "fetch").and.resolveTo(
+          new Response(null, {
+            status: 405,
+            headers: { "Content-Type": "application/octet-stream" },
+          }),
+        );
+        expect(await load({ [attribute]: "data:text/html,text" })).toBe("load");
+        expect(window.fetch).toHaveBeenCalledTimes(1);
+      });
     }
   });
 });
