@@ -912,6 +912,8 @@ export const UserAgentXml = `
 
 <s:template id="table-row"><div class="-vivliostyle-table-row"><s:content/></div></s:template>
 
+<s:template id="table-row-and-cell"><div class="-vivliostyle-table-row"><div class="-vivliostyle-table-cell"><s:content/></div></div></s:template>
+
 </body>
 </html>`;
 
@@ -931,6 +933,10 @@ export const UserAgentXmlCss = `
 
 .-vivliostyle-table-row {
   display: table-row;
+}
+
+.-vivliostyle-table-cell {
+  display: table-cell;
 }
 `;
 

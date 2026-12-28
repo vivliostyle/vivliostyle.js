@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tables without rows and cells (Issue #373)</title>
+    <style>
+      @page {
+        size: 300px 240px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 13px / 20px sans-serif;
+      }
+      p,
+      ul {
+        margin: 0;
+      }
+      .table {
+        display: table;
+        margin: 0 auto;
+        border: 1px solid;
+        padding: 4px;
+      }
+      ul.table {
+        padding-left: 24px;
+      }
+      .group {
+        display: table-row-group;
+      }
+      .note {
+        float: footnote;
+      }
+      .next {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The numbers must go on to the end without a gap.</p>
+    <ul class="table">
+      <li>Item 1</li>
+      <li>Item 2</li>
+      <li>Item 3</li>
+      <li>Item 4</li>
+      <li>Item 5</li>
+      <li>Item 6</li>
+      <li>Item 7</li>
+      <li>Item 8</li>
+      <li>Item 9</li>
+      <li>Item 10</li>
+      <li>Item 11, the last one</li>
+    </ul>
+    <p>After the table</p>
+    <p class="next">Text and a footnote</p>
+    <div class="table">
+      Line 1<br />Line 2<span class="note">Footnote of line 2</span> <br />Line 3<br />Line 4<br />Line 5<br />Line 6<br />Line 7<br />Line 8<br />Line 9<br />Line 10<br />Line 11, the last one
+    </div>
+    <p>After the table</p>
+    <p class="next">Row groups</p>
+    <div class="table">
+      <div class="group">
+        <p>Line 1</p>
+        <p>Line 2</p>
+        <p>Line 3</p>
+        <p>Line 4</p>
+        <p>Line 5</p>
+      </div>
+      <div class="group">
+        <p>Line 6</p>
+        <p>Line 7</p>
+        <p>Line 8</p>
+        <p>Line 9</p>
+        <p>Line 10, the last one</p>
+      </div>
+    </div>
+    <p>After the table</p>
+  </body>
+</html>
