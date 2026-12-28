@@ -2193,8 +2193,8 @@ export class PageRulePartitionInstance
       "data-vivliostyle-page-area-container",
       true,
     );
-    // The page area is the containing block of `position: fixed` boxes.
-    // (Issue #563)
+    // The containing block of `position: fixed` boxes in page floats and
+    // footnotes, which are outside of the page area element
     container.element.style.contain = "layout";
     super.prepareContainer(context, container, page, docFaces, clientLayout);
   }
@@ -2300,6 +2300,9 @@ export class PageAreaPartitionInstance
   ): void {
     container.element.setAttribute("data-vivliostyle-page-area", true);
     page.pageAreaElement = container.element;
+    // The page area is the containing block of `position: fixed` boxes.
+    // (Issue #563)
+    container.element.style.contain = "layout";
     super.prepareContainer(context, container, page, docFaces, clientLayout);
 
     // Set page area size for vw/vh unit calculation
