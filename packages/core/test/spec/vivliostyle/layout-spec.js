@@ -1555,6 +1555,7 @@ describe("layout", function () {
         breakPositions: [],
         pageBreakType: null,
         layoutConstraint: { allowLayout: () => true },
+        element: parentView,
         writingMode: "horizontal-tb",
         nextInTree: () => Task.newResult(nodeContexts.shift()),
       });
