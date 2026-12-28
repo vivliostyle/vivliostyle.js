@@ -602,14 +602,33 @@
   file: background-attachment-fixed.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #3000 (Issue #2579)"
-  approvedViewer: https://vivliostyle-git-fix-fixed-background-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #3000 (Issue #2579); insets of the fixed element changed by PR #3006 (Issue #563)"
+  approvedViewer: https://vivliostyle-git-feat-fixed-positioning-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/background-attachment-fixed.html&zoom=1&spread=false
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/background-attachment-fixed.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+- id: "0090"
+  category: Backgrounds, images, and effects
+  title: "position: fixed (Issue #563)"
+  file: position-fixed.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3006 (Issue #563)"
+  approvedViewer: https://vivliostyle-git-feat-fixed-positioning-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/position-fixed.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/position-fixed.html&zoom=1&spread=false
   diffPages:
     - 1
     - 2
@@ -1695,8 +1714,8 @@
   file: text-spacing/running-element.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2985 (Issue #2983)"
-  approvedViewer: https://vivliostyle-git-fix-hanging-punctuation-in-p-85358b-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2985 (Issue #2983); insets of the fixed element changed by PR #3006 (Issue #563)"
+  approvedViewer: https://vivliostyle-git-feat-fixed-positioning-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/running-element.html&zoom=1&spread=false
@@ -2579,8 +2598,8 @@
   file: running-elements/forced-break-after-running-element.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2997 (Issue #2994)"
-  approvedViewer: https://vivliostyle-git-fix-text-twice-after-fixed-element-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "New test added by PR #2997 (Issue #2994); insets of the fixed element changed by PR #3006 (Issue #563)"
+  approvedViewer: https://vivliostyle-git-feat-fixed-positioning-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/forced-break-after-running-element.html&zoom=1&spread=false
