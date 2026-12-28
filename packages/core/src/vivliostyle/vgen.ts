@@ -25,6 +25,7 @@ import * as Counters from "./counters";
 import * as Css from "./css";
 import * as CssCascade from "./css-cascade";
 import * as CssPage from "./css-page";
+import * as CssLogicalUtil from "./css-logical-util";
 import * as CssParser from "./css-parser";
 import * as CssTokenizer from "./css-tokenizer";
 import * as CssProp from "./css-prop";
@@ -5099,12 +5100,13 @@ export class ViewFactory
         }
       }
       if (!parent) {
-        if (
-          nodeContext.writingMode !==
-          this.viewport.window.getComputedStyle(this.viewRoot).writingMode
-        ) {
-          // The block-start edge of a box with another writing mode than the
-          // column is not at the break. (Issue #3035)
+        // The block-start edge of a box with another writing mode than the
+        // column can be at another side than the break. (Issue #3035)
+        const [boxSide, columnSide] = [
+          nodeContext.writingMode,
+          this.viewport.window.getComputedStyle(this.viewRoot).writingMode,
+        ].map((mode) => CssLogicalUtil.toPhysical("block-start", mode));
+        if (boxSide !== columnSide) {
           return null;
         }
         continue;

@@ -371,9 +371,19 @@ describe("vgen", function () {
       expect(breakTypeAfter("start-margin")).toBe("auto");
     });
 
-    it("is no break for a box with another writing mode than the column", function () {
+    it("is no break if the block-start side is not that of the column (Issue #3035)", function () {
       box.writingMode = "vertical-rl";
       expect(breakTypeAfter("start-margin")).toBe(null);
+      factory.viewRoot = document.body.appendChild(
+        document.createElement("div"),
+      );
+      factory.viewRoot.style.writingMode = "vertical-rl";
+      expect(breakTypeAfter("start-margin")).toBe("auto");
+      box.writingMode = "sideways-rl";
+      expect(breakTypeAfter("start-margin")).toBe("auto");
+      box.writingMode = "vertical-lr";
+      expect(breakTypeAfter("start-margin")).toBe(null);
+      factory.viewRoot.remove();
     });
   });
 
