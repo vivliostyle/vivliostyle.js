@@ -51,8 +51,7 @@ function split(value: string, separator: "," | " "): string[] {
   return parts.map((part) => part.trim());
 }
 
-/** Whether the element or an ancestor of it on the page is transformed */
-export function isTransformed(
+function isTransformed(
   element: Element,
   page: Vtree.Page,
   clientLayout: Vtree.ClientLayout,

@@ -1,8 +1,8 @@
 <!doctype html>
 <!-- Test case for Issue #2994: a running or fixed element directly before a
      forced page break moves to the next page with the content after it.
-     Expected: the text of each page is on that page only, the header shows
-     the name of the chapter, and the fixed element is on all pages. -->
+     Expected: the text of each page is on that page only, and the header
+     shows the name of the chapter. -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -44,7 +44,7 @@
       .fixed {
         position: fixed;
         top: 20px;
-        left: 140px;
+        left: 180px;
       }
     </style>
   </head>
@@ -61,7 +61,7 @@
       <p class="header">Header 3</p>
       Text on page 3
     </section>
-    <p class="fixed">Fixed element on all pages</p>
+    <p class="fixed">Fixed element on page 4</p>
     <p class="header">Header 4</p>
     <section class="appendix">
       <h2>Appendix</h2>

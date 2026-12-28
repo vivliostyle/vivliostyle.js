@@ -40,7 +40,6 @@ import * as CssValidator from "./css-validator";
 import * as Display from "./display";
 import * as Exprs from "./exprs";
 import { positionFixedBackgrounds } from "./fixed-background";
-import { FixedElements } from "./fixed-element";
 import * as Font from "./font";
 import { FontMetrics } from "./font-metrics";
 import * as GeometryUtil from "./geometry-util";
@@ -370,7 +369,8 @@ export class StyleInstance
    */
   private encounteredFlowChunks: Vtree.FlowChunkPosition[] = [];
   private encounteredFlowChunkCountAtPageStart = 0;
-  private readonly fixedElements = new FixedElements();
+  /** Elements with `position: fixed` on each page */
+  private readonly fixedElements: Element[][] = [];
   currentCascadedPageStyle: CssCascade.ElementStyle | null = null;
   lookupOffset: number = 0;
   faces: Font.DocumentFaces;
@@ -3919,15 +3919,10 @@ export class StyleInstance
         page.finish(triggers, this.clientLayout);
         LayoutHelper.putFloatsInSpacers(page.container, this.clientLayout);
         LayoutHelper.hideEmptyTableCells(page.container);
-        positionFixedBackgrounds(page, this.clientLayout);
         if (!isTocBox) {
-          this.fixedElements.finishPage(
-            page,
-            cp.page - 1,
-            this.counterStore,
-            this.clientLayout,
-          );
+          this.repeatFixedElements(page, cp.page - 1);
         }
+        positionFixedBackgrounds(page, this.clientLayout);
         if (attachedPageFloatLayoutContext) {
           releaseBreakPositions(attachedPageFloatLayoutContext);
         }
@@ -3939,6 +3934,36 @@ export class StyleInstance
         frame.finish(cp);
       });
     return frame.result();
+  }
+
+  /**
+   * Repeat the elements with `position: fixed` of the previous pages.
+   * (Issue #563)
+   */
+  private repeatFixedElements(page: Vtree.Page, pageIndex: number): void {
+    const container = page.pageAreaElement?.parentElement;
+    if (!container) {
+      return;
+    }
+    const elements = [
+      ...container.querySelectorAll<HTMLElement>('[style*="position: fixed"]'),
+    ];
+    this.fixedElements[pageIndex] = elements
+      .filter(
+        (element) =>
+          element.style.visibility !== "hidden" && // not a running element
+          element.offsetParent === container && // not in a transformed element
+          !elements.some((e) => e !== element && e.contains(element)),
+      )
+      .map((element) => element.cloneNode(true) as Element);
+    const copies = this.fixedElements.slice(0, pageIndex).flat();
+    page.pageAreaElement.prepend(
+      ...copies.map((element) => {
+        const copy = page.copyElement(element, page);
+        this.counterStore.fixPageCounterInCopiedElement(copy);
+        return copy;
+      }),
+    );
   }
 
   /**

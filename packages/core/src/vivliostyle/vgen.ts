@@ -34,7 +34,6 @@ import * as Display from "./display";
 import * as Exprs from "./exprs";
 import { canPrecedeFirstLetter, type FirstLetterOptions } from "./first-letter";
 import { markFixedBackground } from "./fixed-background";
-import { FIXED_ELEMENT_ATTR } from "./fixed-element";
 import * as Font from "./font";
 import { fontMetricProperties, type FontProperties } from "./font-metrics";
 import * as LayoutHelper from "./layout-helper";
@@ -3349,7 +3348,7 @@ export class ViewFactory
     if (
       nodeContext.parent &&
       (Display.isRunning(positionCV?.value) ||
-        positionCV?.value === Css.ident.fixed || // copied to other pages
+        positionCV?.value === Css.ident.fixed || // repeated on other pages
         (floatReference && PageFloats.isPageFloat(floatReference)) ||
         isSemanticFootnoteInRootedShadow ||
         isFloatInInline ||
@@ -4702,13 +4701,6 @@ export class ViewFactory
 
         makeScrollContainerDivisible(nodeContext, computedStyle);
         this.preprocessElementStyle(nodeContext, computedStyle);
-        if (
-          computedStyle["position"] === Css.ident.fixed &&
-          !Display.isRunning(positionCV?.value) &&
-          !/^(html|body)$/.test(originalTag)
-        ) {
-          result.setAttribute(FIXED_ELEMENT_ATTR, "");
-        }
         // The relative lengths of the moved marker, e.g., `font-size: 0.8em`,
         // are relative to the list item
         this.computedStyleParentViewNodeOverride =
