@@ -1531,6 +1531,32 @@ describe("text-polyfill", function () {
       );
     });
 
+    it("hangs punctuation in a positioned box in the text (Issue #2971)", function () {
+      for (const value of ["last", "force-end"]) {
+        const [before, end] =
+          value === "last" ? ["あ「い", "」"] : ["あい", "。"];
+        layout(
+          `あ${end}<b><span style="position:absolute;display:block" data-props='{"hanging-punctuation":"${value}"}'>${before}${end}</span></b>う${end}`,
+          {},
+        );
+        const hanging = element.querySelectorAll(
+          ".viv-hang-last, .viv-hang-end",
+        );
+        expect(hanging.length).withContext(value).toBe(1);
+        expect(hanging[0]?.textContent).withContext(value).toBe(end);
+        expect(hanging[0]?.closest("span")).withContext(value).not.toBeNull();
+      }
+    });
+
+    it("looks for the adjacent text beyond a positioned box", function () {
+      layout(
+        'a<b><span style="position:absolute;display:block">b</span></b>あ',
+        { "text-autospace": "normal" },
+      );
+      expect(element.querySelectorAll("viv-ts-thin-sp").length).toBe(1);
+      expect(element.querySelector("span viv-ts-thin-sp")).toBeNull();
+    });
+
     it("scans ruby annotation checkpoints in linear time", function () {
       function countCheckpointReads(count) {
         element.innerHTML =
