@@ -5890,6 +5890,44 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * Remove `break-before: avoid` and `break-after: avoid` from the view. The
+   * browser has moved the boxes that they join to its next column as a whole
+   * if they do not fit in the column, so that there is no break position in
+   * the column. (Issue #3022)
+   * @returns whether any were removed
+   */
+  private separateMovedBoxes(): boolean {
+    if (this.pseudoParent || (this.isFootnote && !this.forceFootnote)) {
+      return false;
+    }
+    let removed = false;
+    // not in table cells and multi-column elements, which have their own columns
+    for (const element of this.element.querySelectorAll<HTMLElement>(
+      "[style*='avoid']:not([style*='table-cell'] *)",
+    )) {
+      if (LayoutHelper.findAncestorNonRootMultiColumn(element.parentElement)) {
+        continue;
+      }
+      const { style } = element;
+      for (const name of ["breakBefore", "breakAfter"] as const) {
+        if (Break.isAvoidBreakValue(style[name])) {
+          style[name] = "";
+          removed = true;
+        }
+      }
+    }
+    const blockSize = this.getBoxDir() * (this.footnoteEdge - this.beforeEdge);
+    for (const bp of this.breakPositions) {
+      if (bp instanceof BreakPosition.EdgeBreakPosition) {
+        bp.isEdgeUpdated = false;
+        // It can include the distance to the column where the boxes were.
+        bp.computedBlockSize = Math.min(bp.computedBlockSize, blockSize);
+      }
+    }
+    return removed;
+  }
+
+  /**
    * @param maxPenalty only break positions with up to this penalty are used.
    */
   findAcceptableBreakPosition(
@@ -5943,7 +5981,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     ) {
       return (
         this.findBreakInMovedBox(this.breakPositions.slice(first).reverse()) ??
-        found
+        (this.separateMovedBoxes() ? this.findAcceptableBreakPosition() : found)
       );
     }
     return found;
@@ -7498,7 +7536,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         while (nodeContext) {
           const layoutProcessor =
             new LayoutProcessor.LayoutProcessorResolver().find(
-              nodeContext.formattingContext,
+              // A repeated header or footer can establish its own context.
+              // (Issue #3028)
+              ((nodeContext.repeatOnBreak && nodeContext.parent) || nodeContext)
+                .formattingContext,
             );
 
           // A code block to be able to use break. Break moves to the next

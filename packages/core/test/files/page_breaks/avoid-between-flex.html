@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- Issue #3022: Boxes that are joined by "avoid" values and do not fit on the page together -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>break-before: avoid between flex containers</title>
+    <style>
+      @page {
+        size: 320px 220px;
+        margin: 20px;
+        @bottom-center {
+          content: "Page " counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      .box {
+        margin: 10px 0;
+      }
+      .box > div {
+        display: flex;
+        background: #cdf;
+      }
+      .box > div + div {
+        break-before: avoid;
+      }
+      .box > div > div {
+        flex: 1;
+      }
+      .new {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <div>
+        <div>Page 1<br />1<br />1<br />1</div>
+        <div>Page 1</div>
+      </div>
+      <div>
+        <div>Page 1<br />1<br />1</div>
+        <div>Page 1</div>
+      </div>
+      <div>
+        <div>Page 2<br />2<br />2<br />2</div>
+        <div>Page 2</div>
+      </div>
+    </div>
+    <p>Page 2</p>
+    <div class="box new">
+      <div style="break-inside: avoid">
+        <div>Page 3<br />3<br />3<br />3</div>
+        <div>Page 3</div>
+      </div>
+      <div style="break-inside: avoid">
+        <div>Page 3<br />3<br />3</div>
+        <div>Page 3</div>
+      </div>
+      <div style="break-inside: avoid">
+        <div>Page 4<br />4<br />4<br />4</div>
+        <div>Page 4</div>
+      </div>
+    </div>
+    <p>Page 4</p>
+  </body>
+</html>

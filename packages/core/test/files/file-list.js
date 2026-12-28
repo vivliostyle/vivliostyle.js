@@ -2154,6 +2154,10 @@ module.exports = [
           "Page breaks between the lines of flex containers (Issue #594, Issue #2442)",
       },
       {
+        file: "page_breaks/avoid-between-flex.html",
+        title: "break-before: avoid between flex containers (Issue #3022)",
+      },
+      {
         file: "page_breaks/page-break-in-style-attribute.html",
         title: "page-break-* in style attributes (Issue #2475)",
       },
@@ -2502,6 +2506,11 @@ module.exports = [
       {
         file: "print_media/styles-in-body.html",
         title: "Style elements in the body elements (PR #78)",
+      },
+      {
+        file: "print-image-beyond-page-end.html",
+        title:
+          "Images extending beyond the page end in PDF output (Issue #3025)",
       },
     ],
   },
@@ -3149,6 +3158,10 @@ module.exports = [
           "Painting order and containing block of floats (Issue #2566, #2568, #2571, #2637, #2670, #2674)",
       },
       {
+        file: "float-zero-height.html",
+        title: "Floats with a height of 0 (Issue #2714)",
+      },
+      {
         file: "float-negative-margin-parent.html",
         title: "Floats in blocks with negative margins (Issue #2569)",
       },
@@ -3750,6 +3763,15 @@ module.exports = [
       {
         file: "repeating_elements/repeat-on-break_auto.html",
         title: "repeat-on-break: auto (PR #323)",
+      },
+      {
+        file: "repeating_elements/positioned.html",
+        title: "Repeated headers and footers out of the flow (Issue #1237)",
+      },
+      {
+        file: "repeating_elements/header_flex.html",
+        title:
+          "Repeated headers and footers with their own formatting context (Issue #3028)",
       },
       { file: "repeating_elements/flexbox.html", title: "flexbox (PR #323)" },
       {

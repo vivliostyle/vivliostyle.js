@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Repeated headers and footers out of the flow</title>
+    <style>
+      @page {
+        size: 320px 200px;
+        margin: 30px 20px;
+        @bottom-center {
+          content: element(footer);
+        }
+      }
+      html {
+        orphans: 1;
+        widows: 1;
+      }
+      body {
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      .box {
+        position: relative;
+        padding-inline-start: 70px;
+        background: #eef;
+      }
+      .label {
+        repeat-on-break: header;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 60px;
+        height: 60px;
+        background: #cdf;
+      }
+      .footer {
+        repeat-on-break: footer;
+        position: running(footer);
+        height: 25px;
+        background: #fdc;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <div class="label">Label on each page</div>
+      <div>
+        Page 1 has seven lines.<br />2<br />3<br />4<br />5<br />6<br />7<br />
+        Page 2 has seven lines.<br />2<br />3<br />4<br />5<br />6<br />7<br />
+        Page 3
+      </div>
+      <div class="footer">Footer on each page</div>
+    </div>
+  </body>
+</html>

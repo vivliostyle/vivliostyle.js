@@ -20,6 +20,65 @@ import * as Vtree from "../../../src/vivliostyle/vtree";
 import * as DomUtil from "../../util/dom";
 
 describe("repetitive-element", function () {
+  it("removes the original header with its own formatting context (Issue #3028)", function () {
+    const owner =
+      new repetitiveElement.RepetitiveElementsOwnerFormattingContext(
+        null,
+        document.createElement("div"),
+      );
+    owner.initializeRepetitiveElements(false);
+    const createHeader = () => {
+      const header = new Vtree.NodeContext(
+        document.createElement("div"),
+        new Vtree.NodeContext(owner.rootSourceNode, null, 0),
+        0,
+      );
+      header.parent.formattingContext = owner;
+      header.formattingContext = {};
+      header.repeatOnBreak = "header";
+      header.viewNode = document.createElement("div");
+      document.createElement("div").appendChild(header.viewNode);
+      return header;
+    };
+    const header = createHeader();
+    owner.getRepetitiveElements().setHeaderNodeContext(header);
+    const processor =
+      new repetitiveElement.RepetitiveElementsOwnerLayoutProcessor();
+    const other = createHeader();
+    processor.startNonInlineElementNode(other);
+    expect(other.viewNode.parentNode).not.toBe(null);
+    processor.startNonInlineElementNode(header);
+    expect(header.viewNode.parentNode).toBe(null);
+  });
+
+  it("reserves no room for elements out of the flow (Issue #1237)", function () {
+    const getOffset = (style) => {
+      const viewNode = document.createElement("div");
+      viewNode.style.cssText = `height: 20px; ${style}`;
+      DomUtil.getDummyContainer().appendChild(viewNode);
+      const elements = new repetitiveElement.RepetitiveElements(
+        false,
+        document.createElement("div"),
+      );
+      elements.headerViewNode = elements.footerViewNode = viewNode;
+      elements.updateHeight({
+        element: document.createElement("div"),
+        clientLayout: {
+          getElementClientRect: (element) => element.getBoundingClientRect(),
+          getElementComputedStyle: (element) =>
+            window.getComputedStyle(element),
+        },
+        getComputedMargin: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+      });
+      viewNode.remove();
+      return elements.calculateOffset(null);
+    };
+    expect(getOffset("")).toBe(40);
+    expect(getOffset("position: relative")).toBe(40);
+    expect(getOffset("position: absolute")).toBe(0);
+    expect(getOffset("position: fixed")).toBe(0);
+  });
+
   describe("header kept in the view (Issue #2362)", function () {
     function createRepetitiveElements() {
       const elements = new repetitiveElement.RepetitiveElements(

@@ -80,7 +80,8 @@ export class EdgeBreakPosition
   implements Layout.EdgeBreakPosition
 {
   overflowIfRepetitiveElementsDropped: boolean;
-  protected isEdgeUpdated: boolean = false;
+  /** Whether the edge is measured. To be cleared when the layout changes. */
+  isEdgeUpdated: boolean = false;
   private edge: number = 0;
   private isInRow: boolean = false;
   edgeWhenSaved: number = NaN;
