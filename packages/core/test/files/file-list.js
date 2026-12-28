@@ -3549,6 +3549,11 @@ module.exports = [
         title: "Footnote numbers restart on each page (Issue #2273)",
       },
       {
+        file: "footnotes/pseudo-element-footnote-call-marker.html",
+        title:
+          "Calls and markers of footnotes made from ::before and ::after (Issue #1367)",
+      },
+      {
         file: "footnotes/footnote-call-marker-counter-style.html",
         title: "Footnote call/marker counter styles (PR #1707)",
       },

@@ -990,6 +990,18 @@ function getDuplicateSemanticFootnoteCounterValues(
   return null;
 }
 
+/**
+ * The default style of ::footnote-call in the user agent style sheet, for
+ * ::before::footnote-call and ::after::footnote-call
+ */
+const defaultFootnoteCallStyle: ElementStyle = {
+  "font-size": new CascadeValue(new Css.Numeric(0.75, "em"), 0),
+  "vertical-align": new CascadeValue(Css.getName("super"), 0),
+  "line-height": new CascadeValue(new Css.Num(0), 0),
+  "white-space-trim": new CascadeValue(Css.getName("discard-before"), 0),
+  "wrap-before": new CascadeValue(Css.getName("avoid-line"), 0),
+};
+
 function hasNonTrivialFootnotePseudoContent(
   pseudoProps: ElementStyle,
 ): boolean {
@@ -4566,9 +4578,14 @@ export class ContentPropVisitor extends Css.FilterVisitor {
         ? this.formatCounterList(values, separator as string, type)
         : this.formatLastValue(values, type);
     };
+    // e.g., "footnote" for ::footnote-call and ::footnote-marker, and
+    // "after::footnote" for ::after::footnote-call and ::after::footnote-marker
+    const footnoteCounterKey =
+      (this.pseudoName ?? "").replace(/footnote-(call|marker)$/, "") +
+      counterName;
     const storeFootnoteCounterValuesIfNeeded = (values: number[]): void => {
-      if (this.pseudoName === "footnote-call" && this.element) {
-        setFootnoteCounterValues(this.element, counterName, values);
+      if (this.pseudoName?.endsWith("footnote-call") && this.element) {
+        setFootnoteCounterValues(this.element, footnoteCounterKey, values);
       }
     };
     const counterValuesEqual = (a: number[], b: number[]): boolean => {
@@ -4583,9 +4600,9 @@ export class ContentPropVisitor extends Css.FilterVisitor {
         return formatCounterValues(storedDuplicateSemanticFootnoteCounter);
       }
     }
-    if (this.pseudoName === "footnote-marker" && this.element) {
+    if (this.pseudoName?.endsWith("footnote-marker") && this.element) {
       const map = getFootnoteCounterMap(this.element);
-      const stored = map[counterName];
+      const stored = map[footnoteCounterKey];
       if (stored) {
         return formatCounterValues(stored);
       }
@@ -6706,6 +6723,12 @@ export class CascadeInstance {
     const elementQuotes = this.pushPseudoElementQuotes(pseudoprops, element);
     // The marker precedes the content (e.g., for the depth of open-quote)
     this.processNestedMarker(pseudoprops, element, elementStyle);
+    this.processNestedFootnotePseudos(
+      pseudoprops,
+      element,
+      elementStyle,
+      pseudoName ?? "after",
+    );
     const content = pseudoprops["content"] as CascadeValue;
     if (content) {
       pseudoprops["content"] = content.filterValue(
@@ -6829,6 +6852,45 @@ export class CascadeInstance {
       }
     }
     this.dropPseudoelement(pseudoprops, pseudos, "marker");
+  }
+
+  /**
+   * Process ::footnote-call and ::footnote-marker of ::before or ::after that
+   * is a footnote (Issue #1367). They have no default content, unlike those of
+   * an element, because style sheets make the call and the marker of such a
+   * footnote by other means, e.g., the call with the other of ::before and
+   * ::after.
+   */
+  private processNestedFootnotePseudos(
+    pseudoprops: ElementStyle,
+    element: Element,
+    elementStyle: ElementStyle,
+    pseudoName: string,
+  ): void {
+    const pseudos = getStyleMap(pseudoprops, "_pseudos");
+    if (
+      !pseudos ||
+      getProp(pseudoprops, "float")?.evaluate(this.context) !==
+        Css.ident.footnote
+    ) {
+      return;
+    }
+    if (pseudos["footnote-call"]) {
+      pseudos["footnote-call"] = {
+        ...defaultFootnoteCallStyle,
+        ...pseudos["footnote-call"],
+      };
+    }
+    for (const name of ["footnote-call", "footnote-marker"]) {
+      if (pseudos[name]) {
+        this.processPseudoelementProps(
+          pseudos[name],
+          element,
+          elementStyle,
+          `${pseudoName}::${name}`,
+        );
+      }
+    }
   }
 
   private dropPseudoelement(
@@ -8790,12 +8852,13 @@ export class CascadeParserHandler
   ): void {
     name = name.toLowerCase();
     if (
-      name === "marker" &&
+      /^(marker|footnote-(call|marker))$/.test(name) &&
       !params &&
       (this.pseudoelement === "before" || this.pseudoelement === "after")
     ) {
-      // ::before::marker and ::after::marker (CSS Pseudo 4), stored in the
-      // _pseudos of ::before or ::after (see mergeIn())
+      // ::before::marker and ::after::marker (CSS Pseudo 4), and the call and
+      // the marker of a footnote made from ::before or ::after (Issue #1367),
+      // stored in the _pseudos of ::before or ::after (see mergeIn())
       this.pseudoelement = `${this.pseudoelement}::${name}`;
       this.specificity += 1;
       return;
