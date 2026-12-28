@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>hanging-punctuation in justified text</title>
+    <style>
+      @page {
+        size: 500px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 24px / 1.5 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP",
+          serif;
+      }
+      .note {
+        margin: 0 0 8px;
+        font: 13px / 18px sans-serif;
+      }
+      .box {
+        float: left;
+        inline-size: 4em;
+        margin: 0 50px 10px 0;
+        background: linear-gradient(lightcyan, lightcyan);
+        text-align: justify;
+        hanging-punctuation: allow-end;
+      }
+      .vertical {
+        break-before: page;
+      }
+      .vertical .box {
+        writing-mode: vertical-rl;
+      }
+      .long {
+        inline-size: 8em;
+      }
+      .first {
+        hanging-punctuation: first;
+      }
+      /* makes the line shorter than the line length */
+      i {
+        display: inline-block;
+        inline-size: 4px;
+        block-size: 16px;
+        background: orange;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="horizontal">
+      <p class="note">
+        The full stop and the opening bracket that hang are outside of the blue boxes, and all other characters are inside.
+      </p>
+      <div class="box">あいうえ。<i></i>おかきくけこ</div>
+      <div class="box first">「あ<i></i>いうえおかきく</div>
+      <div class="box long">あいうえおか。きくけこさしすせそ</div>
+    </div>
+    <div class="vertical">
+      <p class="note">
+        The same in vertical text. The full stop in the box with 8 characters
+        in a line does not hang.
+      </p>
+      <div class="box">あいうえ。<i></i>おかきくけこ</div>
+      <div class="box first">「あ<i></i>いうえおかきく</div>
+      <div class="box long">あいうえおか。きくけこさしすせそ</div>
+    </div>
+  </body>
+</html>

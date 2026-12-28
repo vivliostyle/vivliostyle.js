@@ -1780,12 +1780,15 @@ viv-ts-close.viv-hang-end::after {
   visibility: hidden;
 }
 viv-ts-close.viv-hang-end:not(.viv-hang-hw)::after {
-  /* 0.5em space + the rest = the advance of the punctuation */
-  letter-spacing: calc(var(--viv-ts-advance, 1em) - 0.5em);
+  /* 0.5em space + the rest = the advance of the punctuation. The space is 1px
+     wide, since Firefox rounds it to whole pixels in vertical text */
+  font-size: 2px;
+  letter-spacing: calc(var(--viv-ts-advance) - 0.5em);
 }
 /* With trim-all, the hanging punctuation is half-width where it does not
    hang: 0.5em space */
 viv-ts-close[data-viv-ts-trim-all].viv-hang-end:not(.viv-hang-hw)::after {
+  font-size: 1em;
   letter-spacing: normal;
 }
 viv-ts-close[data-viv-ts-trim-all][data-viv-ts-middle].viv-hang-end:not(.viv-hang-hw)

@@ -3444,6 +3444,11 @@ export class TextSpacingPolyfill {
       outerElem.appendChild(innerElem);
       textNode.before(outerElem);
       innerElem.appendChild(textNode);
+      if (hangingFirst || hangingLast || hangingEnd) {
+        // `text-align: justify` must not add space to the punctuation, whose
+        // advance is measured below (not supported in Safari)
+        innerElem.style.setProperty("text-justify", "none");
+      }
       // The punctuation that may hang is marked with what the classes set
       // below do not change: with `trim-all`, it is set half-width where it
       // does not hang, and the fullwidth dot punctuation in Traditional

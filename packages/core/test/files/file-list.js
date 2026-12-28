@@ -1426,6 +1426,10 @@ module.exports = [
           "hanging-punctuation allow-end/force-end on full lines in vertical text (Issue #2249)",
       },
       {
+        file: "text-spacing/hanging-punctuation-justify.html",
+        title: "hanging-punctuation in justified text (Issue #3007)",
+      },
+      {
         file: "text-spacing/positioned-block.html",
         title:
           "Text spacing and hanging-punctuation in absolutely positioned blocks (Issue #2971)",
