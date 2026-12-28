@@ -1551,11 +1551,17 @@ export class ViewFactory
     const direction = getKeyword("flex-direction", "row");
     const wrap = getKeyword("flex-wrap", "nowrap");
     const isColumn = direction === "column" && wrap === "nowrap";
+    const pseudos = CssCascade.getStyleMap(
+      styler.getStyle(element, false),
+      "_pseudos",
+    );
     if (
       !(isColumn || (/^row(-reverse)?$/.test(direction) && wrap === "wrap")) ||
       // An orthogonal flow
       (nodeContext.parent &&
         nodeContext.parent.vertical !== nodeContext.vertical) ||
+      pseudos?.["before"]?.["order"] ||
+      pseudos?.["after"]?.["order"] ||
       Array.from(element.childNodes).some((child) => {
         if (child.nodeType !== Node.ELEMENT_NODE) {
           // Text beside other items

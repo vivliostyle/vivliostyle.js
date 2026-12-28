@@ -1717,30 +1717,26 @@ describe("vgen", function () {
   });
 
   describe("getFlexBreaks (Issue #2442)", function () {
-    function getFlexBreaks(style, childStyle = {}) {
+    function getFlexBreaks(style, childStyle = {}, beforeStyle = {}) {
       const element = document.createElement("div");
       element.innerHTML = " <p></p> ";
-      const toValues = (style) =>
+      const mapValues = (style, toValue) =>
         Object.fromEntries(
-          Object.entries(style).map(([name, value]) => [
-            name,
-            Css.getName(value),
-          ]),
+          Object.entries(style).map(([name, value]) => [name, toValue(value)]),
         );
+      const toStyle = (style) =>
+        mapValues(style, (value) => ({ value: Css.getName(value) }));
       return Vgen.ViewFactory.prototype.getFlexBreaks.call(
         null,
         { parent: null },
         element,
         {
-          getStyle: () =>
-            Object.fromEntries(
-              Object.entries(toValues(childStyle)).map(([name, value]) => [
-                name,
-                { value },
-              ]),
-            ),
+          getStyle: (e) =>
+            e === element
+              ? { _pseudos: { before: toStyle(beforeStyle) } }
+              : toStyle(childStyle),
         },
-        toValues(style),
+        mapValues(style, Css.getName),
       );
     }
 
@@ -1763,6 +1759,7 @@ describe("vgen", function () {
       expect(getFlexBreaks({ ...column, "flex-wrap": "wrap" })).toBe(null);
       expect(getFlexBreaks(column, { display: "contents" })).toBe(null);
       expect(getFlexBreaks(column, { order: "1" })).toBe(null);
+      expect(getFlexBreaks(column, {}, { order: "1" })).toBe(null);
     });
   });
 
