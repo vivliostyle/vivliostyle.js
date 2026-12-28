@@ -2739,16 +2739,21 @@ export class TextSpacingPolyfill {
     // All the offsets are found before splitting, which changes the layout.
     const splits: { index: number; offsets: number[]; deferTail: boolean }[] =
       [];
+    function getInFlowText(p: Vtree.RenderedNodeContext): Text | null {
+      const text = getTextToProcess(p)?.viewNode ?? null;
+      let element = text && separateStream(text);
+      while (element && !outOfLineBoxes.has(element)) {
+        element = separateStream(element);
+      }
+      return element ? null : text;
+    }
     // The text of the list item after its outside marker is first
     const firstTextIndex = checkPoints.findIndex((p) => {
-      const textP = getTextToProcess(p);
-      return textP && !outsideMarkerOf(textP.viewNode);
+      const text = getInFlowText(p);
+      return text && !outsideMarkerOf(text);
     });
     let lastTextIndex = checkPoints.length - 1;
-    while (
-      lastTextIndex >= 0 &&
-      !getTextToProcess(checkPoints[lastTextIndex])
-    ) {
+    while (lastTextIndex >= 0 && !getInFlowText(checkPoints[lastTextIndex])) {
       lastTextIndex--;
     }
     const rubyBlocks = new Set<HTMLElement>();

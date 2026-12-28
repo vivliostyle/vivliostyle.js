@@ -1031,6 +1031,18 @@ describe("text-polyfill", function () {
             });
           }
 
+          it("handles text between positioned boxes", function () {
+            const box =
+              '<b><span style="position:absolute;display:block">注</span></b>';
+            layout(`${box}(Text)${box}`, { "hanging-punctuation": firstLast });
+            expect(element.querySelector(".viv-hang-first")?.textContent).toBe(
+              "(",
+            );
+            expect(element.querySelector(".viv-hang-last")?.textContent).toBe(
+              ")",
+            );
+          });
+
           it("handles nested inlines between collapsible white space", function () {
             layout(" \n<span><em>(Text)</em></span> \n", {
               "hanging-punctuation": firstLast,
