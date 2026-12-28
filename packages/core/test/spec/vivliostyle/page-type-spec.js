@@ -90,6 +90,12 @@ describe("page-type", function () {
     expect(getStartPageType(row(`text${none}<div>${b}</div>`))).toBe("b");
     expect(getStartPageType(`<div>${row(none + b)}${a}</div>`)).toBe("b");
     expect(getStartPageType(row(none + none))).toBe(null);
+    const contents = `<div data-style="display: contents">${none}${b}</div>`;
+    expect(getStartPageType(row(none + contents))).toBe("b");
+    expect(getStartPageType(row(contents, "; flex-direction: column"))).toBe(
+      null,
+    );
+    expect(getStartPageType(row(`<div>${contents}</div>`))).toBe(null);
     for (const style of [
       "; flex-direction: column",
       "; flex-direction: column-reverse",

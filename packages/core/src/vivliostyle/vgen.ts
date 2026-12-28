@@ -3495,12 +3495,13 @@ export class ViewFactory
     // Issue #1999: fixed-size grid boxes used as synthetic page references
     // must stay whole. Once fragmented, continuation fragments lose the block
     // size and later reference pages collapse.
+    const displayType = Display.normalizeDisplay(display);
     const isFixedSizeGridContainer =
-      (display === Css.ident.grid || display === Css.ident.inline_grid) &&
+      (displayType === "grid" || displayType === "inline-grid") &&
       !!blockSize &&
       !(blockSize === Css.ident.auto || Css.isDefaultingValue(blockSize));
     nodeContext.flexContainer =
-      display === Css.ident.flex || isFixedSizeGridContainer;
+      displayType === "flex" || isFixedSizeGridContainer;
     const shadowResult = this.checkMarkerImage(computedStyle).thenAsync(() => {
       elementStyle = this.placeMarkerElement(
         nodeContext,

@@ -106,28 +106,33 @@ export function getFirstInFlowChildElement(
  * container with the row direction are at its start, so it has the page type
  * of the first item with one.
  *
+ * @param inRow whether the parent of the element is such a container
  * @returns the descendant that specifies the page type, or null
  */
 export function getStartPageTypeElement(
   element: Element,
   styler: CssStyler.AbstractStyler,
   context: Exprs.Context,
+  inRow = false,
 ): Element | null {
   const style = styler.getStyle(element, false);
+  const display = Display.normalizeDisplay(getValue(style, "display", context));
   const isRow =
-    Display.normalizeDisplay(getValue(style, "display", context)) === "flex" &&
-    !["flex-direction", "flex-flow"].some((name) =>
-      /column/i.test(String(getValue(style, name, context))),
-    );
+    display === "contents"
+      ? inRow // The children are items
+      : display === "flex" &&
+        !["flex-direction", "flex-flow"].some((name) =>
+          /column/i.test(String(getValue(style, name, context))),
+        );
   const children = isRow
     ? Array.from(element.children)
     : [getFirstInFlowChildElement(element, styler, context)];
   for (const child of children) {
     const childStyle = child && styler.getStyle(child, false);
-    const display = child && getNormalFlowDisplay(childStyle, context);
-    if (display && !Display.isInlineLevel(display)) {
+    const childDisplay = child && getNormalFlowDisplay(childStyle, context);
+    if (childDisplay && !Display.isInlineLevel(childDisplay)) {
       const found =
-        getStartPageTypeElement(child, styler, context) ??
+        getStartPageTypeElement(child, styler, context, isRow) ??
         (getExplicitPageType(childStyle, context) ? child : null);
       if (found) {
         return found;
