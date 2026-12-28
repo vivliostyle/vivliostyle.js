@@ -465,6 +465,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/supports-at-rule.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0065"
+  category: CSS parsing
+  title: "Escapes in class and ID selectors (Issue #2493)"
+  file: escapes-in-selectors.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2993 (Issue #2493)"
+  approvedViewer: https://vivliostyle-git-fix-escapes-in-identifiers-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/escapes-in-selectors.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/escapes-in-selectors.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0066"
   category: CSS parsing
   title: "Escaped quotation marks in url() (Issue #2785)"
@@ -535,8 +551,8 @@
   file: image-resolution.html
   type: difference
   decision: expected  # regression / expected / skip
-  notes: "No icon for a nonexistent image with an empty alt (PR #2789, Issue #2786)"
-  approvedViewer: https://vivliostyle-git-fix-issue-2786-empty-alt-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  notes: "No icon for a nonexistent image with an empty alt (PR #2789, Issue #2786), sizes of images with size limits (PR #2999, Issue #607)"
+  approvedViewer: https://vivliostyle-git-fix-image-resolution-size-limits-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
   actualLabel: canary
   actualUrl: >-
     https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/image-resolution.html&zoom=1&spread=false
@@ -544,6 +560,8 @@
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/image-resolution.html&zoom=1&spread=false
   diffPages:
+    - 1
+    - 2
     - 3
 - id: "0079"
   category: Backgrounds, images, and effects
@@ -576,6 +594,24 @@
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/body-background-font-relative.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0091"
+  category: Backgrounds, images, and effects
+  title: "image-resolution with size limits (Issue #607)"
+  file: image-resolution-size-limits.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2999 (Issue #607)"
+  approvedViewer: https://vivliostyle-git-fix-image-resolution-size-limits-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/image-resolution-size-limits.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/image-resolution-size-limits.html&zoom=1&spread=false
+  pageCountActual: 1
+  pageCountBaseline: 2
   diffPages:
     - 1
 - id: "0093"
@@ -1764,6 +1800,27 @@
   pageCountBaseline: 2
   diffPages:
     - 1
+- id: "0343"
+  category: Named pages
+  title: "Page names in flex containers (Issue #2975)"
+  file: named-pages/page-name-in-flex.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2991 (Issue #2975)"
+  approvedViewer: https://vivliostyle-git-fix-page-names-in-flex-and-grid-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-pages/page-name-in-flex.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-pages/page-name-in-flex.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
 - id: "0348"
   category: Page properties and margin boxes
   title: "Sizes of empty page-margin boxes (Issue #2502)"
@@ -2478,6 +2535,24 @@
   diffPages:
     - 5
     - 6
+- id: "0436"
+  category: Running elements
+  title: "Forced page break after a running or fixed element (Issue #2994)"
+  file: running-elements/forced-break-after-running-element.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2997 (Issue #2994)"
+  approvedViewer: https://vivliostyle-git-fix-text-twice-after-fixed-element-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/forced-break-after-running-element.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/running-elements/forced-break-after-running-element.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
 - id: "0439"
   category: Table
   title: "Page break at a ::before or ::after with display: table (Issue #2405)"
@@ -4773,6 +4848,23 @@
   errorSide: stable
   errorName: Error
   errorMessage: "Viewer error: Error: No PageFloatLayoutContext for column"
+- id: "0741"
+  category: Footnotes
+  title: "footnote-policy: line in columns (Issue #2957)"
+  file: footnotes/footnote-policy-line-columns.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2996 (Issue #2957)"
+  approvedViewer: https://vivliostyle-git-fix-line-policy-footnotes-in-ace2d2-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-policy-line-columns.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-policy-line-columns.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: TimeoutError
+  errorMessage: "Timeout (30000ms): waiting for viewer ready"
 - id: "0759"
   category: Footnotes
   title: "Footnotes and page floats in nested tables (Issue #2908)"
