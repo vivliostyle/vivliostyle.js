@@ -3037,13 +3037,14 @@ describe("css-cascade", function () {
     });
 
     function applyCalcFilter(style) {
-      var cascadeInstance = {
-        context: newContext(),
-        root: document.createElement("div"),
-        scope: new adapt_exprs.LexicalScope(null),
-      };
-      cascadeInstance.applyCalcFilter =
-        adapt_csscasc.CascadeInstance.prototype.applyCalcFilter;
+      var cascadeInstance = Object.assign(
+        Object.create(adapt_csscasc.CascadeInstance.prototype),
+        {
+          context: newContext(),
+          root: document.createElement("div"),
+          scope: new adapt_exprs.LexicalScope(null),
+        },
+      );
       cascadeInstance.applyCalcFilter(style, cascadeInstance.context);
       return style;
     }
@@ -3450,6 +3451,115 @@ describe("css-cascade", function () {
       applyCalcFilter(style);
       Object.keys(style).forEach((name) => {
         expect(style[name].value.toString()).withContext(name).toBe("25px");
+      });
+    });
+
+    describe("rem and rlh in calc()", function () {
+      const sizeOfTwoRem = "calc(2 * 1rem)";
+      const sumOfRootSizes = "calc(1rlh + 1rem)";
+
+      function createStyle() {
+        const createValue = (cssText) =>
+          new adapt_csscasc.CascadeValue(parseValue(cssText), 1);
+        return {
+          "font-size": createValue(sizeOfTwoRem),
+          "line-height": createValue(sumOfRootSizes),
+          "padding-left": createValue(sumOfRootSizes),
+          _pseudos: {
+            before: {
+              "font-size": createValue(sizeOfTwoRem),
+              "line-height": createValue(sumOfRootSizes),
+            },
+          },
+        };
+      }
+
+      function applyCalcFilterToRootStyle(style, context, knownRootSizes) {
+        const cascadeInstance = Object.assign(
+          Object.create(adapt_csscasc.CascadeInstance.prototype),
+          { context },
+        );
+        cascadeInstance.applyCalcFilterToRootElement(
+          style,
+          context,
+          knownRootSizes,
+        );
+      }
+
+      function valuesOf(style) {
+        const before = style["_pseudos"]["before"];
+        return {
+          fontSize: style["font-size"].value.toString(),
+          lineHeight: style["line-height"].value.toString(),
+          paddingLeft: style["padding-left"].value.toString(),
+          beforeFontSize: before["font-size"].value.toString(),
+          beforeLineHeight: before["line-height"].value.toString(),
+        };
+      }
+
+      it("evaluates font-size, then line-height, then the rest on the root element", function () {
+        const left = (cssText) => parseValue(cssText).toString();
+        const context = newContext();
+        const style = createStyle();
+
+        applyCalcFilterToRootStyle(style, context, "none");
+        expect(valuesOf(style)).toEqual({
+          fontSize: "32px",
+          lineHeight: left(sumOfRootSizes),
+          paddingLeft: left(sumOfRootSizes),
+          beforeFontSize: left(sizeOfTwoRem),
+          beforeLineHeight: left(sumOfRootSizes),
+        });
+
+        context.rootFontSize = 32;
+        applyCalcFilterToRootStyle(style, context, "fontSize");
+        expect(valuesOf(style)).toEqual({
+          fontSize: "32px",
+          lineHeight: "52px",
+          paddingLeft: left(sumOfRootSizes),
+          beforeFontSize: left(sizeOfTwoRem),
+          beforeLineHeight: left(sumOfRootSizes),
+        });
+
+        context.rootLineHeight = 52;
+        applyCalcFilterToRootStyle(style, context, "all");
+        expect(valuesOf(style)).toEqual({
+          fontSize: "32px",
+          lineHeight: "52px",
+          paddingLeft: "84px",
+          beforeFontSize: "64px",
+          beforeLineHeight: "84px",
+        });
+      });
+
+      it("evaluates all properties at once on other elements", function () {
+        expect(valuesOf(applyCalcFilter(createStyle()))).toEqual({
+          fontSize: "32px",
+          lineHeight: "36px",
+          paddingLeft: "36px",
+          beforeFontSize: "32px",
+          beforeLineHeight: "36px",
+        });
+      });
+
+      it("keeps them on the root element if the root sizes use viewport units", function () {
+        const left = (cssText) => parseValue(cssText).toString();
+        const context = newContext();
+        context.usesViewportUnitsInRootSizes = true;
+        const style = createStyle();
+
+        for (const knownRootSizes of ["none", "fontSize", "all"]) {
+          applyCalcFilterToRootStyle(style, context, knownRootSizes);
+          expect(valuesOf(style))
+            .withContext(knownRootSizes)
+            .toEqual({
+              fontSize: left(sizeOfTwoRem),
+              lineHeight: left(sumOfRootSizes),
+              paddingLeft: left(sumOfRootSizes),
+              beforeFontSize: left(sizeOfTwoRem),
+              beforeLineHeight: left(sumOfRootSizes),
+            });
+        }
       });
     });
   });

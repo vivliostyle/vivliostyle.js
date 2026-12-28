@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>rem in calc() on the root element</title>
+    <style>
+      @page {
+        size: 400px 400px;
+        margin: 30px;
+      }
+      :root {
+        font-size: 32px;
+        line-height: calc(48px / 1rem);
+      }
+      p {
+        margin: 0;
+        font-size: 16px;
+      }
+      .inherited {
+        background: lightblue;
+      }
+      .reference {
+        line-height: 1.5;
+        background: lightgreen;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The root element has <code>font-size: 32px</code> and
+      <code>line-height: calc(48px / 1rem)</code>, which is 1.5. The blue box
+      and the green box have the same height.
+    </p>
+    <p class="inherited">This line inherits the root line height.</p>
+    <p class="reference">This line has a line height of 1.5.</p>
+  </body>
+</html>

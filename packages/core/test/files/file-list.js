@@ -513,6 +513,10 @@ module.exports = [
         title: "rem/rlh with font shorthand var() calc() (Issue #1955)",
       },
       {
+        file: "root-calc-rem.html",
+        title: "rem in calc() on the root element",
+      },
+      {
         file: "root-font-size-viewport-units.html",
         title: "Root font size in viewport units (Issue #2511)",
       },
