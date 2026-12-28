@@ -59,6 +59,15 @@ describe("geometry-util", () => {
       ]);
     });
 
+    it("places a float with a height of 0 beside the previous float (Issue #2714)", () => {
+      expect(place(0, 0, "left", 0.5)).toEqual([true, 60, 0, 120, 0]);
+      expect(place(20, 20, "left", 0.5)).toEqual([true, 60, 20, 120, 20]);
+      expect(place(40, 40, "left", 0.5)).toEqual([true, 0, 40, 60, 40]);
+      // Not enough room beside it
+      const wide = [new Geometry.Band(0, 40, 230, 260)];
+      expect(place(0, 0, "left", 0.5, wide)).toEqual([true, 0, 40, 60, 40]);
+    });
+
     it("places a float below the previous float if it starts just above its end (Issue #2719)", () => {
       expect(place(39.75, 79.75, "left", 0.5)).toEqual([true, 0, 40, 60, 80]);
       expect(place(39.75, 79.75, "right", 0.5)).toEqual([

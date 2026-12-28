@@ -655,8 +655,12 @@ export function positionFloat(
     // does not fit vertically
     let x1 = box.x1;
     let x2 = box.x2;
-    for (let i = index; i < bands.length && bands[i].y1 < floatBottom; i++) {
+    for (let i = index; i < bands.length; i++) {
       const band = bands[i];
+      // The first band is beside the float even if its height is 0.
+      if (i > index && band.y1 >= floatBottom) {
+        break;
+      }
       if (band.x1 > x1) {
         x1 = band.x1;
       }
