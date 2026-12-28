@@ -2375,6 +2375,9 @@ export class StyleInstance
     const positionAtColumnStart = this.currentLayoutPosition.clone();
     const encounteredFlowChunkCountAtColumnStart =
       this.encounteredFlowChunks.length;
+    const formattingContextStatesAtColumnStart = collectFormattingContextStates(
+      this.currentLayoutPosition,
+    );
     const frame: Task.Frame<LayoutType.Column> = Task.newFrame(
       "createAndLayoutColumn",
     );
@@ -2494,6 +2497,9 @@ export class StyleInstance
               this.currentLayoutPosition = this.restoreLayoutPosition(
                 positionAtColumnStart,
                 encounteredFlowChunkCountAtColumnStart,
+              );
+              restoreFormattingContextStates(
+                formattingContextStatesAtColumnStart,
               );
               if (column.element !== boxContainer) {
                 boxContainer.removeChild(column.element);

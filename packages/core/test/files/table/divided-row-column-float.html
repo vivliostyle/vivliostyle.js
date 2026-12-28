@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Divided table row and a column float (Issue #3039)</title>
+    <style>
+      @page {
+        size: 360px 300px;
+        margin: 20px;
+      }
+      html {
+        font: 13px/20px sans-serif;
+        orphans: 1;
+        widows: 1;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        border: 1px solid;
+        padding: 4px;
+      }
+      .float {
+        float-reference: column;
+        background: lightblue;
+      }
+      .top {
+        float: top;
+      }
+      .bottom {
+        float: bottom;
+      }
+      .second {
+        break-before: page;
+      }
+      .columns {
+        columns: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The row continues on the next page: b1–b12<br />2<br />3<br />4<br />5<br />6<br />7</p>
+    <table><tr><td>a1<br />a2</td><td>b1<br />b2<br />b3<br />b4<br />b5<br />b6<br />b7<br />b8<br />b9<br />b10<br />b11<br />b12</td></tr><tr><td>c1</td><td>d1<br />d2<br />d3</td></tr></table>
+    <div class="float top">Float at the top of the column</div>
+    <p>Text after the table 1<br />Text after the table 2<br />Text after the table 3</p>
+    <p class="second">The same with a float at the bottom<br />2<br />3<br />4<br />5<br />6<br />7</p>
+    <table><tr><td>a1<br />a2</td><td>b1<br />b2<br />b3<br />b4<br />b5<br />b6<br />b7<br />b8<br />b9<br />b10<br />b11<br />b12</td></tr><tr><td>c1</td><td>d1<br />d2<br />d3</td></tr></table>
+    <p>Text after the table 1<br />Text after the table 2</p>
+    <div class="float bottom">Float at the bottom of the column</div>
+    <p>Text after the float</p>
+    <p class="second">The same in a multi-column element: b1–b20<br />2<br />3<br />4<br />5<br />6<br />7<br />8</p>
+    <div class="columns"><table><tr><td>a1<br />a2</td><td>b1<br />b2<br />b3<br />b4<br />b5<br />b6<br />b7<br />b8<br />b9<br />b10<br />b11<br />b12<br />b13<br />b14<br />b15<br />b16<br />b17<br />b18<br />b19<br />b20</td></tr><tr><td>c1</td><td>d1<br />d2<br />d3</td></tr></table></div>
+    <div class="float top">Float at the top of the column</div>
+    <p>Text after the table 1<br />Text after the table 2<br />Text after the table 3</p>
+  </body>
+</html>
