@@ -1877,19 +1877,80 @@ describe("layout", function () {
       };
     }
 
-    it("has no area on the page after a retry with a smaller size", async function () {
-      const { result, setFloatAreaDimensions } = await layOutFootnote(
-        adapt_css.ident.auto,
-      );
-      expect(result.pageFloatFragment).toBe(null);
-      expect(setFloatAreaDimensions).not.toHaveBeenCalled();
-    });
+    for (const policy of ["auto", "line"]) {
+      it(`has no area on the page after a retry with a smaller size with \`footnote-policy: ${policy}\``, async function () {
+        const { result, setFloatAreaDimensions } = await layOutFootnote(
+          adapt_css.ident[policy],
+        );
+        expect(result.pageFloatFragment).toBe(null);
+        expect(setFloatAreaDimensions).not.toHaveBeenCalled();
+      });
+    }
+  });
 
-    it("keeps its area with `footnote-policy: line`", async function () {
-      const { setFloatAreaDimensions } = await layOutFootnote(
-        adapt_css.ident.line,
+  describe("Column#doFinishBreak", function () {
+    it("leaves the line of a footnote call on the page if nothing comes before it (Issue #2957)", async function () {
+      const nodePosition = {};
+      const nodeContext = {
+        viewNode: null,
+        toNodePosition: () => nodePosition,
+      };
+      const pageContext = PageFloats.PageFloatLayoutContext.createWithContainer(
+        {},
+        PageFloats.RootPageFloatLayoutContext.createRoot(),
+        "page",
+        null,
+        null,
+        adapt_css.ident.horizontal_tb,
+        adapt_css.ident.ltr,
       );
-      expect(setFloatAreaDimensions).toHaveBeenCalledTimes(1);
+      spyOn(pageContext, "invalidate");
+      // The call of the second footnote comes first in the document.
+      const constraints = [2, 1].map(
+        (order) =>
+          new Footnotes.LineFootnotePolicyLayoutConstraint(
+            { floatReference: "page", nodePosition, getOrder: () => order },
+            null,
+            false,
+            { getPageFloatLayoutContext: () => pageContext },
+          ),
+      );
+      constraints.forEach((constraint) =>
+        pageContext.addLayoutConstraint(constraint, "page"),
+      );
+      const column = Object.assign(
+        Object.create(adapt_layout.Column.prototype),
+        {
+          pageFloatLayoutContext: { isInvalidated: () => false },
+          layoutConstraint: new adapt_layout.AllLayoutConstraint(constraints),
+          forceNonfitting: true,
+          finishBreak: () => Task.newResult(true),
+        },
+      );
+      const finishBreak = () =>
+        new Promise((resolve) => {
+          Task.start(() =>
+            column
+              .doFinishBreak(null, nodeContext, nodeContext, 0)
+              .thenAsync((result) => {
+                resolve(result);
+                return Task.newResult(true);
+              }),
+          );
+        });
+
+      // The page is laid out again without the constraint of the first call.
+      expect(await finishBreak()).toBe(null);
+      expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
+      expect(pageContext.getLayoutConstraints()).toEqual([constraints[0]]);
+
+      // Not needed if the column can be left empty
+      column.isNonFirstColumn = true;
+      expect(await finishBreak()).toBe(nodeContext);
+      column.isNonFirstColumn = false;
+      column.forceNonfitting = false;
+      expect(await finishBreak()).toBe(nodeContext);
+      expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -3666,15 +3666,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               });
               return;
             }
-            // Keep the empty area of a `footnote-policy: line` footnote while
-            // the size is reduced: without it, the text of table cells beside
-            // the call can run past the end of the column.
-            failed =
-              floatContext.footnoteMaxBlockSize == null ||
-              !(
-                firstFloat instanceof Footnote &&
-                firstFloat.footnotePolicy === Css.ident.line
-              );
+            failed = true;
           }
           if (!failed) {
             Asserts.assert(floatArea);
@@ -5477,11 +5469,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       const checkpoint = firstOverflowing.checkPoint;
       if (
         checkpoint &&
-        this.layoutConstraint instanceof AllLayoutConstraint &&
-        this.layoutConstraint.constraints.some(
-          (constraint) =>
-            constraint instanceof LineFootnotePolicyLayoutConstraint &&
-            !constraint.allowLayout(checkpoint),
+        this.getLineFootnoteConstraints().some(
+          (constraint) => !constraint.allowLayout(checkpoint),
         )
       ) {
         // A footnote call on the first line must move with the whole line.
@@ -5943,6 +5932,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     return truncatable && largeMargin + negativeMargin >= blockSize;
   }
 
+  /** For the footnotes that must not be on this page */
+  private getLineFootnoteConstraints(): LineFootnotePolicyLayoutConstraint[] {
+    return this.layoutConstraint instanceof AllLayoutConstraint
+      ? this.layoutConstraint.constraints.filter(
+          (constraint) =>
+            constraint instanceof LineFootnotePolicyLayoutConstraint,
+        )
+      : [];
+  }
+
   doFinishBreak(
     nodeContext: Vtree.NodeContext | null,
     overflownNodeContext: Vtree.NodeContext | null,
@@ -5960,9 +5959,23 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       Task.newFrame("doFinishBreak");
     let forceRemoveSelf = false;
     if (!nodeContext) {
+      // A footnote that must not be on this page, and whose call comes first.
+      // The line of the call goes to the next page, even if this column is
+      // empty then. (Issue #2957)
+      const [constraint] = this.getLineFootnoteConstraints().sort(
+        (a, b) => a.footnote.getOrder() - b.footnote.getOrder(),
+      );
+      if (constraint && this.forceNonfitting && !this.isNonFirstColumn) {
+        // Nothing comes before the line on this page, so moving it would not
+        // help.
+        constraint.release();
+        frame.finish(null);
+        return frame.result();
+      }
       // Last resort
       if (
         this.forceNonfitting &&
+        !constraint &&
         (!this.isFootnote || this.forceFootnote) &&
         !(this.pushedOutByStartMargin =
           this.isPushedOutByStartMargin(overflownNodeContext))

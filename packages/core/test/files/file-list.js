@@ -3377,6 +3377,10 @@ module.exports = [
           "footnote-policy: line in a divided table row in columns (Issue #2989)",
       },
       {
+        file: "footnotes/footnote-policy-line-columns.html",
+        title: "footnote-policy: line in columns (Issue #2957)",
+      },
+      {
         file: "footnotes/footnote-fragmentation-target-counter.html",
         title:
           "Long footnote fragmentation with target-counter() (Issue #2026)",

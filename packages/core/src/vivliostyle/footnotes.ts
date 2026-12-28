@@ -340,6 +340,18 @@ export class LineFootnotePolicyLayoutConstraint
     );
   }
 
+  /**
+   * Leave the line of the call on this page, and lay the page out again. The
+   * footnote stays forbidden on it.
+   */
+  release(): void {
+    const context = this.pageFloatLayoutContext?.getPageFloatLayoutContext(
+      this.footnote.floatReference,
+    );
+    context?.removeLayoutConstraint(this);
+    context?.invalidate();
+  }
+
   allowLayout(nodeContext: VtreeType.NodeContext): boolean {
     // Convert the before position of the call: a call in pseudo-element
     // content is registered by its host's position, which toNodePosition()

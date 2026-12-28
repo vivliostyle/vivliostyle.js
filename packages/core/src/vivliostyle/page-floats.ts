@@ -1179,6 +1179,14 @@ export abstract class PageFloatLayoutContext
     }
   }
 
+  removeLayoutConstraint(layoutConstraint: LayoutType.LayoutConstraint) {
+    const { layoutConstraints } = this.state;
+    const index = layoutConstraints.indexOf(layoutConstraint);
+    if (index >= 0) {
+      layoutConstraints.splice(index, 1);
+    }
+  }
+
   lock() {
     this.state.locked = true;
   }
