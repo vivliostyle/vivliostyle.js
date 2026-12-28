@@ -228,16 +228,26 @@ describe("net", function () {
         expect(type).toBe("load");
       });
 
-      it(`does not use the type of an error response for an ${name} element`, async function () {
-        // e.g. a server that does not allow the method HEAD
-        spyOn(window, "fetch").and.resolveTo(
-          new Response(null, {
-            status: 405,
-            headers: { "Content-Type": "application/octet-stream" },
-          }),
-        );
-        expect(await load({ [attribute]: "data:text/html,text" })).toBe("load");
-        expect(window.fetch).toHaveBeenCalledTimes(1);
+      it(`waits for an ${name} element if the type of the response may be wrong`, async function () {
+        const fetch = spyOn(window, "fetch");
+        for (const [status, contentType, type] of [
+          // e.g. a server that does not allow the method HEAD
+          [405, "application/x-unknown", ""],
+          [200, "application/octet-stream", ""],
+          // The type attribute has priority.
+          [200, "application/x-unknown", "text/html"],
+        ]) {
+          const response = new Response(null, {
+            status,
+            headers: { "Content-Type": contentType },
+          });
+          fetch.calls.reset();
+          fetch.and.resolveTo(response);
+          expect(await load({ [attribute]: "data:text/html,text", type }))
+            .withContext(`${status} ${contentType} ${type}`)
+            .toBe("load");
+          expect(fetch).toHaveBeenCalledTimes(1);
+        }
       });
     }
   });

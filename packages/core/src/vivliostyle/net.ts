@@ -349,7 +349,7 @@ export function newJSONStore(): JSONStore {
  */
 function isUnsupportedMediaType(type: string | null): boolean {
   const mediaType = type?.split(";")[0].trim().toLowerCase();
-  if (!mediaType) {
+  if (!mediaType || mediaType === "application/octet-stream") {
     return false; // unknown
   }
   if (mediaType === "application/pdf") {
@@ -448,7 +448,8 @@ export function loadElement(
               : elem.localName === "embed"
                 ? (elem as HTMLEmbedElement).src
                 : "";
-          if (url && isUnsupportedMediaType((elem as HTMLObjectElement).type)) {
+          const type = (elem as HTMLObjectElement).type;
+          if (url && isUnsupportedMediaType(type)) {
             setTimeout(() => handler(new Event("error")), 0);
           } else if (url) {
             // Browsers may not fire an event if the file does not exist or
@@ -458,7 +459,10 @@ export function loadElement(
                 if (
                   status === 404 ||
                   status === 410 ||
-                  (ok && isUnsupportedMediaType(headers.get("Content-Type")))
+                  // The type attribute has priority.
+                  (ok &&
+                    !type &&
+                    isUnsupportedMediaType(headers.get("Content-Type")))
                 ) {
                   handler(new Event("error"));
                 }
