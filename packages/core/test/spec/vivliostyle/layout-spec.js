@@ -1150,6 +1150,18 @@ describe("layout", function () {
       }
     });
 
+    it("finds the lines of items with large margins", function () {
+      root.style.cssText =
+        "position: absolute; display: flex; flex-wrap: wrap; inline-size: 100px";
+      root.innerHTML =
+        '<i style="width: 20px; height: 9px; margin-right: 80px"></i>' +
+        '<i style="width: 20px; height: 9px; margin-left: 80px"></i>';
+      const column = createColumn("horizontal-tb");
+      expect(column.isInFlexLine(root.lastChild, false)).toBe(false);
+      root.style.inlineSize = "200px";
+      expect(column.isInFlexLine(root.lastChild, false)).toBe(true);
+    });
+
     it("restores as much of the margin of an item as fits", function () {
       const getMargin = (footnoteEdge) => {
         root.style.cssText =

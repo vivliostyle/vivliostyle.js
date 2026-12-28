@@ -29,6 +29,11 @@
         border: 1px solid #46a;
         background: #cdf;
       }
+      .auto > * {
+        width: auto;
+        padding: 0 20px;
+        white-space: nowrap;
+      }
       .flex > .break {
         border-color: #a64;
         background: #fdc;
@@ -82,6 +87,17 @@
       <b>Page 5</b>
       <span>Page 5</span>
     </div>
-    <p>Page 5</p>
+    <p>Boxes as wide as their text</p>
+    <div class="flex auto">
+      <div>Page 5</div>
+      <div>Page 5</div>
+      <div>Page 5</div>
+      <div>Page 6</div>
+      <div class="break" style="break-before: page">Page 6 before</div>
+      <div class="break" style="break-after: page">Page 6 after</div>
+      <div>Page 6 same line</div>
+      <div>Page 7</div>
+    </div>
+    <p>Page 7</p>
   </body>
 </html>

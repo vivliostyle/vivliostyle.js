@@ -3622,7 +3622,7 @@ export class ViewFactory
       });
       return frame.result();
     }
-    if (nodeContext.parent?.flexBreaks === "lines") {
+    if (nodeContext.parent?.flexBreaks && element.localName !== "br") {
       // Page breaks are possible before and after flex items.
       display = Display.blockify(display as Css.Ident);
       computedStyle["display"] = display;

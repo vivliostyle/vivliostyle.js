@@ -586,6 +586,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * is, or null if the line is at the start of the column.
    */
   private flexLineStart: Vtree.RenderedNodeContext | null = null;
+  /**
+   * The edge before the current item of a flex container, if it seems to be in
+   * the same line as the item before it. That is not known before its content
+   * is laid out.
+   */
+  private flexItemEdge: {
+    nodeContext: Vtree.RenderedNodeContext;
+    /** The break value of the edge after the item before it */
+    breakAfterPrevious: string | null;
+  } | null = null;
   private lineFootnoteOverflowEdge: number | null = null;
   /**
    * Break positions saved before a text node (see skipEdges()). Unlike a
@@ -2767,26 +2777,24 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (!other) {
       return false;
     }
-    const [previous, next] = (after ? [item, other] : [other, item]).map(
-      (element) =>
-        LayoutHelper.getElementClientRectAdjusted(
-          this.clientLayout,
-          element,
-          this.writingMode,
-        ),
-    );
-    const isBelow =
-      (this.getBeforeEdge(next) - this.getAfterEdge(previous)) *
-        this.getBoxDir() >
-      -1;
     const style = this.clientLayout.getElementComputedStyle(item.parentElement);
     const isReversed =
       (style.direction === "rtl") !== (style.flexDirection === "row-reverse");
-    const [first, second] = isReversed ? [next, previous] : [previous, next];
-    const isBeside = this.vertical
-      ? second.top > first.bottom - 1
-      : second.left > first.right - 1;
-    return !isBelow || isBeside;
+    // The margin boxes of the items in a line do not overlap.
+    const [first, second] = (
+      after === isReversed ? [other, item] : [item, other]
+    ).map((element) => {
+      const rect = LayoutHelper.getElementClientRectAdjusted(
+        this.clientLayout,
+        element,
+        this.writingMode,
+      );
+      const margin = this.getComputedMargin(element);
+      return this.vertical
+        ? { start: rect.top - margin.top, end: rect.bottom + margin.bottom }
+        : { start: rect.left - margin.left, end: rect.right + margin.right };
+    });
+    return second.start > first.end - 1;
   }
 
   /**
@@ -7645,10 +7653,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 nodeContext.viewNode,
                 this,
               );
-              if (
-                nodeContext.parent?.flexBreaks === "items" &&
-                !nodeContext.inline
-              ) {
+              if (nodeContext.parent?.flexBreaks === "items") {
                 // until the item ends (see restoreEndMargin)
                 Break.setMarginDiscardFlag(
                   nodeContext.viewNode as Element,
@@ -7729,34 +7734,29 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 // new formatting context, or float or flex container,
                 // or empty block box (unbreakable)
                 leadingEdgeContexts.push(rendered.copy());
-                const isInFlexLine =
-                  nodeContext.parent?.flexBreaks === "lines" &&
-                  this.isInFlexLine(rendered.viewNode as Element, false);
-                if (isInFlexLine) {
-                  // A break after an item in the line is after the line.
-                  nodeContext.breakAfter = Break.resolveEffectiveBreakValue(
-                    breakAtTheEdge,
-                    nodeContext.breakAfter,
-                  );
-                  breakAtTheEdge = null;
-                }
+                const breakAfterPrevious = breakAtTheEdge;
                 setBreakAtTheEdge(nodeContext.breakBefore);
                 suppressWeakerLeadingColumnBreaks(nodeContext);
                 consumeSatisfiedLeadingColumnBreak(nodeContext);
-                if (!isInFlexLine) {
-                  this.flexLineStart = leadingEdge
-                    ? null
-                    : leadingEdgeContexts[0];
-                } else if (Break.isForcedBreakValue(breakAtTheEdge)) {
-                  // A break before an item in the line is before the line.
-                  // (Issue #2442)
-                  if (this.flexLineStart) {
-                    leadingEdgeContexts = [this.flexLineStart];
-                    lastAfterNodeContext = null;
-                    this.nodeContextOverflowingDueToRepetitiveElements = null;
+                if (
+                  nodeContext.parent?.flexBreaks === "lines" &&
+                  !LayoutHelper.isOutOfFlow(rendered.viewNode)
+                ) {
+                  if (this.isInFlexLine(rendered.viewNode as Element, false)) {
+                    this.flexItemEdge = {
+                      nodeContext: leadingEdgeContexts[0],
+                      breakAfterPrevious,
+                    };
+                    if (Break.isForcedBreakValue(breakAtTheEdge)) {
+                      // See the end of the item.
+                      breakAtTheEdge = null;
+                      (rendered.viewNode as HTMLElement).style.breakBefore = "";
+                    }
                   } else {
-                    breakAtTheEdge = null;
-                    (rendered.viewNode as HTMLElement).style.breakBefore = "";
+                    this.flexItemEdge = null;
+                    this.flexLineStart = leadingEdge
+                      ? null
+                      : leadingEdgeContexts[0];
                   }
                 }
 
@@ -7876,6 +7876,39 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               this.keepMarginAfterClearance(viewElement);
               if (nodeContext.parent?.flexBreaks === "items") {
                 this.restoreEndMargin(viewElement);
+              } else if (
+                this.flexItemEdge &&
+                nodeContext.parent?.flexBreaks === "lines" &&
+                !LayoutHelper.isOutOfFlow(viewElement)
+              ) {
+                const { flexItemEdge } = this;
+                this.flexItemEdge = null;
+                breakAtTheEdge = nodeContext.breakBefore;
+                if (this.isInFlexLine(viewElement, false)) {
+                  // The breaks before and after an item in the line are before
+                  // and after the line. (Issue #2442)
+                  nodeContext.breakAfter = Break.resolveEffectiveBreakValue(
+                    flexItemEdge.breakAfterPrevious,
+                    nodeContext.breakAfter,
+                  );
+                } else {
+                  this.flexLineStart = flexItemEdge.nodeContext;
+                  breakAtTheEdge = Break.resolveEffectiveBreakValue(
+                    flexItemEdge.breakAfterPrevious,
+                    breakAtTheEdge,
+                  );
+                }
+                if (
+                  this.flexLineStart &&
+                  Break.isForcedBreakValue(breakAtTheEdge)
+                ) {
+                  leadingEdgeContexts = [this.flexLineStart];
+                  this.nodeContextOverflowingDueToRepetitiveElements = null;
+                  processForcedBreak(elementContext);
+                  loopFrame.breakLoop();
+                  return;
+                }
+                breakAtTheEdge = null;
               }
               if (this.isFloatPlacedByBrowser(nodeContext)) {
                 if (viewElement.contains(lastAfterNodeContext?.viewNode)) {
