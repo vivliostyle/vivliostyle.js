@@ -652,6 +652,23 @@
   pageCountBaseline: 2
   diffPages:
     - 1
+- id: "0091"
+  category: Backgrounds, images, and effects
+  title: "position: fixed on pages with padding and border (Issue #563)"
+  file: position-fixed-page-padding.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3009 (Follow-up to Issue #563)"
+  approvedViewer: https://vivliostyle-git-fix-fixed-element-page-padding-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/position-fixed-page-padding.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/position-fixed-page-padding.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0093"
   category: Fonts and relative units
   title: "Font size declared in a footnote resolved against the source parent (PR #2176)"
@@ -1708,6 +1725,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/positioned-block.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0314"
+  category: Hanging punctuation
+  title: "Hanging Punctuation (PR #814)"
+  file: text-spacing/hanging-punctuation.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Lines with hanging punctuation are aligned in justified text since PR #3008 (Issue #3007)"
+  approvedViewer: https://vivliostyle-git-fix-hanging-punctuation-justify-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/hanging-punctuation.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/hanging-punctuation.html&zoom=1&spread=false
+  diffPages:
+    - 2
 - id: "0315"
   category: Hanging punctuation
   title: "Text spacing in running elements and position: fixed boxes (Issue #2983)"
@@ -1722,6 +1755,39 @@
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/running-element.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0315"
+  category: Hanging punctuation
+  title: "Text-spacing & hanging-punctuation allow/force-end (PR #851)"
+  file: text-spacing/ts-hp-allow-force-end.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Lines with hanging punctuation are aligned in justified text since PR #3008 (Issue #3007)"
+  approvedViewer: https://vivliostyle-git-fix-hanging-punctuation-justify-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/ts-hp-allow-force-end.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/ts-hp-allow-force-end.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+- id: "0316"
+  category: Hanging punctuation
+  title: "hanging-punctuation:first with text-indent (Japanese, PR #1084)"
+  file: text-spacing/hanging-punctuation-first-indent-ja.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Lines with hanging punctuation are aligned in justified text since PR #3008 (Issue #3007)"
+  approvedViewer: https://vivliostyle-git-fix-hanging-punctuation-justify-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/hanging-punctuation-first-indent-ja.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/hanging-punctuation-first-indent-ja.html&zoom=1&spread=false
   diffPages:
     - 1
 - id: "0317"
@@ -1742,6 +1808,23 @@
   pageCountBaseline: 2
   diffPages:
     - 1
+- id: "0320"
+  category: Hanging punctuation
+  title: "hanging-punctuation in justified text (Issue #3007)"
+  file: text-spacing/hanging-punctuation-justify.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3008 (Issue #3007)"
+  approvedViewer: https://vivliostyle-git-fix-hanging-punctuation-justify-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/hanging-punctuation-justify.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/hanging-punctuation-justify.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0325"
   category: Running elements
   title: "string() and element() on a page with only deferred page floats and footnotes (Issue #2375)"
