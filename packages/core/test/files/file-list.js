@@ -3562,6 +3562,11 @@ module.exports = [
         title: "Order of footnotes in a divided table row (Issue #2935)",
       },
       {
+        file: "footnotes/footnotes-of-divided-row.html",
+        title:
+          "Footnotes of a table row that is divided for them (Issue #2981)",
+      },
+      {
         file: "footnotes/footnote-in-cell-cross-reference.html",
         title: "Footnotes in a divided cell after a cross-reference (Issue #2954)",
       },

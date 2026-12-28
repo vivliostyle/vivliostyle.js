@@ -342,6 +342,7 @@ describe("table", function () {
     const column = Object.create(layout.Column.prototype);
     column.isFloat = true;
     column.layoutConstraint = { allowLayout: () => true };
+    column.pageFloatLayoutContext = { isInvalidated: () => false };
     spyOn(column, "layoutFloatOrFootnote").and.returnValue(
       task.newResult(null),
     );
@@ -366,10 +367,44 @@ describe("table", function () {
     expect(column.layoutFloatOrFootnote).toHaveBeenCalledTimes(1);
   });
 
-  describe("nested tables in the first layout of a table", function () {
-    let nestedTable, strategy;
+  it("stops the first layout at a footnote for which the page is laid out again (Issue #2981)", async function () {
+    const root = document.createElement("table");
+    const context = new table.TableFormattingContext(null, root);
+    const footnote = document.createElement("span");
+    const tableContext = new vtree.NodeContext(root, null, 0, context);
+    const nodeContext = new vtree.NodeContext(footnote, tableContext, 0, null);
+    nodeContext.viewNode = footnote;
+    nodeContext.inline = false;
+    nodeContext.formattingContext = context;
+    const nextInTree = jasmine.createSpy("nextInTree");
+    const column = {
+      layoutContext: { nextInTree },
+      layoutConstraint: { allowLayout: () => true },
+      asFloatNodeContext: () => nodeContext,
+      layoutFloatOrFootnote: () => task.newResult(nodeContext),
+      pageFloatLayoutContext: { isInvalidated: () => true },
+      collectElementsOffset: () => [],
+    };
+    nodeContext.floatSide = "footnote";
+    context.initializeRepetitiveElements = () => {};
+    const result = await new Promise((resolve) => {
+      task.start(() =>
+        new table.TableLayoutProcessor()
+          .doInitialLayout(nodeContext, column)
+          .thenAsync((result) => {
+            resolve(result);
+            return task.newResult(true);
+          }),
+      );
+    });
+    expect(result).toBe(nodeContext);
+    expect(nextInTree).not.toHaveBeenCalled();
+  });
 
-    function skipNestedTable(nodeContextAfter) {
+  describe("nested tables in the first layout of a table", function () {
+    let nestedTable, strategy, state;
+
+    function skipNestedTable(nodeContextAfter, isInvalidated = false) {
       const context = new table.TableFormattingContext(
         null,
         document.createElement("table"),
@@ -385,8 +420,9 @@ describe("table", function () {
       nodeContext.inline = false;
       strategy = new table.EntireTableLayoutStrategy(context, {
         buildDeepElementView: () => task.newResult(nodeContextAfter),
+        pageFloatLayoutContext: { isInvalidated: () => isInvalidated },
       });
-      const state = { nodeContext };
+      state = { nodeContext };
       strategy.startNonInlineElementNode(state);
       return state.nodeContext;
     }
@@ -399,6 +435,12 @@ describe("table", function () {
       const nodeContextAfter = { sourceNode: nestedTable, overflow: false };
       expect(skipNestedTable(nodeContextAfter)).toBe(nodeContextAfter);
       expect(strategy.violatesLayoutConstraint).toBe(false);
+      expect(state.break).toBe(false);
+    });
+
+    it("stop the layout if the page is going to be laid out again (Issue #2981)", function () {
+      skipNestedTable(null, true);
+      expect(state.break).toBe(true);
     });
 
     it("continue after the nested table if its layout stops at a footnote (Issue #2908)", function () {
