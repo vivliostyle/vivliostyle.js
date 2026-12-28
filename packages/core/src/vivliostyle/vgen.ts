@@ -33,6 +33,7 @@ import * as Diff from "./diff";
 import * as Display from "./display";
 import * as Exprs from "./exprs";
 import { canPrecedeFirstLetter, type FirstLetterOptions } from "./first-letter";
+import { markFixedBackground } from "./fixed-background";
 import * as Font from "./font";
 import { fontMetricProperties, type FontProperties } from "./font-metrics";
 import * as LayoutHelper from "./layout-helper";
@@ -6374,6 +6375,7 @@ export class ViewFactory
     const bg = computedStyle["background-image"];
     if (bg) {
       this.addImageFetchers(bg);
+      markFixedBackground(target, computedStyle["background-attachment"]);
     }
     const borderImageSource = computedStyle["border-image-source"];
     if (borderImageSource) {

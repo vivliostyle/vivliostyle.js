@@ -39,6 +39,7 @@ import * as CssTokenizer from "./css-tokenizer";
 import * as CssValidator from "./css-validator";
 import * as Display from "./display";
 import * as Exprs from "./exprs";
+import { positionFixedBackgrounds } from "./fixed-background";
 import * as Font from "./font";
 import { FontMetrics } from "./font-metrics";
 import * as GeometryUtil from "./geometry-util";
@@ -3916,6 +3917,7 @@ export class StyleInstance
         page.finish(triggers, this.clientLayout);
         LayoutHelper.putFloatsInSpacers(page.container, this.clientLayout);
         LayoutHelper.hideEmptyTableCells(page.container);
+        positionFixedBackgrounds(page, this.clientLayout);
         if (attachedPageFloatLayoutContext) {
           releaseBreakPositions(attachedPageFloatLayoutContext);
         }

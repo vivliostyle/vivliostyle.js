@@ -26,6 +26,7 @@ import * as CssLogicalUtil from "./css-logical-util";
 import * as CssParser from "./css-parser";
 import * as CssValidator from "./css-validator";
 import * as Exprs from "./exprs";
+import { markFixedBackground } from "./fixed-background";
 import * as Font from "./font";
 import * as PageMaster from "./page-master";
 import * as Sizing from "./sizing";
@@ -2334,6 +2335,10 @@ export class PageMarginBoxPartitionInstance extends PageMaster.PartitionInstance
     container.element.setAttribute(
       "data-vivliostyle-page-margin-box",
       this.pageBox.marginBoxName,
+    );
+    markFixedBackground(
+      container.element,
+      this.getProp(context, "background-attachment"),
     );
     this.applyVerticalAlign(context, container.element);
     super.prepareContainer(context, container, page, docFaces, clientLayout);

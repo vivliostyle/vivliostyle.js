@@ -30,6 +30,7 @@ export const VivliostyleViewportScreenCss = `
   [data-vivliostyle-page-container] {
     background: white;
     z-index: 0;
+    contain: layout; /* contain \`position: fixed\` boxes, as in print */
   }
 
   [data-vivliostyle-viewer-viewport] {

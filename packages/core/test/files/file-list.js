@@ -379,6 +379,10 @@ module.exports = [
         title:
           "Font-relative lengths in the background of the body (Issue #2617)",
       },
+      {
+        file: "background-attachment-fixed.html",
+        title: "Fixed backgrounds relative to the page box (Issue #2579)",
+      },
       { file: "filter_property.html", title: "Filter property (Issue #220)" },
       { file: "image-resolution.html", title: "image-resolution (PR #260)" },
       {

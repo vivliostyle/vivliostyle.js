@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixed backgrounds relative to the page box (Issue #2579)</title>
+    <style>
+      @page {
+        size: 480px 320px;
+        margin: 40px;
+      }
+      @page gradient {
+        background: linear-gradient(90deg, #fbb, #ffb, #bfb, #bff, #bbf);
+        @top-left {
+          content: "Margin box";
+          width: 150px;
+          background: linear-gradient(90deg, #fbb, #ffb, #bfb, #bff, #bbf) fixed;
+          border: 1px solid;
+        }
+      }
+      @page image {
+        /* prettier-ignore */
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='40'%3E%3Cpath fill='%23fc8' d='M0 0h30v20z'/%3E%3Cpath fill='%238cf' d='M30 20h30v20z'/%3E%3C/svg%3E") 30% calc(100% - 10px) / 20% auto;
+      }
+      @page cover {
+        /* prettier-ignore */
+        background:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Ccircle fill='none' stroke='%23c44' cx='30' cy='30' r='20'/%3E%3C/svg%3E") no-repeat right 20px bottom,
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath fill='%23fc8' d='M0 0h30v30z'/%3E%3Cpath fill='%238cf' d='M30 30h30v30z'/%3E%3C/svg%3E") no-repeat 50% 50% / cover;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      .gradient {
+        page: gradient;
+      }
+      .gradient .fixed {
+        background: linear-gradient(90deg, #fbb, #ffb, #bfb, #bff, #bbf) fixed;
+      }
+      .image {
+        page: image;
+      }
+      .image .fixed {
+        /* prettier-ignore */
+        background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='40'%3E%3Cpath fill='%23fc8' d='M0 0h30v20z'/%3E%3Cpath fill='%238cf' d='M30 20h30v20z'/%3E%3C/svg%3E") 30% calc(100% - 10px) / 20% auto fixed;
+      }
+      .cover {
+        page: cover;
+      }
+      .cover .fixed {
+        /* prettier-ignore */
+        background:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Ccircle fill='none' stroke='%23c44' cx='30' cy='30' r='20'/%3E%3C/svg%3E") no-repeat right 20px bottom fixed,
+          white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath fill='%23fc8' d='M0 0h30v30z'/%3E%3Cpath fill='%238cf' d='M30 30h30v30z'/%3E%3C/svg%3E") no-repeat 50% 50% / cover fixed;
+      }
+      .fixed {
+        border: 1px solid;
+        padding: 4px;
+      }
+      .float {
+        float: right;
+        width: 100px;
+        margin-left: 10px;
+      }
+      .inline {
+        display: inline-block;
+        width: 100px;
+        height: 40px;
+      }
+      table {
+        border-spacing: 0;
+      }
+      td {
+        width: 100px;
+        height: 40px;
+      }
+      .positioned {
+        position: fixed;
+        right: 10px;
+        bottom: 5px;
+        width: 150px;
+        height: 80px;
+      }
+      .transformed {
+        transform: translateX(20px);
+        width: 150px;
+        background: linear-gradient(90deg, #f88 50%, #88f 50%) fixed;
+      }
+      .filler {
+        height: 100px;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="gradient">
+      <p>
+        Test passes if the colors and patterns in all boxes with a border
+        continue those around the boxes, on all pages.
+      </p>
+      <div class="fixed float">Float</div>
+      <p>
+        <span class="fixed inline">Inline block</span>
+        <span class="fixed">inline</span>
+      </p>
+      <table>
+        <tr>
+          <td class="fixed">Table cell</td>
+          <td></td>
+          <td class="fixed">Table cell</td>
+        </tr>
+      </table>
+    </section>
+    <section class="image">
+      <p>Filled up to the box that continues on the next page.</p>
+      <div class="filler"></div>
+      <div class="fixed">
+        1<br />2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />10
+      </div>
+    </section>
+    <section class="cover">
+      <p>An image that covers the page, and one at the bottom right.</p>
+      <div class="fixed" style="height: 60px; width: 200px">Block</div>
+      <p>The left half of the box is red, because the box is transformed.</p>
+      <div class="transformed">Transformed</div>
+      <div class="fixed positioned">Fixed position</div>
+    </section>
+  </body>
+</html>

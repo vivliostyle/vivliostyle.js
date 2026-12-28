@@ -246,6 +246,7 @@ See also: [Properties in CSS Fonts 3](#css-fonts-3-2)
   - Supports [CSS Backgrounds 3 syntax](https://www.w3.org/TR/css3-background/#propdef-background)
 - [background-attachment](https://www.w3.org/TR/CSS2/colors.html#propdef-background-attachment)
   - Supports [CSS Backgrounds 3 syntax](https://www.w3.org/TR/css3-background/#propdef-background-attachment)
+  - `fixed` backgrounds of elements and page-margin boxes are positioned relative to the page box, including the page margins. The background of the root element (or of `body` if it is propagated) is positioned relative to the page area.
 - [background-color](https://www.w3.org/TR/CSS2/colors.html#propdef-background-color)
   - Supports [CSS Backgrounds 3 syntax](https://www.w3.org/TR/css3-background/#propdef-background-color)
 - [background-image](https://www.w3.org/TR/CSS2/colors.html#propdef-background-image)

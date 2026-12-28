@@ -246,6 +246,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
   - [CSS Backgrounds 3 の構文](https://www.w3.org/TR/css3-background/#propdef-background)をサポートします
 - [background-attachment](https://www.w3.org/TR/CSS2/colors.html#propdef-background-attachment)
   - [CSS Backgrounds 3 の構文](https://www.w3.org/TR/css3-background/#propdef-background-attachment)をサポートします
+  - 要素とページマージンボックスの`fixed`の背景は、ページの余白を含むページボックスを基準に配置されます。ルート要素の背景（`body`から伝播した背景を含む）は、ページ領域を基準に配置されます。
 - [background-color](https://www.w3.org/TR/CSS2/colors.html#propdef-background-color)
   - [CSS Backgrounds 3 の構文](https://www.w3.org/TR/css3-background/#propdef-background-color)をサポートします
 - [background-image](https://www.w3.org/TR/CSS2/colors.html#propdef-background-image)
