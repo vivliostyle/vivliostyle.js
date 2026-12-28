@@ -8026,18 +8026,22 @@ export class CascadeInstance {
   /**
    * Calculate all calc() in property values in elementStyle
    */
-  /**
-   * @param isPageStyle true for the style of a page and its margin boxes
-   */
-  applyCalcFilter(
-    elementStyle: ElementStyle,
-    context: Exprs.Context,
-    isPageStyle?: boolean,
-  ): void {
+  applyCalcFilter(elementStyle: ElementStyle, context: Exprs.Context): void {
     const visitor = new CalcFilterVisitor(context);
-    visitor.leavesRootUnits =
-      !isPageStyle && context.usesViewportUnitsInRootSizes;
+    visitor.leavesRootUnits = context.usesViewportUnitsInRootSizes;
     this.applyCalcFilterInternal(elementStyle, visitor);
+  }
+
+  /**
+   * Calculate all calc() in a @page or margin box style. Root font relative
+   * units are always evaluated, because page styles use the root sizes that do
+   * not depend on the page area.
+   */
+  applyCalcFilterToPageStyle(
+    pageStyle: ElementStyle,
+    context: Exprs.Context,
+  ): void {
+    this.applyCalcFilterInternal(pageStyle, new CalcFilterVisitor(context));
   }
 
   /**
