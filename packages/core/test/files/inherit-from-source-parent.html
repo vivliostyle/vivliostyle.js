@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>inherit in table cells, floats, footnotes and running elements (Issue #3003)</title>
+    <style>
+      @page {
+        size: 300px 300px;
+        margin: 40px 20px 20px;
+        @top-center {
+          content: element(header);
+          width: 100%;
+        }
+      }
+      html {
+        box-sizing: border-box;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: inherit;
+      }
+      body {
+        margin: 0;
+        font: 13px / 20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        margin-bottom: 10px;
+        border-spacing: 0;
+      }
+      td {
+        width: 200px;
+        border: 2px solid blue;
+        padding-block: 5px;
+        padding-inline: 5px;
+        background: linear-gradient(to right, yellow, lightgreen);
+      }
+      .header {
+        position: running(header);
+        border: 1px solid blue;
+      }
+      .page-float {
+        float: block-end;
+        float-reference: page;
+      }
+      .footnote {
+        float: footnote;
+      }
+      .half {
+        float: left;
+        width: 50%;
+        padding: 0 20px;
+        background: lightblue;
+      }
+      .full {
+        width: 100%;
+        padding: 0 20px;
+        background: orange;
+      }
+      .inherit {
+        border: inherit;
+        padding: inherit;
+        background: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header"><p class="full">The orange box fits into the header.</p></div>
+    <table>
+      <tr>
+        <td>
+          <p class="full">The orange box fits into the cell.</p>
+        </td>
+      </tr>
+    </table>
+    <table>
+      <tr>
+        <td>
+          <p class="inherit">This box has the same border, padding and background as the cell.</p>
+        </td>
+      </tr>
+    </table>
+    <table>
+      <tr>
+        <td>
+          <p class="inherit">The same on both pages:<br />1<br />2<br />3<br />4<br />5<br />6<br />7<br />8</p>
+        </td>
+      </tr>
+    </table>
+    <p class="half">Two floats</p>
+    <p class="half">side by side</p>
+    <p class="full page-float">Page float as wide as the page area</p>
+    <p>
+      Text with a footnote<span class="footnote full">This is as wide as the page area.</span>
+    </p>
+  </body>
+</html>

@@ -470,6 +470,11 @@ module.exports = [
         file: "revert-page.html",
         title: "Rollback keywords in @page (Issue #2111)",
       },
+      {
+        file: "inherit-from-source-parent.html",
+        title:
+          "inherit in table cells, floats, footnotes and running elements (Issue #3003)",
+      },
     ],
   },
   {
@@ -2817,7 +2822,8 @@ module.exports = [
       },
       {
         file: "table/bottom-caption-cross-reference.html",
-        title: "Bottom table captions and cross-references (Issues #2923, #2952)",
+        title:
+          "Bottom table captions and cross-references (Issues #2923, #2952)",
       },
       {
         file: "table/float-after-repeated-header.html",
@@ -3655,7 +3661,8 @@ module.exports = [
       },
       {
         file: "footnotes/footnote-in-cell-cross-reference.html",
-        title: "Footnotes in a divided cell after a cross-reference (Issue #2954)",
+        title:
+          "Footnotes in a divided cell after a cross-reference (Issue #2954)",
       },
       {
         file: "footnotes/footnote-marker-with-float.html",

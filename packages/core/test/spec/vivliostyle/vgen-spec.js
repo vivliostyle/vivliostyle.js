@@ -2146,6 +2146,90 @@ describe("vgen", function () {
     });
   });
 
+  describe("inheritFromSource (Issue #3003)", function () {
+    const { inherit, initial, fixed } = Css.ident;
+    const root = document.createElement("div");
+    root.innerHTML = "<div><div><p></p></div></div>";
+    const p = root.querySelector("p");
+    const cascValue = (value) => new CssCascade.CascadeValue(value, 0);
+    const styles = new Map([
+      [root, { "box-sizing": cascValue(Css.getName("border-box")) }],
+      [root.firstChild, { "box-sizing": cascValue(inherit) }],
+      [
+        p.parentNode,
+        {
+          "box-sizing": cascValue(inherit),
+          "border-block-start-style": cascValue(Css.getName("solid")),
+        },
+      ],
+    ]);
+    const styler = { getStyle: (element) => styles.get(element) };
+    // As if the styles contained logical properties
+    const computeStyle = (style) =>
+      Object.fromEntries(
+        Object.entries(style).map(([name, { value }]) => [
+          name.replace("block-start", "top"),
+          value,
+        ]),
+      );
+    const getStyle = (props) => ({
+      "box-sizing": inherit,
+      "border-top-style": inherit,
+      "border-left-style": inherit,
+      "border-right-style": Css.ident.none,
+      display: inherit,
+      color: inherit,
+      ...props,
+    });
+    const getResult = (nodeContext, props) => {
+      const style = getStyle(props);
+      Vgen.inheritFromSource(
+        style,
+        { sourceNode: p, shadowContext: null, ...nodeContext },
+        styler,
+        computeStyle,
+      );
+      return style;
+    };
+    const resolved = getStyle({
+      "box-sizing": Css.getName("border-box"),
+      "border-top-style": Css.getName("solid"),
+      "border-left-style": initial,
+    });
+    const viewNode = document.createElement("div");
+    const parent = { viewNode };
+
+    it("resolves inherit for elements with another parent in the view", function () {
+      const cellBox = document.createElement("div");
+      cellBox.className = "-vivliostyle-table-cell-container";
+      expect(getResult({ parent: { viewNode: cellBox } })).toEqual(resolved);
+      expect(getResult({ parent: null })).toEqual(resolved);
+      expect(getResult({ parent, floatSide: "left" })).toEqual(resolved);
+      expect(getResult({ parent }, { position: fixed })).toEqual({
+        ...resolved,
+        position: fixed,
+      });
+    });
+
+    it("takes the values of the owner of a shadow tree", function () {
+      const shadowRoot = document.createElement("div");
+      const sourceNode = shadowRoot.appendChild(document.createElement("span"));
+      const shadowContext = {
+        root: shadowRoot,
+        owner: p.parentNode,
+        parentShadow: null,
+        styler: { getStyle: () => ({}) },
+      };
+      expect(getResult({ parent: null, sourceNode, shadowContext })).toEqual(
+        resolved,
+      );
+    });
+
+    it("leaves other elements to the browser", function () {
+      expect(getResult({ parent })).toEqual(getStyle());
+    });
+  });
+
   describe("Table cells without a table row (Issue #2936)", function () {
     function getTemplate(
       display,
