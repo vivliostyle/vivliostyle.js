@@ -5337,3 +5337,41 @@
   diffPages:
     - 1
     - 2
+- id: "0826"
+  category: Repeating elements
+  title: "Repeated headers and footers out of the flow (Issue #1237)"
+  file: repeating_elements/positioned.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3029 (Issue #1237)"
+  approvedViewer: https://vivliostyle-git-fix-repeated-out-of-flow-elements-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/repeating_elements/positioned.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/repeating_elements/positioned.html&zoom=1&spread=false
+  pageCountActual: 3
+  pageCountBaseline: 8
+  diffPages:
+    - 1
+    - 2
+    - 3
+- id: "0827"
+  category: Repeating elements
+  title: "Repeated headers and footers with their own formatting context (Issue #3028)"
+  file: repeating_elements/header_flex.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3029 (Issue #3028)"
+  approvedViewer: https://vivliostyle-git-fix-repeated-out-of-flow-elements-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/repeating_elements/header_flex.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/repeating_elements/header_flex.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
