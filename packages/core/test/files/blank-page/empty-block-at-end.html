@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Empty blocks after a margin at the end of the last page</title>
+    <style>
+      @page {
+        size: 400px 260px;
+        margin: 30px;
+        @bottom-center {
+          content: counter(page) " / " counter(pages);
+        }
+      }
+      body {
+        margin: 0;
+        font: 16px/20px sans-serif;
+      }
+      .content {
+        box-sizing: border-box;
+        height: 190px;
+        margin-bottom: 20px;
+        padding: 10px;
+        background: lightgreen;
+      }
+      a::after {
+        content: target-counter(attr(href url), page);
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <div class="content">
+        There is only one page. The empty block after this box is on page
+        <a href="#end"></a>.
+      </div>
+      <div>
+        <p id="end"></p>
+      </div>
+    </section>
+    <!-- end -->
+  </body>
+</html>

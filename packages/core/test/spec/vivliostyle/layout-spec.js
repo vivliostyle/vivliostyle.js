@@ -1487,6 +1487,75 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#takeOutEmptyBlockAtEnd (Issue #2976)", function () {
+    function takeOut(html, blockSize = 0, properties = {}) {
+      const body = document.createElement("div");
+      body.innerHTML = html;
+      let nodeContext = new adapt_vtree.NodeContext(body, null, 0);
+      nodeContext.viewNode = body;
+      for (
+        let node = body.querySelector("section");
+        node;
+        node = node.firstElementChild
+      ) {
+        nodeContext = new adapt_vtree.NodeContext(node, nodeContext, 0);
+        nodeContext.viewNode = node;
+        nodeContext.inline = false;
+      }
+      Object.assign(nodeContext, properties);
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.vertical = false;
+      column.clientLayout = {
+        getElementClientRect: () => ({
+          left: 0,
+          top: 500,
+          right: 100,
+          bottom: 500 + blockSize,
+          width: 100,
+          height: blockSize,
+        }),
+      };
+      const result = column.takeOutEmptyBlockAtEnd(nodeContext);
+      const positioned = body.querySelector("[style]");
+      expect(positioned?.style.position).toBe(result ? "absolute" : undefined);
+      return positioned?.localName;
+    }
+
+    it("takes out the outermost empty block at the end", function () {
+      expect(takeOut("<p>text</p><section></section> ")).toBe("section");
+      expect(
+        takeOut(
+          "<p>text</p><section>\n<p></p><!-- c --></section><script>1</script>",
+        ),
+      ).toBe("section");
+      expect(takeOut("<section><p></p></section>")).toBe("section");
+    });
+
+    it("keeps an empty block with a size or before other content", function () {
+      expect(takeOut("<section></section>", 5)).toBe(undefined);
+      for (const html of [
+        "<section></section><p>text</p>",
+        "<section></section><p></p>",
+        "<section></section>&nbsp;",
+        "<section>&nbsp;</section>",
+        "<section><p></p></section><img>",
+        "<section><p></p><p></p></section>",
+        "<section><p>text</p></section>",
+      ]) {
+        expect(takeOut(html)).withContext(html).toBe(undefined);
+      }
+    });
+
+    it("keeps an empty block before generated content", function () {
+      expect(takeOut("<section></section>", 0, { shadowSibling: {} })).toBe(
+        undefined,
+      );
+      expect(takeOut("<section></section>", 0, { nodeShadow: {} })).toBe(
+        undefined,
+      );
+    });
+  });
+
   describe("Column#layoutPageFloat at a page float in another one (Issue #1675)", function () {
     it("registers the anchor, by which the page float is kept on the page", function () {
       const nodeContext = new adapt_vtree.NodeContext(

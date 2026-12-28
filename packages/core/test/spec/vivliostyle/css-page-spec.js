@@ -370,6 +370,88 @@ describe("css-page", function () {
     });
   });
 
+  describe("resolveCurrentColor (Issue #2973)", function () {
+    function resolve(properties) {
+      const style = {};
+      for (const name in properties) {
+        style[name] = new adapt_csscasc.CascadeValue(
+          adapt_cssparse.parseValue(
+            null,
+            new adapt_csstok.Tokenizer(properties[name], null),
+            "",
+          ),
+          1,
+        );
+      }
+      const result = vivliostyle_css_page.resolveCurrentColor(style);
+      return Object.fromEntries(
+        Object.entries(result).map(([name, { value }]) => [name, `${value}`]),
+      );
+    }
+
+    it("uses the color for borders and the outline without a color", function () {
+      const result = resolve({
+        color: "green",
+        "border-top-style": "solid",
+        "border-left-color": "red",
+        "border-right-color": "initial",
+      });
+      expect(result["border-top-color"]).toBe("green");
+      expect(result["border-bottom-color"]).toBe("green");
+      expect(result["border-left-color"]).toBe("red");
+      expect(result["border-right-color"]).toBe("green");
+      expect(result["outline-color"]).toBe("green");
+      expect(result["border-top-style"]).toBe("solid");
+    });
+
+    it("replaces currentcolor in all properties", function () {
+      const result = resolve({
+        color: "green",
+        "border-top-color": "currentColor",
+        "background-image": "linear-gradient(currentcolor, white)",
+      });
+      expect(result["border-top-color"]).toBe("green");
+      expect(result["background-image"]).toBe("linear-gradient(green,white)");
+    });
+
+    it("keeps the cascade order of the replaced values", function () {
+      const value = new adapt_csscasc.CascadeValue(
+        adapt_css.getName("currentcolor"),
+        3,
+      );
+      const layered = new adapt_csscasc.CascadeValue(
+        adapt_css.ident.initial,
+        5,
+      );
+      const result = vivliostyle_css_page.resolveCurrentColor({
+        color: new adapt_csscasc.CascadeValue(adapt_css.getName("green"), 1),
+        "border-top-color": value,
+        "border-left-color": layered,
+      });
+      expect(`${result["border-top-color"].value}`).toBe("green");
+      expect(result["border-top-color"].priority).toBe(3);
+      expect(`${result["border-left-color"].value}`).toBe("green");
+      expect(result["border-left-color"].priority).toBe(5);
+      expect(result["border-right-color"].priority).toBe(0);
+    });
+
+    it("changes nothing without a valid color or with currentcolor in the color", function () {
+      for (const color of [
+        undefined,
+        "currentcolor",
+        "inherit",
+        "color-mix(in srgb,currentcolor,white)",
+        "10px",
+      ]) {
+        const properties = { "border-top-color": "currentcolor" };
+        if (color) {
+          properties.color = color;
+        }
+        expect(resolve(properties)).toEqual(properties);
+      }
+    });
+  });
+
   describe("resolveEmInPageStyle", function () {
     function resolve(props, marginBox) {
       const toStyle = (props) =>

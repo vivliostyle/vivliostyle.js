@@ -673,6 +673,11 @@ module.exports = [
         title: "Page size from standalone math functions (PR #2182)",
       },
       {
+        file: "page-context-color.html",
+        title:
+          "color of the page context used for borders and currentcolor in @page (Issue #2973)",
+      },
+      {
         file: "math-functions-in-shorthands.html",
         title:
           "min(), max() and clamp() in shorthands and page margins (Issue #2736, #2738)",
@@ -1427,6 +1432,11 @@ module.exports = [
         file: "blank-page/blank-page-target-counter.html",
         title:
           ":blank on a page re-rendered for target-counter() (Issue #2300)",
+      },
+      {
+        file: "blank-page/empty-block-at-end.html",
+        title:
+          "No blank page for empty blocks after a margin at the page end (Issue #2976)",
       },
       {
         file: "blank-page/empty-element-before-tall-content.html",
