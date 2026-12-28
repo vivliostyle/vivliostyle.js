@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Orphans and widows in lines with superscripts (vertical)</title>
+    <style>
+      @page {
+        size: 300px 300px;
+        margin: 20px;
+        border: 2px solid gray;
+      }
+      html {
+        writing-mode: vertical-rl;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+        orphans: 2;
+        widows: 2;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-spacing: 0;
+      }
+      td {
+        padding: 0 10px 0 0;
+        vertical-align: top;
+        background: lightblue;
+      }
+      sup {
+        font-size: 60%;
+        line-height: 0;
+        vertical-align: text-top;
+      }
+      section + section {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <p>
+        The table begins on the next page.<br /><br />Line 3<br />Line 4<br />Line
+        5<br />Line 6<br />Line 7<br />Line 8<br />Line 9<br />Line 10<br />Line
+        11
+      </p>
+      <table>
+        <tr>
+          <td>Cell 1<sup>1</sup><br />Line 2<br />Line 3</td>
+        </tr>
+      </table>
+    </section>
+    <section>
+      <p>
+        The last two lines of the table are on<br />the next page.<br />Line
+        3<br />Line 4<br />Line 5<br />Line 6<br />Line 7
+      </p>
+      <table>
+        <tr>
+          <td>
+            Cell 1<br />Line 2<br />Line 3<br />Line 4<br />Line 5<br />Line
+            6<sup>1</sup> <sup>2</sup>
+          </td>
+        </tr>
+      </table>
+    </section>
+  </body>
+</html>

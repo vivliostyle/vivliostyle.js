@@ -70,6 +70,51 @@ describe("layout", function () {
     expect(column.fitHeightToLines(96, 15.99, true)).toBe(linesHeight);
   });
 
+  it("restores the position of a vertical column that is measured again after a footnote (Issue #2965)", function () {
+    const element = document.createElement("div");
+    element.style.position = "absolute";
+    element.style.left = "30px";
+    document.body.append(element);
+    const column = Object.assign(Object.create(adapt_layout.Column.prototype), {
+      element,
+      clientLayout: {
+        pixelRatio: 1,
+        getElementClientRect: (e) => e.getBoundingClientRect(),
+      },
+      vertical: true,
+      writingMode: "vertical-rl",
+      left: 30,
+      top: 0,
+      width: 200,
+      height: 100,
+      originX: 0,
+      originY: 0,
+      snapHeight: 0,
+      repetitiveElementsBlockSizeReduction: 0,
+      getInsetLeft: () => 0,
+      getInsetTop: () => 0,
+      innerShape: null,
+      paddingTop: 0,
+      paddingRight: 0,
+      paddingBottom: 0,
+      paddingLeft: 0,
+      getExclusions: () => [],
+    });
+    column.measure();
+    const edges = [column.beforeEdge, column.afterEdge];
+    // A footnote of 50px
+    column.footnoteEdge = column.afterEdge + 50;
+    column.adjustColumnBlockSizeForBlockEndFloats();
+    expect(element.style.width).toBe("150px");
+    expect(element.style.left).toBe("80px");
+
+    column.measure();
+    expect(element.style.width).toBe("200px");
+    expect(element.style.left).toBe("30px");
+    expect([column.beforeEdge, column.afterEdge]).toEqual(edges);
+    element.remove();
+  });
+
   it("removes the first content of the last attempt if nothing fits in the column (Issue #2941)", async function () {
     const layoutContext = new Base.SimpleEventTarget();
     const column = Object.create(adapt_layout.Column.prototype);
@@ -1345,6 +1390,75 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#takeOutEmptyBlockAtEnd (Issue #2976)", function () {
+    function takeOut(html, blockSize = 0, properties = {}) {
+      const body = document.createElement("div");
+      body.innerHTML = html;
+      let nodeContext = new adapt_vtree.NodeContext(body, null, 0);
+      nodeContext.viewNode = body;
+      for (
+        let node = body.querySelector("section");
+        node;
+        node = node.firstElementChild
+      ) {
+        nodeContext = new adapt_vtree.NodeContext(node, nodeContext, 0);
+        nodeContext.viewNode = node;
+        nodeContext.inline = false;
+      }
+      Object.assign(nodeContext, properties);
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.vertical = false;
+      column.clientLayout = {
+        getElementClientRect: () => ({
+          left: 0,
+          top: 500,
+          right: 100,
+          bottom: 500 + blockSize,
+          width: 100,
+          height: blockSize,
+        }),
+      };
+      const result = column.takeOutEmptyBlockAtEnd(nodeContext);
+      const positioned = body.querySelector("[style]");
+      expect(positioned?.style.position).toBe(result ? "absolute" : undefined);
+      return positioned?.localName;
+    }
+
+    it("takes out the outermost empty block at the end", function () {
+      expect(takeOut("<p>text</p><section></section> ")).toBe("section");
+      expect(
+        takeOut(
+          "<p>text</p><section>\n<p></p><!-- c --></section><script>1</script>",
+        ),
+      ).toBe("section");
+      expect(takeOut("<section><p></p></section>")).toBe("section");
+    });
+
+    it("keeps an empty block with a size or before other content", function () {
+      expect(takeOut("<section></section>", 5)).toBe(undefined);
+      for (const html of [
+        "<section></section><p>text</p>",
+        "<section></section><p></p>",
+        "<section></section>&nbsp;",
+        "<section>&nbsp;</section>",
+        "<section><p></p></section><img>",
+        "<section><p></p><p></p></section>",
+        "<section><p>text</p></section>",
+      ]) {
+        expect(takeOut(html)).withContext(html).toBe(undefined);
+      }
+    });
+
+    it("keeps an empty block before generated content", function () {
+      expect(takeOut("<section></section>", 0, { shadowSibling: {} })).toBe(
+        undefined,
+      );
+      expect(takeOut("<section></section>", 0, { nodeShadow: {} })).toBe(
+        undefined,
+      );
+    });
+  });
+
   describe("Column#layoutPageFloat at a page float in another one (Issue #1675)", function () {
     it("registers the anchor, by which the page float is kept on the page", function () {
       const nodeContext = new adapt_vtree.NodeContext(
@@ -1448,6 +1562,81 @@ describe("layout", function () {
       expect(
         area.pageFloatLayoutContext.addPageFloatAnchorsFrom,
       ).toHaveBeenCalledOnceWith(other.pageFloatLayoutContext);
+    });
+  });
+
+  describe("A footnote of which nothing fits on the page (Issue #2955)", function () {
+    async function layOutFootnote(footnotePolicy) {
+      const footnote = new Footnotes.Footnote(
+        null,
+        "page",
+        "body",
+        footnotePolicy,
+        null,
+        null,
+      );
+      const floatArea = {
+        pageFloatLayoutContext: {},
+        element: document.createElement("div"),
+        isFootnote: true,
+        computedBlockSize: 0,
+        getRootViewNodeCount: () => 0,
+        applyCompactFootnoteDisplay: () => {},
+        layout: () => Task.newResult({}),
+      };
+      const pageContext = {
+        footnoteMaxBlockSize: null,
+        initFootnoteRetryFromEmptyFragment() {
+          const isFirst = this.footnoteMaxBlockSize === null;
+          this.footnoteMaxBlockSize = 30;
+          return isFirst;
+        },
+      };
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.createPageFloatArea = jasmine
+        .createSpy("createPageFloatArea")
+        .and.callFake(() => Task.newResult(floatArea));
+      column.pageFloatLayoutContext = {
+        getPageFloatPlacementCondition: () => null,
+        getPageFloatLayoutContext: () => pageContext,
+        setFloatAreaDimensions: jasmine.createSpy("setFloatAreaDimensions"),
+      };
+      const result = await new Promise((resolve) => {
+        Task.start(() =>
+          column
+            .layoutSinglePageFloatFragment(
+              [{ float: footnote }],
+              null,
+              null,
+              true,
+            )
+            .thenAsync((result) => {
+              resolve(result);
+              return Task.newResult(true);
+            }),
+        );
+      });
+      expect(column.createPageFloatArea).toHaveBeenCalledTimes(2);
+      return {
+        result,
+        setFloatAreaDimensions:
+          column.pageFloatLayoutContext.setFloatAreaDimensions,
+      };
+    }
+
+    it("has no area on the page after a retry with a smaller size", async function () {
+      const { result, setFloatAreaDimensions } = await layOutFootnote(
+        adapt_css.ident.auto,
+      );
+      expect(result.pageFloatFragment).toBe(null);
+      expect(setFloatAreaDimensions).not.toHaveBeenCalled();
+    });
+
+    it("keeps its area with `footnote-policy: line`", async function () {
+      const { setFloatAreaDimensions } = await layOutFootnote(
+        adapt_css.ident.line,
+      );
+      expect(setFloatAreaDimensions).toHaveBeenCalledTimes(1);
     });
   });
 

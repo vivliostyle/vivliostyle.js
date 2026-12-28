@@ -3476,8 +3476,31 @@ export class TextSpacingPolyfill {
         );
       }
 
-      function linePosition(): number {
-        return vertical ? outerElem.offsetLeft : outerElem.offsetTop;
+      // The position relative to the block container, which itself moves when
+      // the number of its lines changes if it is, e.g., an inline-block, whose
+      // last line is on the baseline (Issue #2972)
+      let block: HTMLElement | null | undefined;
+      function linePosition(): DOMRect {
+        block ??= findBlockContainer(outerElem);
+        const rect = outerElem.getBoundingClientRect();
+        const blockRect = block?.getClientRects()[0];
+        if (!blockRect) {
+          return rect;
+        }
+        const { writingMode } = document.defaultView.getComputedStyle(block);
+        const blockLeft = writingMode.endsWith("-rl")
+          ? blockRect.right
+          : blockRect.left;
+        return new DOMRect(
+          rect.left - blockLeft,
+          rect.top - blockRect.top,
+          rect.width,
+          rect.height,
+        );
+      }
+
+      function isOnLineAt(linePos: DOMRect): boolean {
+        return !isOnDifferentLines(linePos, linePosition(), vertical);
       }
 
       // Set the closing punctuation half-width if it then moves to the end of
@@ -3490,20 +3513,15 @@ export class TextSpacingPolyfill {
         // ascent without moving it to another line. Comparing offsetTop (or
         // offsetLeft) exactly would retain an unnecessary wrapper, which can
         // itself change the punctuation's fallback font.
-        const rect = outerElem.getBoundingClientRect();
+        const linePos = linePosition();
         outerElem.className = "viv-ts-auto";
-        const afterAutoRect = outerElem.getBoundingClientRect();
-        if (isOnDifferentLines(rect, afterAutoRect, vertical)) {
+        if (!isOnLineAt(linePos)) {
           return;
         }
         outerElem.className = "";
         if (isNonWrapping(document.defaultView.getComputedStyle(outerElem))) {
           outerElem.className = "viv-ts-trim";
-          const afterTrimRect = outerElem.getBoundingClientRect();
-          if (
-            !isOnDifferentLines(rect, afterTrimRect, vertical) ||
-            (!isLast && !isAtEndOfLine())
-          ) {
+          if (isOnLineAt(linePos) || (!isLast && !isAtEndOfLine())) {
             outerElem.className = "";
           }
         }
@@ -3569,7 +3587,7 @@ export class TextSpacingPolyfill {
           ) {
             const linePos = linePosition();
             outerElem.className = "viv-ts-auto";
-            if (linePos === linePosition() && !isAtStartOfLine()) {
+            if (isOnLineAt(linePos) && !isAtStartOfLine()) {
               // workaround for issues #1005 and #1010
               outerElem.className = "viv-ts-trim";
             }
@@ -3593,7 +3611,7 @@ export class TextSpacingPolyfill {
                   ? "viv-ts-auto"
                   : "viv-hang-end"
                 : "viv-hang-end viv-hang-hw";
-              if (hangingPunctuation.allowEnd && linePos === linePosition()) {
+              if (hangingPunctuation.allowEnd && isOnLineAt(linePos)) {
                 if (!isFullWidth) {
                   // The punctuation that is already half-width is not
                   // adjusted if it does not hang
@@ -3602,7 +3620,7 @@ export class TextSpacingPolyfill {
                   outerElem.className = "viv-ts-trim";
                 } else if (spacingTrim.allowEnd) {
                   outerElem.className = "viv-hang-end";
-                  if (linePos === linePosition()) {
+                  if (isOnLineAt(linePos)) {
                     outerElem.className = "";
                   }
                 } else {
