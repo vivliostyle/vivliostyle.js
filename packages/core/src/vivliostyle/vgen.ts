@@ -4640,8 +4640,8 @@ export class ViewFactory
             // src attribute is ignored. (Issue #607)
             const url = delayedSrc
               .replace(/[\t\n\r]/g, "")
-              .trim()
-              .replace(/ |,$/g, encodeURIComponent);
+              .replace(/^ +| +$/g, "")
+              .replace(/[ \f]|,$/g, encodeURIComponent);
             (image as HTMLImageElement).sizes = `${1000 / imageResolution}px`;
             (image as HTMLImageElement).srcset = `${url} 1000w`;
           }
