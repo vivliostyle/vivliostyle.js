@@ -166,14 +166,6 @@ export const Renderer = ({
 
     function handleReadyStateChange() {
       const { readyState } = instanceRef.current!;
-      if (loadingRef.current && readyState !== ReadyState.LOADING) {
-        // The viewer ignores the navigation until the document is loaded.
-        // (Issue #687)
-        loadingRef.current = false;
-        if (stateRef.current?.epage !== epageFromPageNumber(pageRef.current)) {
-          navigateToPage();
-        }
-      }
       onReadyStateChange?.(readyState);
     }
 
@@ -182,7 +174,7 @@ export const Renderer = ({
     }
 
     function handleNavigation(payload: NavigationPayload) {
-      const { docTitle, epageCount, epage, metadata } = payload;
+      const { docTitle, epageCount, epage, metadata, cfi } = payload;
       const currentState = {
         docTitle,
         epageCount,
@@ -192,6 +184,18 @@ export const Renderer = ({
       };
       stateRef.current = currentState;
       onNavigation?.(currentState);
+      if (
+        loadingRef.current &&
+        cfi &&
+        instanceRef.current!.readyState === ReadyState.INTERACTIVE
+      ) {
+        // The viewer ignores the navigation to the page until it reports the
+        // position in the loaded document. (Issue #687)
+        loadingRef.current = false;
+        if (epage !== epageFromPageNumber(pageRef.current)) {
+          navigateToPage();
+        }
+      }
     }
 
     function handleHyperlink(payload: HyperlinkPayload) {
