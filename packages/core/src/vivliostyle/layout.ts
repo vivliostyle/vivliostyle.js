@@ -8770,7 +8770,7 @@ export class PseudoColumn {
       // The positions after it can be within the page. (Issue #2708)
       breakPositions.length = index + 1;
     }
-    this.clearOverflowOfCheckPoints();
+    this.checkOverflowOfCheckPoints();
     const p = this.findFirstOverflowingBreakPosition(
       this.column.findAcceptableBreakPosition(),
     );
@@ -8793,16 +8793,26 @@ export class PseudoColumn {
    * reduced later. The lines are found by their current positions, so only the
    * content that layout constraints do not allow is left as overflowing.
    * (Issue #2914)
+   *
+   * The content after that is not allowed in this fragment, either, so the
+   * break positions after it are removed.
    */
-  private clearOverflowOfCheckPoints(): void {
+  private checkOverflowOfCheckPoints(): void {
     const { breakPositions, layoutConstraint } = this.column;
-    for (const bp of breakPositions) {
-      if (bp instanceof BoxBreakPosition) {
-        for (const checkPoint of bp.checkPoints) {
-          if (checkPoint.overflow && layoutConstraint.allowLayout(checkPoint)) {
-            checkPoint.overflow = false;
-          }
+    for (const [index, bp] of breakPositions.entries()) {
+      if (!(bp instanceof BoxBreakPosition)) {
+        continue;
+      }
+      let rejected = false;
+      for (const checkPoint of bp.checkPoints) {
+        if (checkPoint.overflow) {
+          checkPoint.overflow = !layoutConstraint.allowLayout(checkPoint);
+          rejected ||= checkPoint.overflow;
         }
+      }
+      if (rejected) {
+        breakPositions.length = index + 1;
+        break;
       }
     }
   }

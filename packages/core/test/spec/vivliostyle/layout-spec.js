@@ -1221,6 +1221,37 @@ describe("layout", function () {
       pseudoColumn.findAcceptableBreakPosition();
       expect(overflows).toEqual([false, true, false]);
     });
+
+    it("does not take a position after content that constraints do not allow", function () {
+      const position = { copy: () => position, overflow: false };
+      const pseudoColumn = Object.create(adapt_layout.PseudoColumn.prototype);
+      pseudoColumn.startNodeContexts = [position];
+      const createLine = (overflow, allowed) =>
+        new adapt_layout.BoxBreakPosition([{ overflow, allowed }], 0);
+      const breakPositions = [
+        createLine(true, true),
+        createLine(true, false),
+        createLine(true, true),
+        createLine(false, true),
+      ];
+      const expected = breakPositions.slice(0, 2);
+      let found;
+      pseudoColumn.column = {
+        breakPositions,
+        layoutConstraint: { allowLayout: ({ allowed }) => allowed },
+        findAcceptableBreakPosition() {
+          found = [...this.breakPositions];
+          return { breakPosition: found.at(-1), nodeContext: null };
+        },
+        findEdgeBreakPosition: () => position,
+      };
+      spyOn(
+        BreakPosition.EdgeBreakPosition.prototype,
+        "findAcceptableBreak",
+      ).and.returnValue(null);
+      pseudoColumn.findAcceptableBreakPosition();
+      expect(found).toEqual(expected);
+    });
   });
 
   describe("Column#findAcceptableBreakPosition in a box that the browser has moved (Issue #2945)", function () {
