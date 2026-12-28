@@ -4550,7 +4550,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               overflown = this.isOverflown(
                 edge + this.getBoxDir() * offsets.minimum,
               );
-              if (
+              if (overflown && this.takeOutEmptyBlockAtEnd(checkPoints[0])) {
+                overflown = false;
+                edge = this.footnoteEdge;
+              } else if (
                 this.isOverflown(edge + this.getBoxDir() * offsets.current) &&
                 !this.nodeContextOverflowingDueToRepetitiveElements
               ) {
@@ -4603,6 +4606,52 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       },
     );
     return frame.result();
+  }
+
+  /**
+   * An empty block at the end of the document is past the end of the page if
+   * the margin before it does not fit on the page. Take it out of the flow, so
+   * that it does not add a blank page. (Issue #2976)
+   * @return true if the block is taken out of the flow
+   */
+  private takeOutEmptyBlockAtEnd(nodeContext: Vtree.NodeContext): boolean {
+    const isEmptyBlock = (nc: Vtree.NodeContext | null) => {
+      if (
+        !nc?.parent ||
+        nc.inline ||
+        nc.shadowContext ||
+        nc.nodeShadow ||
+        !LayoutHelper.isEmptyContent(nc.sourceNode)
+      ) {
+        return false;
+      }
+      const rect = LayoutHelper.getElementClientRectAdjusted(
+        this.clientLayout,
+        nc.viewNode as Element,
+        this.writingMode,
+      );
+      return this.getBeforeEdge(rect) === this.getAfterEdge(rect);
+    };
+    if (this.pseudoParent || !isEmptyBlock(nodeContext)) {
+      return false;
+    }
+    for (let nc: Vtree.NodeContext | null = nodeContext; nc; nc = nc.parent) {
+      for (
+        let node = nc.sourceNode.nextSibling;
+        node;
+        node = node.nextSibling
+      ) {
+        if (!LayoutHelper.isEmptyContent(node)) {
+          return false;
+        }
+      }
+    }
+    let emptyBlock = nodeContext;
+    while (isEmptyBlock(emptyBlock.parent)) {
+      emptyBlock = emptyBlock.parent;
+    }
+    Base.setCSSProperty(emptyBlock.viewNode as Element, "position", "absolute");
+    return true;
   }
 
   /**

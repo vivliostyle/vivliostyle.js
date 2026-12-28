@@ -1314,6 +1314,56 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#takeOutEmptyBlockAtEnd (Issue #2976)", function () {
+    function takeOut(html, blockSize = 0) {
+      const body = document.createElement("div");
+      body.innerHTML = html;
+      let nodeContext = new adapt_vtree.NodeContext(body, null, 0);
+      nodeContext.viewNode = body;
+      for (
+        let node = body.querySelector("section");
+        node;
+        node = node.firstElementChild
+      ) {
+        nodeContext = new adapt_vtree.NodeContext(node, nodeContext, 0);
+        nodeContext.viewNode = node;
+        nodeContext.inline = false;
+      }
+      const column = Object.create(adapt_layout.Column.prototype);
+      column.vertical = false;
+      column.clientLayout = {
+        getElementClientRect: () => ({
+          left: 0,
+          top: 500,
+          right: 100,
+          bottom: 500 + blockSize,
+          width: 100,
+          height: blockSize,
+        }),
+      };
+      const result = column.takeOutEmptyBlockAtEnd(nodeContext);
+      const positioned = body.querySelector("[style]");
+      expect(positioned?.style.position).toBe(result ? "absolute" : undefined);
+      return positioned?.localName;
+    }
+
+    it("takes out the outermost empty block", function () {
+      expect(takeOut("<p>text</p><section></section> ")).toBe("section");
+      expect(takeOut("<p>text</p><section><p></p></section><div></div>")).toBe(
+        "section",
+      );
+      expect(takeOut("<section><h2></h2><p>text</p></section>")).toBe(
+        undefined,
+      );
+    });
+
+    it("keeps an empty block with a size or before other content", function () {
+      expect(takeOut("<section></section>", 5)).toBe(undefined);
+      expect(takeOut("<section></section><p>text</p>")).toBe(undefined);
+      expect(takeOut("<section><p></p></section><img>")).toBe(undefined);
+    });
+  });
+
   describe("Column#layoutPageFloat at a page float in another one (Issue #1675)", function () {
     it("registers the anchor, by which the page float is kept on the page", function () {
       const nodeContext = new adapt_vtree.NodeContext(
