@@ -2661,6 +2661,10 @@ module.exports = [
         title: "Divided table row below a page float (Issue #2882)",
       },
       {
+        file: "table/divided-row-column-float.html",
+        title: "Divided table row and a column float (Issue #3039)",
+      },
+      {
         file: "table/page-high-float-in-divided-row.html",
         title:
           "Page float that fills the page in a divided table row (Issue #2967)",
