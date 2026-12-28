@@ -867,6 +867,25 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-size-browser-unit.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0112"
+  category: Explicit defaulting keywords
+  title: "inherit in table cells, floats, footnotes and running elements (Issue #3003)"
+  file: inherit-from-source-parent.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3004 (Issue #3003)"
+  approvedViewer: https://vivliostyle-git-fix-inherit-in-table-cells-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/inherit-from-source-parent.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/inherit-from-source-parent.html&zoom=1&spread=false
+  pageCountActual: 2
+  pageCountBaseline: 3
+  diffPages:
+    - 1
+    - 2
 - id: "0123"
   category: CSS lengths and math functions
   title: "calc() with dimensional cancellation (PR #2182)"
@@ -4681,6 +4700,29 @@
     - 1
     - 2
     - 3
+- id: "0603"
+  category: Table
+  title: "Tables without rows and cells (Issue #373)"
+  file: table/table-without-cells.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3005 (Issue #373)"
+  approvedViewer: https://vivliostyle-git-fix-table-without-cells-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-without-cells.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-without-cells.html&zoom=1&spread=false
+  pageCountActual: 6
+  pageCountBaseline: 9
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
 - id: "0604"
   category: Float and clear
   title: "Floats in blocks with negative margins in vertical writing mode (Issue #2569)"
