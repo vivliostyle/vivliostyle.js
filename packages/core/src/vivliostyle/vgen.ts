@@ -978,12 +978,15 @@ function giveWayToFirstLetter(
  * another one: floats, which can get a wrapper, running elements, elements in
  * the generated boxes of a table, and roots, e.g. page floats and footnotes.
  * (Issue #3003)
+ * @param computeStyle Returns the physical properties of a cascaded style.
  */
 export function inheritFromSource(
   computedStyle: { [key: string]: Css.Val },
   nodeContext: Vtree.NodeContext,
   mainStyler: CssStyler.AbstractStyler,
-  context: Exprs.Context,
+  computeStyle: (style: CssCascade.ElementStyle) => {
+    [key: string]: Css.Val;
+  },
 ): void {
   if (
     nodeContext.parent &&
@@ -1017,10 +1020,7 @@ export function inheritFromSource(
           mainStyler) as CssStyler.AbstractStyler;
         computedStyle[name] =
           (node?.nodeType === 1 &&
-            CssCascade.getProp(
-              styler.getStyle(node as Element, false),
-              name,
-            )?.evaluate(context, name)) ||
+            computeStyle(styler.getStyle(node as Element, false))[name]) ||
           initial;
       }
     }
@@ -4754,12 +4754,16 @@ export class ViewFactory
 
         makeScrollContainerDivisible(nodeContext, computedStyle);
         this.preprocessElementStyle(nodeContext, computedStyle);
-        inheritFromSource(
-          computedStyle,
-          nodeContext,
-          this.styler,
-          this.context,
-        );
+        inheritFromSource(computedStyle, nodeContext, this.styler, (style) => {
+          const parentStyle: { [key: string]: Css.Val } = {};
+          this.computeStyle(
+            nodeContext.writingMode,
+            nodeContext.direction === "rtl",
+            style,
+            parentStyle,
+          );
+          return parentStyle;
+        });
         // The relative lengths of the moved marker, e.g., `font-size: 0.8em`,
         // are relative to the list item
         this.computedStyleParentViewNodeOverride =

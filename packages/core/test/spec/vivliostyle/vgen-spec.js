@@ -2159,11 +2159,19 @@ describe("vgen", function () {
         p.parentNode,
         {
           "box-sizing": cascValue(inherit),
-          "border-top-style": cascValue(Css.getName("solid")),
+          "border-block-start-style": cascValue(Css.getName("solid")),
         },
       ],
     ]);
     const styler = { getStyle: (element) => styles.get(element) };
+    // As if the styles contained logical properties
+    const computeStyle = (style) =>
+      Object.fromEntries(
+        Object.entries(style).map(([name, { value }]) => [
+          name.replace("block-start", "top"),
+          value,
+        ]),
+      );
     const getStyle = (props) => ({
       "box-sizing": inherit,
       "border-top-style": inherit,
@@ -2179,7 +2187,7 @@ describe("vgen", function () {
         style,
         { sourceNode: p, shadowContext: null, ...nodeContext },
         styler,
-        null,
+        computeStyle,
       );
       return style;
     };
