@@ -611,6 +611,13 @@ describe("css-page", function () {
 
       handler = createHandler();
       handler.startPageRule();
+      handler.owner.tagSelector(null, null);
+      handler.owner.startRuleBody();
+      handler.owner.endRule();
+      expect(handler.owner.slave).toBe(handler.delegation.outer);
+
+      handler = createHandler();
+      handler.startPageRule();
       handler.owner.error("E_CSS_SYNTAX", null);
       expect(handler.owner.slave).toBe(handler.delegation.outer);
     });

@@ -726,10 +726,11 @@ describe("css-parser", function () {
         parse(
           done,
           `@page; .a { top: 0 } @page a :first; .b { left: 0 }
-          @page , { margin: 0; } .c { right: 0 } foo; .d { color: red } .e { bottom: 0 }`,
+          @page , { margin: 0; } .c { right: 0 } foo; .d { color: red } .e { bottom: 0 }
+          @page # { margin: 0 } .f { height: 0 }`,
           function () {
             expect(events.join(" ")).toBe(
-              "{ top } { left } { right } { bottom }",
+              "{ top } { left } { right } { bottom } { height }",
             );
           },
         );

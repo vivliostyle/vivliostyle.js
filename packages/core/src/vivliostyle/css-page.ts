@@ -3545,12 +3545,13 @@ export class PageParserHandler
   }
 
   override tagSelector(ns: string | null, name: string | null): void {
-    Asserts.assert(name);
-    this.currentNamedPageSelector = name ?? "";
-    if (name) {
-      this.chain.push(new CheckPageTypeAction(name));
-      this.specificity += 65536;
+    if (!name) {
+      this.reportAndSkip("E_INVALID_PAGE_SELECTOR *");
+      return;
     }
+    this.currentNamedPageSelector = name;
+    this.chain.push(new CheckPageTypeAction(name));
+    this.specificity += 65536;
   }
 
   override pseudoclassSelector(

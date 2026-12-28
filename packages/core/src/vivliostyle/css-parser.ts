@@ -1824,6 +1824,7 @@ export class Parser {
         // fall through
         case Action.SELECTOR_ID:
           if (!token.text) {
+            this.actions = actionsErrorSelector;
             handler.error("E_CSS_SYNTAX", token);
             tokenizer.consume();
             continue;
