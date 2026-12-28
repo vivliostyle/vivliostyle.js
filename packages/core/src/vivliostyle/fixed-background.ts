@@ -37,7 +37,7 @@ export function markFixedBackground(
 function split(value: string, separator: "," | " "): string[] {
   const parts = [""];
   let depth = 0;
-  for (const token of value.match(/"(?:[^"\\]+|\\.)*"|./g) ?? []) {
+  for (const token of value.match(/"[^"\\]*(?:\\.[^"\\]*)*"|./g) ?? []) {
     if (token === separator && depth === 0) {
       parts.push("");
     } else {
