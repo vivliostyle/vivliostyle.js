@@ -947,7 +947,9 @@ export function resolveCurrentColor(
   if (
     !(color instanceof CssCascade.CascadeValue) ||
     Css.isDefaultingValue(color.value) ||
-    CssCascade.hasKeywordName(color.value, "currentcolor")
+    CssCascade.hasKeywordName(color.value, "currentcolor") ||
+    // A value with var() can be invalid
+    !CSS.supports("color", `${color.value}`)
   ) {
     return style;
   }

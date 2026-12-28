@@ -435,12 +435,13 @@ describe("css-page", function () {
       expect(result["border-right-color"].priority).toBe(0);
     });
 
-    it("changes nothing without a color or with currentcolor in the color", function () {
+    it("changes nothing without a valid color or with currentcolor in the color", function () {
       for (const color of [
         undefined,
         "currentcolor",
         "inherit",
         "color-mix(in srgb,currentcolor,white)",
+        "10px",
       ]) {
         const properties = { "border-top-color": "currentcolor" };
         if (color) {
