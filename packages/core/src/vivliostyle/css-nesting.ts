@@ -39,6 +39,12 @@ const DECLARATION_OR_BLOCK_TERMINATORS = new Set([";", "}"]);
 const RULE_HEADER_TERMINATORS = new Set(["{", ";", "}"]);
 const DECLARATION_START_TERMINATORS = new Set([";", "{", "}"]);
 
+const CLOSING_BRACKETS: { [open: string]: string } = {
+  "{": "}",
+  "[": "]",
+  "(": ")",
+};
+
 const SCOPE_SELECTOR = ":where(:scope)";
 const NO_MATCH_SELECTOR = ":where(:not(*))";
 
@@ -530,9 +536,6 @@ function readStyleRule(
     return null;
   }
   const blockEnd = findMatchingBrace(input, header.index, end);
-  if (blockEnd < 0) {
-    return null;
-  }
   return {
     prelude: compactWhitespace(input.slice(start, header.index)),
     blockStart: header.index + 1,
@@ -617,9 +620,6 @@ function readAtRule(
     };
   }
   const blockEnd = findMatchingBrace(input, header.index, end);
-  if (blockEnd < 0) {
-    return null;
-  }
   return {
     name,
     header: headerText,
@@ -654,62 +654,25 @@ function findTopLevelTerminator(
   end: number,
   terminators: Set<string>,
 ): { index: number; char: string } | null {
+  // A closing bracket that does not match the last open one ends nothing.
+  const closingBrackets: string[] = [];
   let index = start;
-  let parenDepth = 0;
-  let bracketDepth = 0;
-  let braceDepth = 0;
   while (index < end) {
-    const skipped = skipStringUrlOrComment(input, index, end);
+    const skipped =
+      skipEscapedCodePoint(input, index) ??
+      skipStringUrlOrComment(input, index, end);
     if (skipped != null) {
       index = skipped;
       continue;
     }
     const char = input[index];
-    switch (char) {
-      case "(":
-        parenDepth++;
-        break;
-      case ")":
-        parenDepth = Math.max(0, parenDepth - 1);
-        break;
-      case "[":
-        bracketDepth++;
-        break;
-      case "]":
-        bracketDepth = Math.max(0, bracketDepth - 1);
-        break;
-      case "{":
-        if (
-          parenDepth === 0 &&
-          bracketDepth === 0 &&
-          braceDepth === 0 &&
-          terminators.has(char)
-        ) {
-          return { index, char };
-        }
-        braceDepth++;
-        break;
-      case "}":
-        if (
-          parenDepth === 0 &&
-          bracketDepth === 0 &&
-          braceDepth === 0 &&
-          terminators.has(char)
-        ) {
-          return { index, char };
-        }
-        braceDepth = Math.max(0, braceDepth - 1);
-        break;
-      default:
-        if (
-          parenDepth === 0 &&
-          bracketDepth === 0 &&
-          braceDepth === 0 &&
-          terminators.has(char)
-        ) {
-          return { index, char };
-        }
-        break;
+    if (closingBrackets.length === 0 && terminators.has(char)) {
+      return { index, char };
+    }
+    if (CLOSING_BRACKETS[char]) {
+      closingBrackets.push(CLOSING_BRACKETS[char]);
+    } else if (char === closingBrackets.at(-1)) {
+      closingBrackets.pop();
     }
     index++;
   }
@@ -721,26 +684,11 @@ function findMatchingBrace(
   openIndex: number,
   end: number,
 ): number {
-  let index = openIndex + 1;
-  let depth = 1;
-  while (index < end) {
-    const skipped = skipStringUrlOrComment(input, index, end);
-    if (skipped != null) {
-      index = skipped;
-      continue;
-    }
-    const char = input[index];
-    if (char === "{") {
-      depth++;
-    } else if (char === "}") {
-      depth--;
-      if (depth === 0) {
-        return index;
-      }
-    }
-    index++;
-  }
-  return -1;
+  // A block without a closing brace ends with the input.
+  return (
+    findTopLevelTerminator(input, openIndex + 1, end, new Set("}"))?.index ??
+    end
+  );
 }
 
 function skipIgnorable(input: string, start: number, end: number): number {

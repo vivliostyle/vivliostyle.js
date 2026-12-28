@@ -403,6 +403,34 @@ describe("css-parser", function () {
         }
       });
 
+      it("does not end a rule at a brace in other brackets (Issue #2979)", function () {
+        const nested = "#a { &.b { color: red; } }";
+        const expanded = ":is(#a).b { color: red; }";
+        for (const rules of [
+          "#c { color: green; @foo [ color: red; } #c { color: red; } ]; }",
+          "#c { color: green; foo ( } #c { color: red; } ); }",
+          "#c { color: green; --x: { [ } ] ) }; }",
+          "#c\\{\\( { color: green; }",
+        ]) {
+          expect(
+            adapt_cssnesting.expandNesting(`${nested} ${rules} #d { x: y; }`),
+          ).toBe(`${expanded}\n${rules}\n#d { x: y; }`);
+        }
+      });
+
+      it("ends blocks without a closing brace at the end (Issue #2979)", function () {
+        expect(
+          adapt_cssnesting.expandNesting(
+            "#a { &.b { color: red; } } @media all { #c { color: green; } #d { width: calc(1px; } }",
+          ),
+        ).toBe(
+          ":is(#a).b { color: red; }\n@media all { #c { color: green; } #d { width: calc(1px; } }; } }",
+        );
+        expect(
+          adapt_cssnesting.expandNesting("#a { color: red; &.b { color: green"),
+        ).toBe("#a { color: red; }\n:is(#a).b { color: green; }");
+      });
+
       it("expands nested selectors using :is() semantics", function () {
         expect(
           adapt_cssnesting.expandNesting(
