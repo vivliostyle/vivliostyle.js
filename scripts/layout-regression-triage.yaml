@@ -4702,6 +4702,23 @@
   diffPages:
     - 1
     - 2
+- id: "0558"
+  category: Multi-column
+  title: "column-fill: auto with unbreakable table rows (Issue #3041)"
+  file: multi-column/column-fill-auto-table-rows.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3042 (Issue #3041)"
+  approvedViewer: https://vivliostyle-git-fix-column-fill-auto-hang-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/column-fill-auto-table-rows.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/column-fill-auto-table-rows.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: TimeoutError
+  errorMessage: "Timeout (30000ms): waiting for viewer ready"
 - id: "0561"
   category: Float and clear
   title: "clear on br (Issue #2447)"
@@ -4740,6 +4757,23 @@
   diffPages:
     - 1
     - 2
+- id: "0565"
+  category: Multi-column
+  title: "Multi-column element near a page float and a footnote (Issue #3045)"
+  file: multi-column/columns-beside-page-float.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3046 (Issue #3045)"
+  approvedViewer: https://vivliostyle-git-fix-multicol-beside-partial-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/columns-beside-page-float.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/columns-beside-page-float.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0567"
   category: Table
   title: "Repeating table footer and block-level pseudo-elements (Issue #2959)"
@@ -4761,6 +4795,28 @@
     - 4
     - 5
     - 6
+- id: "0578"
+  category: Table
+  title: "Divided table row and a column float (Issue #3039)"
+  file: table/divided-row-column-float.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3040 (Issue #3039)"
+  approvedViewer: https://vivliostyle-git-fix-table-with-column-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/divided-row-column-float.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/divided-row-column-float.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
 - id: "0578"
   category: Table
   title: "Text in divided table cells is not repeated (Issue #2914)"
@@ -5095,6 +5151,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/clear-empty-block-margin.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0623"
+  category: Table
+  title: "Divided table rows in columns with break-inside: avoid (Issue #3043)"
+  file: table/divided-row-avoid-columns.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3044 (Issue #3043)"
+  approvedViewer: https://vivliostyle-git-fix-lost-rows-in-avoid-columns-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/divided-row-avoid-columns.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/divided-row-avoid-columns.html&zoom=1&spread=false
+  diffPages:
+    - 4
 - id: "0624"
   category: Float and clear
   title: "Floats with shape-outside (Issue #2535)"
@@ -5265,6 +5337,46 @@
   errorSide: stable
   errorName: TimeoutError
   errorMessage: "Timeout (30000ms): waiting for viewer ready"
+- id: "0753"
+  category: Page floats
+  title: "auto margins of page floats (Issue #1553)"
+  file: page_floats/page-floats-auto-margins.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3037 (Issue #1553)"
+  approvedViewer: https://vivliostyle-git-feat-page-float-auto-margins-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/page-floats-auto-margins.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/page-floats-auto-margins.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+- id: "0754"
+  category: Page floats
+  title: "auto margins of page floats (vertical writing-mode, Issue #1553)"
+  file: page_floats/page-floats-auto-margins-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3037 (Issue #1553)"
+  approvedViewer: https://vivliostyle-git-feat-page-float-auto-margins-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/page-floats-auto-margins-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/page-floats-auto-margins-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
 - id: "0759"
   category: Footnotes
   title: "Footnotes and page floats in nested tables (Issue #2908)"
@@ -5452,6 +5564,22 @@
     - 3
     - 4
     - 5
+- id: "0790"
+  category: Footnotes
+  title: "Footnotes in multi-column (vertical writing-mode) (Issue #1460)"
+  file: footnotes/footnotes-in-multicol-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Anti-aliasing: a column box is 0.045px smaller since PR #3042 (Issue #3041)"
+  approvedViewer: https://vivliostyle-git-fix-column-fill-auto-hang-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnotes-in-multicol-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnotes-in-multicol-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 2
 - id: "0792"
   category: Footnotes
   title: "Footnotes of a table row that is divided for them (Issue #2981)"
