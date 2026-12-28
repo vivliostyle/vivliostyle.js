@@ -456,7 +456,7 @@ function layerSetOf(cascVal: CascadeValue): number {
     case 6:
       return 1; // user
     case 3:
-    case 4:
+    case 5:
       return 3; // element-attached styles
     default:
       return 2; // author style sheets
