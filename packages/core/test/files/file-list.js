@@ -3755,6 +3755,15 @@ module.exports = [
         file: "repeating_elements/repeat-on-break_auto.html",
         title: "repeat-on-break: auto (PR #323)",
       },
+      {
+        file: "repeating_elements/positioned.html",
+        title: "Repeated headers and footers out of the flow (Issue #1237)",
+      },
+      {
+        file: "repeating_elements/header_flex.html",
+        title:
+          "Repeated headers and footers with their own formatting context (Issue #3028)",
+      },
       { file: "repeating_elements/flexbox.html", title: "flexbox (PR #323)" },
       {
         file: "repeating_elements/priority_of_dropping.html",
