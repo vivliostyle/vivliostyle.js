@@ -74,14 +74,22 @@ describe("footnotes", function () {
     it("substitutes var() without changing the shared style", function () {
       const applyVarFilter = jasmine
         .createSpy("applyVarFilter")
-        .and.callFake(([style]) => Object.assign(style, area("column")));
+        .and.callFake(([style]) => {
+          // Custom properties of the footnote area are used, too
+          expect(style["--reference"]).toBe("column");
+          expect(style._pseudos).toBeUndefined();
+          Object.assign(style, area("column"));
+        });
       const factory = createFactory(applyVarFilter);
-      factory.footnoteStyle = area("var(--reference)");
+      const getStyle = () => ({
+        ...area("var(--reference)"),
+        "--reference": "column",
+        _pseudos: { before: {} },
+      });
+      factory.footnoteStyle = getStyle();
       expect(factory.isColumnFootnoteArea()).toBe(true);
-      expect(factory.footnoteStyle).toEqual(area("var(--reference)"));
-      // Custom properties of the footnote area are looked up, too
-      const [styles] = applyVarFilter.calls.mostRecent().args;
-      expect(styles[1]).toBe(factory.footnoteStyle);
+      expect(applyVarFilter).toHaveBeenCalledTimes(1);
+      expect(factory.footnoteStyle).toEqual(getStyle());
     });
 
     it("prefers the footnote area of the page", function () {
