@@ -684,8 +684,11 @@ export class Styler implements AbstractStyler {
       this.cascade.lastCounterChanges,
       this.cascade.lastCounterChangeTypes,
     );
+    const rootFontSize = this.determineRootFontSize(style);
+    this.cascade.applyCalcFilterToRootElement(style, context, "fontSize");
+    this.determineRootLineHeight(style, rootFontSize);
+    this.cascade.applyCalcFilterToRootElement(style, context, "all");
     this.postprocessTopStyle(style, false);
-    this.determineRootSizes(style);
     this.initialRootSizes = {
       style,
       rootFontSize: context.rootFontSize,
@@ -966,6 +969,18 @@ export class Styler implements AbstractStyler {
   }
 
   private determineRootSizes(elemStyle: CssCascade.ElementStyle): void {
+    this.determineRootLineHeight(
+      elemStyle,
+      this.determineRootFontSize(elemStyle),
+    );
+  }
+
+  /**
+   * Determine the root font size and return it in px. `context.rootLineHeight`
+   * is reset to the initial line height, which `lh` and `rlh` use in
+   * `font-size` and `line-height` of the root element.
+   */
+  private determineRootFontSize(elemStyle: CssCascade.ElementStyle): number {
     this.context.rootFontMetricsReady = false;
     this.context.resolvingRootFontSize = true;
     // Root font-size and line-height self-references use initial font metrics,
@@ -1124,8 +1139,13 @@ export class Styler implements AbstractStyler {
       isInvalidFontSize ||
       !fontSize ||
       Css.isDefaultingValue(fontSize.value);
-    const rootFontSize =
-      this.context.rootFontSize ?? this.context.initialFontSize;
+    return this.context.rootFontSize ?? this.context.initialFontSize;
+  }
+
+  private determineRootLineHeight(
+    elemStyle: CssCascade.ElementStyle,
+    rootFontSize: number,
+  ): void {
     const lineHeight = elemStyle["line-height"] as CssCascade.CascadeValue;
     let rootLineHeight: number | null = null;
     // An unspecified root line-height is the initial value `normal`.

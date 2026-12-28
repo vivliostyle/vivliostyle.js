@@ -6954,7 +6954,11 @@ export class CascadeInstance {
     }
 
     // Calculate calc()
-    this.applyCalcFilter(baseStyle, this.context);
+    if (isRoot && this.isDocumentCascade) {
+      this.applyCalcFilterToRootElement(baseStyle, this.context, "none");
+    } else {
+      this.applyCalcFilter(baseStyle, this.context);
+    }
 
     // Convert device-cmyk() to color(srgb ...)
     this.applyCmykFilter(baseStyle, element);
@@ -8033,148 +8037,209 @@ export class CascadeInstance {
     const visitor = new CalcFilterVisitor(context);
     visitor.leavesRootUnits =
       !isPageStyle && context.usesViewportUnitsInRootSizes;
+    this.applyCalcFilterInternal(elementStyle, visitor);
+  }
+
+  /**
+   * Calculate calc() on the root element and its pseudo-elements. It has to be
+   * called three times, in this order:
+   * - "none": calc() without root font relative units, and everything in
+   *   `font-size`
+   * - "fontSize", after the root font size is known: `line-height`
+   * - "all", after the root line height is known: everything else
+   *
+   * If the root sizes use viewport units, calc() with root font relative units
+   * is kept in all three calls and evaluated later for each page.
+   */
+  applyCalcFilterToRootElement(
+    rootStyle: ElementStyle,
+    context: Exprs.Context,
+    knownRootSizes: RootSizes,
+  ): void {
+    const visitor = new CalcFilterVisitor(context);
+    for (const name in rootStyle) {
+      if (name === "_pseudos") {
+        if (knownRootSizes !== "fontSize") {
+          visitor.leavesRootUnits =
+            context.usesViewportUnitsInRootSizes || knownRootSizes === "none";
+          const pseudoMap = getStyleMap(rootStyle, name);
+          for (const pseudoName in pseudoMap) {
+            this.applyCalcFilterInternal(pseudoMap[pseudoName], visitor);
+          }
+        }
+      } else if (isMapName(name)) {
+        const regionMap = getStyleMap(rootStyle, name);
+        for (const regionId in regionMap) {
+          this.applyCalcFilterToRootElement(
+            regionMap[regionId],
+            context,
+            knownRootSizes,
+          );
+        }
+      } else if (isPropName(name) && !Css.isCustomPropName(name)) {
+        const referredRootSizes = rootSizesReferredToInRootElement(name);
+        if (knownRootSizes === "none" || knownRootSizes === referredRootSizes) {
+          visitor.leavesRootUnits =
+            context.usesViewportUnitsInRootSizes ||
+            knownRootSizes !== referredRootSizes;
+          this.applyCalcFilterToProp(rootStyle, name, visitor);
+        }
+      }
+    }
+  }
+
+  private applyCalcFilterInternal(
+    elementStyle: ElementStyle,
+    visitor: CalcFilterVisitor,
+  ): void {
     for (const name in elementStyle) {
       if (isMapName(name)) {
         const pseudoMap = getStyleMap(elementStyle, name);
         for (const pseudoName in pseudoMap) {
-          this.applyCalcFilter(pseudoMap[pseudoName], context, isPageStyle);
+          this.applyCalcFilterInternal(pseudoMap[pseudoName], visitor);
         }
       } else if (isPropName(name) && !Css.isCustomPropName(name)) {
-        const cascVal = getProp(elementStyle, name);
-        // A negative literal length is invalid for `font-size` (its range is
-        // non-negative), e.g. one that a var() substitution introduced into the
-        // declaration. The browser rejects such a declaration and inherits the
-        // parent font size, so the declaration is turned into `unset` here,
-        // before the math functions are evaluated: a math function that
-        // computes a negative value is valid and is clamped to zero below.
-        // (Review)
-        // A math function that the browser rejects for the property, e.g. the
-        // `calc(round(20px))` whose one-argument `round()` is a number and not
-        // a length, or the `calc(round(20px, 7))` that a var() substitution
-        // put into a `font-size` declaration, is invalid at computed-value
-        // time: the browser keeps the inherited value (or the initial one), so
-        // the declaration is turned into `unset` here rather than being made
-        // valid by the math functions that this engine evaluates below. Only a
-        // value containing non-calc() math functions is checked; pure legacy
-        // calc() arithmetic retains its existing behavior.
-        const rejectedFunction =
-          (name === "size" || needsMathFunctionTypeCheck(cascVal.value)) &&
-          isFunctionRejectedByBrowser(name, cascVal.value);
-        let value =
-          (name === "font-size" && isNegativeLiteralFontSize(cascVal.value)) ||
-          (name === "font-weight" &&
-            isInvalidFontWeight(this.context, cascVal.value)) ||
-          // A negative literal line height is invalid like a negative literal
-          // font size, so the declaration becomes `unset` and the element
-          // inherits the parent line height, as the browser does. (Review)
-          (name === "line-height" &&
-            isNegativeLiteralLineHeight(cascVal.value)) ||
-          rejectedFunction
-            ? Css.ident.unset
-            : cascVal.value.visit(visitor);
-        if (
-          (name === "size" || name === "bleed" || name === "crop-offset") &&
-          !rejectedFunction
-        ) {
-          // Page dimensions must be numeric: unlike element properties they
-          // cannot leave math functions for the browser to resolve.
-          const evaluateDimension = (dimension: Css.Val): Css.Val =>
-            CssValidator.isMathFunction(dimension)
-              ? evaluateMathFunction(this.context, dimension, 0)
-              : dimension;
-          value =
-            value instanceof Css.SpaceList
-              ? new Css.SpaceList(value.values.map(evaluateDimension))
-              : evaluateDimension(value);
-        }
-        if (name.startsWith("counter-") && value instanceof Css.SpaceList) {
-          // The numbers of counters must be numeric too
-          value = new Css.SpaceList(
-            value.values.map((val) => {
-              const num = needsMathFunctionTypeCheck(val)
-                ? evaluateNumberMathFunction(this.context, val)
-                : null;
-              return num == null ? val : new Css.Num(num);
-            }),
-          );
-        }
-        if (name === "font-weight") {
-          if (value instanceof Css.Func || value instanceof Css.Expr) {
-            // The validator passes browser-supported math functions through,
-            // e.g. `min(900, 1000)`, but `CalcFilterVisitor` only reduces
-            // `calc()`: reduce the other math functions here, before the range
-            // is validated. A supported function that does not reduce to a
-            // number, e.g. `round(650, 100)`, is kept and evaluated by the
-            // browser; only a function that the browser rejects, e.g. the
-            // `min(900px, 1em)` that a var() substitution put into the
-            // declaration, is invalid (`isInvalidFontWeight` below). (Review)
-            value =
-              evaluateFontWeightMathFunction(this.context, value) ?? value;
-          }
-          if (value instanceof Css.Num) {
-            // A weight that is not a literal, e.g. `calc(1200)`, is valid: the
-            // computed value is clamped to the range of CSS Fonts 4, which
-            // includes an overflowing calculation such as
-            // `calc(exp(1000))`, while a result that is not a number is
-            // invalid like a literal outside the range. (Review)
-            value = Number.isNaN(value.num)
-              ? Css.ident.unset
-              : new Css.Num(Math.min(1000, Math.max(1, value.num)));
-          } else if (isInvalidFontWeight(this.context, value)) {
-            value = Css.ident.unset;
-          }
-        } else if (
-          name === "font-size" &&
-          value instanceof Css.Numeric &&
-          value.num < 0
-        ) {
-          // A math function that computes a negative value is valid and its
-          // computed value is clamped to the non-negative range of `font-size`,
-          // but emitting the negative length would be rejected by the browser,
-          // which would inherit the parent font size instead of computing zero.
-          // (Review)
-          value = new Css.Numeric(0, value.unit);
-        } else if (
-          // `font-weight` is the property whose range this engine applies to an
-          // overflowing calculation itself (`evaluateFontWeightMathFunction`
-          // below), so every other property keeps the declaration: the token
-          // `Infinity` is not CSS at all, and the browser clamps such a
-          // calculation, e.g. `opacity: calc(exp(1000))` to 1, while a stored
-          // infinity would propagate into the root sizes and into the line
-          // height that a detached descendant resolves an `lh` unit against.
-          // (Review)
-          name !== "font-weight" &&
-          (value instanceof Css.Numeric || value instanceof Css.Num) &&
-          !Number.isFinite(value.num)
-        ) {
-          value = cascVal.value;
-        } else if (
-          name === "line-height" &&
-          (value instanceof Css.Numeric || value instanceof Css.Num) &&
-          value.num < 0
-        ) {
-          // A math function that computes a negative line height is valid and
-          // its computed value is clamped to the non-negative range of
-          // `line-height`: materializing the negative length would make the
-          // browser reject the declaration and inherit the parent line height
-          // instead of applying zero. A negative literal was turned into
-          // `unset` above, before the math functions were evaluated. (Review)
-          value =
-            value instanceof Css.Numeric
-              ? new Css.Numeric(0, value.unit)
-              : new Css.Num(0);
-        } else if (
-          value instanceof Css.Num &&
-          !Number.isInteger(value.num) &&
-          value !== cascVal.value &&
-          isIntegerProperty(name)
-        ) {
-          // e.g. `z-index: calc(3 / 2)`
-          value = new Css.Int(Math.round(value.num));
-        }
-        elementStyle[name] = cascVal.withValue(value);
+        this.applyCalcFilterToProp(elementStyle, name, visitor);
       }
     }
+  }
+
+  private applyCalcFilterToProp(
+    elementStyle: ElementStyle,
+    name: string,
+    visitor: CalcFilterVisitor,
+  ): void {
+    const cascVal = getProp(elementStyle, name);
+    // A negative literal length is invalid for `font-size` (its range is
+    // non-negative), e.g. one that a var() substitution introduced into the
+    // declaration. The browser rejects such a declaration and inherits the
+    // parent font size, so the declaration is turned into `unset` here,
+    // before the math functions are evaluated: a math function that
+    // computes a negative value is valid and is clamped to zero below.
+    // (Review)
+    // A math function that the browser rejects for the property, e.g. the
+    // `calc(round(20px))` whose one-argument `round()` is a number and not
+    // a length, or the `calc(round(20px, 7))` that a var() substitution
+    // put into a `font-size` declaration, is invalid at computed-value
+    // time: the browser keeps the inherited value (or the initial one), so
+    // the declaration is turned into `unset` here rather than being made
+    // valid by the math functions that this engine evaluates below. Only a
+    // value containing non-calc() math functions is checked; pure legacy
+    // calc() arithmetic retains its existing behavior.
+    const rejectedFunction =
+      (name === "size" || needsMathFunctionTypeCheck(cascVal.value)) &&
+      isFunctionRejectedByBrowser(name, cascVal.value);
+    let value =
+      (name === "font-size" && isNegativeLiteralFontSize(cascVal.value)) ||
+      (name === "font-weight" &&
+        isInvalidFontWeight(this.context, cascVal.value)) ||
+      // A negative literal line height is invalid like a negative literal
+      // font size, so the declaration becomes `unset` and the element
+      // inherits the parent line height, as the browser does. (Review)
+      (name === "line-height" && isNegativeLiteralLineHeight(cascVal.value)) ||
+      rejectedFunction
+        ? Css.ident.unset
+        : cascVal.value.visit(visitor);
+    if (
+      (name === "size" || name === "bleed" || name === "crop-offset") &&
+      !rejectedFunction
+    ) {
+      // Page dimensions must be numeric: unlike element properties they
+      // cannot leave math functions for the browser to resolve.
+      const evaluateDimension = (dimension: Css.Val): Css.Val =>
+        CssValidator.isMathFunction(dimension)
+          ? evaluateMathFunction(this.context, dimension, 0)
+          : dimension;
+      value =
+        value instanceof Css.SpaceList
+          ? new Css.SpaceList(value.values.map(evaluateDimension))
+          : evaluateDimension(value);
+    }
+    if (name.startsWith("counter-") && value instanceof Css.SpaceList) {
+      // The numbers of counters must be numeric too
+      value = new Css.SpaceList(
+        value.values.map((val) => {
+          const num = needsMathFunctionTypeCheck(val)
+            ? evaluateNumberMathFunction(this.context, val)
+            : null;
+          return num == null ? val : new Css.Num(num);
+        }),
+      );
+    }
+    if (name === "font-weight") {
+      if (value instanceof Css.Func || value instanceof Css.Expr) {
+        // The validator passes browser-supported math functions through,
+        // e.g. `min(900, 1000)`, but `CalcFilterVisitor` only reduces
+        // `calc()`: reduce the other math functions here, before the range
+        // is validated. A supported function that does not reduce to a
+        // number, e.g. `round(650, 100)`, is kept and evaluated by the
+        // browser; only a function that the browser rejects, e.g. the
+        // `min(900px, 1em)` that a var() substitution put into the
+        // declaration, is invalid (`isInvalidFontWeight` below). (Review)
+        value = evaluateFontWeightMathFunction(this.context, value) ?? value;
+      }
+      if (value instanceof Css.Num) {
+        // A weight that is not a literal, e.g. `calc(1200)`, is valid: the
+        // computed value is clamped to the range of CSS Fonts 4, which
+        // includes an overflowing calculation such as
+        // `calc(exp(1000))`, while a result that is not a number is
+        // invalid like a literal outside the range. (Review)
+        value = Number.isNaN(value.num)
+          ? Css.ident.unset
+          : new Css.Num(Math.min(1000, Math.max(1, value.num)));
+      } else if (isInvalidFontWeight(this.context, value)) {
+        value = Css.ident.unset;
+      }
+    } else if (
+      name === "font-size" &&
+      value instanceof Css.Numeric &&
+      value.num < 0
+    ) {
+      // A math function that computes a negative value is valid and its
+      // computed value is clamped to the non-negative range of `font-size`,
+      // but emitting the negative length would be rejected by the browser,
+      // which would inherit the parent font size instead of computing zero.
+      // (Review)
+      value = new Css.Numeric(0, value.unit);
+    } else if (
+      // `font-weight` is the property whose range this engine applies to an
+      // overflowing calculation itself (`evaluateFontWeightMathFunction`
+      // below), so every other property keeps the declaration: the token
+      // `Infinity` is not CSS at all, and the browser clamps such a
+      // calculation, e.g. `opacity: calc(exp(1000))` to 1, while a stored
+      // infinity would propagate into the root sizes and into the line
+      // height that a detached descendant resolves an `lh` unit against.
+      // (Review)
+      name !== "font-weight" &&
+      (value instanceof Css.Numeric || value instanceof Css.Num) &&
+      !Number.isFinite(value.num)
+    ) {
+      value = cascVal.value;
+    } else if (
+      name === "line-height" &&
+      (value instanceof Css.Numeric || value instanceof Css.Num) &&
+      value.num < 0
+    ) {
+      // A math function that computes a negative line height is valid and
+      // its computed value is clamped to the non-negative range of
+      // `line-height`: materializing the negative length would make the
+      // browser reject the declaration and inherit the parent line height
+      // instead of applying zero. A negative literal was turned into
+      // `unset` above, before the math functions were evaluated. (Review)
+      value =
+        value instanceof Css.Numeric
+          ? new Css.Numeric(0, value.unit)
+          : new Css.Num(0);
+    } else if (
+      value instanceof Css.Num &&
+      !Number.isInteger(value.num) &&
+      value !== cascVal.value &&
+      isIntegerProperty(name)
+    ) {
+      // e.g. `z-index: calc(3 / 2)`
+      value = new Css.Int(Math.round(value.num));
+    }
+    elementStyle[name] = cascVal.withValue(value);
   }
 
   applyCmykFilter(elementStyle: ElementStyle, element?: Element): void {
@@ -10415,6 +10480,29 @@ function isIntegerProperty(name: string): boolean {
 }
 
 /**
+ * Sizes of the root element: none of them, its font size, or its font size and
+ * line height.
+ */
+export type RootSizes = "none" | "fontSize" | "all";
+
+/**
+ * Root sizes that root font relative units in a property of the root element
+ * depend on (CSS Values 4). In `font-size` they use the initial values. In
+ * `line-height`, `rlh` uses the initial line height and the other units use
+ * the root font size.
+ */
+function rootSizesReferredToInRootElement(name: string): RootSizes {
+  switch (name) {
+    case "font-size":
+      return "none";
+    case "line-height":
+      return "fontSize";
+    default:
+      return "all";
+  }
+}
+
+/**
  * Convert calc() to its value
  */
 export class CalcFilterVisitor extends Css.FilterVisitor {
@@ -10428,8 +10516,9 @@ export class CalcFilterVisitor extends Css.FilterVisitor {
   evaluatedToNaN = false;
 
   /**
-   * Leave root font relative units until the page area is determined, when the
-   * root sizes depend on it.
+   * Keep root font relative units, and calc() containing them, unevaluated.
+   * Used for the root element before its sizes are known, and for all elements
+   * if the root sizes use viewport units.
    */
   leavesRootUnits = false;
 

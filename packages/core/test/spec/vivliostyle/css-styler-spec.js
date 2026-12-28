@@ -18,6 +18,7 @@ import * as Base from "../../../src/vivliostyle/base";
 import * as Css from "../../../src/vivliostyle/css";
 import * as CssCascade from "../../../src/vivliostyle/css-cascade";
 import * as CssStyler from "../../../src/vivliostyle/css-styler";
+import * as Exprs from "../../../src/vivliostyle/exprs";
 
 describe("css-styler", function () {
   describe("counter snapshots at the end of an element (Issue #2419)", function () {
@@ -295,6 +296,33 @@ describe("css-styler", function () {
           Base.NS.SVG,
         )[0],
       ).toEqual(["overflow-x"]);
+    });
+  });
+
+  describe("root sizes", function () {
+    it("determines the root font size and the root line height in two steps", function () {
+      const context = new Exprs.Context(
+        new Exprs.LexicalScope(null),
+        800,
+        600,
+        16,
+        20,
+      );
+      const styler = Object.create(CssStyler.Styler.prototype);
+      styler.context = context;
+      const style = {
+        "font-size": new CssCascade.CascadeValue(new Css.Numeric(32, "px"), 0),
+        "line-height": new CssCascade.CascadeValue(new Css.Num(3), 0),
+      };
+
+      const rootFontSize = styler["determineRootFontSize"](style);
+      expect(rootFontSize).toBe(32);
+      expect(context.rootFontSize).toBe(32);
+      expect(context.rootLineHeight).toBe(16 * Exprs.fallbackLineHeightRatio);
+
+      style["line-height"] = new CssCascade.CascadeValue(new Css.Num(2), 0);
+      styler["determineRootLineHeight"](style, rootFontSize);
+      expect(context.rootLineHeight).toBe(64);
     });
   });
 });
