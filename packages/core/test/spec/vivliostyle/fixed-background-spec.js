@@ -71,18 +71,19 @@ describe("fixed-background", function () {
   function getOffsets(box, layer, imageWidth, imageHeight) {
     const style = getComputedStyle(box);
     const evaluate = (list, areaSize) => {
-      const value = list.split(",")[layer].trim();
-      const percentage = parseFloat(/-?[\d.]+(?=%)/.exec(value)?.[0] ?? "0");
-      const length = /([-+]?)\s*([\d.]+)px/.exec(value);
-      return (
-        (percentage / 100) * areaSize +
-        (length ? parseFloat(length[1] + length[2]) : 0)
-      );
+      // Percentages of the margin refer to the width of the parent.
+      const parent = document.createElement("div");
+      parent.style.width = `${areaSize}px`;
+      const probe = document.createElement("div");
+      probe.style.marginLeft = list.split(/,(?![^(]*\))/)[layer];
+      parent.appendChild(probe);
+      root.appendChild(parent);
+      return Math.round(parseFloat(getComputedStyle(probe).marginLeft));
     };
     return [
       evaluate(style.backgroundPositionX, 100 - imageWidth),
       evaluate(style.backgroundPositionY, 50 - imageHeight),
-    ].map(Math.round);
+    ];
   }
 
   it("positions a fixed background relative to the page box", function () {
@@ -90,6 +91,9 @@ describe("fixed-background", function () {
     const centered = addBox(`background: ${image} no-repeat fixed 50% 50%`);
     const atEnd = addBox(
       `background: ${image} no-repeat fixed right 10px bottom 20px`,
+    );
+    const math = addBox(
+      `background: ${image} no-repeat fixed min(50%, 100px) max(50%, 100px)`,
     );
     FixedBackground.positionFixedBackgrounds(page, clientLayout);
 
@@ -99,6 +103,7 @@ describe("fixed-background", function () {
     expect(getOffsets(box, 0, 20, 10)).toEqual([-60, -30]);
     expect(getOffsets(centered, 0, 20, 10)).toEqual([190 - 60, 145 - 30]);
     expect(getOffsets(atEnd, 0, 20, 10)).toEqual([370 - 60, 270 - 30]);
+    expect(getOffsets(math, 0, 20, 10)).toEqual([100 - 60, 145 - 30]);
   });
 
   it("sizes a fixed background relative to the page box", async function () {

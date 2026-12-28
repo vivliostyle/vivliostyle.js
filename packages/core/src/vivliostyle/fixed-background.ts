@@ -131,11 +131,11 @@ export function positionFixedBackgrounds(
         size: number,
         offset: number,
       ) => {
-        const percentage = parseFloat(
-          /-?[\d.]+(?=%)/.exec(position)?.[0] ?? "0",
+        const value = position.replace(
+          /-?[\d.]+%/g,
+          (p) => `(${p} + ${(parseFloat(p) / 100) * (pageSize - size)}px)`,
         );
-        const shift = (percentage / 100) * (pageSize - size) - offset;
-        return `calc(${position} + ${shift}px)`;
+        return `calc(${value} - ${offset}px)`;
       };
       attachments[i] = "scroll";
       origins[i] = "border-box";
