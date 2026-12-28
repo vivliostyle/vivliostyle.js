@@ -355,6 +355,7 @@ describe("vgen", function () {
       factory.flowName = "body";
       factory.viewport = { window };
       const { documentElement, body } = document;
+      factory.viewRoot = body;
       const root = new Vtree.NodeContext(documentElement, null, 0, null);
       root.viewNode = view;
       box = Vtree.NodeContext.childOf(body, root, 1);
@@ -368,6 +369,11 @@ describe("vgen", function () {
 
     it("is an unforced break if a margin moved the box from an empty column", function () {
       expect(breakTypeAfter("start-margin")).toBe("auto");
+    });
+
+    it("is no break for a box with another writing mode than the column", function () {
+      box.writingMode = "vertical-rl";
+      expect(breakTypeAfter("start-margin")).toBe(null);
     });
   });
 

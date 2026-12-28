@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Margins of vertical blocks after page breaks in a horizontal document (Issue #3035)</title>
+    <style>
+      @page {
+        size: 300px 200px;
+        margin: 20px;
+      }
+
+      body {
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      .block {
+        writing-mode: vertical-rl;
+        height: 40px; width: 60px;
+        margin: 20px 10px 15px 30px;
+        background: skyblue;
+      }
+      .outer {
+        margin: 0;
+      }
+      p {
+        margin: 20px 10px 15px 30px;
+        background: lightyellow;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="block">1</div>
+    <div class="block">2</div>
+    <div class="block">3</div>
+    <div class="block">4</div>
+    <div class="block outer"><p>5</p></div>
+    <div class="block outer"><p>6</p></div>
+    <div class="block" style="display: flex">7</div>
+    <div class="block" style="display: flex">8</div>
+  </body>
+</html>

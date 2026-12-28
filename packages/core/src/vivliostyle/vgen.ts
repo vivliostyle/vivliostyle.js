@@ -5099,6 +5099,14 @@ export class ViewFactory
         }
       }
       if (!parent) {
+        if (
+          nodeContext.writingMode !==
+          this.viewport.window.getComputedStyle(this.viewRoot).writingMode
+        ) {
+          // The block-start edge of a box with another writing mode than the
+          // column is not at the break. (Issue #3035)
+          return null;
+        }
         continue;
       }
       if (parent.floatSide) {
