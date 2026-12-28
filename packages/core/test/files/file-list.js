@@ -3604,6 +3604,11 @@ module.exports = [
         title: "Order of footnotes in a divided table row (Issue #2935)",
       },
       {
+        file: "footnotes/footnotes-of-divided-row.html",
+        title:
+          "Footnotes of a table row that is divided for them (Issue #2981)",
+      },
+      {
         file: "footnotes/footnote-moved-without-separator.html",
         title:
           "Footnotes moved to the next page without a separator (Issue #2955)",

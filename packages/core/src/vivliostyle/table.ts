@@ -1074,7 +1074,7 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     if (r) {
       return r.thenAsync((cont) => {
         this.violatesLayoutConstraint ||= state.nodeContext.overflow;
-        return Task.newResult(cont);
+        return this.stopIfInvalidated(state, cont);
       });
     }
     this.postLayoutBlockContents(state);
@@ -1082,7 +1082,9 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     this.checkLayoutConstraint(nodeContext);
     const floatResult = layoutFloatOrFootnoteIfNeeded(this.column, state);
     if (floatResult) {
-      return floatResult;
+      return floatResult.thenAsync((cont) =>
+        this.stopIfInvalidated(state, cont),
+      );
     }
     const display = nodeContext.display;
     const repetitiveElements = formattingContext.getRepetitiveElements();
@@ -1392,6 +1394,18 @@ export class EntireTableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       });
     }
     this.checkPoints = [];
+  }
+
+  /**
+   * Do not lay out the rest of the table if the page is going to be laid out
+   * again for a page float or footnote in the table. (Issue #2981)
+   */
+  private stopIfInvalidated(
+    state: LayoutUtil.LayoutIteratorState,
+    cont: boolean,
+  ): Task.Result<boolean> {
+    state.break = this.column.pageFloatLayoutContext.isInvalidated();
+    return Task.newResult(cont);
   }
 
   private checkLayoutConstraint(nodeContext: Vtree.NodeContext): void {
@@ -2351,6 +2365,10 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
     const initialNodeContext = nodeContext.copy();
     this.layoutEntireTable(nodeContext, column).then((result) => {
       const nodeContextAfter = result.nodeContext;
+      if (column.pageFloatLayoutContext.isInvalidated()) {
+        frame.finish(nodeContextAfter);
+        return;
+      }
       const tableElement = nodeContextAfter.viewNode as Element;
 
       // CSS 2.1 §13.3.3: The first row's break-before propagates to the

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Footnotes of a table row that is divided for them</title>
+    <style>
+      @page {
+        size: 320px 300px;
+        margin: 20px;
+        border: 2px solid gray;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        width: 100%;
+        border-spacing: 0;
+      }
+      td {
+        padding: 0;
+        vertical-align: top;
+        background: lightblue;
+      }
+      .fn {
+        float: footnote;
+        font-size: 12px;
+        line-height: 14px;
+      }
+      .fn::footnote-call {
+        font-size: inherit;
+        vertical-align: baseline;
+      }
+      section + section {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <p>
+        The row is divided after line 2. Footnote 2<br />begins on this page and
+        is divided, too.<br />Line 3<br />Line 4
+      </p>
+      <table>
+        <tr>
+          <td>
+            Cell 1 [<span class="fn">Footnote 1</span>]<br />Line 2<br />Line
+            3<br />Line 4<br />Line 5<br />Line 6<br />Line 7<br />Line 8<br />Line
+            9
+          </td>
+          <td>
+            Cell 2<br />Line 2 [<span class="fn"
+              >Footnote 2<br />Second line<br />Third line<br />Fourth line<br />Fifth
+              line<br />Sixth line<br />Seventh line<br />Eighth line<br />Ninth line<br />Tenth line<br />Last line</span
+            >]<br />Line 3<br />Line 4<br />Line 5<br />Line 6<br />Line 7<br />Line
+            8<br />Line 9
+          </td>
+        </tr>
+      </table>
+    </section>
+  </body>
+</html>

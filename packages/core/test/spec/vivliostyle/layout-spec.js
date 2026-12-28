@@ -1329,7 +1329,7 @@ describe("layout", function () {
   });
 
   describe("Column#layoutPageFloat at a footnote past the page end (Issue #2925)", function () {
-    function layOutFootnote(stopAtOverflow) {
+    function layOutFootnote(stopAtOverflow, isInvalidated = false) {
       const call = document.createElement("span");
       const nodeContext = new adapt_vtree.NodeContext(call, null, 0);
       nodeContext.floatSide = "footnote";
@@ -1342,6 +1342,7 @@ describe("layout", function () {
         findPageFloatFragment: null,
         hasPrecedingFloatsDeferredToNext: false,
         isForbidden: false,
+        isInvalidated,
         markPageFloatAnchorSeen: undefined,
         registerPageFloatAnchor: undefined,
       });
@@ -1386,6 +1387,13 @@ describe("layout", function () {
 
     it("stops elsewhere", function () {
       expect(layOutFootnote(true).result.get()).toBe(null);
+    });
+
+    it("does nothing if the page is going to be laid out again (Issue #2981)", function () {
+      const { result, nodeContextAfter, pageFloatLayoutContext } =
+        layOutFootnote(false, true);
+      expect(result.get()).toBe(nodeContextAfter);
+      expect(pageFloatLayoutContext.deferPageFloat).not.toHaveBeenCalled();
     });
   });
 
@@ -1473,6 +1481,7 @@ describe("layout", function () {
         findPageFloatFragment: null,
         hasPrecedingFloatsDeferredToNext: false,
         isForbidden: false,
+        isInvalidated: false,
         markPageFloatAnchorSeen: undefined,
         registerPageFloatAnchor: undefined,
       });

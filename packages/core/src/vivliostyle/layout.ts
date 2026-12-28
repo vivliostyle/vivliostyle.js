@@ -4127,6 +4127,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);
         return Task.newResult(nodeContextAfter as Vtree.NodeContext);
       }
+      if (context.isInvalidated()) {
+        // The page is going to be laid out again for another float in the table,
+        // and the view is not in the document any more. (Issue #2981)
+        return Task.newResult(nodeContextAfter as Vtree.NodeContext);
+      }
       if (
         context.isForbidden(float) ||
         context.hasPrecedingFloatsDeferredToNext(float)
