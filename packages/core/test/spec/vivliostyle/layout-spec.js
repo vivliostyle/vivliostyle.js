@@ -1144,9 +1144,13 @@ describe("layout", function () {
         "direction: rtl; flex-direction: row-reverse; gap: 10px",
       ]) {
         expect(getItemsInLines(style)).withContext(style).toEqual(expected);
-        expect(getItemsInLines(style, "vertical-rl"))
-          .withContext(`vertical-rl; ${style}`)
-          .toEqual(expected);
+        for (const mode of ["vertical-rl", "sideways-lr"]) {
+          if (CSS.supports("writing-mode", mode)) {
+            expect(getItemsInLines(style, mode))
+              .withContext(`${mode}; ${style}`)
+              .toEqual(expected);
+          }
+        }
       }
     });
 

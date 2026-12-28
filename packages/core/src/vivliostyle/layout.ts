@@ -2779,7 +2779,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     }
     const style = this.clientLayout.getElementComputedStyle(item.parentElement);
     const isReversed =
-      (style.direction === "rtl") !== (style.flexDirection === "row-reverse");
+      ((style.direction === "rtl") !==
+        (style.flexDirection === "row-reverse")) !==
+      (style.writingMode === "sideways-lr");
     // The margin boxes of the items in a line do not overlap.
     const [first, second] = (
       after === isReversed ? [other, item] : [item, other]
@@ -7806,9 +7808,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               // Make breakable after svg and math elements
               // (Fix for issue #750)
               if (
-                element.localName === "svg" ||
-                element.localName === "math" ||
-                element.getAttribute("data-math-typeset") === "true"
+                !nodeContext.parent?.flexBreaks &&
+                (element.localName === "svg" ||
+                  element.localName === "math" ||
+                  element.getAttribute("data-math-typeset") === "true")
               ) {
                 onStartEdges = false;
                 lastAfterNodeContext = elementContext.copy();

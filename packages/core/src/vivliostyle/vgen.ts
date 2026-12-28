@@ -3636,7 +3636,10 @@ export class ViewFactory
     if (nodeContext.parent?.flexBreaks && element.localName !== "br") {
       // Page breaks are possible before and after flex items.
       display = Display.blockify(display as Css.Ident);
-      computedStyle["display"] = display;
+      if (element.localName !== "math") {
+        // The browser gives math elements `display: block math`.
+        computedStyle["display"] = display;
+      }
     }
     if (display?.toString() === "contents") {
       // No box is generated, so its children are not out of flow.
@@ -4135,7 +4138,9 @@ export class ViewFactory
       }
       if (!nodeContext.inline) {
         nodeContext.repeatOnBreak = this.processRepeatOnBreak(computedStyle);
-        this.findAndProcessRepeatingElements(nodeContext, element, styler);
+        if (nodeContext.parent?.flexBreaks !== "lines") {
+          this.findAndProcessRepeatingElements(nodeContext, element, styler);
+        }
       }
 
       // Create the view element
