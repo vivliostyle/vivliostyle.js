@@ -355,7 +355,7 @@ function isUnsupportedMediaType(type: string | null): boolean {
   if (mediaType === "application/pdf") {
     return navigator.pdfViewerEnabled === false;
   }
-  return !/^(audio|image|text|video)\/|[/+](json|xml)$|javascript$/.test(
+  return !/^(audio|image|text|video)\/|[/+](json|ogg|xml)$|javascript$/.test(
     mediaType,
   );
 }

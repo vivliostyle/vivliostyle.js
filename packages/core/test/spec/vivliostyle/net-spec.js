@@ -209,6 +209,8 @@ describe("net", function () {
           "image/svg+xml",
           "application/xhtml+xml",
           "application/xml",
+          // WebKit does not display Ogg files.
+          ...(adapt_base.browserType === "webkit" ? [] : ["application/ogg"]),
         ]) {
           expect(
             await load({
