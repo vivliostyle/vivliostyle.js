@@ -1846,15 +1846,29 @@ describe("layout", function () {
         viewNode: null,
         toNodePosition: () => nodePosition,
       };
-      const invalidate = jasmine.createSpy("invalidate");
-      const createConstraint = () =>
-        new Footnotes.LineFootnotePolicyLayoutConstraint(
-          { floatReference: "page", nodePosition },
-          null,
-          false,
-          { getPageFloatLayoutContext: () => ({ invalidate }) },
-        );
-      const constraints = [createConstraint(), createConstraint()];
+      const pageContext = PageFloats.PageFloatLayoutContext.createWithContainer(
+        {},
+        PageFloats.RootPageFloatLayoutContext.createRoot(),
+        "page",
+        null,
+        null,
+        adapt_css.ident.horizontal_tb,
+        adapt_css.ident.ltr,
+      );
+      spyOn(pageContext, "invalidate");
+      // The call of the second footnote comes first in the document.
+      const constraints = [2, 1].map(
+        (order) =>
+          new Footnotes.LineFootnotePolicyLayoutConstraint(
+            { floatReference: "page", nodePosition, getOrder: () => order },
+            null,
+            false,
+            { getPageFloatLayoutContext: () => pageContext },
+          ),
+      );
+      constraints.forEach((constraint) =>
+        pageContext.addLayoutConstraint(constraint, "page"),
+      );
       const column = Object.assign(
         Object.create(adapt_layout.Column.prototype),
         {
@@ -1876,19 +1890,15 @@ describe("layout", function () {
           );
         });
 
-      // The page is laid out again without the first constraint.
+      // The page is laid out again without the constraint of the first call.
       expect(await finishBreak()).toBe(null);
-      expect(invalidate).toHaveBeenCalledTimes(1);
-      expect(constraints.map((c) => c.released)).toEqual([true, false]);
-      expect(constraints.map((c) => c.allowLayout(nodeContext))).toEqual([
-        true,
-        false,
-      ]);
+      expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
+      expect(pageContext.getLayoutConstraints()).toEqual([constraints[0]]);
 
       // Not needed if the column can be left empty
       column.forceNonfitting = false;
       expect(await finishBreak()).toBe(nodeContext);
-      expect(invalidate).toHaveBeenCalledTimes(1);
+      expect(pageContext.invalidate).toHaveBeenCalledTimes(1);
     });
   });
 

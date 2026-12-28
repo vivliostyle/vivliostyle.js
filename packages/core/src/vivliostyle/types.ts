@@ -804,6 +804,7 @@ export namespace PageFloats {
       layoutConstraint: Layout.LayoutConstraint,
       floatReference: FloatReference,
     ): void;
+    removeLayoutConstraint(layoutConstraint: Layout.LayoutConstraint): void;
     lock(): void;
     unlock(): void;
     isLocked(): boolean;

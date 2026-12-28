@@ -5960,10 +5960,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     let forceRemoveSelf = false;
     if (!nodeContext) {
       if (this.forceNonfitting) {
-        // Nothing comes before the line of the call on this page, so it can
-        // not be moved to the next page with the footnote.
-        const constraint = this.getLineFootnoteConstraints().find(
-          (constraint) => !constraint.released,
+        // Nothing comes before the line of the first call on this page, so it
+        // can not be moved to the next page with the footnote.
+        const [constraint] = this.getLineFootnoteConstraints().sort(
+          (a, b) => a.footnote.getOrder() - b.footnote.getOrder(),
         );
         if (constraint) {
           constraint.release();
