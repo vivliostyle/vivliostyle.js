@@ -115,6 +115,7 @@ class CounterStyleParserHandler extends CssCascade.PropSetParserHandler {
     private readonly counterStyleName: string,
     private readonly counterStyles: CounterStyle.CounterStyleStore,
     delegation: CssParser.Delegation,
+    private readonly ruleCondition: Exprs.Val | null,
     layer: CssCascade.CascadeLayer | null,
   ) {
     super(
@@ -133,6 +134,7 @@ class CounterStyleParserHandler extends CssCascade.PropSetParserHandler {
     super.endRule();
     if (
       !this.counterStyles.define(this.counterStyleName, this.elementStyle, {
+        condition: this.ruleCondition,
         priority: this.getBaseSpecificity(),
         layer: this.layer,
       })
@@ -4180,6 +4182,7 @@ export class BaseParserHandler extends CssCascade.CascadeParserHandler {
           name,
           this.masterHandler.counterStyles,
           delegation,
+          this.condition,
           this.layer,
         ),
     );
