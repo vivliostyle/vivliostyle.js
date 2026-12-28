@@ -25,6 +25,7 @@ import * as Counters from "./counters";
 import * as Css from "./css";
 import * as CssCascade from "./css-cascade";
 import * as CssPage from "./css-page";
+import * as CssLogicalUtil from "./css-logical-util";
 import * as CssParser from "./css-parser";
 import * as CssTokenizer from "./css-tokenizer";
 import * as CssProp from "./css-prop";
@@ -5179,6 +5180,19 @@ export class ViewFactory
         }
       }
       if (!parent) {
+        // Empty if the column is not in the document, e.g. for a table cell
+        const columnWritingMode = this.viewport.window.getComputedStyle(
+          this.viewRoot,
+        ).writingMode;
+        if (
+          columnWritingMode &&
+          CssLogicalUtil.toPhysical("block-start", columnWritingMode) !==
+            CssLogicalUtil.toPhysical("block-start", nodeContext.writingMode)
+        ) {
+          // The block-start edge of a box with another writing mode than the
+          // column is not at the break. (Issue #3035)
+          return null;
+        }
         continue;
       }
       if (parent.floatSide) {

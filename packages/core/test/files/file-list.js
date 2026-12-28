@@ -2137,6 +2137,16 @@ module.exports = [
         title: "Truncate margin at breaks (PR #186)",
       },
       {
+        file: "page_breaks/orthogonal-block-margins-vertical.html",
+        title:
+          "Margins of horizontal blocks after page breaks in a vertical document (Issue #3035)",
+      },
+      {
+        file: "page_breaks/orthogonal-block-margins-horizontal.html",
+        title:
+          "Margins of vertical blocks after page breaks in a horizontal document (Issue #3035)",
+      },
+      {
         file: "page_breaks/combine_breaks.html",
         title: "Combine forced break values (PR #188)",
       },
