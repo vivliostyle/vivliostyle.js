@@ -596,6 +596,25 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/body-background-font-relative.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0089"
+  category: Backgrounds, images, and effects
+  title: "Fixed backgrounds relative to the page box (Issue #2579)"
+  file: background-attachment-fixed.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3000 (Issue #2579)"
+  approvedViewer: https://vivliostyle-git-fix-fixed-background-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/background-attachment-fixed.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/background-attachment-fixed.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
 - id: "0091"
   category: Backgrounds, images, and effects
   title: "image-resolution with size limits (Issue #607)"
