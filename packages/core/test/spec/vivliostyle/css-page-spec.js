@@ -370,6 +370,61 @@ describe("css-page", function () {
     });
   });
 
+  describe("resolveCurrentColor (Issue #2973)", function () {
+    function resolve(properties) {
+      const style = {};
+      for (const name in properties) {
+        style[name] = new adapt_csscasc.CascadeValue(
+          adapt_cssparse.parseValue(
+            null,
+            new adapt_csstok.Tokenizer(properties[name], null),
+            "",
+          ),
+          1,
+        );
+      }
+      const result = vivliostyle_css_page.resolveCurrentColor(style);
+      return Object.fromEntries(
+        Object.entries(result).map(([name, { value }]) => [name, `${value}`]),
+      );
+    }
+
+    it("uses the color for borders and the outline without a color", function () {
+      const result = resolve({
+        color: "green",
+        "border-top-style": "solid",
+        "border-left-color": "red",
+        "border-right-color": "initial",
+      });
+      expect(result["border-top-color"]).toBe("green");
+      expect(result["border-bottom-color"]).toBe("green");
+      expect(result["border-left-color"]).toBe("red");
+      expect(result["border-right-color"]).toBe("green");
+      expect(result["outline-color"]).toBe("green");
+      expect(result["border-top-style"]).toBe("solid");
+    });
+
+    it("replaces currentcolor in all properties", function () {
+      const result = resolve({
+        color: "green",
+        "border-top-color": "currentColor",
+        "background-image": "linear-gradient(currentcolor, white)",
+      });
+      expect(result["border-top-color"]).toBe("green");
+      expect(result["background-image"]).toBe("linear-gradient(green,white)");
+    });
+
+    it("changes nothing without a color", function () {
+      for (const color of [undefined, "currentcolor", "inherit"]) {
+        const properties = { "border-top-color": "currentcolor" };
+        if (color) {
+          properties.color = color;
+        }
+        expect(resolve(properties)).toEqual(properties);
+      }
+    });
+  });
+
   describe("resolveEmInPageStyle", function () {
     function resolve(props, marginBox) {
       const toStyle = (props) =>

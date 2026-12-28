@@ -922,6 +922,58 @@ export const marginBoxesKey: string = "_marginBoxes";
  */
 export const footnoteAreaKey: string = "_footnoteArea";
 
+class CurrentColorFilter extends Css.FilterVisitor {
+  constructor(private readonly color: Css.Val) {
+    super();
+  }
+
+  override visitIdent(ident: Css.Ident): Css.Val {
+    return CssCascade.hasKeywordName(ident, "currentcolor")
+      ? this.color
+      : ident;
+  }
+}
+
+/**
+ * Replace `currentcolor`, also as the initial color of the borders and the
+ * outline, with the `color` of the page context. The elements of the page
+ * cannot have this `color`, because the content of the document would inherit
+ * it. (Issue #2973)
+ */
+export function resolveCurrentColor(
+  style: CssCascade.ElementStyle,
+): CssCascade.ElementStyle {
+  const color = style["color"];
+  if (
+    !(color instanceof CssCascade.CascadeValue) ||
+    Css.isDefaultingValue(color.value) ||
+    CssCascade.hasKeywordName(color.value, "currentcolor")
+  ) {
+    return style;
+  }
+  const filter = new CurrentColorFilter(color.value);
+  const result = { ...style };
+  for (const name in style) {
+    const value = style[name];
+    if (value instanceof CssCascade.CascadeValue) {
+      const filtered = value.value.visit(filter);
+      if (filtered !== value.value) {
+        result[name] = new CssCascade.CascadeValue(filtered, value.priority);
+      }
+    }
+  }
+  for (const name in propertiesAppliedToPartition) {
+    if (
+      name.endsWith("-color") &&
+      (!style[name] ||
+        Css.isDefaultingValue((style[name] as CssCascade.CascadeValue).value))
+    ) {
+      result[name] = new CssCascade.CascadeValue(color.value, 0);
+    }
+  }
+  return result;
+}
+
 /**
  * Represent a page master generated for `@page` rules
  * @param style Cascaded style for `@page` rules
@@ -935,6 +987,7 @@ export class PageRuleMaster extends PageMaster.PageMaster<PageRuleMasterInstance
     style: CssCascade.ElementStyle,
   ) {
     super(scope, null, pageRuleMasterPseudoName, [], parent, null, 0);
+    style = resolveCurrentColor(style);
     const pageSize = resolvePageSizeAndBleed(style as any);
     this.pageRulePartition = new PageRulePartition(
       this.scope,

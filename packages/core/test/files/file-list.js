@@ -673,6 +673,11 @@ module.exports = [
         title: "Page size from standalone math functions (PR #2182)",
       },
       {
+        file: "page-context-color.html",
+        title:
+          "color of the page context used for borders and currentcolor in @page (Issue #2973)",
+      },
+      {
         file: "math-functions-in-shorthands.html",
         title:
           "min(), max() and clamp() in shorthands and page margins (Issue #2736, #2738)",
