@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Footnotes moved to the next page without a separator (Issue #2955)</title>
+    <style>
+      @page {
+        size: 360px 220px;
+        margin: 30px 20px;
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .columns {
+        columns: 2;
+        column-gap: 20px;
+        column-fill: auto;
+      }
+      .page {
+        break-before: page;
+      }
+      table {
+        border-spacing: 0;
+      }
+      td {
+        padding: 0;
+        vertical-align: top;
+      }
+      .fn {
+        float: footnote;
+        font-size: 12px;
+        line-height: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>No separator on the pages 1 and 3</p>
+    <div class="columns">
+      <p>
+        Line 1<br />
+        Line 2<br />
+        Line 3<br />
+        Line 4<br />
+        Line 5<br />
+        Line 6<br />
+        Line 7<br />
+        Line 8<br />
+        Line 9<br />
+        Line 10<br />
+        Line 11<span class="fn">First line<br />Second line<br />Third line</span><br />
+        Line 12<br />
+        Line 13<br />
+        Line 14<br />
+        Line 15<br />
+        Line 16<br />
+        Line 17<br />
+        Line 18
+      </p>
+    </div>
+    <p class="page">The footnote is on the next page.<br />Second line</p>
+    <table>
+      <tr>
+        <td>
+          Line 1<br />
+          Line 2<br />
+          Line 3<span class="fn">First line<br />Second line<br />Third line</span><br />
+          Line 4<br />
+          Line 5<br />
+          Line 6<br />
+          Line 7<br />
+          Line 8<br />
+          Line 9<br />
+          Line 10<br />
+          Line 11<br />
+          Line 12
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
