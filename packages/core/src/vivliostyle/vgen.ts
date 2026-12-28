@@ -7706,8 +7706,17 @@ export class ViewFactory
 
   /** @override */
   isColumnFootnoteArea(): boolean {
+    const name = "float-reference";
+    const cascadeValue = CssCascade.getProp(this.getFootnoteAreaStyle(), name);
+    if (!cascadeValue) {
+      return false;
+    }
+    // Substitute var() in a copy, because the top-level @footnote is shared by
+    // the documents with the same style sheets.
+    const style: CssCascade.ElementStyle = { [name]: cascadeValue };
+    this.styler.cascade.applyVarFilter([style], null);
     return CssCascade.hasKeywordName(
-      CssCascade.getProp(this.getFootnoteAreaStyle(), "float-reference")?.value,
+      CssCascade.getProp(style, name)?.value,
       "column",
     );
   }

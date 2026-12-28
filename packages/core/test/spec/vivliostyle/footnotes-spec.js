@@ -65,8 +65,23 @@ describe("footnotes", function () {
       "float-reference": new cssCascade.CascadeValue(css.getName(value), 0),
     });
 
-    it("prefers the footnote area of the page", function () {
+    function createFactory(applyVarFilter = () => {}) {
       const factory = Object.create(vgen.ViewFactory.prototype);
+      factory.styler = { cascade: { applyVarFilter } };
+      return factory;
+    }
+
+    it("substitutes var() without changing the shared style", function () {
+      const factory = createFactory(([style]) =>
+        Object.assign(style, area("column")),
+      );
+      factory.footnoteStyle = area("var(--missing, column)");
+      expect(factory.isColumnFootnoteArea()).toBe(true);
+      expect(factory.footnoteStyle).toEqual(area("var(--missing, column)"));
+    });
+
+    it("prefers the footnote area of the page", function () {
+      const factory = createFactory();
       factory.footnoteStyle = {};
       expect(factory.isColumnFootnoteArea()).toBe(false);
 
