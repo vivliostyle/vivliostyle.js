@@ -502,7 +502,8 @@ export class TableFormattingContext
   inlineBorderSpacing: number = 0;
   rows: TableRow[] = [];
   slots: TableSlot[][] = [];
-  cellFragments: TableCellFragment[][] = [];
+  /** The cell fragments in the current page or column, by row index */
+  cellFragments: Map<number, TableCellFragment[]> = new Map();
   lastRowViewNode: Element | null = null;
   cellBreakPositions: BrokenTableCellPosition[] = [];
   repetitiveElements: RepetitiveElement.RepetitiveElements | null = null;
@@ -581,7 +582,7 @@ export class TableFormattingContext
   }
 
   finishFragment() {
-    this.cellFragments = [];
+    this.cellFragments = new Map();
   }
 
   /** Clear what was found in the layout of the entire table */
@@ -681,9 +682,9 @@ export class TableFormattingContext
     columnIndex: number,
     cellFragment: TableCellFragment,
   ) {
-    let list = this.cellFragments[rowIndex];
+    let list = this.cellFragments.get(rowIndex);
     if (!list) {
-      list = this.cellFragments[rowIndex] = [];
+      this.cellFragments.set(rowIndex, (list = []));
     }
     list[columnIndex] = cellFragment;
   }
@@ -734,50 +735,33 @@ export class TableFormattingContext
   }
 
   getCellFragmentOfCell(cell: TableCell): TableCellFragment {
-    return (
-      this.cellFragments[cell.rowIndex] &&
-      this.cellFragments[cell.rowIndex][cell.columnIndex]
-    );
+    return this.cellFragments.get(cell.rowIndex)?.[cell.columnIndex];
   }
 
   /**
-   * @return position
+   * @return the cell fragments that start in the first rows of the table, with
+   *     the row indices, in the order of the rows
    */
-  findCellFromColumn(
-    column: Layout.Column | null,
-  ): { rowIndex: number; columnIndex: number } | null {
-    if (!column) {
-      return null;
-    }
-    let tableCell: TableCell | null = null;
-    let row = 0;
-    let col = 0;
-    loop: for (row = 0; row < this.cellFragments.length; row++) {
-      if (!this.cellFragments[row]) {
-        continue;
-      }
-      for (col = 0; col < this.cellFragments[row].length; col++) {
-        if (!this.cellFragments[row][col]) {
-          continue;
-        }
-        if (column === this.cellFragments[row][col].pseudoColumn.getColumn()) {
-          tableCell = this.rows[row].cells[col];
-          break loop;
-        }
+  getCellFragmentsOfRows(rowCount: number): [number, TableCellFragment[]][] {
+    return [...this.cellFragments]
+      .filter(([rowIndex]) => rowIndex < rowCount)
+      .sort(([a], [b]) => a - b);
+  }
+
+  /**
+   * @return the index of the row where the cell laid out in the column starts
+   */
+  findRowIndexOfColumn(column: Layout.Column | null): number | undefined {
+    for (const [rowIndex, cellFragments] of this.cellFragments) {
+      if (
+        cellFragments.some(
+          (cellFragment) => cellFragment.pseudoColumn.getColumn() === column,
+        )
+      ) {
+        return rowIndex;
       }
     }
-    if (!tableCell) {
-      return null;
-    }
-    for (; row < this.slots.length; row++) {
-      for (; col < this.slots[row].length; col++) {
-        const slot = this.slots[row][col];
-        if (slot.cell === tableCell) {
-          return { rowIndex: slot.rowIndex, columnIndex: slot.columnIndex };
-        }
-      }
-    }
-    return null;
+    return undefined;
   }
 
   /**
@@ -788,7 +772,9 @@ export class TableFormattingContext
     rowCount = this.rows.length,
   ): RepetitiveElement.ElementsOffset[] {
     const cells: ElementsOffsetOfTableRows["cells"][number][] = [];
-    this.cellFragments.slice(0, rowCount).forEach((cellFragments, startRow) => {
+    for (const [startRow, cellFragments] of this.getCellFragmentsOfRows(
+      rowCount,
+    )) {
       cellFragments.forEach((cellFragment, index) => {
         const { rowSpan } = this.rows[startRow].cells[index];
         const endRow = Math.min(startRow + rowSpan, this.rows.length);
@@ -802,7 +788,7 @@ export class TableFormattingContext
           cells.push({ elements, startRow, endRow });
         }
       });
-    });
+    }
     return [new ElementsOffsetOfTableRows(cells)];
   }
 
@@ -1728,6 +1714,13 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
     if (this.inHeader || this.inFooter) {
       return Task.newResult(true);
     }
+    if (this.column.pageFloatLayoutContext.isInvalidated()) {
+      // Do not lay out the rest of the table if the page is going to be laid
+      // out again for a page float or footnote in the rows before. (Issue #3048)
+      this.resetColumn();
+      state.break = true;
+      return Task.newResult(true);
+    }
     const nodeContext = state.nodeContext;
     const formattingContext = this.formattingContext;
     if (this.currentRowIndex < 0) {
@@ -2174,11 +2167,13 @@ function isSameSourceNode(
   if (!node || (shadowOwner ?? null) !== (shadowContext?.owner ?? null)) {
     return false;
   }
+  if (node === sourceNode || !shadowContext) {
+    return node === sourceNode;
+  }
   const pseudoName = PseudoElement.getPseudoName(node as Element);
   return (
-    node === sourceNode ||
-    (!!pseudoName &&
-      pseudoName === PseudoElement.getPseudoName(sourceNode as Element))
+    !!pseudoName &&
+    pseudoName === PseudoElement.getPseudoName(sourceNode as Element)
   );
 }
 
@@ -3593,7 +3588,6 @@ export class TableRowLayoutConstraint
       breakRowIndex = formattingContext.findRowIndex(nodeContext);
       rowIndex = breakRowIndex + 1;
     }
-    rowIndex = Math.min(formattingContext.cellFragments.length, rowIndex);
     // The cells in the rows before the row at the break, except those that
     // span to it, are complete in the fragment: their break positions are at
     // their ends. Finding breaks inside them by the positions of their lines
@@ -3623,14 +3617,10 @@ export class TableRowLayoutConstraint
       fragment: TableCellFragment;
       breakPosition: Vtree.NodeContext | null;
     }[] = [];
-    for (let i = 0; i < rowIndex; i++) {
-      if (!formattingContext.cellFragments[i]) {
-        continue;
-      }
-      formattingContext.cellFragments[i].forEach((cellFragment) => {
-        if (!cellFragment) {
-          return;
-        }
+    for (const [i, fragments] of formattingContext.getCellFragmentsOfRows(
+      rowIndex,
+    )) {
+      fragments.forEach((cellFragment) => {
         const complete =
           breakAfterTable ||
           (i < breakRowIndex && !cellFragmentsAtBreak?.has(cellFragment));
@@ -3652,12 +3642,9 @@ export class TableRowLayoutConstraint
     const formattingContext = getTableFormattingContext(
       this.nodeContext.formattingContext,
     );
-    const position = formattingContext.findCellFromColumn(column);
-    if (position) {
-      return formattingContext.collectElementsOffsetOfRows(position.rowIndex);
-    } else {
-      return formattingContext.collectElementsOffsetOfRows();
-    }
+    return formattingContext.collectElementsOffsetOfRows(
+      formattingContext.findRowIndexOfColumn(column),
+    );
   }
 
   override equalsTo(constraint: Layout.FragmentLayoutConstraint): boolean {
