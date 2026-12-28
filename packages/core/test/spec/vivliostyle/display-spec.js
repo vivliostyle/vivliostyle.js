@@ -193,6 +193,27 @@ describe("display", function () {
     });
   });
 
+  describe("blockify", function () {
+    for (const [text, expected] of [
+      ["inline", "block"],
+      ["inline-flex", "flex"],
+      ["list-item", "list-item"],
+      ["inline flex", "flex"],
+      ["inline flow-root", "block"],
+      ["inline list-item", "list-item"],
+      ["block flex", "block flex"],
+      ["flow-root list-item", "flow-root list-item"],
+    ]) {
+      it(`blockifies "${text}" to "${expected}"`, function () {
+        expect(Display.blockify(parseDisplay(text)).toString()).toBe(expected);
+      });
+    }
+
+    it("gives block for no display", function () {
+      expect(Display.blockify(null).toString()).toBe("block");
+    });
+  });
+
   describe("isBlockLevel", function () {
     for (const text of [
       "block flow",

@@ -1716,6 +1716,56 @@ describe("vgen", function () {
     }
   });
 
+  describe("getFlexBreaks (Issue #2442)", function () {
+    function getFlexBreaks(style, childStyle = {}) {
+      const element = document.createElement("div");
+      element.innerHTML = " <p></p> ";
+      const toValues = (style) =>
+        Object.fromEntries(
+          Object.entries(style).map(([name, value]) => [
+            name,
+            Css.getName(value),
+          ]),
+        );
+      return Vgen.ViewFactory.prototype.getFlexBreaks.call(
+        null,
+        { parent: null },
+        element,
+        {
+          getStyle: () =>
+            Object.fromEntries(
+              Object.entries(toValues(childStyle)).map(([name, value]) => [
+                name,
+                { value },
+              ]),
+            ),
+        },
+        toValues(style),
+      );
+    }
+
+    it("finds where the container can be broken", function () {
+      const column = { "flex-direction": "column" };
+      expect(getFlexBreaks(column)).toBe("items");
+      expect(getFlexBreaks({ ...column, "flex-wrap": "initial" })).toBe(
+        "items",
+      );
+      expect(getFlexBreaks({ "flex-wrap": "wrap" })).toBe("lines");
+      expect(
+        getFlexBreaks({ "flex-direction": "unset", "flex-wrap": "WRAP" }),
+      ).toBe("lines");
+    });
+
+    it("keeps other containers whole", function () {
+      const column = { "flex-direction": "column" };
+      expect(getFlexBreaks({})).toBe(null);
+      expect(getFlexBreaks({ "flex-direction": "inherit" })).toBe(null);
+      expect(getFlexBreaks({ ...column, "flex-wrap": "wrap" })).toBe(null);
+      expect(getFlexBreaks(column, { display: "contents" })).toBe(null);
+      expect(getFlexBreaks(column, { order: "1" })).toBe(null);
+    });
+  });
+
   describe("inheritFromSourceParent", function () {
     function inherit(
       fontSize,

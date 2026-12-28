@@ -661,7 +661,7 @@ Page and column breaks in flex containers. See [Issue #594](https://github.com/v
 
 - `flex-direction: column` with `flex-wrap: nowrap`: breaks are possible between and inside the items, as in block containers.
 - `flex-direction: row | row-reverse` with `flex-wrap: wrap`: breaks are possible only between the lines. A forced break before or after an item in the middle of a line is made before or after the line.
-- Limitations: The other flex containers, and those with a specified block size (e.g. `height`), items with `order`, or text directly in a wrapping row, are not divided. In browsers that do not divide flex containers (currently Safari), a container that does not fit on the rest of the page starts on the next page.
+- Limitations: The other flex containers, and those with a specified block size (e.g. `height`), items with `order`, `display: contents` children, or text directly in a wrapping row, are not divided. In browsers that do not divide flex containers (currently Safari), a container that does not fit on the rest of the page starts on the next page.
 
 ### [CSS Transforms 1](https://www.w3.org/TR/css-transforms-1/)
 

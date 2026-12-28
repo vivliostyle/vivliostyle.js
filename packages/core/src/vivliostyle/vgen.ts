@@ -1543,8 +1543,13 @@ export class ViewFactory
     styler: CssStyler.AbstractStyler,
     computedStyle: { [key: string]: Css.Val },
   ): Vtree.NodeContext["flexBreaks"] {
-    const direction = String(computedStyle["flex-direction"] ?? "row");
-    const wrap = String(computedStyle["flex-wrap"] ?? "nowrap");
+    // `inherit` is not resolved, so that the container is kept whole.
+    const getKeyword = (name: string, initial: string) => {
+      const value = String(computedStyle[name] ?? initial).toLowerCase();
+      return /^(initial|unset)$/.test(value) ? initial : value;
+    };
+    const direction = getKeyword("flex-direction", "row");
+    const wrap = getKeyword("flex-wrap", "nowrap");
     const isColumn = direction === "column" && wrap === "nowrap";
     if (
       !(isColumn || (/^row(-reverse)?$/.test(direction) && wrap === "wrap")) ||
@@ -1557,7 +1562,7 @@ export class ViewFactory
           return !isColumn && !Vtree.canIgnore(child);
         }
         const { order, display } = styler.getStyle(child as Element, false);
-        return order || (!isColumn && String(display?.value) === "contents");
+        return order || String(display?.value) === "contents";
       })
     ) {
       return null;
