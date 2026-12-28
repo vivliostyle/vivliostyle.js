@@ -240,14 +240,16 @@ function firstContentChild(
 }
 
 /**
- * Whether the table or row group has table cells without a table row and nothing
- * outside the anonymous row that they need. (Other rows are not supported.)
+ * The template for the anonymous boxes that the table or row group needs, or
+ * null: a row if it has table cells without a table row, or a row and a cell if
+ * it has only other content. This is not supported if there is also something
+ * outside the anonymous row, e.g. other rows.
  */
-function needsAnonymousTableRow(
+function getAnonymousTableTemplate(
   element: Element,
   style: CssCascade.ElementStyle,
   styler: CssStyler.AbstractStyler,
-): boolean {
+): "table-row" | "table-row-and-cell" | null {
   const getDisplay = (style: CssCascade.ElementStyle): string => {
     const value = (name: string) => CssCascade.getProp(style, name)?.value;
     return `${
@@ -277,11 +279,21 @@ function needsAnonymousTableRow(
     );
     if (isOutsideRow(display)) {
       // Usually at the first child, so not all rows of a table are looked at.
-      return false;
+      return null;
     }
     hasCell ||= display === "table-cell";
   }
-  return hasCell;
+  if (hasCell) {
+    return "table-row";
+  }
+  return element.namespaceURI !== Base.NS.SVG &&
+    element.namespaceURI !== Base.NS.MATHML &&
+    !REPLACED_ELEMENTS.has(element.localName) &&
+    element.localName !== "fieldset" && // The legend must be its child.
+    !PseudoElement.getPseudoName(element) &&
+    firstContentChild(element, styler)
+    ? "table-row-and-cell"
+    : null;
 }
 
 // The elements whose content is not rendered as their children
@@ -1864,9 +1876,8 @@ export class ViewFactory
         const template =
           display === Css.ident.table_cell
             ? "table-cell"
-            : /^table(-row-group)?$/.test(`${display}`) &&
-                needsAnonymousTableRow(element, cascStyle, styler)
-              ? "table-row"
+            : /^table(-row-group)?$/.test(`${display}`)
+              ? getAnonymousTableTemplate(element, cascStyle, styler)
               : null;
         if (template) {
           cont2 = this.createRefShadow(

@@ -2152,11 +2152,11 @@ describe("vgen", function () {
       childDisplays,
       pseudos = {},
       pseudoContent = new Css.Str("text"),
+      element = document.createElement("div"),
     ) {
       const toStyle = (value) => ({
         display: new CssCascade.CascadeValue(Css.getName(value), 0),
       });
-      const element = document.createElement("div");
       const styles = new Map();
       childDisplays.forEach((childDisplay) => {
         const child = element.appendChild(document.createElement("div"));
@@ -2220,13 +2220,46 @@ describe("vgen", function () {
       ).toBe("table-row");
     });
 
-    it("does not if there is content that is not in a row, or no cell", async function () {
+    it("puts the content of a table or row group without cells in a cell (Issue #373)", async function () {
+      for (const display of ["table", "table-row-group"]) {
+        for (const children of [["block"], ["none", "inline", "block"]]) {
+          expect(await getTemplate(display, children)).toBe(
+            "table-row-and-cell",
+          );
+        }
+      }
+      expect(await getTemplate("table", ["block"], { before: "inline" })).toBe(
+        "table-row-and-cell",
+      );
+      const getTemplateOf = (html) => {
+        const parent = document.createElement("div");
+        parent.innerHTML = html;
+        return getTemplate("table", [], {}, undefined, parent.firstChild);
+      };
+      expect(await getTemplateOf("<div> text</div>")).toBe(
+        "table-row-and-cell",
+      );
+      for (const html of [
+        "<div> <!-- comment --></div>",
+        "<button>text</button>",
+        "<fieldset>text</fieldset>",
+        "<svg>text</svg>",
+        "<math>text</math>",
+      ]) {
+        expect(await getTemplateOf(html))
+          .withContext(html)
+          .toBe(null);
+      }
+    });
+
+    it("does not if there is content that is not in a row, or no content", async function () {
       for (const [display, children, pseudos] of [
         ["table", ["table-cell", "table-row"]],
         ["table", ["table-caption", "table-cell"]],
         ["table", ["table-cell", "contents"]],
         ["table", ["table-cell"], { before: "table-caption" }],
-        ["table", ["block"]],
+        ["table", ["block", "table-row"]],
+        ["table", ["none"]],
         ["table-row", ["table-cell"]],
       ]) {
         expect(await getTemplate(display, children, pseudos)).toBe(null);
