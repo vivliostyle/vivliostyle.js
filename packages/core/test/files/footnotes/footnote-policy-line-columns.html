@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>footnote-policy: line in columns</title>
+    <style>
+      @page {
+        size: 360px 200px;
+        margin: 20px;
+      }
+      body {
+        columns: 2;
+        column-fill: auto;
+        column-gap: 20px;
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .page {
+        break-before: page;
+      }
+      table {
+        border-spacing: 0;
+      }
+      td {
+        padding: 0 10px 0 0;
+        vertical-align: top;
+      }
+      .fn {
+        float: footnote;
+        footnote-policy: line;
+        font-size: 12px;
+        line-height: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The call is in the second column. The page before has no footnote area. -->
+    <p>
+      A1<br />A2<br />A3<br />A4<br />A5<br />A6<br />A7<br />A8<br />A9<br />A10<br />A11<br />A12<br />A13<br />Call
+      1<span class="fn">Note 1<br />on the page<br />of Call 1</span
+      ><br />A15<br />A16<br />A17
+    </p>
+    <!-- The call is in the first column, too low for the footnote. -->
+    <p class="page">
+      B1<br />B2<br />B3<br />B4<br />B5<br />B6<br />Call 2<span class="fn"
+        >Note 2<br />on the page<br />of Call 2</span
+      ><br />B8<br />B9<br />B10<br />B11<br />B12<br />B13<br />B14<br />B15<br />B16<br />B17
+    </p>
+    <table class="page">
+      <tr>
+        <td>
+          C1<br />C2<br />C3<br />C4<br />C5<br />C6<br />Call 3<span class="fn"
+            >Note 3<br />on the page<br />of Call 3</span
+          ><br />C8<br />C9<br />C10<br />C11<br />C12<br />C13<br />C14<br />C15<br />C16<br />C17
+        </td>
+        <td>Cell</td>
+      </tr>
+    </table>
+  </body>
+</html>

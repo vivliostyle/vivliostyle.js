@@ -319,6 +319,7 @@ export class LineFootnotePolicyLayoutConstraint
 {
   private readonly anchorEdge: number;
   private readonly anchorInlineRange: [start: number, end: number] | null;
+  released = false;
 
   constructor(
     public readonly footnote: Footnote,
@@ -340,7 +341,21 @@ export class LineFootnotePolicyLayoutConstraint
     );
   }
 
+  /**
+   * Leave the line of the call on this page, and lay the page out again. The
+   * footnote stays forbidden on it.
+   */
+  release(): void {
+    this.released = true;
+    this.pageFloatLayoutContext
+      ?.getPageFloatLayoutContext(this.footnote.floatReference)
+      .invalidate();
+  }
+
   allowLayout(nodeContext: VtreeType.NodeContext): boolean {
+    if (this.released) {
+      return true;
+    }
     // Convert the before position of the call: a call in pseudo-element
     // content is registered by its host's position, which toNodePosition()
     // only substitutes for the before position. (Issue #747)

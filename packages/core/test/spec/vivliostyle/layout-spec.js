@@ -1828,19 +1828,67 @@ describe("layout", function () {
       };
     }
 
-    it("has no area on the page after a retry with a smaller size", async function () {
-      const { result, setFloatAreaDimensions } = await layOutFootnote(
-        adapt_css.ident.auto,
-      );
-      expect(result.pageFloatFragment).toBe(null);
-      expect(setFloatAreaDimensions).not.toHaveBeenCalled();
-    });
+    for (const policy of ["auto", "line"]) {
+      it(`has no area on the page after a retry with a smaller size with \`footnote-policy: ${policy}\``, async function () {
+        const { result, setFloatAreaDimensions } = await layOutFootnote(
+          adapt_css.ident[policy],
+        );
+        expect(result.pageFloatFragment).toBe(null);
+        expect(setFloatAreaDimensions).not.toHaveBeenCalled();
+      });
+    }
+  });
 
-    it("keeps its area with `footnote-policy: line`", async function () {
-      const { setFloatAreaDimensions } = await layOutFootnote(
-        adapt_css.ident.line,
+  describe("Column#doFinishBreak", function () {
+    it("leaves the line of a footnote call on the page if nothing comes before it (Issue #2957)", async function () {
+      const nodePosition = {};
+      const nodeContext = {
+        viewNode: null,
+        toNodePosition: () => nodePosition,
+      };
+      const invalidate = jasmine.createSpy("invalidate");
+      const createConstraint = () =>
+        new Footnotes.LineFootnotePolicyLayoutConstraint(
+          { floatReference: "page", nodePosition },
+          null,
+          false,
+          { getPageFloatLayoutContext: () => ({ invalidate }) },
+        );
+      const constraints = [createConstraint(), createConstraint()];
+      const column = Object.assign(
+        Object.create(adapt_layout.Column.prototype),
+        {
+          pageFloatLayoutContext: { isInvalidated: () => false },
+          layoutConstraint: new adapt_layout.AllLayoutConstraint(constraints),
+          forceNonfitting: true,
+          finishBreak: () => Task.newResult(true),
+        },
       );
-      expect(setFloatAreaDimensions).toHaveBeenCalledTimes(1);
+      const finishBreak = () =>
+        new Promise((resolve) => {
+          Task.start(() =>
+            column
+              .doFinishBreak(null, nodeContext, nodeContext, 0)
+              .thenAsync((result) => {
+                resolve(result);
+                return Task.newResult(true);
+              }),
+          );
+        });
+
+      // The page is laid out again without the first constraint.
+      expect(await finishBreak()).toBe(null);
+      expect(invalidate).toHaveBeenCalledTimes(1);
+      expect(constraints.map((c) => c.released)).toEqual([true, false]);
+      expect(constraints.map((c) => c.allowLayout(nodeContext))).toEqual([
+        true,
+        false,
+      ]);
+
+      // Not needed if the column can be left empty
+      column.forceNonfitting = false;
+      expect(await finishBreak()).toBe(nodeContext);
+      expect(invalidate).toHaveBeenCalledTimes(1);
     });
   });
 
