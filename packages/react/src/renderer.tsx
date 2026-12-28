@@ -83,6 +83,9 @@ export const Renderer = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<CoreViewer | undefined>(undefined);
   const stateRef = React.useRef<VolatileState | undefined>(undefined);
+  const pageRef = useRef(page);
+  pageRef.current = page;
+  const loadingRef = useRef(false);
   // Use a key to force re-creation of the container element on re-mount (e.g., in StrictMode)
   const [containerKey, setContainerKey] = React.useState(0);
 
@@ -98,8 +101,14 @@ export const Renderer = ({
     instanceRef.current!.setOptions(viewerOptions);
   }
 
+  function navigateToPage() {
+    const epage = epageFromPageNumber(pageRef.current);
+    instanceRef.current?.navigateToPage(Navigation.EPAGE, epage);
+  }
+
   function loadSource() {
     const instance = instanceRef.current!;
+    loadingRef.current = true;
     const documentOptions = {
       ...(userStyleSheet
         ? {
@@ -157,6 +166,14 @@ export const Renderer = ({
 
     function handleReadyStateChange() {
       const { readyState } = instanceRef.current!;
+      if (loadingRef.current && readyState !== ReadyState.LOADING) {
+        // The viewer ignores the navigation until the document is loaded.
+        // (Issue #687)
+        loadingRef.current = false;
+        if (stateRef.current?.epage !== epageFromPageNumber(pageRef.current)) {
+          navigateToPage();
+        }
+      }
       onReadyStateChange?.(readyState);
     }
 
@@ -169,7 +186,8 @@ export const Renderer = ({
       const currentState = {
         docTitle,
         epageCount,
-        epage: epage as number,
+        // Omitted if the page is still the same
+        epage: epage ?? stateRef.current?.epage ?? 0,
         metadata,
       };
       stateRef.current = currentState;
@@ -251,8 +269,7 @@ export const Renderer = ({
 
   // sync location
   useEffect(() => {
-    const epage = epageFromPageNumber(page);
-    instanceRef.current?.navigateToPage(Navigation.EPAGE, epage);
+    navigateToPage();
   }, [page]);
 
   const container = (
