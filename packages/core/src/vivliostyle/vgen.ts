@@ -3903,6 +3903,18 @@ export class ViewFactory
         !Css.isDefaultingValue(columnSpan)
           ? columnSpan
           : null;
+      if (
+        nodeContext.columnSpan &&
+        CssCascade.hasKeywordName(nodeContext.columnSpan, "all")
+      ) {
+        // The browser would span the multi-column box that is only used to
+        // find the page and column breaks. The box still contains the margins
+        // and floats of its children, as with `column-span: all`.
+        delete computedStyle["column-span"];
+        if (Display.normalizeDisplay(computedStyle["display"]) === "block") {
+          computedStyle["display"] = Css.ident.flow_root;
+        }
+      }
       if (!nodeContext.inline) {
         const breakAfter = computedStyle["break-after"];
         if (

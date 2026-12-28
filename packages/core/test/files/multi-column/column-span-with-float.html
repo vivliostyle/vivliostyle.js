@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Floats after an element with column-span: all (Issue #3017)</title>
+    <style>
+      @page {
+        size: 380px 340px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 13px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      .title {
+        column-span: all;
+        break-before: page;
+        margin-bottom: 10px;
+        background: #cfc;
+      }
+      .title h2 {
+        margin: 10px 0;
+        font-size: 16px;
+      }
+      .float {
+        float: left;
+        width: 90px;
+        height: 60px;
+        margin-right: 10px;
+        background: #ccf;
+      }
+      .float.right {
+        float: right;
+        margin: 0 0 0 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="title">
+      <h2>The green box takes the whole width of the page</h2>
+    </div>
+    <div class="float"></div>
+    <p>
+      The blue box is below the green box, at the left side, and this text is
+      beside it. The green box contains the margins of the heading. One two
+      three four five six seven eight nine ten.
+    </p>
+    <div class="title">
+      <h2>The same on the second page, with a box at the right side</h2>
+    </div>
+    <div class="float right"></div>
+    <p>
+      The blue box is below the green box, at the right side, and this text is
+      beside it. One two three four five six seven eight nine ten eleven twelve
+      thirteen fourteen fifteen.
+    </p>
+  </body>
+</html>
