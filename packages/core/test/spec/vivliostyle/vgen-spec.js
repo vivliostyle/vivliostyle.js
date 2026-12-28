@@ -2228,9 +2228,11 @@ describe("vgen", function () {
           );
         }
       }
-      expect(await getTemplate("table", ["block"], { before: "inline" })).toBe(
-        "table-row-and-cell",
-      );
+      for (const children of [["block"], []]) {
+        expect(await getTemplate("table", children, { before: "inline" })).toBe(
+          "table-row-and-cell",
+        );
+      }
       const getTemplateOf = (html) => {
         const parent = document.createElement("div");
         parent.innerHTML = html;
@@ -2260,6 +2262,7 @@ describe("vgen", function () {
         ["table", ["table-cell"], { before: "table-caption" }],
         ["table", ["block", "table-row"]],
         ["table", ["none"]],
+        ["table", [], { before: "none" }],
         ["table-row", ["table-cell"]],
       ]) {
         expect(await getTemplate(display, children, pseudos)).toBe(null);

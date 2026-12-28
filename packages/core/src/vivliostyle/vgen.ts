@@ -291,7 +291,8 @@ function getAnonymousTableTemplate(
     !REPLACED_ELEMENTS.has(element.localName) &&
     element.localName !== "fieldset" && // The legend must be its child.
     !PseudoElement.getPseudoName(element) &&
-    firstContentChild(element, styler)
+    (pseudoStyles.some((style) => getDisplay(style) !== "none") ||
+      firstContentChild(element, styler))
     ? "table-row-and-cell"
     : null;
 }
