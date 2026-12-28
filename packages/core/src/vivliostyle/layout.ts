@@ -4556,7 +4556,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               overflown = this.isOverflown(
                 edge + this.getBoxDir() * offsets.minimum,
               );
-              if (
+              if (overflown && this.takeOutEmptyBlockAtEnd(checkPoints[0])) {
+                overflown = false;
+                edge = this.footnoteEdge;
+              } else if (
                 this.isOverflown(edge + this.getBoxDir() * offsets.current) &&
                 !this.nodeContextOverflowingDueToRepetitiveElements
               ) {
@@ -4609,6 +4612,62 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       },
     );
     return frame.result();
+  }
+
+  /**
+   * An empty block at the end of the document is past the end of the page if
+   * the margin before it does not fit on the page. Take it out of the flow, so
+   * that it does not add a blank page. (Issue #2976)
+   * @return true if the block is taken out of the flow
+   */
+  private takeOutEmptyBlockAtEnd(nodeContext: Vtree.NodeContext): boolean {
+    const isIgnored = (node: Node, { whitespace }: Vtree.NodeContext) =>
+      (node as Element).localName === "script" ||
+      VtreeImpl.canIgnore(node, whitespace);
+    const isEmptyBlock = (
+      nc: Vtree.NodeContext | null,
+      emptyChild: Node | null = null,
+    ) => {
+      if (
+        !nc?.parent ||
+        nc.inline ||
+        nc.shadowContext ||
+        nc.nodeShadow ||
+        ![...nc.sourceNode.childNodes].every(
+          (node) => node === emptyChild || isIgnored(node, nc),
+        )
+      ) {
+        return false;
+      }
+      const rect = LayoutHelper.getElementClientRectAdjusted(
+        this.clientLayout,
+        nc.viewNode as Element,
+        this.writingMode,
+      );
+      return this.getBeforeEdge(rect) === this.getAfterEdge(rect);
+    };
+    if (this.pseudoParent || !isEmptyBlock(nodeContext)) {
+      return false;
+    }
+    for (let nc = nodeContext; nc.parent; nc = nc.parent) {
+      // `shadowSibling` is the content after the element, such as `::after`
+      if (nc.shadowSibling) {
+        return false;
+      }
+      let node = nc.sourceNode.nextSibling;
+      while (node && isIgnored(node, nc.parent)) {
+        node = node.nextSibling;
+      }
+      if (node) {
+        return false;
+      }
+    }
+    let emptyBlock = nodeContext;
+    while (isEmptyBlock(emptyBlock.parent, emptyBlock.sourceNode)) {
+      emptyBlock = emptyBlock.parent;
+    }
+    Base.setCSSProperty(emptyBlock.viewNode as Element, "position", "absolute");
+    return true;
   }
 
   /**

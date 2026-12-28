@@ -1419,6 +1419,11 @@ module.exports = [
           ":blank on a page re-rendered for target-counter() (Issue #2300)",
       },
       {
+        file: "blank-page/empty-block-at-end.html",
+        title:
+          "No blank page for empty blocks after a margin at the page end (Issue #2976)",
+      },
+      {
         file: "blank-page/empty-element-before-tall-content.html",
         title:
           "Empty element before content taller than the page (Issue #1495)",
