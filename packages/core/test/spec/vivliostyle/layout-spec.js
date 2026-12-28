@@ -986,7 +986,7 @@ describe("layout", function () {
     });
   });
 
-  describe("Column#isBreakInFloatRow", function () {
+  describe("Column#isBreakInRow", function () {
     let root;
 
     beforeEach(function () {
@@ -1025,7 +1025,7 @@ describe("layout", function () {
         floatsBeforeBreakPositions: new Map([[breakPosition, [float1]]]),
       });
       setUp?.(column, float2);
-      const result = column.isBreakInFloatRow(breakPosition);
+      const result = column.isBreakInRow(breakPosition);
       expect(root.children.length).toBe(2);
       return result;
     }
@@ -1076,6 +1076,140 @@ describe("layout", function () {
       };
       expect(isInRow(float, float, { setUp })).toBe(false);
       expect(isInRow(float, "display: block")).toBe(false);
+    });
+  });
+
+  describe("Column in flex containers (Issue #594)", function () {
+    let root;
+
+    beforeEach(function () {
+      root = document.createElement("div");
+      document.body.appendChild(root);
+    });
+
+    afterEach(function () {
+      root.remove();
+    });
+
+    function createColumn(writingMode) {
+      const vertical = writingMode !== "horizontal-tb";
+      return Object.assign(Object.create(adapt_layout.Column.prototype), {
+        vertical,
+        writingMode,
+        clientLayout: {
+          getElementClientRect: (element) => element.getBoundingClientRect(),
+          getElementComputedStyle: (element) =>
+            window.getComputedStyle(element),
+          adjustLengthValue: (value) => value,
+        },
+        getBoxDir: () => (vertical ? -1 : 1),
+        floatsBeforeBreakPositions: new Map(),
+      });
+    }
+
+    // The items that are in the line of the item before them
+    function getItemsInLines(style, writingMode = "horizontal-tb") {
+      root.style.cssText = `position: absolute; display: flex; flex-wrap: wrap; inline-size: 100px; writing-mode: ${writingMode}; ${style}`;
+      root.innerHTML =
+        '<i style="inline-size: 20px"></i><i style="inline-size: 60px"></i>' +
+        '<b style="position: absolute; inline-size: 5px"></b>' +
+        '<i style="inline-size: 90px"></i><i style="inline-size: 30px"></i>' +
+        '<i style="inline-size: 30px; margin-inline-start: -10px"></i>';
+      const column = createColumn(writingMode);
+      const items = [...root.querySelectorAll("i")];
+      items.forEach((item, i) => {
+        item.style.blockSize = `${10 + i}px`;
+      });
+      const isInRow = (item, after) =>
+        column.isBreakInRow({
+          position: { viewNode: item, after, parent: { flexBreaks: "lines" } },
+        });
+      const result = items.map((item) => isInRow(item, false));
+      expect(items.map((item) => isInRow(item, true))).toEqual([
+        ...result.slice(1),
+        false,
+      ]);
+      return result;
+    }
+
+    it("limits the minimum block size to the column", function () {
+      const getBlockSize = (writingMode, style) => {
+        root.style.cssText = `position: absolute; top: 0; left: 0; width: 200px; height: 200px; writing-mode: ${writingMode}`;
+        root.innerHTML = `<div style="padding: 10px; ${style}"></div>`;
+        const column = createColumn(writingMode);
+        column.footnoteEdge = column.vertical ? 50 : 150;
+        column.limitMinBlockSize(root.firstChild);
+        const rect = root.firstChild.getBoundingClientRect();
+        return column.vertical ? rect.width : rect.height;
+      };
+      for (const writingMode of ["horizontal-tb", "vertical-rl"]) {
+        expect(getBlockSize(writingMode, "")).toBe(20);
+        expect(getBlockSize(writingMode, "min-block-size: 130px")).toBe(150);
+        expect(getBlockSize(writingMode, "min-block-size: 140px")).toBe(150);
+        expect(
+          getBlockSize(
+            writingMode,
+            "min-block-size: 300px; box-sizing: border-box",
+          ),
+        ).toBe(150);
+      }
+    });
+
+    it("finds the items in the same line", function () {
+      const expected = [false, true, false, false, true];
+      for (const style of [
+        "",
+        "align-items: flex-end",
+        "justify-content: center; gap: 5px",
+        "justify-content: space-between; gap: 10px",
+        "flex-direction: row-reverse; gap: 10px",
+        "direction: rtl; gap: 10px",
+        "direction: rtl; flex-direction: row-reverse; gap: 10px",
+      ]) {
+        expect(getItemsInLines(style)).withContext(style).toEqual(expected);
+        for (const mode of ["vertical-rl", "sideways-lr"]) {
+          if (CSS.supports("writing-mode", mode)) {
+            expect(getItemsInLines(style, mode))
+              .withContext(`${mode}; ${style}`)
+              .toEqual(expected);
+          }
+        }
+      }
+    });
+
+    it("finds the lines of items with large margins", function () {
+      root.style.cssText =
+        "position: absolute; display: flex; flex-wrap: wrap; inline-size: 100px";
+      root.innerHTML =
+        '<i style="width: 20px; height: 9px; margin-right: 80px"></i>' +
+        '<i style="width: 20px; height: 9px; margin-left: 80px"></i>';
+      const column = createColumn("horizontal-tb");
+      expect(column.isInFlexLine(root.lastChild, false)).toBe(false);
+      root.style.inlineSize = "200px";
+      expect(column.isInFlexLine(root.lastChild, false)).toBe(true);
+    });
+
+    it("restores as much of the margin of an item as fits", function () {
+      const getMargin = (footnoteEdge) => {
+        root.style.cssText =
+          "position: absolute; top: 0; display: flex; flex-direction: column";
+        root.innerHTML =
+          '<div data-viv-margin-discard="block-start block-end" style="height: 50px; margin-bottom: 20px"></div>';
+        const item = root.firstChild;
+        const column = createColumn("horizontal-tb");
+        column.footnoteEdge = footnoteEdge;
+        column.restoreEndMargin(item);
+        expect(item.getAttribute("data-viv-margin-discard")).toBe(
+          "block-start",
+        );
+        return window.getComputedStyle(item).marginBottom;
+      };
+      expect(getMargin(100)).toBe("20px");
+      expect(getMargin(70)).toBe("20px");
+      expect(getMargin(65)).toBe("15px");
+      expect(getMargin(50)).toBe("0px");
+      // It is moved to the next column anyway.
+      expect(getMargin(40)).toBe("20px");
     });
   });
 
@@ -1331,7 +1465,7 @@ describe("layout", function () {
       };
       spyOn(column, "calculateClonedPaddingBorder").and.returnValue(0);
       spyOn(column, "getEdgeBetweenCssFloats").and.returnValue(NaN);
-      spyOn(column, "isBreakInFloatRow").and.returnValue(false);
+      spyOn(column, "isBreakInRow").and.returnValue(false);
       spyOn(column, "collectElementsOffset").and.returnValue([]);
       spyOn(column, "isOverflown").and.callFake((edge) => edge > 200);
       const position = {

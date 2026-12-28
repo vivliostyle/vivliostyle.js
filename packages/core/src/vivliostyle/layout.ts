@@ -581,6 +581,21 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   private repetitiveElementsBlockSizeReduction: number = 0;
   lastLineStride: number = 0;
   breakAtTheEdgeBeforeFloat: string | null = null;
+  /**
+   * The node before which a break before the current line of a flex container
+   * is, or null if the line is at the start of the column.
+   */
+  private flexLineStart: Vtree.RenderedNodeContext | null = null;
+  /**
+   * The edge before the current item of a flex container, if it seems to be in
+   * the same line as the item before it. That is not known before its content
+   * is laid out.
+   */
+  private flexItemEdge: {
+    nodeContext: Vtree.RenderedNodeContext;
+    /** The break value of the edge after the item before it */
+    breakAfterPrevious: string | null;
+  } | null = null;
   private lineFootnoteOverflowEdge: number | null = null;
   /**
    * Break positions saved before a text node (see skipEdges()). Unlike a
@@ -2751,14 +2766,52 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
-   * Whether the break is between two CSS floats side by side, i.e. whose
-   * block-start edges are the same. Such a break leaves only a part of a row
-   * of floats on the page, so a break before the row is better. (Issue #2742)
+   * Whether an item of a flex container is in the same line as the item before
+   * it, or the item after it if `after` is true.
    */
-  isBreakInFloatRow(bp: Layout.EdgeBreakPosition): boolean {
+  private isInFlexLine(item: Element, after: boolean): boolean {
+    let other = item;
+    do {
+      other = after ? other.nextElementSibling : other.previousElementSibling;
+    } while (other && LayoutHelper.isOutOfFlow(other));
+    if (!other) {
+      return false;
+    }
+    const style = this.clientLayout.getElementComputedStyle(item.parentElement);
+    const isReversed =
+      ((style.direction === "rtl") !==
+        (style.flexDirection === "row-reverse")) !==
+      (style.writingMode === "sideways-lr");
+    // The margin boxes of the items in a line do not overlap.
+    const [first, second] = (
+      after === isReversed ? [other, item] : [item, other]
+    ).map((element) => {
+      const rect = LayoutHelper.getElementClientRectAdjusted(
+        this.clientLayout,
+        element,
+        this.writingMode,
+      );
+      const margin = this.getComputedMargin(element);
+      return this.vertical
+        ? { start: rect.top - margin.top, end: rect.bottom + margin.bottom }
+        : { start: rect.left - margin.left, end: rect.right + margin.right };
+    });
+    return second.start > first.end - 1;
+  }
+
+  /**
+   * Whether the break is between two CSS floats side by side, i.e. whose
+   * block-start edges are the same, or between two items in a line of a flex
+   * container. Such a break leaves only a part of the row on the page, so a
+   * break before the row is better. (Issue #2742, #594)
+   */
+  isBreakInRow(bp: Layout.EdgeBreakPosition): boolean {
     // The floats before the break are in the reverse order.
     const previousFloat = this.floatsBeforeBreakPositions.get(bp)?.[0];
     const { viewNode, after } = bp.position;
+    if (bp.position.parent?.flexBreaks === "lines") {
+      return this.isInFlexLine(viewNode as Element, after);
+    }
     if (!previousFloat || after || !LayoutHelper.isCssFloat(viewNode)) {
       return false;
     }
@@ -6979,6 +7032,52 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   }
 
   /**
+   * Limit the minimum block size of a flex container at the start of the column
+   * to the column. Otherwise, items that grow, are stretched or are placed at
+   * the end of the container would not fit in any column. (Issue #594)
+   */
+  private limitMinBlockSize(container: HTMLElement): void {
+    const { boxSizing, minBlockSize } =
+      this.clientLayout.getElementComputedStyle(container);
+    const rect = LayoutHelper.getElementClientRectAdjusted(
+      this.clientLayout,
+      container,
+      this.writingMode,
+    );
+    let limit =
+      (this.footnoteEdge - this.getBeforeEdge(rect)) * this.getBoxDir();
+    if (boxSizing !== "border-box") {
+      const insets = this.getComputedPaddingBorder(container);
+      limit -= this.vertical
+        ? insets.left + insets.right
+        : insets.top + insets.bottom;
+    }
+    if (limit > 0 && this.parseComputedLength(minBlockSize) > limit) {
+      container.style.minBlockSize = `${limit}px`;
+    }
+  }
+
+  /**
+   * Restore the block-end margin of an item of a flex container at its end.
+   * If there is no room for the whole margin, it is truncated, because browsers
+   * do not truncate it as they do for blocks, but move the item to the next
+   * column. (Issue #594)
+   */
+  private restoreEndMargin(item: HTMLElement): void {
+    const room =
+      (this.footnoteEdge - this.getClientRectAfterEdge(item)) *
+      this.getBoxDir();
+    Break.setMarginDiscardFlags(
+      item,
+      Break.getMarginDiscardFlags(item).filter((flag) => flag !== "block-end"),
+    );
+    const { marginBlockEnd } = this.clientLayout.getElementComputedStyle(item);
+    if (room >= 0 && this.parseComputedLength(marginBlockEnd) > room) {
+      item.style.marginBlockEnd = `${room}px`;
+    }
+  }
+
+  /**
    * Adjust the clearance of the blocks whose in-flow content is reached, for
    * the margins of their children that collapse with theirs. (Issue #2618)
    */
@@ -7623,6 +7722,19 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 nodeContext.viewNode,
                 this,
               );
+              if (
+                nodeContext.parent?.flexBreaks === "items" &&
+                !LayoutHelper.isOutOfFlow(nodeContext.viewNode)
+              ) {
+                // until the item ends (see restoreEndMargin)
+                Break.setMarginDiscardFlag(
+                  nodeContext.viewNode as Element,
+                  "block-end",
+                );
+              }
+              if (nodeContext.flexBreaks && leadingEdge) {
+                this.limitMinBlockSize(nodeContext.viewNode as HTMLElement);
+              }
               // Check break opportunity between anonymous block box and block-level box
               // (Issue #611)
               const floatsBefore: Element[] = [];
@@ -7697,9 +7809,31 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 // new formatting context, or float or flex container,
                 // or empty block box (unbreakable)
                 leadingEdgeContexts.push(rendered.copy());
+                const breakAfterPrevious = breakAtTheEdge;
                 setBreakAtTheEdge(nodeContext.breakBefore);
                 suppressWeakerLeadingColumnBreaks(nodeContext);
                 consumeSatisfiedLeadingColumnBreak(nodeContext);
+                if (
+                  nodeContext.parent?.flexBreaks === "lines" &&
+                  !LayoutHelper.isOutOfFlow(rendered.viewNode)
+                ) {
+                  if (this.isInFlexLine(rendered.viewNode as Element, false)) {
+                    this.flexItemEdge = {
+                      nodeContext: leadingEdgeContexts[0],
+                      breakAfterPrevious,
+                    };
+                    if (Break.isForcedBreakValue(breakAtTheEdge)) {
+                      // See the end of the item.
+                      breakAtTheEdge = null;
+                      (rendered.viewNode as HTMLElement).style.breakBefore = "";
+                    }
+                  } else {
+                    this.flexItemEdge = null;
+                    this.flexLineStart = leadingEdge
+                      ? null
+                      : leadingEdgeContexts[0];
+                  }
+                }
 
                 // check if a forced break must occur before the block.
                 if (needForcedBreak()) {
@@ -7747,9 +7881,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               // Make breakable after svg and math elements
               // (Fix for issue #750)
               if (
-                element.localName === "svg" ||
-                element.localName === "math" ||
-                element.getAttribute("data-math-typeset") === "true"
+                !nodeContext.parent?.flexBreaks &&
+                (element.localName === "svg" ||
+                  element.localName === "math" ||
+                  element.getAttribute("data-math-typeset") === "true")
               ) {
                 onStartEdges = false;
                 lastAfterNodeContext = elementContext.copy();
@@ -7815,6 +7950,45 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               }
               onStartEdges = false; // we are now on end edges.
               this.keepMarginAfterClearance(viewElement);
+              if (
+                nodeContext.parent?.flexBreaks === "items" &&
+                !LayoutHelper.isOutOfFlow(viewElement)
+              ) {
+                this.restoreEndMargin(viewElement);
+              } else if (
+                this.flexItemEdge &&
+                nodeContext.parent?.flexBreaks === "lines" &&
+                !LayoutHelper.isOutOfFlow(viewElement)
+              ) {
+                const { flexItemEdge } = this;
+                this.flexItemEdge = null;
+                breakAtTheEdge = nodeContext.breakBefore;
+                if (this.isInFlexLine(viewElement, false)) {
+                  // The breaks before and after an item in the line are before
+                  // and after the line. (Issue #2442)
+                  nodeContext.breakAfter = Break.resolveEffectiveBreakValue(
+                    flexItemEdge.breakAfterPrevious,
+                    nodeContext.breakAfter,
+                  );
+                } else {
+                  this.flexLineStart = flexItemEdge.nodeContext;
+                  breakAtTheEdge = Break.resolveEffectiveBreakValue(
+                    flexItemEdge.breakAfterPrevious,
+                    breakAtTheEdge,
+                  );
+                }
+                if (
+                  this.flexLineStart &&
+                  Break.isForcedBreakValue(breakAtTheEdge)
+                ) {
+                  leadingEdgeContexts = [this.flexLineStart];
+                  this.nodeContextOverflowingDueToRepetitiveElements = null;
+                  processForcedBreak(elementContext);
+                  loopFrame.breakLoop();
+                  return;
+                }
+                breakAtTheEdge = null;
+              }
               if (this.isFloatPlacedByBrowser(nodeContext)) {
                 if (viewElement.contains(lastAfterNodeContext?.viewNode)) {
                   // The end of the contents of the float is not in the flow.

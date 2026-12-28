@@ -2149,6 +2149,15 @@ module.exports = [
         title: "Flex container before a forced break (Issue #627)",
       },
       {
+        file: "page_breaks/flex-column.html",
+        title: "Page breaks in column flex containers (Issue #594)",
+      },
+      {
+        file: "page_breaks/flex-wrap.html",
+        title:
+          "Page breaks between the lines of flex containers (Issue #594, Issue #2442)",
+      },
+      {
         file: "page_breaks/avoid-between-flex.html",
         title: "break-before: avoid between flex containers (Issue #3022)",
       },

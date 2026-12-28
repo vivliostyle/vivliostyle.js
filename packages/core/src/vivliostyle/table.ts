@@ -3660,8 +3660,9 @@ function resolveFormattingContextHook(
   if (!firstTime) {
     return null;
   }
-  if (display === Css.ident.table) {
-    const parent = nodeContext.parent;
+  const parent = nodeContext.parent;
+  // The items in a line of a flex container are not divided. (Issue #594)
+  if (display === Css.ident.table && parent?.flexBreaks !== "lines") {
     return new TableFormattingContext(
       parent ? parent.formattingContext : null,
       nodeContext.sourceNode as Element,

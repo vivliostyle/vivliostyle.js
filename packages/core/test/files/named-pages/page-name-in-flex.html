@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Issue #2975: A flex container cannot be broken, so all of it is on pages with the page name that it starts with. -->
+<!-- Issue #2975, Issue #594: There is no page break between the items in a row, so all of it is on pages with the page name that it starts with. A column is broken where the page name changes. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -63,16 +63,16 @@
       <div><p class="b">Page 4, name: b</p></div>
     </div>
     <div class="b">Page 4, name: b</div>
-    <!-- A column has the name of its first item, or its own. -->
+    <!-- The items in a column are like blocks. -->
     <div class="a flex column">
       <div>Page 5, name: a</div>
-      <div class="b">Page 5, name: a</div>
+      <div class="b">Page 6, name: b</div>
     </div>
-    <p>Page 6, no name</p>
+    <p>Page 7, no name</p>
     <div class="flex column">
-      <div>Page 6, no name</div>
-      <div class="b">Page 6, no name</div>
+      <div>Page 7, no name</div>
+      <div class="b">Page 8, name: b</div>
     </div>
-    <p>Page 6, no name</p>
+    <p>Page 9, no name</p>
   </body>
 </html>

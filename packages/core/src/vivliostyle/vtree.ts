@@ -1001,7 +1001,14 @@ export class NodeContext implements Vtree.NodeContext {
   captionSide: string = "top";
   inlineBorderSpacing: number = 0;
   blockBorderSpacing: number = 0;
+  /** Whether the box is laid out as a whole, e.g. a flex container */
   flexContainer: boolean = false;
+  /**
+   * Where the box can be broken if it is a flex container: between and inside
+   * its items, which are laid out like blocks, only between its lines, or
+   * nowhere (null)
+   */
+  flexBreaks: "items" | "lines" | null = null;
   whitespace: Whitespace;
   lineBreaksPreserved: boolean;
   /**
@@ -1118,6 +1125,7 @@ export class NodeContext implements Vtree.NodeContext {
     this.floatMinWrapBlock = null;
     this.columnSpan = null;
     this.flexContainer = false;
+    this.flexBreaks = null;
     this.whitespace = this.parent ? this.parent.whitespace : Whitespace.IGNORE;
     this.lineBreaksPreserved = this.parent
       ? this.parent.lineBreaksPreserved
@@ -1176,6 +1184,7 @@ export class NodeContext implements Vtree.NodeContext {
     np.establishesBFC = this.establishesBFC;
     np.containingBlockForAbsolute = this.containingBlockForAbsolute;
     np.flexContainer = this.flexContainer;
+    np.flexBreaks = this.flexBreaks;
     np.whitespace = this.whitespace;
     np.lineBreaksPreserved = this.lineBreaksPreserved;
     np.whiteSpaceTrim = this.whiteSpaceTrim;

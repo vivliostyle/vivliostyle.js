@@ -445,7 +445,7 @@ export namespace Layout {
     ): Task.Result<boolean>;
     findAcceptableBreakPosition(): BreakPositionAndNodeContext | null;
     getEdgeBetweenCssFloats(breakPosition: EdgeBreakPosition): number;
-    isBreakInFloatRow(breakPosition: EdgeBreakPosition): boolean;
+    isBreakInRow(breakPosition: EdgeBreakPosition): boolean;
     doFinishBreak(
       nodeContext: Vtree.NodeContext | null,
       overflownNodeContext: Vtree.NodeContext | null,
@@ -1455,6 +1455,7 @@ export namespace Vtree {
     inlineBorderSpacing: number;
     blockBorderSpacing: number;
     flexContainer: boolean;
+    flexBreaks: "items" | "lines" | null;
     whitespace: Whitespace;
     /**
      * Whether the line breaks in the text are preserved as forced line breaks.

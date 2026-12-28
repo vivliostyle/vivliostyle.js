@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Page breaks between the lines of flex containers</title>
+    <style>
+      @page {
+        size: 320px 240px;
+        margin: 20px;
+        @bottom-center {
+          content: "Page " counter(page);
+          font: 10px sans-serif;
+        }
+      }
+      body {
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .flex {
+        display: flex;
+        flex-wrap: wrap;
+      }
+      .flex > * {
+        box-sizing: border-box;
+        width: 90px;
+        border: 1px solid #46a;
+        background: #cdf;
+      }
+      .auto > * {
+        width: auto;
+        padding: 0 20px;
+        white-space: nowrap;
+      }
+      .flex > .break {
+        border-color: #a64;
+        background: #fdc;
+      }
+      .margin > * {
+        margin-top: 10px;
+      }
+      .note {
+        float: footnote;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Each box is on the page that it names, and there are three boxes in each
+      full line.
+    </p>
+    <div class="flex">
+      <div>Page 1</div>
+      <div>Page 1<br />1<br />1</div>
+      <div>Page 1</div>
+      <div>Page 1</div>
+      <div>Page 1</div>
+      <div>Page 1<br />1<br />1</div>
+      <div>Page 2</div>
+      <div>Page 2<br />2</div>
+      <div>Page 2</div>
+      <div>Page 2</div>
+      <div>Page 2</div>
+    </div>
+    <p>Forced breaks in the middle of a line are before or after the line.</p>
+    <div class="flex">
+      <div>Page 2</div>
+      <div>Page 2</div>
+      <div>Page 2</div>
+      <div>Page 3<span class="note">Note on page 3</span></div>
+      <div class="break" style="break-before: page">Page 3<br />before</div>
+      <div>Page 3</div>
+      <div class="break" style="break-after: page">Page 3<br />after</div>
+      <div>Page 3</div>
+      <div>Page 3</div>
+      <div>Page 4</div>
+      <div class="break" style="break-before: page">
+        Page 4<br />at the page start
+      </div>
+    </div>
+    <p>Right to left, with inline elements</p>
+    <div class="flex" style="direction: rtl">
+      <span>Page 4</span>
+      <span>Page 4</span>
+      <a>Page 4</a>
+      <span>Page 5</span>
+      <span class="break" style="break-before: page">Page 5<br />before</span>
+      <b>Page 5</b>
+      <span>Page 5</span>
+    </div>
+    <p>Boxes as wide as their text</p>
+    <div class="flex auto">
+      <div>Page 5</div>
+      <div>Page 5</div>
+      <div>Page 5</div>
+      <div>Page 6</div>
+      <ruby class="break" style="break-before: page">
+        Page 6 before<rt>ruby</rt>
+      </ruby>
+      <div class="break" style="break-after: page">Page 6 after</div>
+      <div>Page 6 same line</div>
+      <div>Page 7</div>
+    </div>
+    <p>Page 7<br />7<br />7<br />7<br />7</p>
+    <div class="flex margin">
+      <div>Page 8</div>
+      <table>
+        <tr>
+          <td>Page 8</td>
+        </tr>
+        <tr>
+          <td>not divided</td>
+        </tr>
+        <tr>
+          <td>8</td>
+        </tr>
+        <tr>
+          <td>8</td>
+        </tr>
+      </table>
+      <table>
+        <tr>
+          <td>Page 8</td>
+        </tr>
+      </table>
+    </div>
+    <div
+      class="flex"
+      style="break-before: page; min-height: 100vh; padding: 10px; align-items: center"
+    >
+      <div>Page 9</div>
+      <div>Page 9<br />same line</div>
+    </div>
+  </body>
+</html>

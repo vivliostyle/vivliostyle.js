@@ -1091,11 +1091,15 @@ function makeScrollContainerDivisible(
     atomicInlineTags.has((nodeContext.sourceNode as Element).localName) ||
     !isScrollContainer(computedStyle) ||
     Display.isListItem(nodeContext.display) ||
-    !/^(block|flow-root)$/.test(
-      Display.normalizeDisplay(computedStyle["display"]),
+    !(
+      nodeContext.flexBreaks ||
+      /^(block|flow-root)$/.test(
+        Display.normalizeDisplay(computedStyle["display"]),
+      )
     ) ||
     Display.isAbsolutelyPositioned(computedStyle["position"] as Css.Ident) ||
-    isFlexOrGridItem(nodeContext) ||
+    (isFlexOrGridItem(nodeContext) &&
+      nodeContext.parent.flexBreaks !== "items") ||
     ["float", blockSize, "max-" + blockSize, "aspect-ratio"].some(isSpecified)
   ) {
     return;
@@ -1104,7 +1108,9 @@ function makeScrollContainerDivisible(
     delete computedStyle["overflow-" + name];
   }
   computedStyle["overflow"] = Css.ident.clip;
-  computedStyle["display"] = Css.ident.flow_root;
+  if (!nodeContext.flexBreaks) {
+    computedStyle["display"] = Css.ident.flow_root;
+  }
 }
 
 /**
@@ -1530,6 +1536,48 @@ export class ViewFactory
     return true;
   }
 
+  /** Where a flex container with an automatic block size can be broken */
+  private getFlexBreaks(
+    nodeContext: Vtree.NodeContext,
+    element: Element,
+    styler: CssStyler.AbstractStyler,
+    computedStyle: { [key: string]: Css.Val },
+  ): Vtree.NodeContext["flexBreaks"] {
+    // `inherit` is not resolved, so that the container is kept whole.
+    const getKeyword = (name: string, initial: string) => {
+      const value = String(computedStyle[name] ?? initial).toLowerCase();
+      return /^(initial|unset)$/.test(value) ? initial : value;
+    };
+    const direction = getKeyword("flex-direction", "row");
+    const wrap = getKeyword("flex-wrap", "nowrap");
+    const isColumn = direction === "column" && wrap === "nowrap";
+    const pseudos = CssCascade.getStyleMap(
+      styler.getStyle(element, false),
+      "_pseudos",
+    );
+    if (
+      !(isColumn || (/^row(-reverse)?$/.test(direction) && wrap === "wrap")) ||
+      computedStyle[nodeContext.vertical ? "width" : "height"] ===
+        Css.ident.inherit ||
+      // An orthogonal flow
+      (nodeContext.parent &&
+        nodeContext.parent.vertical !== nodeContext.vertical) ||
+      pseudos?.["before"]?.["order"] ||
+      pseudos?.["after"]?.["order"] ||
+      Array.from(element.childNodes).some((child) => {
+        if (child.nodeType !== Node.ELEMENT_NODE) {
+          // Text beside other items
+          return !isColumn && !Vtree.canIgnore(child);
+        }
+        const { order, display } = styler.getStyle(child as Element, false);
+        return order || String(display?.value) === "contents";
+      })
+    ) {
+      return null;
+    }
+    return isColumn ? "items" : "lines";
+  }
+
   private readonly firstChildPageTypes = new Map<Element, string | null>();
 
   /** The page name that an element starts with because of its descendants */
@@ -1580,14 +1628,16 @@ export class ViewFactory
     } else if (
       hasExplicitPageType ||
       nodeContext.flexContainer ||
+      nodeContext.flexBreaks === "lines" ||
       (cascade.currentPageType !== pageType && !nodeContext.shadowContext)
     ) {
       // The box starts with the page name of its first child.
       pageType = this.getFirstChildPageType(element) ?? pageType;
     }
     this.syncPageTypeBoundary(nodeContext, pageType);
-    if (nodeContext.flexContainer) {
-      // It cannot be broken, so all its contents have the same page name.
+    if (nodeContext.flexContainer || nodeContext.flexBreaks === "lines") {
+      // There is no page break between items side by side, so all the contents
+      // have the same page name.
       nodeContext.pageType = undefined;
     }
   }
@@ -3585,6 +3635,20 @@ export class ViewFactory
       });
       return frame.result();
     }
+    const isFlexItem =
+      nodeContext.parent?.flexBreaks && element.localName !== "br";
+    if (isFlexItem) {
+      // Page breaks are possible before and after flex items.
+      if (!display || Display.isInlineLevel(display)) {
+        // The page names of inline elements are ignored (see page-type.ts).
+        delete computedStyle["page"];
+      }
+      display = Display.blockify(display as Css.Ident);
+      if (element.localName !== "math") {
+        // The browser gives math elements `display: block math`.
+        computedStyle["display"] = display;
+      }
+    }
     if (display?.toString() === "contents") {
       // No box is generated, so its children are not out of flow.
       delete computedStyle["position"];
@@ -3596,12 +3660,18 @@ export class ViewFactory
     // must stay whole. Once fragmented, continuation fragments lose the block
     // size and later reference pages collapse.
     const displayType = Display.normalizeDisplay(display);
-    const isFixedSizeGridContainer =
-      (displayType === "grid" || displayType === "inline-grid") &&
+    const isFixedSize =
       !!blockSize &&
       !(blockSize === Css.ident.auto || Css.isDefaultingValue(blockSize));
+    nodeContext.flexBreaks =
+      displayType === "flex" && !isFixedSize
+        ? this.getFlexBreaks(nodeContext, element, styler, computedStyle)
+        : null;
     nodeContext.flexContainer =
-      displayType === "flex" || isFixedSizeGridContainer;
+      (displayType === "flex" && !nodeContext.flexBreaks) ||
+      (/^(inline-)?grid$/.test(displayType) && isFixedSize) ||
+      // The items in a line are not broken.
+      nodeContext.parent?.flexBreaks === "lines";
     const shadowResult = this.checkMarkerImage(computedStyle).thenAsync(() => {
       elementStyle = this.placeMarkerElement(
         nodeContext,
@@ -3680,6 +3750,10 @@ export class ViewFactory
         // the browser and we don't need to care.
         floatSide = null;
         clearSide = null;
+        if (nodeContext.parent?.flexBreaks) {
+          // `float` has no effect on flex items.
+          delete computedStyle["float"];
+        }
       }
       let footnoteDisplay: Css.Val | null = null;
       let usesOutsideFootnoteMarker = false;
@@ -3867,8 +3941,9 @@ export class ViewFactory
         position === Css.ident.absolute && !!nodeContext.parent?.inline;
       nodeContext.inline =
         (!floating && !display) ||
-        Display.isInlineLevel(display) ||
-        Display.isRubyInternalDisplay(display) ||
+        (!isFlexItem &&
+          (Display.isInlineLevel(display) ||
+            Display.isRubyInternalDisplay(display))) ||
         isAbsolutelyPositionedInInline;
       nodeContext.display = display ? display.toString() : "inline";
       nodeContext.floatSide = floating ? floatSideName : null;
@@ -4076,7 +4151,9 @@ export class ViewFactory
       }
       if (!nodeContext.inline) {
         nodeContext.repeatOnBreak = this.processRepeatOnBreak(computedStyle);
-        this.findAndProcessRepeatingElements(nodeContext, element, styler);
+        if (nodeContext.parent?.flexBreaks !== "lines") {
+          this.findAndProcessRepeatingElements(nodeContext, element, styler);
+        }
       }
 
       // Create the view element
@@ -4955,7 +5032,10 @@ export class ViewFactory
             const truncatable =
               marginBreak !== Css.ident.keep &&
               anyBreak &&
-              !nodeContext.floatSide;
+              !nodeContext.floatSide &&
+              // Items side by side stay aligned.
+              (nodeContext.parent?.flexBreaks === "items" ||
+                !isFlexOrGridItem(nodeContext));
             if (
               (marginBreak === Css.ident.discard && anyBreak) ||
               (truncatable && unforcedBreak)

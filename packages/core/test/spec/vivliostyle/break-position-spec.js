@@ -69,7 +69,7 @@ function createColumn(rects) {
     writingMode: "horizontal-tb",
     calculateClonedPaddingBorder: () => 0,
     getEdgeBetweenCssFloats: () => NaN,
-    isBreakInFloatRow: () => false,
+    isBreakInRow: () => false,
     collectElementsOffset: () => [],
     isOverflown: (edge) => edge > 200,
     getBoxDir: () => 1,
@@ -92,11 +92,11 @@ describe("break-position", function () {
   describe("EdgeBreakPosition", function () {
     it("avoids a break in a row of floats like an avoid value (Issue #2742)", function () {
       const viewNode = document.createElement("div");
-      const getPenalty = (breakOnEdge, isInFloatRow) => {
+      const getPenalty = (breakOnEdge, isInRow) => {
         const column = createColumn(
           new Map([[viewNode, createRect(0, 0, 100, 100)]]),
         );
-        column.isBreakInFloatRow = () => isInFloatRow;
+        column.isBreakInRow = () => isInRow;
         const bp = new BreakPosition.EdgeBreakPosition(
           createPositionAfter(viewNode),
           breakOnEdge,
