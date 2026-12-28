@@ -932,6 +932,24 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/integer-property-calc.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0159"
+  category: CSS lengths and math functions
+  title: "color of the page context used for borders and currentcolor in @page (Issue #2973)"
+  file: page-context-color.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2987 (Issue #2973)"
+  approvedViewer: https://vivliostyle-git-fix-page-border-color-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page-context-color.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page-context-color.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
 - id: "0164"
   category: CSS lengths and math functions
   title: "Standard shape syntax for page partitions (Issue #1425)"
@@ -1579,6 +1597,24 @@
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/text-spacing/hanging-punctuation-inline-block.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0317"
+  category: Blank page selector
+  title: "No blank page for empty blocks after a margin at the page end (Issue #2976)"
+  file: blank-page/empty-block-at-end.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2986 (Issue #2976)"
+  approvedViewer: https://vivliostyle-git-fix-blank-page-for-empty-block-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/blank-page/empty-block-at-end.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/blank-page/empty-block-at-end.html&zoom=1&spread=false
+  pageCountActual: 1
+  pageCountBaseline: 2
   diffPages:
     - 1
 - id: "0325"
