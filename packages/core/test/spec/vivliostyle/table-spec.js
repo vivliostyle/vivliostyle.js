@@ -734,8 +734,9 @@ describe("table", function () {
           breakPenalty: 1,
           sourceNode: document.createElement("td"),
         },
+        hasForcedBreakInside: !!forcedBreakType,
         findAcceptableBreakPosition: () => ({
-          breakPosition: { forcedBreakType, getMinBreakPenalty: () => 0 },
+          breakPosition: { forcedBreakType, getMinBreakPenalty: () => 3 },
         }),
       }));
       return new table.InsideTableRowBreakPosition(
@@ -750,8 +751,16 @@ describe("table", function () {
     }
 
     it("does not avoid a forced break in a cell of the row", function () {
-      expect(createBreakInRow("page", null).getMinBreakPenalty()).toBe(0);
-      expect(createBreakInRow(null, null).getMinBreakPenalty()).toBe(2);
+      expect(createBreakInRow("page", null).getMinBreakPenalty()).toBe(6);
+    });
+
+    it("does not look for a break in the cells before the row can be broken (Issue #3043)", function () {
+      const breakPosition = createBreakInRow(null, null);
+      const column = { breakPositions: [] };
+      expect(breakPosition.getMinBreakPenalty()).toBe(2);
+      expect(breakPosition.findAcceptableBreak(column, 1)).toBeNull();
+      expect(breakPosition.acceptableCellBreakPositions).toBeNull();
+      expect(breakPosition.getMinBreakPenalty()).toBe(2);
     });
 
     it("tells the column the strongest forced break in the cells", function () {
@@ -1465,21 +1474,27 @@ describe("table", function () {
   });
 
   describe("TableLayoutStrategy#layoutCell", function () {
-    it("restores the alignment of the cell (Issue #2949)", function () {
-      const cellElement = document.createElement("td");
-      const nodeContext = new vtree.NodeContext(cellElement, null, 0);
+    let cellElement, nodeContext, formattingContext, strategy, cell, column;
+    beforeEach(function () {
+      cellElement = document.createElement("td");
+      nodeContext = new vtree.NodeContext(cellElement, null, 0);
       nodeContext.viewNode = cellElement;
-      const formattingContext = new table.TableFormattingContext(
+      formattingContext = new table.TableFormattingContext(
         null,
         document.createElement("table"),
       );
-      const strategy = new table.TableLayoutStrategy(formattingContext, {
+      column = {
+        breakPositions: [],
         calculateClonedPaddingBorder: () => 0,
         layoutContext: { clone: () => null },
-      });
+      };
+      strategy = new table.TableLayoutStrategy(formattingContext, column);
       formattingContext.addRow(0, new table.TableRow(0, null));
       formattingContext.addCell(0, 0, cellElement);
-      const cell = formattingContext.getRowByIndex(0).cells[0];
+      cell = formattingContext.getRowByIndex(0).cells[0];
+    });
+
+    it("restores the alignment of the cell (Issue #2949)", function () {
       spyOn(layout.PseudoColumn.prototype, "layout").and.callFake(() => {
         cellElement.style.verticalAlign = "top"; // by layoutPageFloat()
         return task.newResult(null);
@@ -1490,6 +1505,31 @@ describe("table", function () {
           .layoutCell(cell, nodeContext, { primary: { steps: [] } }, null)
           .get();
         expect(cellElement.style.verticalAlign).toBe(value);
+      }
+    });
+
+    it("records a forced break in a nested table (Issue #3043)", function () {
+      const layoutResult = task.newResult(null);
+      spyOn(layout.PseudoColumn.prototype, "layout").and.returnValue(
+        layoutResult,
+      );
+      for (const hasForcedBreakInside of [true, false]) {
+        column.breakPositions = [
+          new table.InsideTableRowBreakPosition(
+            0,
+            {},
+            {
+              getCellsFallingOnRow: () => [{ hasForcedBreakInside }],
+              getCellFragmentOfCell: (c) => c,
+            },
+          ),
+        ];
+        strategy
+          .layoutCell(cell, nodeContext, { primary: { steps: [] } }, null)
+          .get();
+        const cellFragment = formattingContext.getCellFragmentOfCell(cell);
+        expect(cellFragment.hasForcedBreak).toBe(false);
+        expect(cellFragment.hasForcedBreakInside).toBe(hasForcedBreakInside);
       }
     });
   });
