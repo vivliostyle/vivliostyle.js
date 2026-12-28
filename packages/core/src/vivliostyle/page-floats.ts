@@ -1975,10 +1975,13 @@ export class AttachedPageFloatLayoutContext
     return !area.parentElement || area.parentElement === this.container.element;
   }
 
-  stashEndFloatFragments(float: PageFloat) {
+  stashEndFloatFragments(
+    float: PageFloat,
+    excluded: PageFloatFragment | null = null,
+  ) {
     const floatReference = float.floatReference;
     if (floatReference !== this.floatReference) {
-      this.getParent(floatReference).stashEndFloatFragments(float);
+      this.getParent(floatReference).stashEndFloatFragments(float, excluded);
       return;
     }
     const logicalFloatSide = this.toLogicalFloatSides(float.floatSide)[0];
@@ -1995,6 +1998,7 @@ export class AttachedPageFloatLayoutContext
           fragment.floatSide,
         )[0];
         if (
+          fragment !== excluded &&
           this.isFragmentInCurrentContainer(fragment) &&
           (fragmentFloatSide === logicalFloatSide ||
             (logicalFloatSide === "snap-block" &&

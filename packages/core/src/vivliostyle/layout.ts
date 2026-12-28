@@ -3871,6 +3871,46 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       const newFragment = result.pageFloatFragment;
       const newPosition = result.newPosition;
       if (newFragment) {
+        let fragmentForContext = newFragment;
+        let undoMerge: (() => void) | null = null;
+        if (layoutLineFootnoteSeparately && pageFloatFragment) {
+          // Existing shared footnote areas can receive a later
+          // line-policy footnote. Layout it in a scratch area first, then
+          // merge the rendered nodes and resize the existing area so the
+          // shared fragment keeps one physical footnote box. The page floats
+          // above it are placed again, now that the footnote is known to fit
+          // together with them. (Issue #3050)
+          const footnoteArea = pageFloatFragment.area as PageFloatArea;
+          const previousRootViewNodeCount = footnoteArea.getRootViewNodeCount();
+          const resizeFootnoteArea = () =>
+            context.setFloatAreaDimensions(
+              footnoteArea,
+              float.floatReference,
+              pageFloatFragment.floatSide,
+              anchorEdge,
+              false,
+              true,
+              context.getPageFloatPlacementCondition(
+                float,
+                float.floatSide,
+                float.clearSide,
+              ),
+            );
+          footnoteArea.appendContentFrom(newFragment.area as PageFloatArea);
+          context.removePageFloatFragment(newFragment, true);
+          context.stashEndFloatFragments(float, pageFloatFragment);
+          if (!resizeFootnoteArea()) {
+            footnoteArea.removeContentAfter(previousRootViewNodeCount);
+            cancelLayout(floatArea, newFragment);
+            frame.finish(false);
+            return;
+          }
+          fragmentForContext = pageFloatFragment;
+          undoMerge = () => {
+            footnoteArea.removeContentAfter(previousRootViewNodeCount);
+            resizeFootnoteArea();
+          };
+        }
         this.layoutStashedPageFloats(float.floatReference, [
           pageFloatFragment,
         ]).then((success) => {
@@ -3881,38 +3921,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             // layout. The region will be invalidated later when the outer page
             // float fragment is added. (Issue #1675)
             Asserts.assert(newFragment);
-            let fragmentForContext = newFragment;
-            if (layoutLineFootnoteSeparately && pageFloatFragment) {
-              // Existing shared footnote areas can receive a later
-              // line-policy footnote. Layout it in a scratch area first, then
-              // merge the rendered nodes and resize the existing area so the
-              // shared fragment keeps one physical footnote box.
-              const footnoteArea = pageFloatFragment.area as PageFloatArea;
-              const previousRootViewNodeCount =
-                footnoteArea.getRootViewNodeCount();
-              footnoteArea.appendContentFrom(newFragment.area as PageFloatArea);
-              context.removePageFloatFragment(newFragment, true);
-              const logicalFloatSide = context.setFloatAreaDimensions(
-                footnoteArea,
-                float.floatReference,
-                pageFloatFragment.floatSide,
-                anchorEdge,
-                false,
-                true,
-                context.getPageFloatPlacementCondition(
-                  float,
-                  float.floatSide,
-                  float.clearSide,
-                ),
-              );
-              if (!logicalFloatSide) {
-                footnoteArea.removeContentAfter(previousRootViewNodeCount);
-                cancelLayout(floatArea, newFragment);
-                frame.finish(false);
-                return;
-              }
+            if (undoMerge) {
               pageFloatFragment.addContinuations(newFragment.continuations);
-              fragmentForContext = pageFloatFragment;
             }
             // Issue #2024, #2026: Placing a `footnote-policy: line` footnote
             // shrinks the body area and invalidates the page so the body
@@ -3975,6 +3985,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
             }
             frame.finish(true);
           } else {
+            undoMerge?.();
             cancelLayout(floatArea, newFragment);
             frame.finish(false);
           }
