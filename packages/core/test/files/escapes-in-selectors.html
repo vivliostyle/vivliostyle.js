@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Escapes in class and ID selectors</title>
+    <style>
+      @page {
+        size: 400px 400px;
+        margin: 20px;
+      }
+      body {
+        font: 16px/24px sans-serif;
+        color: red;
+      }
+      p {
+        margin: 0;
+      }
+      .\31 st,
+      .\32xl\:text-lg,
+      .\(a\),
+      .\3b1 1-x,
+      .md\:-mt-1\.5,
+      .print\:grid-cols-\[1fr_2fr\],
+      .w-1\/2.p-0\.5,
+      #fig\:1-2,
+      :not(.\@a-b) > .\@a-b,
+      .-\31 a {
+        color: green;
+      }
+      .\@a-c:is(.md\:p-1, .md\:p-2)::before {
+        content: "This line is ";
+        color: green;
+      }
+      .\@a-c::first-line {
+        color: green;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="1st">Green: 1st</p>
+    <p class="2xl:text-lg">Green: 2xl:text-lg</p>
+    <p class="(a)">Green: (a)</p>
+    <p class="α1-x">Green: α1-x</p>
+    <p class="md:-mt-1.5">Green: md:-mt-1.5</p>
+    <p class="print:grid-cols-[1fr_2fr]">Green: print:grid-cols-[1fr_2fr]</p>
+    <p class="w-1/2 p-0.5">Green: w-1/2 p-0.5</p>
+    <p id="fig:1-2">Green: #fig:1-2</p>
+    <p class="@a-b">Green: @a-b</p>
+    <p class="-1a">Green: -1a</p>
+    <p class="@a-c md:p-2">green: @a-c md:p-2</p>
+  </body>
+</html>

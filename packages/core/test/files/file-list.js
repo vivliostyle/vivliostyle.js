@@ -270,6 +270,10 @@ module.exports = [
           "Escaped newlines and unclosed strings (Issue #2531, Issue #2577)",
       },
       {
+        file: "escapes-in-selectors.html",
+        title: "Escapes in class and ID selectors (Issue #2493)",
+      },
+      {
         file: "supports-font.html",
         title: "font-tech() and font-format() in @supports (Issue #2553)",
       },
