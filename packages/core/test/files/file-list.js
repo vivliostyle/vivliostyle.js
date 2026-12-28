@@ -215,6 +215,10 @@ module.exports = [
         title: "UI state selectors (PR #206)",
       },
       {
+        file: "last-of-type-without-type.html",
+        title: ":last-of-type without an element type (Issue #3013)",
+      },
+      {
         file: "not-pseudo-selector.html",
         title: ":not pseudo selector (PR #208)",
       },
