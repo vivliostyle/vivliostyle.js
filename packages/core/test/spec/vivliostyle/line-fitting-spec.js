@@ -98,6 +98,19 @@ describe("line fitting with inline elements", function () {
         expect(column.findLinePositionsInRange(end, start)).toEqual([]);
       });
 
+      it("counts a line with small raised boxes once (Issue #2969)", function () {
+        const raised =
+          '<span style="font-size: 50%; vertical-align: 10px">1</span>';
+        for (const line of [
+          `a${raised}`,
+          `${raised}a`,
+          `a${raised}bb${raised}c`,
+        ]) {
+          block.innerHTML = `${line}<br>dd<br>${line}`;
+          expect(positions().length).withContext(line).toBe(3);
+        }
+      });
+
       it("fits the remaining checkpoints after a footnote retry (Issue #2418)", function () {
         block.innerHTML =
           "<span>Removed</span><span>First line</span><br>Last line";

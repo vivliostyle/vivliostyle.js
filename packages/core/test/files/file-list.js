@@ -2231,6 +2231,15 @@ module.exports = [
           "Code pagination with absolutely positioned line numbers and annotations (vertical, PR #2183)",
       },
       {
+        file: "orphans-widows-superscript.html",
+        title: "Orphans and widows in lines with superscripts (Issue #2969)",
+      },
+      {
+        file: "orphans-widows-superscript-vertical.html",
+        title:
+          "Orphans and widows in lines with superscripts (vertical, Issue #2969)",
+      },
+      {
         file: "absolute-inline-static-position.html",
         title:
           "Static position of absolutely positioned inline elements (Issue #2534)",
