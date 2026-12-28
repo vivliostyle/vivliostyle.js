@@ -40,6 +40,7 @@ import * as CssValidator from "./css-validator";
 import * as Display from "./display";
 import * as Exprs from "./exprs";
 import { positionFixedBackgrounds } from "./fixed-background";
+import { FixedElements } from "./fixed-element";
 import * as Font from "./font";
 import { FontMetrics } from "./font-metrics";
 import * as GeometryUtil from "./geometry-util";
@@ -369,6 +370,7 @@ export class StyleInstance
    */
   private encounteredFlowChunks: Vtree.FlowChunkPosition[] = [];
   private encounteredFlowChunkCountAtPageStart = 0;
+  private readonly fixedElements = new FixedElements();
   currentCascadedPageStyle: CssCascade.ElementStyle | null = null;
   lookupOffset: number = 0;
   faces: Font.DocumentFaces;
@@ -3918,6 +3920,14 @@ export class StyleInstance
         LayoutHelper.putFloatsInSpacers(page.container, this.clientLayout);
         LayoutHelper.hideEmptyTableCells(page.container);
         positionFixedBackgrounds(page, this.clientLayout);
+        if (!isTocBox) {
+          this.fixedElements.finishPage(
+            page,
+            cp.page - 1,
+            this.counterStore,
+            this.clientLayout,
+          );
+        }
         if (attachedPageFloatLayoutContext) {
           releaseBreakPositions(attachedPageFloatLayoutContext);
         }

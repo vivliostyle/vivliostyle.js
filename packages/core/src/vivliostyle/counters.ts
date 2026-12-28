@@ -116,7 +116,7 @@ export function updateGeneratedText(node: Element, value: string): boolean {
 /**
  * Clone counter values.
  */
-function cloneCounterValues(
+export function cloneCounterValues(
   counters: CssCascade.CounterValues,
 ): CssCascade.CounterValues {
   const result = Object.create(null) as CssCascade.CounterValues;
@@ -3202,7 +3202,7 @@ export class CounterStore {
         }
         const clonedElem = runningElem.cloneNode(true) as HTMLElement;
         clonedElem.setAttribute("data-viv-running-clone", "");
-        this.fixPageCounterInRunningElement(clonedElem);
+        this.updateCopiedElement(clonedElem, this.currentPageCounters);
         clonedElem.style.position = "";
         clonedElem.style.visibility = "";
         return clonedElem;
@@ -3265,32 +3265,38 @@ export class CounterStore {
     return elemList.length ? elemList[elemList.length - 1] : null;
   }
 
-  private fixPageCounterInRunningElement(runningElem: Element): void {
-    const nodes = runningElem.querySelectorAll(`[${PAGE_COUNTER_ATTR}]`);
+  /**
+   * Update the counters in the copy of an element from another page.
+   * @param pageCounters The page counters of the page with the copy
+   */
+  updateCopiedElement(
+    element: Element,
+    pageCounters: CssCascade.CounterValues,
+  ): void {
+    const nodes = element.querySelectorAll(`[${PAGE_COUNTER_ATTR}]`);
     for (const node of nodes) {
       const key = node.getAttribute(PAGE_COUNTER_ATTR);
       const counterExpr = this.pageCounterExprs.find((o) => o.expr.key === key);
       const str = (counterExpr?.expr as Exprs.Native).str;
       const counterName = str?.replace(/^page-counters?-/, "");
-      const counterValues = this.currentPageCounters[counterName];
+      const counterValues = pageCounters[counterName];
       if (counterValues) {
         updateGeneratedText(node, counterExpr.format(counterValues));
       }
     }
-    const targetNodes = runningElem.querySelectorAll(
-      `[${TARGET_COUNTER_ATTR}]`,
-    );
+    const targetNodes = element.querySelectorAll(`[${TARGET_COUNTER_ATTR}]`);
 
     for (const node of targetNodes) {
       node.setAttribute(TARGET_COUNTER_IN_RUNNING_ATTR, true);
     }
 
-    const targetTextNodes = runningElem.querySelectorAll(
-      `[${TARGET_TEXT_ATTR}]`,
-    );
+    const targetTextNodes = element.querySelectorAll(`[${TARGET_TEXT_ATTR}]`);
 
     for (const node of targetTextNodes) {
       node.setAttribute(TARGET_TEXT_IN_RUNNING_ATTR, true);
+    }
+    if (this.finishedPageCount !== null) {
+      this.writeFinalPageValues(element, this.finishedPageCount);
     }
   }
 

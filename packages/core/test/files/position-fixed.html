@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>position: fixed (Issue #563)</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 40px 30px;
+        background: lightyellow;
+      }
+      @page large {
+        size: 500px 360px;
+        margin: 60px;
+      }
+      body {
+        margin: 0;
+        font: 13px / 20px sans-serif;
+        color: darkblue;
+      }
+      p {
+        margin: 0;
+      }
+      section {
+        break-before: page;
+      }
+      .header {
+        position: fixed;
+        top: -30px;
+        left: 0;
+        width: 100%;
+        border-bottom: 1px solid;
+      }
+      .header::after {
+        content: "Page " counter(page) " of " counter(pages);
+        position: fixed;
+        top: -30px;
+        right: 0;
+      }
+      .footer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        margin: 0 25%;
+        background: lightblue;
+        text-align: center;
+      }
+      .footer::after {
+        content: ", Table 1 is on page " target-counter("#table", page);
+      }
+      .stamp {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        translate: -50% -50%;
+        color: rgb(255 0 0 / 0.3);
+        font-size: 50px;
+        line-height: 1;
+      }
+      .relative {
+        position: relative;
+        margin-top: 60px;
+        background: rgb(144 238 144 / 0.9);
+      }
+      .large {
+        page: large;
+      }
+      .transformed {
+        transform: translate(10px, 10px);
+        height: 40px;
+        border: 1px dotted;
+      }
+      .transformed span {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+      }
+      td,
+      th {
+        border: 1px solid;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">Header in the page margin</div>
+    <p>
+      The header, the word “DRAFT” in the center and the footer in the page area are on all pages.
+    </p>
+    <div class="stamp">DRAFT</div>
+    <p class="relative">This is displayed over “DRAFT”.</p>
+    <section class="large">
+      <p>A larger page</p>
+      <div class="transformed">
+        A transformed box<span>This is in the box on this page only.</span>
+      </div>
+    </section>
+    <section>
+      <table id="table">
+        <thead>
+          <tr>
+            <th>Table 1</th>
+          </tr>
+        </thead>
+        <tr>
+          <td>1<br />2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />10<br />11<br />12</td>
+        </tr>
+      </table>
+      <div class="footer"><a href="#table">Footer</a></div>
+    </section>
+  </body>
+</html>
