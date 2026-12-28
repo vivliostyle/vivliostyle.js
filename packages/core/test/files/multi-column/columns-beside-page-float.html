@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Multi-column element beside a page float above a footnote</title>
+    <style>
+      @page {
+        size: 320px 200px;
+        margin: 20px;
+      }
+      html {
+        font: 12px/16px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      .float {
+        float-reference: page;
+        float: block-end;
+        width: 40%;
+        background: #cde;
+      }
+      .footnote {
+        float: footnote;
+      }
+      .columns {
+        margin: 10px 8px;
+        column-count: 2;
+        column-gap: 16px;
+        background: #eee;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="float">Page float</div>
+    <p>
+      Text with a footnote<span class="footnote">Footnote</span><br />
+      The columns start on this page.
+    </p>
+    <div class="columns">
+      <p>
+        One, two, three, four, five, six, seven, eight, nine, ten, eleven,
+        twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen,
+        nineteen, twenty, twenty-one, twenty-two, twenty-three, twenty-four.
+      </p>
+    </div>
+    <p>Text after the columns</p>
+  </body>
+</html>
