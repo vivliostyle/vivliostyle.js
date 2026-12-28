@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- Test case for Issue #2994: a running or fixed element directly before a
+     forced page break moves to the next page with the content after it.
+     Expected: the text of each page is on that page only, and the header
+     shows the name of the chapter. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Forced page break after a running or fixed element</title>
+    <style>
+      @page {
+        size: 360px 200px;
+        margin: 40px 20px 20px;
+        @top-left {
+          content: element(header);
+        }
+      }
+      @page appendix {
+        @top-right {
+          content: "Appendix";
+        }
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      h2,
+      p {
+        margin: 0;
+        font-size: 14px;
+      }
+      .chapter {
+        break-before: page;
+      }
+      .appendix {
+        page: appendix;
+      }
+      .break-after {
+        break-after: page;
+      }
+      .header {
+        position: running(header);
+      }
+      .fixed {
+        position: fixed;
+        top: 60px;
+        left: 200px;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="header">Header 1</p>
+    <section class="chapter">
+      <h2>Chapter 1</h2>
+      <p>Text on page 1</p>
+    </section>
+    <p class="header"><b>Header 2</b></p>
+    <section class="chapter">
+      <h2>Chapter 2</h2>
+      <p class="break-after">Text on page 2</p>
+      <p class="header">Header 3</p>
+      Text on page 3
+    </section>
+    <p class="fixed">Fixed element on page 4</p>
+    <p class="header">Header 4</p>
+    <section class="appendix">
+      <h2>Appendix</h2>
+      <p>Text on page 4</p>
+    </section>
+  </body>
+</html>
