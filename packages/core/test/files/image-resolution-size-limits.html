@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>image-resolution with size limits</title>
+    <style>
+      @page {
+        size: 480px 800px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 12px/20px sans-serif;
+      }
+      p {
+        margin: 0 0 20px;
+      }
+      section {
+        display: inline-block;
+        width: 210px;
+        margin-bottom: 20px;
+        vertical-align: top;
+      }
+      h2 {
+        height: 40px;
+        margin: 0;
+        font-size: 12px;
+        line-height: 20px;
+      }
+      /* The frame ends 80px from the start. */
+      .box {
+        width: 100px;
+        height: 100px;
+        background: linear-gradient(gold, gold) no-repeat 0 0 / 80px 80px;
+        outline: 1px solid blue;
+      }
+      .box img,
+      .before::before {
+        display: block;
+      }
+      .big {
+        image-resolution: 2dppx;
+      }
+      .small {
+        image-resolution: 0.5dppx;
+      }
+      .before::before {
+        content: url("img/200x200.png");
+        image-resolution: 0.5dppx;
+        max-width: 80%;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      All images should cover the yellow square exactly, i.e. no yellow should
+      be visible.
+    </p>
+    <section>
+      <h2>2dppx, max-width: 100%, max-height: 80%</h2>
+      <div class="box">
+        <img
+          class="big"
+          src="img/300x300.png"
+          alt=""
+          style="max-width: 100%; max-height: 80%" />
+      </div>
+    </section>
+    <section>
+      <h2>2dppx, min-width: 80%, min-height: 80%</h2>
+      <div class="box">
+        <img
+          class="big"
+          src="img/50x50.png"
+          alt=""
+          style="min-width: 80%; min-height: 80%" />
+      </div>
+    </section>
+    <section>
+      <h2>0.5dppx, max-width: 80%</h2>
+      <div class="box">
+        <img class="small" src="img/50x50.png" alt="" style="max-width: 80%" />
+      </div>
+    </section>
+    <section>
+      <h2>0.5dppx, max-height: 80%</h2>
+      <div class="box">
+        <img class="small" src="img/50x50.png" alt="" style="max-height: 80%" />
+      </div>
+    </section>
+    <section>
+      <h2>0.5dppx, max-width: 80px, max-height: 100%</h2>
+      <div class="box">
+        <img
+          class="small"
+          src="img/200x200.png"
+          alt=""
+          style="max-width: 80px; max-height: 100%" />
+      </div>
+    </section>
+    <section>
+      <h2>0.5dppx, max-width: 100%, max-height: calc(100% - 20px)</h2>
+      <div class="box">
+        <img
+          class="small"
+          src="img/200x200.png"
+          alt=""
+          style="max-width: 100%; max-height: calc(100% - 20px)" />
+      </div>
+    </section>
+    <section>
+      <h2>0.5dppx, object-fit: none</h2>
+      <div class="box">
+        <img
+          class="small"
+          src="img/50x50.png"
+          alt=""
+          style="width: 80px; height: 80px; object-fit: none" />
+      </div>
+    </section>
+    <section>
+      <h2>0.5dppx, max-width: 80%, ::before</h2>
+      <div class="box before"></div>
+    </section>
+  </body>
+</html>
