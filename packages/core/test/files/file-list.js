@@ -381,6 +381,10 @@ module.exports = [
       },
       { file: "filter_property.html", title: "Filter property (Issue #220)" },
       { file: "image-resolution.html", title: "image-resolution (PR #260)" },
+      {
+        file: "image-resolution-size-limits.html",
+        title: "image-resolution with size limits (Issue #607)",
+      },
       { file: "svg_properties.html", title: "SVG properties (PR #296)" },
       {
         file: "svg-document.svg",

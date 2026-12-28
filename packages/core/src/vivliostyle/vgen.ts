@@ -4561,6 +4561,24 @@ export class ViewFactory
         }
         if (delayedSrc) {
           const image = tag === "input" ? new Image() : result;
+          const hasImageResolution =
+            imageResolution > 0 && imageResolution !== 1;
+          const usesSrcset =
+            hasImageResolution &&
+            tag === "img" &&
+            !(image as HTMLImageElement).srcset &&
+            element.parentElement?.localName !== "picture";
+          if (usesSrcset) {
+            // The browser divides the natural size by the resolution, so that
+            // size limits keep the aspect ratio. With a width descriptor, the
+            // src attribute is ignored. (Issue #607)
+            const url = delayedSrc
+              .replace(/[\t\n\r]/g, "")
+              .replace(/^ +| +$/g, "")
+              .replace(/[ \f]|,$/g, encodeURIComponent);
+            (image as HTMLImageElement).sizes = `${1000 / imageResolution}px`;
+            (image as HTMLImageElement).srcset = `${url} 1000w`;
+          }
           const imageFetcher = Net.loadElement(image, delayedSrc, delayedAlt);
           if (image !== result) {
             (result as HTMLImageElement).src = delayedSrc;
@@ -4603,8 +4621,8 @@ export class ViewFactory
             if (
               hasAutoWidth &&
               hasAutoHeight &&
-              imageResolution &&
-              imageResolution !== 1
+              hasImageResolution &&
+              !usesSrcset
             ) {
               images.push({
                 image: image as HTMLElement,
