@@ -3742,6 +3742,10 @@ export class ViewFactory
         // the browser and we don't need to care.
         floatSide = null;
         clearSide = null;
+        if (nodeContext.parent?.flexBreaks) {
+          // `float` has no effect on flex items.
+          delete computedStyle["float"];
+        }
       }
       let footnoteDisplay: Css.Val | null = null;
       let usesOutsideFootnoteMarker = false;
@@ -5019,7 +5023,10 @@ export class ViewFactory
             const truncatable =
               marginBreak !== Css.ident.keep &&
               anyBreak &&
-              !nodeContext.floatSide;
+              !nodeContext.floatSide &&
+              // Items side by side stay aligned.
+              (nodeContext.parent?.flexBreaks === "items" ||
+                !isFlexOrGridItem(nodeContext));
             if (
               (marginBreak === Css.ident.discard && anyBreak) ||
               (truncatable && unforcedBreak)

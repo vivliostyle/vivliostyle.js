@@ -7655,7 +7655,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
                 nodeContext.viewNode,
                 this,
               );
-              if (nodeContext.parent?.flexBreaks === "items") {
+              if (
+                nodeContext.parent?.flexBreaks === "items" &&
+                !LayoutHelper.isOutOfFlow(nodeContext.viewNode)
+              ) {
                 // until the item ends (see restoreEndMargin)
                 Break.setMarginDiscardFlag(
                   nodeContext.viewNode as Element,
@@ -7877,7 +7880,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               }
               onStartEdges = false; // we are now on end edges.
               this.keepMarginAfterClearance(viewElement);
-              if (nodeContext.parent?.flexBreaks === "items") {
+              if (
+                nodeContext.parent?.flexBreaks === "items" &&
+                !LayoutHelper.isOutOfFlow(viewElement)
+              ) {
                 this.restoreEndMargin(viewElement);
               } else if (
                 this.flexItemEdge &&
