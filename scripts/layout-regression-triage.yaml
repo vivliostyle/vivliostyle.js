@@ -4117,6 +4117,40 @@
   pageCountBaseline: 2
   diffPages:
     - 1
+- id: "0550"
+  category: Table
+  title: "Page float that fills the page in a divided table row (Issue #2967)"
+  file: table/page-high-float-in-divided-row.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2968 (Issue #2967); stable shows an error"
+  approvedViewer: https://vivliostyle-git-fix-endless-recursion-in-tab-334b21-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/page-high-float-in-divided-row.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/page-high-float-in-divided-row.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: Error
+  errorMessage: "Viewer error: RangeError: Maximum call stack size exceeded"
+- id: "0551"
+  category: Table
+  title: "Footnote that does not fit on the page in a vertical table row (Issue #2967)"
+  file: table/deferred-footnote-in-vertical-row.html
+  type: error
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2968 (Issue #2967); stable shows an error"
+  approvedViewer: https://vivliostyle-git-fix-endless-recursion-in-tab-334b21-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/deferred-footnote-in-vertical-row.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/deferred-footnote-in-vertical-row.html&zoom=1&spread=false
+  errorSide: stable
+  errorName: Error
+  errorMessage: "Viewer error: RangeError: Maximum call stack size exceeded"
 - id: "0553"
   category: Table
   title: "Table that cannot be divided before its footnote at the start of a page (Issue #2941)"
@@ -4875,3 +4909,20 @@
     - 3
     - 4
     - 5
+- id: "0792"
+  category: Footnotes
+  title: "Footnotes of a table row that is divided for them (Issue #2981)"
+  file: footnotes/footnotes-of-divided-row.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2982 (Issue #2981)"
+  approvedViewer: https://vivliostyle-git-fix-footnotes-in-invalidated-table-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnotes-of-divided-row.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnotes-of-divided-row.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
