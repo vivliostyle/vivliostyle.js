@@ -7706,9 +7706,9 @@ export class ViewFactory
 
   /** @override */
   isColumnFootnoteArea(): boolean {
-    return (
-      CssCascade.getProp(this.getFootnoteAreaStyle(), "float-reference")
-        ?.value === Css.ident.column
+    return CssCascade.hasKeywordName(
+      CssCascade.getProp(this.getFootnoteAreaStyle(), "float-reference")?.value,
+      "column",
     );
   }
 

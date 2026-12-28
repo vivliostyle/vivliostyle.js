@@ -191,7 +191,7 @@ See also: [Properties in CSS Paged Media 3](#css-paged-media-3-2)
   - Supports page-selector variants: e.g., `@page :left { @footnote { … } }`
   - `@footnote ::before` supports the `content` property and other styles for the footnote separator
   - `@page @footnote` takes precedence over top-level `@footnote`
-  - `@footnote { float-reference: column }` places footnotes at the end of the columns of their calls instead of the end of the page. It is only supported for root multicol (`columns` on the root or `body` element), as with page floats. [Issue #981](https://github.com/vivliostyle/vivliostyle.js/issues/981)
+  - `@footnote { float-reference: column }` places footnotes at the end of the columns of their calls instead of the end of the page. It is only supported for root multicol (`columns` on the root or `body` element), as with page floats. If the pages have different settings, a footnote that is moved to the next page keeps the setting of the page where its call was laid out first. [Issue #981](https://github.com/vivliostyle/vivliostyle.js/issues/981)
   - See [PR #1644](https://github.com/vivliostyle/vivliostyle.js/pull/1644) and [PR #1724](https://github.com/vivliostyle/vivliostyle.js/pull/1724)
 - [Nth page selector `:nth(An+B [of <custom-ident>])`](https://www.w3.org/TR/css-gcpm-3/#document-page-selectors)
   - `:nth(An+B of <page-type>)` is page-group-aware, matching against all active page groups on the current page. See [PR #1745](https://github.com/vivliostyle/vivliostyle.js/pull/1745)

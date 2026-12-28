@@ -191,6 +191,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
   - ページセレクタの組み合わせをサポート: 例 `@page :left { @footnote { … } }`
   - `@footnote ::before` で `content` プロパティなどによる脚注セパレータのスタイル指定をサポート
   - `@page @footnote` はトップレベルの `@footnote` より優先されます
+  - `@footnote { float-reference: column }` を指定すると、脚注をページの終わりではなく、合印のある段の終わりに配置します。ページフロートと同じく、ルート段組（ルート要素または body 要素の `columns`）にのみ対応しています。ページによって指定が異なる場合、次のページに送られた脚注は、合印が最初にレイアウトされたページの指定に従います。[Issue #981](https://github.com/vivliostyle/vivliostyle.js/issues/981)
   - [PR #1644](https://github.com/vivliostyle/vivliostyle.js/pull/1644) を参照
 - [N番目ページセレクタ `:nth(An+B [of <custom-ident>])`](https://www.w3.org/TR/css-gcpm-3/#document-page-selectors)
   - `:nth(An+B of <page-type>)` はページグループを考慮したマッチングを行い、現在のページ上のすべてのアクティブなページグループに対して評価されます。[PR #1745](https://github.com/vivliostyle/vivliostyle.js/pull/1745) を参照

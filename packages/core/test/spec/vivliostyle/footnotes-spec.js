@@ -81,6 +81,10 @@ describe("footnotes", function () {
 
       factory.cascadedPageStyle = { _footnoteArea: { area: area("column") } };
       expect(factory.isColumnFootnoteArea()).toBe(true);
+
+      // A keyword substituted from a custom property keeps its case
+      factory.cascadedPageStyle = { _footnoteArea: { area: area("COLUMN") } };
+      expect(factory.isColumnFootnoteArea()).toBe(true);
     });
   });
 
