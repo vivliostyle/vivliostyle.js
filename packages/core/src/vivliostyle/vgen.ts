@@ -3348,7 +3348,8 @@ export class ViewFactory
     if (
       nodeContext.parent &&
       (Display.isRunning(positionCV?.value) ||
-        positionCV?.value === Css.ident.fixed || // repeated on other pages
+        // repeated on other pages
+        (positionCV && CssCascade.hasKeywordName(positionCV.value, "fixed")) ||
         (floatReference && PageFloats.isPageFloat(floatReference)) ||
         isSemanticFootnoteInRootedShadow ||
         isFloatInInline ||
