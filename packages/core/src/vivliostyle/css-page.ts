@@ -952,23 +952,25 @@ export function resolveCurrentColor(
     return style;
   }
   const filter = new CurrentColorFilter(color.value);
+  if (color.value.visit(filter) !== color.value) {
+    // `currentcolor` in the color itself, e.g., in color-mix()
+    return style;
+  }
   const result = { ...style };
   for (const name in style) {
     const value = style[name];
     if (value instanceof CssCascade.CascadeValue) {
-      const filtered = value.value.visit(filter);
-      if (filtered !== value.value) {
-        result[name] = new CssCascade.CascadeValue(filtered, value.priority);
-      }
+      result[name] = value.filterValue(filter);
     }
   }
   for (const name in propertiesAppliedToPartition) {
-    if (
-      name.endsWith("-color") &&
-      (!style[name] ||
-        Css.isDefaultingValue((style[name] as CssCascade.CascadeValue).value))
-    ) {
-      result[name] = new CssCascade.CascadeValue(color.value, 0);
+    if (name.endsWith("-color")) {
+      const value = style[name] as CssCascade.CascadeValue | undefined;
+      if (!value) {
+        result[name] = new CssCascade.CascadeValue(color.value, 0);
+      } else if (Css.isDefaultingValue(value.value)) {
+        result[name] = value.withValue(color.value);
+      }
     }
   }
   return result;
@@ -987,16 +989,17 @@ export class PageRuleMaster extends PageMaster.PageMaster<PageRuleMasterInstance
     style: CssCascade.ElementStyle,
   ) {
     super(scope, null, pageRuleMasterPseudoName, [], parent, null, 0);
-    style = resolveCurrentColor(style);
     const pageSize = resolvePageSizeAndBleed(style as any);
+    const pageBoxStyle = resolveCurrentColor(style);
     this.pageRulePartition = new PageRulePartition(
       this.scope,
       this,
-      style,
+      pageBoxStyle,
       pageSize,
     );
+    // The margin boxes can have another `color`
     this.createPageMarginBoxes(style);
-    this.applySpecified(style, pageSize);
+    this.applySpecified(pageBoxStyle, pageSize);
   }
 
   /**

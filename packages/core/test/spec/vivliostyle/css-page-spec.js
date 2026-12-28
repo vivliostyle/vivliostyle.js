@@ -414,8 +414,34 @@ describe("css-page", function () {
       expect(result["background-image"]).toBe("linear-gradient(green,white)");
     });
 
-    it("changes nothing without a color", function () {
-      for (const color of [undefined, "currentcolor", "inherit"]) {
+    it("keeps the cascade order of the replaced values", function () {
+      const value = new adapt_csscasc.CascadeValue(
+        adapt_css.getName("currentcolor"),
+        3,
+      );
+      const layered = new adapt_csscasc.CascadeValue(
+        adapt_css.ident.initial,
+        5,
+      );
+      const result = vivliostyle_css_page.resolveCurrentColor({
+        color: new adapt_csscasc.CascadeValue(adapt_css.getName("green"), 1),
+        "border-top-color": value,
+        "border-left-color": layered,
+      });
+      expect(`${result["border-top-color"].value}`).toBe("green");
+      expect(result["border-top-color"].priority).toBe(3);
+      expect(`${result["border-left-color"].value}`).toBe("green");
+      expect(result["border-left-color"].priority).toBe(5);
+      expect(result["border-right-color"].priority).toBe(0);
+    });
+
+    it("changes nothing without a color or with currentcolor in the color", function () {
+      for (const color of [
+        undefined,
+        "currentcolor",
+        "inherit",
+        "color-mix(in srgb,currentcolor,white)",
+      ]) {
         const properties = { "border-top-color": "currentcolor" };
         if (color) {
           properties.color = color;
