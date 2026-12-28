@@ -71,4 +71,35 @@ describe("css-tokenizer", function () {
         ]);
     }
   });
+
+  it("takes a class name that starts with an escape (Issue #2493)", function () {
+    for (const [text, name] of [
+      [".\\31 b", "1b"],
+      [".\\31 \\33", "13"],
+      [".\\(b", "(b"],
+      [".\\-b", "-b"],
+      [".-\\31 b", "-1b"],
+      [".\\3042", "あ"],
+    ]) {
+      expect(tokensOf(text))
+        .withContext(text)
+        .toEqual([["CLASS", 0, name]]);
+    }
+    expect(tokensOf("-\\31 b")).toEqual([["IDENT", 0, "-1b"]]);
+  });
+
+  it("does not end an identifier at a hyphen after an escape", function () {
+    for (const [text, type, name] of [
+      [".md\\:text-lg", "CLASS", "md:text-lg"],
+      [".md\\:-mt-1\\.5", "CLASS", "md:-mt-1.5"],
+      [".\\32xl\\:w-\\[10px\\]", "CLASS", "2xl:w-[10px]"],
+      ["#a\\:b-c", "HASH", "a:b-c"],
+      ["\\62order-left", "IDENT", "border-left"],
+      ["l\\69near-gradient(", "FUNC", "linear-gradient"],
+    ]) {
+      expect(tokensOf(text))
+        .withContext(text)
+        .toEqual([[type, 0, name]]);
+    }
+  });
 });

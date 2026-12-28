@@ -919,7 +919,7 @@ export const actionsIdentEsc: Action[] = [
   Action.ENDIDES,
   Action.ENDIDES,
   Action.ENDIDES,
-  Action.ENDIDES,
+  Action.CONT,
   Action.ENDIDES,
   Action.ENDIDES, // 0x28-0x2F
   Action.CONT,
@@ -1892,7 +1892,12 @@ export class Tokenizer {
           position++;
           continue;
         case Action.TOIDES:
-          tokenType = TokenType.IDENT;
+          if (actions === actionsNumOrClass) {
+            tokenPosition = position; // after dot
+            tokenType = TokenType.CLASS;
+          } else {
+            tokenType = TokenType.IDENT;
+          }
           actions = actionsIdentEscChr;
           backslashPos = position++;
           continue;
