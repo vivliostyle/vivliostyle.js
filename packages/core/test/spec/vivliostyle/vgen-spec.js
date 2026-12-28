@@ -2338,10 +2338,35 @@ describe("vgen", function () {
       }
     });
 
+    it("puts captions and columns before the row (Issue #3011)", async function () {
+      for (const [content, template] of [
+        ["table-cell", "table-caption-and-row"],
+        ["block", "table-caption-and-row-and-cell"],
+      ]) {
+        for (const children of [
+          ["table-caption", content],
+          [content, content, "none", "table-caption"],
+          ["table-column-group", "table-column", content, "table-caption"],
+        ]) {
+          expect(await getTemplate("table", children)).toBe(template);
+        }
+      }
+      expect(
+        await getTemplate("table", ["table-cell", "table-caption"], {
+          before: "table-cell",
+        }),
+      ).toBe("table-caption-and-row");
+    });
+
     it("does not if there is content that is not in a row, or no content", async function () {
       for (const [display, children, pseudos] of [
         ["table", ["table-cell", "table-row"]],
-        ["table", ["table-caption", "table-cell"]],
+        ["table", ["table-cell", "table-caption", "table-cell"]],
+        ["table", ["table-column", "block", "table-caption", "block"]],
+        ["table", ["table-caption", "block"], { before: "inline" }],
+        ["table", ["table-caption", "table-row"]],
+        ["table", ["table-caption"]],
+        ["table-row-group", ["table-caption", "table-cell"]],
         ["table", ["table-cell", "contents"]],
         ["table", ["table-cell"], { before: "table-caption" }],
         ["table", ["block", "table-row"]],

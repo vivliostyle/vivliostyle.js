@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tables with a caption and without rows</title>
+    <style>
+      @page {
+        size: 300px 206px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 13px / 20px sans-serif;
+        orphans: 1;
+        widows: 1;
+      }
+      p,
+      ol,
+      figure {
+        margin: 0;
+      }
+      figure {
+        display: table;
+        width: 100%;
+        border: 1px solid;
+        box-sizing: border-box;
+        break-after: page;
+      }
+      figcaption {
+        display: table-caption;
+        background: lightcyan;
+      }
+      .bottom {
+        caption-side: bottom;
+      }
+      .cell {
+        display: table-cell;
+        width: 50%;
+        background: lightyellow;
+      }
+      .cell::before {
+        content: "Cell";
+      }
+    </style>
+  </head>
+  <body>
+    <figure>
+      <figcaption>The list goes on to 10 on the next page</figcaption>
+      <ol>
+        <li>One</li>
+        <li>Two</li>
+        <li>Three</li>
+        <li>Four</li>
+        <li>Five</li>
+        <li>Six</li>
+        <li>Seven</li>
+        <li>Eight</li>
+        <li>Nine</li>
+        <li>Ten</li>
+      </ol>
+    </figure>
+    <figure>
+      <div class="cell">
+        <p>Line 1</p>
+        <p>Line 2</p>
+        <p>Line 3</p>
+        <p>Line 4</p>
+        <p>Line 5</p>
+        <p>Line 6</p>
+        <p>Line 7</p>
+        <p>Line 8</p>
+        <p>Line 9</p>
+        <p>Line 10</p>
+      </div>
+      <div class="cell">
+        <p>Line 1</p>
+        <p>Line 2</p>
+      </div>
+      <figcaption class="bottom">Caption after line 10</figcaption>
+    </figure>
+  </body>
+</html>
