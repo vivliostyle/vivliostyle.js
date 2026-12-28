@@ -72,12 +72,16 @@ describe("footnotes", function () {
     }
 
     it("substitutes var() without changing the shared style", function () {
-      const factory = createFactory(([style]) =>
-        Object.assign(style, area("column")),
-      );
-      factory.footnoteStyle = area("var(--missing, column)");
+      const applyVarFilter = jasmine
+        .createSpy("applyVarFilter")
+        .and.callFake(([style]) => Object.assign(style, area("column")));
+      const factory = createFactory(applyVarFilter);
+      factory.footnoteStyle = area("var(--reference)");
       expect(factory.isColumnFootnoteArea()).toBe(true);
-      expect(factory.footnoteStyle).toEqual(area("var(--missing, column)"));
+      expect(factory.footnoteStyle).toEqual(area("var(--reference)"));
+      // Custom properties of the footnote area are looked up, too
+      const [styles] = applyVarFilter.calls.mostRecent().args;
+      expect(styles[1]).toBe(factory.footnoteStyle);
     });
 
     it("prefers the footnote area of the page", function () {
