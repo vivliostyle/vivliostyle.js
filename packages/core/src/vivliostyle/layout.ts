@@ -7826,6 +7826,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               if (!LayoutHelper.isCssOutOfFlow(elementContext.viewNode)) {
                 lastAfterNodeContext = elementContext.copy();
                 trailingEdgeContexts.push(lastAfterNodeContext);
+                if (nodeContext.flexContainer) {
+                  // It has been laid out as a whole, and its overflow would be
+                  // ignored at a forced break after it. (Issue #627)
+                  this.checkOverflowAndSaveEdge(lastAfterNodeContext, null);
+                }
               }
               setBreakAtTheEdge(nodeContext.breakAfter);
               suppressWeakerTrailingColumnBreaks(nodeContext);
