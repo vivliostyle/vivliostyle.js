@@ -2830,6 +2830,28 @@
   diffPages:
     - 1
     - 3
+- id: "0463"
+  category: Page breaks
+  title: "Flex container before a forced break (Issue #627)"
+  file: page_breaks/flex-before-forced-break.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3021 (Issue #627)"
+  approvedViewer: https://vivliostyle-git-fix-flex-overflow-before-for-7d21a0-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/flex-before-forced-break.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/flex-before-forced-break.html&zoom=1&spread=false
+  pageCountActual: 8
+  pageCountBaseline: 5
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
 - id: "0466"
   category: Table
   title: Table cell content after an image taller than the page
