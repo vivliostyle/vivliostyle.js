@@ -2001,6 +2001,11 @@ module.exports = [
           "string() and element() on a page with only deferred page floats and footnotes (Issue #2375)",
       },
       {
+        file: "running-elements/forced-break-after-running-element.html",
+        title:
+          "Forced page break after a running or fixed element (Issue #2994)",
+      },
+      {
         file: "counter_in_running.html",
         title: "Counter in running element (PR #1327)",
       },

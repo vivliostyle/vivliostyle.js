@@ -1526,6 +1526,54 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#skipEdges at a forced break after a running element (Issue #2994)", function () {
+    it("removes the content after the running element", async function () {
+      const parentView = document.createElement("div");
+      parentView.innerHTML =
+        '<p>text</p><p style="position: fixed">header</p><p></p>';
+      const [before, running, after] = parentView.children;
+      const formattingContext =
+        new adapt_layoutprocessor.BlockFormattingContext(null);
+      const createNodeContext = (viewNode, breakBefore) => {
+        const nodeContext = new adapt_vtree.NodeContext(viewNode, null, 0);
+        return Object.assign(nodeContext, {
+          viewNode,
+          breakBefore,
+          formattingContext,
+          inline: false,
+        });
+      };
+      const runningEnd = createNodeContext(running, null);
+      runningEnd.after = true;
+      const nodeContexts = [
+        createNodeContext(running, null),
+        runningEnd,
+        createNodeContext(after, "page"),
+      ];
+      const column = Object.create(adapt_layout.Column.prototype);
+      Object.assign(column, {
+        breakPositions: [],
+        pageBreakType: null,
+        layoutConstraint: { allowLayout: () => true },
+        writingMode: "horizontal-tb",
+        nextInTree: () => Task.newResult(nodeContexts.shift()),
+      });
+      const result = await new Promise((resolve) => {
+        Task.start(() =>
+          column
+            .skipEdges(nodeContexts.shift(), false, null)
+            .thenAsync((nodeContext) => {
+              resolve(nodeContext);
+              return Task.newResult(true);
+            }),
+        );
+      });
+      expect(result.viewNode).toBe(running);
+      expect(column.pageBreakType).toBe("page");
+      expect([...parentView.children]).toEqual([before]);
+    });
+  });
+
   describe("Column#buildViewToNextBlockEdge (Issue #2971)", function () {
     it("stops at the end of the specified inline box", function (done) {
       const nodeContexts = ["a", "b", "c", "d"].map((name) => {

@@ -7356,6 +7356,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     const processForcedBreak = (current: Vtree.RenderedNodeContext) => {
       const target = leadingEdgeContexts[0] || current;
       nodeContext = target;
+      // If the first one is a running or fixed element, the content before
+      // which the break is comes after it. (Issue #2994)
+      LayoutHelper.removeFollowingSiblings(
+        target.viewNode.parentNode,
+        target.viewNode,
+      );
       target.viewNode.remove();
       // The boxes that contain the break are fragmented at their block-end
       // edge, as at an unforced break, e.g. no block-end border and padding
