@@ -3396,51 +3396,6 @@ export class IsEmptyAction extends ChainedAction {
   }
 }
 
-export class IsEnabledAction extends ChainedAction {
-  constructor() {
-    super();
-  }
-
-  override matches(cascadeInstance: ElementCascadeInstance): boolean {
-    const elem = cascadeInstance.currentElement;
-    return (elem as any).disabled === false;
-  }
-
-  override getPriority(): number {
-    return 5;
-  }
-}
-
-export class IsDisabledAction extends ChainedAction {
-  constructor() {
-    super();
-  }
-
-  override matches(cascadeInstance: ElementCascadeInstance): boolean {
-    const elem = cascadeInstance.currentElement;
-    return (elem as any).disabled === true;
-  }
-
-  override getPriority(): number {
-    return 5;
-  }
-}
-
-export class IsCheckedAction extends ChainedAction {
-  constructor() {
-    super();
-  }
-
-  override matches(cascadeInstance: ElementCascadeInstance): boolean {
-    const elem = cascadeInstance.currentElement;
-    return (elem as any).selected === true || (elem as any).checked === true;
-  }
-
-  override getPriority(): number {
-    return 5;
-  }
-}
-
 export class MatchesNativeSelectorAction extends ChainedAction {
   constructor(public readonly selector: string) {
     super();
@@ -8613,16 +8568,10 @@ export class CascadeParserHandler
       return;
     }
     switch (name.toLowerCase()) {
-      case "enabled":
-        this.chain.push(new IsEnabledAction());
-        break;
-      case "disabled":
-        this.chain.push(new IsDisabledAction());
-        break;
       case "checked":
-        this.chain.push(new IsCheckedAction());
-        break;
       case "default":
+      case "disabled":
+      case "enabled":
       case "indeterminate":
       case "optional":
       case "placeholder-shown":

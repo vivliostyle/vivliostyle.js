@@ -1065,94 +1065,6 @@ describe("css-cascade", function () {
     });
   });
 
-  describe("IsEnabledAction", function () {
-    var action = new adapt_csscasc.IsEnabledAction();
-    var chained;
-    var wired;
-
-    beforeEach(function () {
-      chained = jasmine.createSpyObj("chained", ["apply"]);
-      wired = action.wire(chained);
-    });
-
-    it("applies if the element's 'disabled' property is false (not undefined)", function () {
-      wired.apply({ currentElement: { disabled: false } });
-      expect(chained.apply).toHaveBeenCalled();
-    });
-
-    it("not applies if the element's 'disabled' property is true", function () {
-      wired.apply({ currentElement: { disabled: true } });
-      expect(chained.apply).not.toHaveBeenCalled();
-    });
-
-    it("not applies if the element does not have 'disabled' property", function () {
-      wired.apply({ currentElement: {} });
-      expect(chained.apply).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("IsDisabledAction", function () {
-    var action = new adapt_csscasc.IsDisabledAction();
-    var chained;
-    var wired;
-
-    beforeEach(function () {
-      chained = jasmine.createSpyObj("chained", ["apply"]);
-      wired = action.wire(chained);
-    });
-
-    it("applies if the element's 'disabled' property is true", function () {
-      wired.apply({ currentElement: { disabled: true } });
-      expect(chained.apply).toHaveBeenCalled();
-    });
-
-    it("not applies if the element's 'disabled' property is false (not undefined)", function () {
-      wired.apply({ currentElement: { disabled: false } });
-      expect(chained.apply).not.toHaveBeenCalled();
-    });
-
-    it("not applies if the element does not have 'disabled' property", function () {
-      wired.apply({ currentElement: {} });
-      expect(chained.apply).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("IsCheckedAction", function () {
-    var action = new adapt_csscasc.IsCheckedAction();
-    var chained;
-    var wired;
-
-    beforeEach(function () {
-      chained = jasmine.createSpyObj("chained", ["apply"]);
-      wired = action.wire(chained);
-    });
-
-    it("applies if the element's 'selected' property is true", function () {
-      wired.apply({ currentElement: { selected: true } });
-      expect(chained.apply).toHaveBeenCalled();
-    });
-
-    it("applies if the element's 'checked' property is true", function () {
-      wired.apply({ currentElement: { checked: true } });
-      expect(chained.apply).toHaveBeenCalled();
-    });
-
-    it("not applies if the element's 'selected' property is false (not undefined)", function () {
-      wired.apply({ currentElement: { selected: false } });
-      expect(chained.apply).not.toHaveBeenCalled();
-    });
-
-    it("not applies if the element's 'checked' property is false (not undefined)", function () {
-      wired.apply({ currentElement: { checked: false } });
-      expect(chained.apply).not.toHaveBeenCalled();
-    });
-
-    it("not applies if the element does not have 'selected' nor 'checked' property", function () {
-      wired.apply({ currentElement: {} });
-      expect(chained.apply).not.toHaveBeenCalled();
-    });
-  });
-
   describe("the selector under parse", function () {
     function parseCascade(cssText, done, callback) {
       var handler = cascadeParserHandler(
@@ -2008,6 +1920,33 @@ describe("css-cascade", function () {
       expect(matching(":default")).toBe("d");
       expect(matching(":read-write")).toBe("ae");
       expect(matching(":read-only")).toBe("bcdf");
+    });
+
+    it("matches enabled, disabled and checked form controls (Issue #596)", function () {
+      const doc = new DOMParser().parseFromString(
+        `<input id="a" />
+        <input id="b" disabled />
+        <fieldset id="c" disabled>
+          <legend><input id="d" /></legend>
+          <input id="e" type="checkbox" checked />
+        </fieldset>
+        <select id="f">
+          <option id="g">1</option>
+          <optgroup id="h" disabled>
+            <option id="i" selected>2</option>
+          </optgroup>
+        </select>
+        <p id="j" disabled checked></p>`,
+        "text/html",
+      );
+      const matching = (selector) =>
+        [...doc.querySelectorAll("[id]")]
+          .filter((element) => matches(element, selector))
+          .map((element) => element.id)
+          .join("");
+      expect(matching(":enabled")).toBe("adfg");
+      expect(matching(":disabled")).toBe("bcehi");
+      expect(matching(":checked")).toBe("ei");
     });
 
     it("hands the selector to the matcher for every element it answers for", function () {
