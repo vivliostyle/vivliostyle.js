@@ -3406,6 +3406,15 @@ module.exports = [
         title:
           "Page float inside another page float in the same column (Issue #2938)",
       },
+      {
+        file: "page_floats/page-floats-auto-margins.html",
+        title: "auto margins of page floats (Issue #1553)",
+      },
+      {
+        file: "page_floats/page-floats-auto-margins-vertical.html",
+        title:
+          "auto margins of page floats (vertical writing-mode, Issue #1553)",
+      },
     ],
   },
   {

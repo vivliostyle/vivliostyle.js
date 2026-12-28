@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>auto margins of page floats in vertical text (Issue #1553)</title>
+<style>
+@page {
+  size: 260px 300px;
+  margin: 20px;
+}
+:root {
+  writing-mode: vertical-rl;
+  font: 14px/20px sans-serif;
+}
+p {
+  margin-block: 0 10px;
+}
+section {
+  break-after: page;
+}
+.float {
+  float-reference: page;
+  float: block-start;
+  background: gold;
+}
+.box {
+  width: 50px;
+  height: 120px;
+  margin: auto 0 auto 10px;
+}
+</style>
+</head>
+<body>
+  <section>
+    <p>The float must be centered at the right.</p>
+    <div class="float box">Float</div>
+    <p>
+      Text after the float. It must not be beside the float. It must not be
+      beside the float.
+    </p>
+  </section>
+  <section>
+    <p>The float must be at the bottom right.</p>
+    <div class="float box" style="margin-top: auto; margin-bottom: 0">Float</div>
+    <p>
+      Text after the float. It must not be beside the float. It must not be
+      beside the float.
+    </p>
+  </section>
+  <section>
+    <p>The float must be centered at the left.</p>
+    <div class="float box" style="float: block-end; margin: auto 10px auto 0">Float</div>
+    <p>
+      Text after the float. It must not be beside the float. It must not be
+      beside the float.
+    </p>
+  </section>
+  <section>
+    <p>The float must be at the top left.</p>
+    <div class="float box" style="float: block-end; margin: 0 10px auto 0">Float</div>
+    <p>
+      Text after the float. It must not be beside the float. It must not be
+      beside the float.
+    </p>
+  </section>
+</body>
+</html>
