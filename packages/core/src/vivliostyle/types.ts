@@ -1189,6 +1189,10 @@ export namespace Vtree {
       target: Element,
     ): void;
     /**
+     * Whether footnotes are placed at the end of the columns of their calls.
+     */
+    isColumnFootnoteArea(): boolean;
+    /**
      * Apply styles to footnote container.
      * @param target element to apply styles to
      * @return resolved writing mode

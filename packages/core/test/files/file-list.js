@@ -3598,6 +3598,15 @@ module.exports = [
           "Footnotes in multi-column (vertical writing-mode) (Issue #1460)",
       },
       {
+        file: "footnotes/footnotes-at-column-end.html",
+        title: "Footnotes at the end of columns (Issue #981)",
+      },
+      {
+        file: "footnotes/footnotes-at-column-end-vertical.html",
+        title:
+          "Footnotes at the end of columns (vertical writing-mode, Issue #981)",
+      },
+      {
         file: "footnotes/footnote-in-page-float.html",
         title: "Footnotes in page float (Issue #1675)",
       },

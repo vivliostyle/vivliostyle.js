@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- Test case for Issue #981: footnotes with float-reference: column must be at the end of the columns of their calls -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Footnotes at the end of columns</title>
+    <style>
+      @page {
+        size: 420px 320px;
+        margin: 20px;
+
+        @footnote {
+          float-reference: column;
+          border-block-start: 1px solid;
+          margin-block-start: 6px;
+          padding-block-start: 4px;
+        }
+      }
+      :root {
+        columns: 2;
+        column-gap: 20px;
+        font: 12px/18px serif;
+      }
+      p {
+        margin: 0;
+        text-indent: 1em;
+      }
+      .footnote {
+        float: footnote;
+        font-size: 10px;
+        line-height: 14px;
+      }
+      .float {
+        float-reference: page;
+        float: block-end;
+        background: lightblue;
+      }
+    </style>
+  </head>
+  <body>
+    <p>1 The quick brown fox jumps over the lazy dog, and the dog sleeps on. The quick brown fox jumps over the lazy dog, and the dog sleeps on.<span class="footnote">Footnote in the first column.</span></p>
+    <p>2 The quick brown fox jumps over the lazy dog, and the dog sleeps on. The quick brown fox jumps over the lazy dog, and the dog sleeps on.</p>
+    <p>3 The quick brown fox jumps over the lazy dog, and the dog sleeps on. The quick brown fox jumps over the lazy dog, and the dog sleeps on.<span class="footnote">Another footnote.</span></p>
+    <p>4 The quick brown fox jumps over the lazy dog, and the dog sleeps on. The quick brown fox jumps over the lazy dog, and the dog sleeps on.</p>
+    <p>5 The quick brown fox jumps over the lazy dog, and the dog sleeps on. The quick brown fox jumps over the lazy dog, and the dog sleeps on.<span class="footnote">Footnote in the second column.</span></p>
+    <p>6 The quick brown fox jumps over the lazy dog, and the dog sleeps on. The quick brown fox jumps over the lazy dog, and the dog sleeps on.</p>
+    <div class="float">Page float</div>
+    <p>7 The quick brown fox jumps over the lazy dog, and the dog sleeps on. The quick brown fox jumps over the lazy dog, and the dog sleeps on.</p>
+    <p>8 The quick brown fox jumps over the lazy dog, and the dog sleeps on. The quick brown fox jumps over the lazy dog, and the dog sleeps on.<span class="footnote">This is a long footnote. This is a long footnote. This is a long footnote. This is a long footnote. This is a long footnote. This is a long footnote. This is a long footnote. This is a long footnote. This is a long footnote.</span></p>
+    <p>9 The quick brown fox jumps over the lazy dog, and the dog sleeps on. The quick brown fox jumps over the lazy dog, and the dog sleeps on.</p>
+    <p>10 The quick brown fox jumps over the lazy dog, and the dog sleeps on. The quick brown fox jumps over the lazy dog, and the dog sleeps on.<span class="footnote">Footnote after the long one.</span></p>
+    <p>11 The quick brown fox jumps over the lazy dog, and the dog sleeps on. The quick brown fox jumps over the lazy dog, and the dog sleeps on.</p>
+    <p>12 The quick brown fox jumps over the lazy dog, and the dog sleeps on. The quick brown fox jumps over the lazy dog, and the dog sleeps on.</p>
+  </body>
+</html>

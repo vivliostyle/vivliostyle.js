@@ -16,13 +16,74 @@
  */
 
 import * as css from "../../../src/vivliostyle/css";
+import * as cssCascade from "../../../src/vivliostyle/css-cascade";
 import * as footnotes from "../../../src/vivliostyle/footnotes";
 import * as layoutProcessor from "../../../src/vivliostyle/layout-processor";
 import * as pageFloats from "../../../src/vivliostyle/page-floats";
 import * as types from "../../../src/vivliostyle/types";
+import * as vgen from "../../../src/vivliostyle/vgen";
 import * as vtree from "../../../src/vivliostyle/vtree";
 
 describe("footnotes", function () {
+  describe("FootnoteLayoutStrategy#createPageFloat", function () {
+    const { COLUMN, PAGE, REGION } = pageFloats.FloatReference;
+
+    function createFootnote(columnFootnoteArea, hasOneContainer) {
+      const pageContext = { hasSameContainerAs: () => hasOneContainer };
+      const added = [];
+      const footnote = new footnotes.FootnoteLayoutStrategy()
+        .createPageFloat(
+          {
+            sourceNode: document.createElement("span"),
+            toNodePosition: () => ({ steps: [] }),
+          },
+          {
+            flowName: "body",
+            getPageFloatLayoutContext: (floatReference) =>
+              floatReference === PAGE ? pageContext : {},
+            addPageFloat: (float) => added.push(float),
+          },
+          {
+            layoutContext: { isColumnFootnoteArea: () => columnFootnoteArea },
+          },
+        )
+        .get();
+      expect(added).toEqual([footnote]);
+      return footnote;
+    }
+
+    it("uses the columns only with `float-reference: column`", function () {
+      expect(createFootnote(false, false).floatReference).toBe(REGION);
+      expect(createFootnote(false, true).floatReference).toBe(PAGE);
+      expect(createFootnote(true, false).floatReference).toBe(COLUMN);
+      expect(createFootnote(true, true).floatReference).toBe(PAGE);
+    });
+  });
+
+  describe("ViewFactory#isColumnFootnoteArea", function () {
+    const area = (value) => ({
+      "float-reference": new cssCascade.CascadeValue(css.getName(value), 0),
+    });
+
+    it("prefers the footnote area of the page", function () {
+      const factory = Object.create(vgen.ViewFactory.prototype);
+      factory.footnoteStyle = {};
+      expect(factory.isColumnFootnoteArea()).toBe(false);
+
+      factory.footnoteStyle = area("column");
+      expect(factory.isColumnFootnoteArea()).toBe(true);
+
+      factory.cascadedPageStyle = {};
+      expect(factory.isColumnFootnoteArea()).toBe(true);
+
+      factory.cascadedPageStyle = { _footnoteArea: { area: area("page") } };
+      expect(factory.isColumnFootnoteArea()).toBe(false);
+
+      factory.cascadedPageStyle = { _footnoteArea: { area: area("column") } };
+      expect(factory.isColumnFootnoteArea()).toBe(true);
+    });
+  });
+
   describe("line-policy constraints after table re-layout", function () {
     var container, context, formattingContext, sourceNote, sourcePosition;
 
