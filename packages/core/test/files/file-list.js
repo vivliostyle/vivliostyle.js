@@ -1043,6 +1043,11 @@ module.exports = [
         title: "target-counter after spread blank page (Issue #2013)",
       },
       {
+        file: "target-counter-missing-target.html",
+        title:
+          "Table of contents with a link to a missing target (Issue #1652)",
+      },
+      {
         file: ["document-listed-twice.html", "document-listed-twice.html"],
         title: "Document listed twice in a publication (Issue #2455)",
       },

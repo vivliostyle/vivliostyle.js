@@ -1839,6 +1839,11 @@ export class OPFView implements Vgen.CustomRendererFactory {
   private spinesGrownToOtherSide = new Set<number>();
   private relayoutingFollowingSpineStart: number | null = null;
   private renderingAllPages: boolean = false;
+  /**
+   * The spine items with targets of postponed references, or null if references
+   * are resolved as soon as their targets are laid out.
+   */
+  private viewItemsWithPostponedReferences: Set<OPFViewItem> | null = null;
   private paginationProgress = {
     totalOffsetsBySpine: [] as number[],
     renderedOffsetsBySpine: [] as number[],
@@ -2512,6 +2517,21 @@ export class OPFView implements Vgen.CustomRendererFactory {
           loopFrame.continueLoop();
           return;
         }
+        if (
+          this.viewItemsWithPostponedReferences &&
+          this.counterStore.hasReferencesToTargetsNotLaidOut(
+            refs.spineIndex,
+            refs.pageIndex,
+          )
+        ) {
+          // Lay out the page with the references again only once, when the
+          // last of their targets is laid out. Otherwise, the pages of a table
+          // of contents are laid out again for each page with a heading
+          // (Issue #1652).
+          this.viewItemsWithPostponedReferences.add(viewItem);
+          loopFrame.continueLoop();
+          return;
+        }
         // Loading the spine item sets the page-based counters to continue
         // from the preceding spine item. Keep the counters of the page being
         // resolved.
@@ -2986,6 +3006,59 @@ export class OPFView implements Vgen.CustomRendererFactory {
         frame.finish(page);
       });
     return frame.result();
+  }
+
+  /**
+   * Resolve the references that are still postponed after all pages are laid
+   * out, because there are also references to missing targets on their pages.
+   */
+  private resolvePostponedReferences(
+    result: PageAndPosition | null,
+    finalPosition: Position,
+  ): Task.Result<PageAndPosition | null> {
+    const viewItems = this.viewItemsWithPostponedReferences;
+    this.viewItemsWithPostponedReferences = null;
+    if (!viewItems?.size) {
+      return Task.newResult(result);
+    }
+    for (const viewItem of viewItems) {
+      viewItem.pages.forEach((page, pageIndex) => {
+        this.deferReferencesForPage(
+          viewItem,
+          page,
+          pageIndex,
+          viewItem.layoutPositions[pageIndex + 1] ?? null,
+        );
+      });
+    }
+    const first = this.deferredReferencePages[0];
+    if (!first) {
+      return Task.newResult(result);
+    }
+    // Navigation must not lay out an added page at the same time.
+    const currentTask = Task.currentTask();
+    this.beginRenderingPage(currentTask);
+    return Task.handle(
+      "resolvePostponedReferences",
+      (frame) => {
+        this.resolveDeferredReferencesAfterCounterScope(
+          first.viewItem,
+          first.page,
+          first.pageIndex,
+          first.nextLayoutPosition,
+        )
+          // Lay out the pages that have been added, if any
+          .thenAsync(() => this.renderPagesUpto(finalPosition, false))
+          .then((lastResult) => {
+            this.endRenderingPage(currentTask);
+            frame.finish(lastResult);
+          });
+      },
+      (frame, err) => {
+        this.endRenderingPage(currentTask);
+        frame.task.raise(err, frame.parent);
+      },
+    );
   }
 
   private hasUnresolvedReferencesToPage(page: Vtree.Page): boolean {
@@ -3886,12 +3959,20 @@ export class OPFView implements Vgen.CustomRendererFactory {
     };
     let result: PageAndPosition | null = null;
     this.renderingAllPages = true;
+    this.viewItemsWithPostponedReferences = new Set();
     frame.handler = (handlerFrame, err) => {
       this.clearFollowingSpineRelayoutState();
       this.renderingAllPages = false;
+      this.viewItemsWithPostponedReferences = null;
       handlerFrame.task.raise(err, handlerFrame.parent);
     };
-    this.renderPagesUpto(finalPosition, false).then((initialResult) => {
+    const initialRendering = this.renderPagesUpto(
+      finalPosition,
+      false,
+    ).thenAsync((initialResult) =>
+      this.resolvePostponedReferences(initialResult, finalPosition),
+    );
+    initialRendering.then((initialResult) => {
       result = initialResult;
       const finishAfterImages = () => {
         // Wait until all images are loaded (Issue #1321). The images that have

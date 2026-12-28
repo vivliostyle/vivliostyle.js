@@ -3076,6 +3076,21 @@ export class CounterStore {
   }
 
   /**
+   * Whether the page has references to targets that are not laid out yet.
+   */
+  hasReferencesToTargetsNotLaidOut(
+    spineIndex: number,
+    pageIndex: number,
+  ): boolean {
+    const targetIds = this.referenceTargetIdsBySourcePage
+      .get(spineIndex)
+      ?.get(pageIndex);
+    return (
+      !!targetIds && [...targetIds].some((id) => !this.pageIndicesById[id])
+    );
+  }
+
+  /**
    * Save current references to solve and set them to the values passed in.
    * The saved references can be restored by popReferencesToSolve method.
    */

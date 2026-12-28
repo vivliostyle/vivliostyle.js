@@ -2688,6 +2688,88 @@ describe("epub", function () {
       });
     });
 
+    it("postpones references until all targets of their page are laid out", function (done) {
+      adapt_task.start(function () {
+        var view = Object.create(adapt_epub.OPFView.prototype);
+        var page = {
+          container: { parentElement: {}, setAttribute: function () {} },
+          spineIndex: 0,
+        };
+        var viewItem = {
+          pages: [page],
+          item: { spineIndex: 0 },
+          layoutPositions: [{}, { page: 1 }],
+        };
+        var ref = {
+          isResolved: function () {
+            return false;
+          },
+        };
+        view.opf = { spine: [{}, {}, {}] };
+        view.spineItems = [viewItem, null, null];
+        view.deferredFollowingSpineRelayoutStart = null;
+        view.deferredReferencePages = [];
+        view.counterStore = {
+          currentPageCounters: {},
+          getUnresolvedRefsToPage: function () {
+            return [
+              { spineIndex: 1, pageIndex: 0, refs: [ref] },
+              { spineIndex: 2, pageIndex: 0, refs: [ref] },
+            ];
+          },
+          isReferenceTracked: function () {
+            return true;
+          },
+          hasReferencesToTargetsNotLaidOut: function (spineIndex) {
+            return spineIndex === 1;
+          },
+          getPageDocCounterState: function () {},
+          restorePageDocCounterState: function () {},
+          finishPageAfterLastPage: function () {},
+        };
+        view.isInCounterResolveScope = function () {
+          return false;
+        };
+        view.renderingPageTasks = new Map();
+        var renderingTaskCounts = [];
+        spyOn(view, "getPageViewItem").and.callFake(function () {
+          renderingTaskCounts.push(view.renderingPageTasks.size);
+          return adapt_task.newResult(null);
+        });
+
+        var finalPosition = {};
+        view.viewItemsWithPostponedReferences = new Set();
+        view
+          .resolveUnresolvedReferencesForPage(viewItem, page, 0, null)
+          .thenAsync(function () {
+            expect(view.getPageViewItem.calls.allArgs()).toEqual([[2]]);
+            expect(Array.from(view.viewItemsWithPostponedReferences)).toEqual([
+              viewItem,
+            ]);
+            view.getPageViewItem.calls.reset();
+            // All pages are laid out
+            spyOn(view, "renderPagesUpto").and.returnValue(
+              adapt_task.newResult("last page"),
+            );
+            return view.resolvePostponedReferences(null, finalPosition);
+          })
+          .then(function (result) {
+            expect(view.renderPagesUpto).toHaveBeenCalledOnceWith(
+              finalPosition,
+              false,
+            );
+            expect(result).toBe("last page");
+            expect(view.getPageViewItem.calls.allArgs()).toEqual([[1], [2]]);
+            expect(view.viewItemsWithPostponedReferences).toBeNull();
+            // Navigation waits only while the postponed ones are resolved
+            expect(renderingTaskCounts).toEqual([0, 1, 1]);
+            expect(view.renderingPageTasks.size).toBe(0);
+            done();
+          });
+        return adapt_task.newResult(true);
+      });
+    });
+
     it("remembers the cascaded page where a counter scope defers references", function (done) {
       adapt_task.start(function () {
         var view = Object.create(adapt_epub.OPFView.prototype);
