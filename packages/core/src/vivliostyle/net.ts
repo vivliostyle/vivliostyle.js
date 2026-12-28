@@ -344,6 +344,23 @@ export function newJSONStore(): JSONStore {
 }
 
 /**
+ * Whether the media type is one that browsers do not display in object and
+ * embed elements. They fire no `load` event then. (Issue #2995)
+ */
+function isUnsupportedMediaType(type: string | null): boolean {
+  const mediaType = type?.split(";")[0].trim().toLowerCase();
+  if (!mediaType) {
+    return false; // unknown
+  }
+  if (mediaType === "application/pdf") {
+    return navigator.pdfViewerEnabled === false;
+  }
+  return !/^(audio|image|text|video)\/|[/+](json|xml)$|javascript$/.test(
+    mediaType,
+  );
+}
+
+/**
  * @return holding event type (load/error/abort)
  */
 export function loadElement(
@@ -426,12 +443,18 @@ export function loadElement(
               : elem.localName === "embed"
                 ? (elem as HTMLEmbedElement).src
                 : "";
-          if (url) {
-            // Browsers may not fire an event if the file does not exist.
-            // (Issue #2788)
+          if (url && isUnsupportedMediaType((elem as HTMLObjectElement).type)) {
+            setTimeout(() => handler(new Event("error")), 0);
+          } else if (url) {
+            // Browsers may not fire an event if the file does not exist or
+            // can not be displayed. (Issue #2788, #2995)
             fetch(url, { method: "HEAD" }).then(
-              ({ status }) => {
-                if (status === 404 || status === 410) {
+              ({ status, headers }) => {
+                if (
+                  status === 404 ||
+                  status === 410 ||
+                  isUnsupportedMediaType(headers.get("Content-Type"))
+                ) {
                   handler(new Event("error"));
                 }
               },

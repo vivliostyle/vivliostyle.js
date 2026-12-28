@@ -162,22 +162,61 @@ describe("net", function () {
       ["object", "data"],
       ["embed", "src"],
     ]) {
-      it(`does not wait for a missing file of an ${name} element (Issue #2788)`, function (done) {
-        const elem = document.createElement(name);
-        elem.setAttribute(attribute, "/no-such-file.html");
-        document.body.appendChild(elem);
-        adapt_task.start(function () {
-          adapt_net
-            .loadElement(elem)
-            .get()
-            .then(function (type) {
-              // Browsers may report it as loaded.
-              expect(["load", "error"]).toContain(type);
-              elem.remove();
-              done();
-            });
-          return adapt_task.newResult(true);
+      const load = (attributes) =>
+        new Promise((resolve) => {
+          const elem = document.createElement(name);
+          for (const key in attributes) {
+            elem.setAttribute(key, attributes[key]);
+          }
+          document.body.appendChild(elem);
+          adapt_task.start(function () {
+            adapt_net
+              .loadElement(elem)
+              .get()
+              .then(function (type) {
+                elem.remove();
+                resolve(type);
+              });
+            return adapt_task.newResult(true);
+          });
         });
+
+      it(`does not wait for a missing file of an ${name} element (Issue #2788)`, async function () {
+        // Browsers may report it as loaded.
+        expect(["load", "error"]).toContain(
+          await load({ [attribute]: "/no-such-file.html" }),
+        );
+      });
+
+      it(`does not wait for an unsupported type of an ${name} element (Issue #2995)`, async function () {
+        // The type of the resource
+        expect(
+          await load({ [attribute]: "data:application/x-unknown,text" }),
+        ).toBe("error");
+        // The specified type
+        expect(
+          await load({
+            [attribute]: "data:text/html,text",
+            type: "application/x-shockwave-flash",
+          }),
+        ).toBe("error");
+      });
+
+      it(`waits for the supported types of an ${name} element`, async function () {
+        for (const type of [
+          "text/html; charset=utf-8",
+          "image/svg+xml",
+          "application/xhtml+xml",
+          "application/xml",
+        ]) {
+          expect(
+            await load({
+              [attribute]: `data:${type},<svg xmlns="http://www.w3.org/2000/svg"/>`,
+            }),
+          )
+            .withContext(type)
+            .toBe("load");
+        }
       });
     }
   });
