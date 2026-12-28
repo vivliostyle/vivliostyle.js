@@ -8348,7 +8348,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       // can still hold zero block-size content, such as empty blocks before a
       // forced break, but must never take non-fitting content. (Issue #391)
       this.forceNonfitting = false;
-    } else if (this.isFullWithPageFloats()) {
+    } else if (!this.pseudoParent && this.isFullWithPageFloats()) {
+      // Not for a table cell, whose break positions are always searched for,
+      // even if the page is going to be laid out again. (Issue #2967)
       if (
         chunkPosition.primary.after &&
         chunkPosition.primary.steps.length === 1
@@ -9498,9 +9500,12 @@ export class PageFloatArea extends Column implements Layout.PageFloatArea {
       contentBeforeEdge =
         this.getBeforeEdge(areaBox) + dir * contentInsetBefore;
     }
+    // A footnote that does not fit at all has been removed from the area.
+    // (Issue #2967)
+    const nodes = this.rootViewNodes.filter((node) => node.parentNode);
     this.computedBlockSize = Math.max(
       0,
-      ...this.rootViewNodes.map((node) => {
+      ...nodes.map((node) => {
         const box = LayoutHelper.getElementClientRectAdjusted(
           this.clientLayout,
           node,
