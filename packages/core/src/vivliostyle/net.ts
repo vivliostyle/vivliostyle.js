@@ -344,6 +344,23 @@ export function newJSONStore(): JSONStore {
 }
 
 /**
+ * Whether the media type is one that browsers do not display in object and
+ * embed elements. They fire no `load` event then. (Issue #2995)
+ */
+function isUnsupportedMediaType(type: string | null): boolean {
+  const mediaType = type?.split(";")[0].trim().toLowerCase();
+  if (!mediaType || mediaType === "application/octet-stream") {
+    return false; // unknown
+  }
+  if (mediaType === "application/pdf") {
+    return navigator.pdfViewerEnabled === false;
+  }
+  return !/^(audio|image|text|video)\/|[/+](json|xml)$|javascript$/.test(
+    mediaType,
+  );
+}
+
+/**
  * @return holding event type (load/error/abort)
  */
 export function loadElement(
@@ -351,13 +368,21 @@ export function loadElement(
   src?: string,
   alt?: string | null,
 ): TaskUtil.Fetcher<string> {
+  // The event can come before the fetcher starts. (Issue #2995)
+  let earlyEvent: Event | null = null;
+  let handler = (evt: Event): void => {
+    earlyEvent = evt;
+  };
+  for (const type of ["load", "error", "abort"]) {
+    elem.addEventListener(type, (evt) => handler(evt), false);
+  }
   const fetcher = new TaskUtil.Fetcher(
     () => {
       const frame: Task.Frame<string> = Task.newFrame("loadElement");
       const continuation = frame.suspend(elem);
       let done = false;
       let timeoutId: number | null = null;
-      const handler = (evt: Event) => {
+      handler = (evt: Event) => {
         if (done) {
           return;
         } else {
@@ -370,9 +395,6 @@ export function loadElement(
         }
         continuation.schedule(evt ? evt.type : "timeout");
       };
-      elem.addEventListener("load", handler, false);
-      elem.addEventListener("error", handler, false);
-      elem.addEventListener("abort", handler, false);
       if (elem.namespaceURI == Base.NS.SVG) {
         if (src) {
           elem.setAttributeNS(Base.NS.XLINK, "xlink:href", src);
@@ -416,8 +438,8 @@ export function loadElement(
         // No src provided: element already has its source attributes set
         // (e.g., <img srcset="...">, <embed src="...">, <object data="...">).
         // Check if already loaded and set a timeout as a safety net.
-        if ((elem as HTMLImageElement).complete) {
-          setTimeout(() => handler(new Event("load")), 0);
+        if (earlyEvent || (elem as HTMLImageElement).complete) {
+          setTimeout(() => handler(earlyEvent ?? new Event("load")), 0);
         } else {
           timeoutId = setTimeout(handler, 30000);
           const url =
@@ -426,12 +448,22 @@ export function loadElement(
               : elem.localName === "embed"
                 ? (elem as HTMLEmbedElement).src
                 : "";
-          if (url) {
-            // Browsers may not fire an event if the file does not exist.
-            // (Issue #2788)
+          const type = (elem as HTMLObjectElement).type;
+          if (url && isUnsupportedMediaType(type)) {
+            setTimeout(() => handler(new Event("error")), 0);
+          } else if (url) {
+            // Browsers may not fire an event if the file does not exist or
+            // can not be displayed. (Issue #2788, #2995)
             fetch(url, { method: "HEAD" }).then(
-              ({ status }) => {
-                if (status === 404 || status === 410) {
+              ({ ok, status, headers }) => {
+                if (
+                  status === 404 ||
+                  status === 410 ||
+                  // The type attribute has priority.
+                  (ok &&
+                    !type &&
+                    isUnsupportedMediaType(headers.get("Content-Type")))
+                ) {
                   handler(new Event("error"));
                 }
               },

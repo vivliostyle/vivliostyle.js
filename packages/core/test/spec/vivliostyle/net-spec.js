@@ -162,22 +162,92 @@ describe("net", function () {
       ["object", "data"],
       ["embed", "src"],
     ]) {
-      it(`does not wait for a missing file of an ${name} element (Issue #2788)`, function (done) {
-        const elem = document.createElement(name);
-        elem.setAttribute(attribute, "/no-such-file.html");
-        document.body.appendChild(elem);
-        adapt_task.start(function () {
-          adapt_net
-            .loadElement(elem)
-            .get()
-            .then(function (type) {
-              // Browsers may report it as loaded.
-              expect(["load", "error"]).toContain(type);
+      const load = (
+        attributes,
+        insert = (elem) => document.body.appendChild(elem),
+      ) =>
+        new Promise((resolve) => {
+          const elem = document.createElement(name);
+          for (const key in attributes) {
+            elem.setAttribute(key, attributes[key]);
+          }
+          adapt_task.start(() => {
+            const fetcher = adapt_net.loadElement(elem);
+            insert(elem);
+            return fetcher.get().thenAsync((type) => {
               elem.remove();
-              done();
+              resolve(type);
+              return adapt_task.newResult(true);
             });
-          return adapt_task.newResult(true);
+          });
         });
+
+      it(`does not wait for a missing file of an ${name} element (Issue #2788)`, async function () {
+        // Browsers may report it as loaded.
+        expect(["load", "error"]).toContain(
+          await load({ [attribute]: "/no-such-file.html" }),
+        );
+      });
+
+      it(`does not wait for an unsupported type of an ${name} element (Issue #2995)`, async function () {
+        // The type of the resource
+        expect(
+          await load({ [attribute]: "data:application/x-unknown,text" }),
+        ).toBe("error");
+        // The specified type
+        expect(
+          await load({
+            [attribute]: "data:text/html,text",
+            type: "application/x-shockwave-flash",
+          }),
+        ).toBe("error");
+      });
+
+      it(`waits for the supported types of an ${name} element`, async function () {
+        for (const type of [
+          "text/html; charset=utf-8",
+          "image/svg+xml",
+          "application/xhtml+xml",
+          "application/xml",
+        ]) {
+          expect(
+            await load({
+              [attribute]: `data:${type},<svg xmlns="http://www.w3.org/2000/svg"/>`,
+            }),
+          )
+            .withContext(type)
+            .toBe("load");
+        }
+      });
+
+      it(`does not miss an early event of an ${name} element (Issue #2995)`, async function () {
+        const type = await load(
+          { [attribute]: "data:text/html,text" },
+          (elem) => elem.dispatchEvent(new Event("load")),
+        );
+        expect(type).toBe("load");
+      });
+
+      it(`waits for an ${name} element if the type of the response may be wrong`, async function () {
+        const fetch = spyOn(window, "fetch");
+        for (const [status, contentType, type] of [
+          // e.g. a server that does not allow the method HEAD
+          [405, "application/x-unknown", ""],
+          [200, "application/octet-stream", ""],
+          // The type attribute has priority.
+          [200, "application/x-unknown", "text/html"],
+        ]) {
+          const response = new Response(null, {
+            status,
+            headers: { "Content-Type": contentType },
+          });
+          fetch.calls.reset();
+          fetch.and.resolveTo(response);
+          expect(await load({ [attribute]: "data:text/html,text", type }))
+            .withContext(`${status} ${contentType} ${type}`)
+            .toBe("load");
+          expect(fetch).toHaveBeenCalledTimes(1);
+        }
       });
     }
   });
