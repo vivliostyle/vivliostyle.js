@@ -18,6 +18,7 @@
 
 import * as adapt_base from "../../../src/vivliostyle/base";
 import { VivliostylePolyfillCss } from "../../../src/vivliostyle/assets";
+import { CounterStyleStore } from "../../../src/vivliostyle/counter-style";
 import * as adapt_css from "../../../src/vivliostyle/css";
 // Registers the hook that converts page-break-* properties
 import "../../../src/vivliostyle/break";
@@ -3643,7 +3644,7 @@ describe("css-cascade", function () {
           {},
           null,
           null,
-          null,
+          new CounterStyleStore(),
           null,
           document.documentElement,
           new adapt_exprs.LexicalScope(null),
@@ -6829,7 +6830,7 @@ describe("quote depth and style containment (Issue #2538)", function () {
             new adapt_exprs.Context(scope, 800, 600, 16),
             { countersOfId: () => {}, getExprContentListener: () => {} },
             { setNamedString: () => {}, setBookmark: () => {} },
-            null,
+            new CounterStyleStore(),
             null,
             doc.documentElement,
             scope,
