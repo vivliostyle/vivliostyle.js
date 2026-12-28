@@ -1006,13 +1006,31 @@ export function fixAutoFillMultiColumnBox(
     // even with `column-fill: balance`.
     return;
   }
-  const computedStyle = column.clientLayout.getElementComputedStyle(element);
+  const { clientLayout } = column;
+  const computedStyle = clientLayout.getElementComputedStyle(element);
+  const vertical = CssLogicalUtil.isVertical(computedStyle.writingMode);
   const blockSize1 = parseFloat(computedStyle.blockSize);
+  const getInlineExtent = () =>
+    vertical ? element.scrollHeight : element.scrollWidth;
+  const inlineExtent1 = getInlineExtent();
+  // An additional column is after a column gap. Hanging punctuation can be
+  // outside of the box, too, but not more than the font size.
+  const tolerance = Math.max(
+    parseFloat(computedStyle.columnGap) || 0,
+    parseFloat(computedStyle.fontSize),
+  );
+  // The column can be smaller than usual because of footnotes and page floats.
+  const columnStyle = clientLayout.getElementComputedStyle(column.element);
+  const rect1 = clientLayout.getElementClientRect(element);
+  const maxBlockSize =
+    blockSize1 +
+    parseFloat(columnStyle.blockSize) -
+    column.getBoxDir() * (column.getAfterEdge(rect1) - column.beforeEdge);
 
   // Restore `column-fill: auto` and check if it overflows.
   // If it overflows, find a non-overflow block-size by binary search.
   element.style.columnFill = "auto";
-  const blockSize2 = parseFloat(computedStyle.blockSize);
+  let blockSize2 = parseFloat(computedStyle.blockSize);
   if (
     blockSize2 <= 0 ||
     (element.parentElement &&
@@ -1025,6 +1043,18 @@ export function fixAutoFillMultiColumnBox(
     element.removeAttribute("data-viv-saved-column-fill");
     return;
   }
+  const layoutUnitAdj = 1 / column.clientLayout.layoutUnitPerPixel;
+  if (
+    isUsingBrowserColumnBreaking(column) &&
+    vertical === column.vertical &&
+    !isInPositionedBox(element, column.element) &&
+    // Half of a layout unit, for rounding errors
+    blockSize2 > maxBlockSize + layoutUnitAdj / 2
+  ) {
+    // Do not try a block-size that exceeds the space left in the root column.
+    // Chromium hangs if it exceeds the space by less than about a pixel.
+    blockSize2 = maxBlockSize - layoutUnitAdj;
+  }
   let blockSize = NaN;
   element.style.blockSize = `${blockSize2}px`;
   if (!checkRootColumnOverflow(column)) {
@@ -1033,7 +1063,6 @@ export function fixAutoFillMultiColumnBox(
       // `computedStyle.blockSize` may return a smaller value than the set `blockSize2` due to rounding,
       // which can cause unexpected column breaking in the multi-column box. So we need to adjust it.
       // (Issue #1773)
-      const layoutUnitAdj = 1 / column.clientLayout.layoutUnitPerPixel;
       blockSize = blockSize2 + layoutUnitAdj;
       element.style.blockSize = `${blockSize}px`;
     }
@@ -1058,7 +1087,9 @@ export function fixAutoFillMultiColumnBox(
       element.style.blockSize = `${blockSize}px`;
     }
   }
-  if (isNaN(blockSize)) {
+  // With an unbreakable box, `column-fill: auto` can need more columns than
+  // `column-fill: balance`, and the additional column is outside of the box.
+  if (isNaN(blockSize) || getInlineExtent() > inlineExtent1 + tolerance) {
     // Fallback for unexpected cases where overflow is not resolved while reducing
     // block-size down to the original balanced size.
     // Restore the stable `balance` state and keep data-viv-saved-column-fill="auto"
