@@ -285,6 +285,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/case_sensitivity/attribute-values.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0053"
+  category: Selectors
+  title: ":last-of-type without an element type (Issue #3013)"
+  file: last-of-type-without-type.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3014 (Issue #3013)"
+  approvedViewer: https://vivliostyle-git-fix-last-of-type-without-type-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/last-of-type-without-type.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/last-of-type-without-type.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0058"
   category: CSS parsing
   title: "@import with supports() (Issue #2477)"
@@ -869,6 +885,22 @@
   baselineLabel: stable
   baselineUrl: >-
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-values-rules.html&zoom=1&spread=false
+  diffPages:
+    - 1
+- id: "0109"
+  category: Cascade layers
+  title: "!important in the style attribute (Issue #3015)"
+  file: style-attribute-important.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3016 (Issue #3015)"
+  approvedViewer: https://vivliostyle-git-fix-style-attribute-important-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/style-attribute-important.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/style-attribute-important.html&zoom=1&spread=false
   diffPages:
     - 1
 - id: "0110"
@@ -4874,6 +4906,25 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/float-in-inline-with-opacity.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0611"
+  category: Table
+  title: "Tables with a caption and without rows (Issue #3011)"
+  file: table/table-without-rows-with-caption.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3012 (Issue #3011)"
+  approvedViewer: https://vivliostyle-git-fix-table-caption-without-rows-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-without-rows-with-caption.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/table-without-rows-with-caption.html&zoom=1&spread=false
+  pageCountActual: 4
+  pageCountBaseline: 2
+  diffPages:
+    - 1
+    - 2
 - id: "0616"
   category: Float and clear
   title: "Margins after an empty block with clearance (Issue #2595, #2596)"
