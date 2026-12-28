@@ -1315,7 +1315,7 @@ describe("layout", function () {
   });
 
   describe("Column#takeOutEmptyBlockAtEnd (Issue #2976)", function () {
-    function takeOut(html, blockSize = 0) {
+    function takeOut(html, blockSize = 0, properties = {}) {
       const body = document.createElement("div");
       body.innerHTML = html;
       let nodeContext = new adapt_vtree.NodeContext(body, null, 0);
@@ -1329,6 +1329,7 @@ describe("layout", function () {
         nodeContext.viewNode = node;
         nodeContext.inline = false;
       }
+      Object.assign(nodeContext, properties);
       const column = Object.create(adapt_layout.Column.prototype);
       column.vertical = false;
       column.clientLayout = {
@@ -1347,20 +1348,38 @@ describe("layout", function () {
       return positioned?.localName;
     }
 
-    it("takes out the outermost empty block", function () {
+    it("takes out the outermost empty block at the end", function () {
       expect(takeOut("<p>text</p><section></section> ")).toBe("section");
-      expect(takeOut("<p>text</p><section><p></p></section><div></div>")).toBe(
-        "section",
-      );
-      expect(takeOut("<section><h2></h2><p>text</p></section>")).toBe(
-        undefined,
-      );
+      expect(
+        takeOut(
+          "<p>text</p><section>\n<p></p><!-- c --></section><script>1</script>",
+        ),
+      ).toBe("section");
+      expect(takeOut("<section><p></p></section>")).toBe("section");
     });
 
     it("keeps an empty block with a size or before other content", function () {
       expect(takeOut("<section></section>", 5)).toBe(undefined);
-      expect(takeOut("<section></section><p>text</p>")).toBe(undefined);
-      expect(takeOut("<section><p></p></section><img>")).toBe(undefined);
+      for (const html of [
+        "<section></section><p>text</p>",
+        "<section></section><p></p>",
+        "<section></section>&nbsp;",
+        "<section>&nbsp;</section>",
+        "<section><p></p></section><img>",
+        "<section><p></p><p></p></section>",
+        "<section><p>text</p></section>",
+      ]) {
+        expect(takeOut(html)).withContext(html).toBe(undefined);
+      }
+    });
+
+    it("keeps an empty block before generated content", function () {
+      expect(takeOut("<section></section>", 0, { shadowSibling: {} })).toBe(
+        undefined,
+      );
+      expect(takeOut("<section></section>", 0, { nodeShadow: {} })).toBe(
+        undefined,
+      );
     });
   });
 

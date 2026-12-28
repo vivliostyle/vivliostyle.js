@@ -1655,23 +1655,6 @@ export function isOutOfFlow(node: Node | null): boolean {
 export const DIVIDED_FLOAT_ATTR = "data-viv-divided-float";
 
 /**
- * Check if the source node has no text and no element with inherent content.
- */
-export function isEmptyContent(node: Node): boolean {
-  if (node.nodeType !== 1) {
-    return node.nodeType !== 3 || !node.textContent.trim();
-  }
-  const element = node as Element;
-  return (
-    /^(script|style|template)$/.test(element.localName) ||
-    (!element.textContent.trim() &&
-      ![element, ...element.querySelectorAll("*")].some(
-        (e) => /^(br|hr)$/.test(e.localName) || isMediaElement(e),
-      ))
-  );
-}
-
-/**
  * Mark a CSS float placed by the browser as one that can be divided at the page
  * break like in-flow content, since it is taller than the page. (Issue #2500)
  */

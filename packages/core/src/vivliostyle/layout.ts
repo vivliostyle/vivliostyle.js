@@ -4615,13 +4615,21 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * @return true if the block is taken out of the flow
    */
   private takeOutEmptyBlockAtEnd(nodeContext: Vtree.NodeContext): boolean {
-    const isEmptyBlock = (nc: Vtree.NodeContext | null) => {
+    const isIgnored = (node: Node, { whitespace }: Vtree.NodeContext) =>
+      /^(script|style|template)$/.test((node as Element).localName) ||
+      VtreeImpl.canIgnore(node, whitespace);
+    const isEmptyBlock = (
+      nc: Vtree.NodeContext | null,
+      emptyChild: Node | null = null,
+    ) => {
       if (
         !nc?.parent ||
         nc.inline ||
         nc.shadowContext ||
         nc.nodeShadow ||
-        !LayoutHelper.isEmptyContent(nc.sourceNode)
+        ![...nc.sourceNode.childNodes].every(
+          (node) => node === emptyChild || isIgnored(node, nc),
+        )
       ) {
         return false;
       }
@@ -4635,19 +4643,21 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     if (this.pseudoParent || !isEmptyBlock(nodeContext)) {
       return false;
     }
-    for (let nc: Vtree.NodeContext | null = nodeContext; nc; nc = nc.parent) {
-      for (
-        let node = nc.sourceNode.nextSibling;
-        node;
-        node = node.nextSibling
-      ) {
-        if (!LayoutHelper.isEmptyContent(node)) {
-          return false;
-        }
+    for (let nc = nodeContext; nc.parent; nc = nc.parent) {
+      // `shadowSibling` is the content after the element, such as `::after`
+      if (nc.shadowSibling) {
+        return false;
+      }
+      let node = nc.sourceNode.nextSibling;
+      while (node && isIgnored(node, nc.parent)) {
+        node = node.nextSibling;
+      }
+      if (node) {
+        return false;
       }
     }
     let emptyBlock = nodeContext;
-    while (isEmptyBlock(emptyBlock.parent)) {
+    while (isEmptyBlock(emptyBlock.parent, emptyBlock.sourceNode)) {
       emptyBlock = emptyBlock.parent;
     }
     Base.setCSSProperty(emptyBlock.viewNode as Element, "position", "absolute");

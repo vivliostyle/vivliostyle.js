@@ -428,39 +428,6 @@ describe("layout-helper", function () {
     });
   });
 
-  describe("isEmptyContent (Issue #2976)", function () {
-    function isEmptyContent(html) {
-      const parent = document.createElement("div");
-      parent.innerHTML = html;
-      return adapt_layouthelper.isEmptyContent(parent.firstChild);
-    }
-
-    it("returns true for nodes without text and inherent content", function () {
-      for (const html of [
-        " \n",
-        "<!-- text -->",
-        "<div></div>",
-        "<section>\n<h2></h2><p><span></span></p>\n</section>",
-        "<script>text</script>",
-      ]) {
-        expect(isEmptyContent(html)).withContext(html).toBe(true);
-      }
-    });
-
-    it("returns false for text, images and lines", function () {
-      for (const html of [
-        "text",
-        "<div>text</div>",
-        "<img>",
-        "<div><p><svg></svg></p></div>",
-        "<div><br></div>",
-        "<hr>",
-      ]) {
-        expect(isEmptyContent(html)).withContext(html).toBe(false);
-      }
-    });
-  });
-
   describe("findAnnotatedRubyNodeContext", function () {
     const paragraph = { display: "block", parent: null };
 
