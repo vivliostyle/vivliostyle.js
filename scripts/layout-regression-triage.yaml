@@ -922,6 +922,22 @@
   diffPages:
     - 1
     - 2
+- id: "0121"
+  category: Fonts and relative units
+  title: "rem in calc() on the root element (PR #3010)"
+  file: root-calc-rem.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3010"
+  approvedViewer: https://vivliostyle-git-fix-rem-in-calc-on-root-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/root-calc-rem.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/root-calc-rem.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0123"
   category: CSS lengths and math functions
   title: "calc() with dimensional cancellation (PR #2182)"
