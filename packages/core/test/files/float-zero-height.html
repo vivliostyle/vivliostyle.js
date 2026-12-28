@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- Issue #2714: A float with a height of 0 was placed on top of the float before it -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Floats with a height of 0</title>
+    <style>
+      @page {
+        size: 320px 260px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      p {
+        margin: 0;
+        clear: both;
+      }
+      .box {
+        float: left;
+        width: 40px;
+        height: 40px;
+        background: lightgreen;
+      }
+      .zero {
+        float: left;
+        width: 40px;
+        height: 0;
+        outline: 3px solid blue;
+      }
+      .right {
+        float: right;
+      }
+    </style>
+  </head>
+  <body>
+    <p>The blue lines are beside the green boxes:</p>
+    <div class="box"></div>
+    <div class="zero"></div>
+    <div class="box right"></div>
+    <div class="zero right"></div>
+    <p>
+      The blue line is below the green box, because there is not enough room
+      beside it:
+    </p>
+    <div class="box" style="width: 260px"></div>
+    <div class="zero"></div>
+    <p style="padding-top: 5px">The text is beside the green box:</p>
+    <div class="box"></div>
+    <div style="float: left; height: 0">Text</div>
+  </body>
+</html>
