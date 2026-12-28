@@ -365,8 +365,32 @@ describe("css-page", function () {
       expect(evaluate("column-count", "2.5")).toBe(3);
       expect(evaluate("column-count", "min(0, 2)")).toBe(1);
       expect(evaluate("column-count", "3")).toBe(3);
-      // Keywords in functions are not supported
-      expect(evaluate("column-count", "round(up, 1.1, 1)")).toBe(1);
+      expect(evaluate("column-count", "round(up, 1.1, 1)")).toBe(2);
+    });
+
+    it("evaluates round() with a rounding strategy (Issue #3031)", function () {
+      for (const [args, expected] of [
+        ["up, 9.1px, 2px", 10],
+        ["up, -9.1px, 2px", -8],
+        ["down, 1em, 7px", 14],
+        ["down, -9.1px, -2px", -10],
+        ["down, 30px, 0.1px", 30],
+        ["to-zero, 9.9px, 2px", 8],
+        ["to-zero, -9.9px, 2px", -8],
+        ["nearest, 9.1px, 2px", 10],
+        ["DOWN, 10%, 1em", 32],
+        ["up, round(down, 9.9px, 2px) + 1px, 5px", 10],
+      ]) {
+        expect(evaluate("margin-left", `round(${args})`))
+          .withContext(args)
+          .toBeCloseTo(expected);
+      }
+      expect(
+        evaluate(
+          "margin-left",
+          "calc(340px - round(down, 340px, 28px) + 1px * round(up, 5.5))",
+        ),
+      ).toBe(10);
     });
   });
 

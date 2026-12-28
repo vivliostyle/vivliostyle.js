@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>round() with a rounding strategy in page margins (Issue #3031)</title>
+    <style>
+      :root {
+        font: 16px/28px sans-serif;
+      }
+      @page {
+        size: round(nearest, 401px, 10px) round(down, 309.9px, 100px);
+        margin: 30px;
+        margin-left: round(to-zero, 39.9px, 10px);
+        @top-left {
+          content: "Header";
+          margin-left: calc(
+            100pvw - 60px - round(down, 100pvw - 60px, 1rlh) +
+              (1rlh - 1rem) / 2
+          );
+        }
+        @bottom-left {
+          content: "Footer";
+          margin-left: round(up, 9.5px, 1px);
+        }
+      }
+      body {
+        margin: 0;
+      }
+      p {
+        margin: 0;
+        padding-left: 10px;
+        background: linear-gradient(to right, skyblue 10px, lightyellow 10px);
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The header and the footer should start at the same position as this text,
+      10px to the right of the page area. The page size is 400px × 300px.
+    </p>
+  </body>
+</html>

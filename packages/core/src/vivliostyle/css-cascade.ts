@@ -10652,7 +10652,9 @@ export class RootSizingCalcFilterVisitor extends CalcFilterVisitor {
 }
 
 /**
- * Replaces lengths and percentages with px values
+ * Replaces lengths and percentages with px values, and `round()` with a
+ * rounding strategy, which the expression evaluator does not know, with other
+ * functions
  */
 class LengthToPxVisitor extends Css.FilterVisitor {
   constructor(
@@ -10660,6 +10662,25 @@ class LengthToPxVisitor extends Css.FilterVisitor {
     private percentRef: number,
   ) {
     super();
+  }
+
+  override visitFunc(func: Css.Func): Css.Val {
+    const value = super.visitFunc(func) as Css.Func;
+    if (!CssValidator.hasRoundingStrategy(value)) {
+      return value;
+    }
+    const [strategy, a, b = "1"] = value.values.map(String);
+    const text = {
+      up: `calc(ceil((${a}) / abs(${b})) * abs(${b}))`,
+      down: `calc(floor((${a}) / abs(${b})) * abs(${b}))`,
+      nearest: `round(${a}, ${b})`,
+      "to-zero": `calc(sign(${a}) * floor(abs(${a}) / abs(${b})) * abs(${b}))`,
+    }[strategy.toLowerCase()];
+    return CssParser.parseValue(
+      this.context.rootScope,
+      new CssTokenizer.Tokenizer(text, null),
+      "",
+    );
   }
 
   override visitNumeric(numeric: Css.Numeric): Css.Val {

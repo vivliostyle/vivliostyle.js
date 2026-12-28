@@ -554,10 +554,19 @@ describe("css-validator", function () {
       }
     });
 
+    it("allows rounding strategies in @page (Issue #3031)", function () {
+      for (const strategy of ["up", "down", "nearest", "TO-ZERO"]) {
+        const text = `calc(round(${strategy},16px,5px) + 1px)`;
+        expect(expand("margin", text, "page"))
+          .withContext(text)
+          .not.toBe(null);
+      }
+    });
+
     it("rejects functions that the engine cannot evaluate in @page", function () {
       for (const text of [
-        "round(up,16px,5px)",
-        "calc(round(up,16px,5px) + 1px)",
+        "calc(1px * sin(1))",
+        "calc(round(up,16px,1px * sin(1)) + 1px)",
         "calc(env(foo,1px) + 1px)",
       ]) {
         expect(expand("margin", text, "page"))
@@ -568,7 +577,7 @@ describe("css-validator", function () {
           .toBe(null);
         expect(expand("margin", text)).withContext(text).not.toBe(null);
       }
-      expect(expand("column-count", "round(up,1.1,1)", "page")).toBe(null);
+      expect(expand("column-count", "round(up,1.1,sin(1))", "page")).toBe(null);
       expect(expand("margin", "calc(1em * pi)", "page")).not.toBe(null);
       expect(expand("margin", "calc(-epubx-expr(1px) + 1px)", "page")).not.toBe(
         null,
