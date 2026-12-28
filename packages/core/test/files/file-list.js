@@ -720,6 +720,10 @@ module.exports = [
           "min(), max() and clamp() in shorthands and page margins (Issue #2736, #2738)",
       },
       {
+        file: "page-margin-floor-ceil.html",
+        title: "floor() and ceil() in page margins (Issue #3030)",
+      },
+      {
         file: "calc-page-layout.html",
         title: "calc() in headings and page properties (PR #2182)",
       },

@@ -3173,7 +3173,8 @@ class UnevaluableLengthVisitor extends Css.Visitor {
 
   override visitFunc(func: Css.Func): Css.Val | null {
     const parentFunc = this.parentFunc;
-    const isMath = isMathFunction(func);
+    // `floor()` and `ceil()` are not CSS functions but can be evaluated.
+    const isMath = /^(floor|ceil)$/i.test(func.name) || isMathFunction(func);
     this.found ||= parentFunc === "math" && !isMath;
     // Keywords are allowed in e.g. `oklch(from red calc(l / 2) c h)`
     this.parentFunc = isMath && parentFunc !== "other" ? "math" : "other";
