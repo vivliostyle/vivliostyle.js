@@ -2607,6 +2607,11 @@ module.exports = [
         title: "Multi-column text and page block-end float (Issue #1826)",
       },
       {
+        file: "multi-column/columns-beside-page-float.html",
+        title:
+          "Multi-column element near a page float and a footnote (Issue #3045)",
+      },
+      {
         file: "multi-column/page-breaks.html",
         title: "Page breaks in multi-column elements (Issue #1821)",
       },

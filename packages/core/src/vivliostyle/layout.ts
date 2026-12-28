@@ -1591,22 +1591,19 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         this.footnoteEdge = this.getBoxDir() * foundNonZeroWidthBand.y2;
 
         // Remove unnecessary floats that may cause layout issues
-        // (Fix for issue #1662; Partial fix for issue #1490)
-        if (
-          foundNonZeroWidthBand.x1 === x1 &&
-          foundNonZeroWidthBand.x2 === x2
+        // (Fix for issue #1662, #3045; Partial fix for issue #1490)
+        const isFullWidth =
+          foundNonZeroWidthBand.x1 === x1 && foundNonZeroWidthBand.x2 === x2;
+        for (
+          let i = bands.indexOf(foundNonZeroWidthBand) + (isFullWidth ? 0 : 1);
+          i < bands.length;
+          i++
         ) {
-          for (
-            let i = bands.indexOf(foundNonZeroWidthBand);
-            i < bands.length;
-            i++
-          ) {
-            const band = bands[i];
-            this.element.removeChild(band.left);
-            this.element.removeChild(band.right);
-            band.left = null;
-            band.right = null;
-          }
+          const band = bands[i];
+          this.element.removeChild(band.left);
+          this.element.removeChild(band.right);
+          band.left = null;
+          band.right = null;
         }
       }
     }
