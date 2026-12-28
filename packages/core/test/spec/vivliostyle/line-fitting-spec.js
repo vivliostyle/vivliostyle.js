@@ -41,6 +41,7 @@ describe("line fitting with inline elements", function () {
         column.element = container;
         column.clientLayout = clientLayout;
         column.vertical = vertical;
+        column.rtl = false;
       });
 
       function positions() {
@@ -96,6 +97,56 @@ describe("line fitting with inline elements", function () {
         start.parentNode.remove();
         expect(column.findLinePositionsInRange(start, end)).toEqual([]);
         expect(column.findLinePositionsInRange(end, start)).toEqual([]);
+      });
+
+      it("counts a line with small raised boxes once (Issue #2969)", function () {
+        const raised =
+          '<span style="font-size: 50%; vertical-align: 8px">1</span>';
+        for (const line of [
+          `a${raised}`,
+          `${raised}a`,
+          `a${raised}bb${raised}c`,
+        ]) {
+          block.innerHTML = `${line}<br>dd<br>${line}`;
+          expect(positions().length).withContext(line).toBe(3);
+        }
+      });
+
+      it("does not join lines beside a smaller box of another line (Issue #2969)", function () {
+        // [before, after, start, end]
+        const countLines = (...boxes) => {
+          column.getRangeBoxes = () =>
+            boxes.map(([before, after, start, end]) =>
+              vertical
+                ? {
+                    left: -after,
+                    right: -before,
+                    top: start,
+                    bottom: end,
+                    width: after - before,
+                    height: end - start,
+                  }
+                : {
+                    left: start,
+                    right: end,
+                    top: before,
+                    bottom: after,
+                    width: end - start,
+                    height: after - before,
+                  },
+            );
+          return positions().length;
+        };
+        // text beside a superscript
+        expect(countLines([0, 10, 20, 25], [6, 26, 0, 20])).toBe(1);
+        // a line break marker at the end of the first line
+        expect(countLines([0, 20, 0, 30], [0, 16, 30, 30], [14, 34, 0, 30]))
+          .withContext("line break marker")
+          .toBe(2);
+        // a small box in the first line, above the second line
+        expect(countLines([0, 20, 0, 20], [4, 12, 20, 30], [14, 34, 0, 20]))
+          .withContext("small box above")
+          .toBe(2);
       });
 
       it("fits the remaining checkpoints after a footnote retry (Issue #2418)", function () {

@@ -5152,7 +5152,8 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           lineLength == 0 ||
           overlap >= MID_OVERLAP ||
           (overlap >= LOW_OVERLAP &&
-            this.getInlineDir() * (this.getStartEdge(box) - lineEnd) >= -1)
+            (this.getInlineDir() * (this.getStartEdge(box) - lineEnd) >= -1 ||
+              this.isBesideSmallerBox(box, boxes.slice(i - lineLength, i))))
         ) {
           lineEnd = this.getEndEdge(box);
           // A box without inline extent (e.g. `<br>`) does not contain any
@@ -5204,6 +5205,27 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       positions.reverse();
     }
     return positions;
+  }
+
+  /**
+   * Whether the box is directly beside a smaller box of the line and overlaps
+   * it in the block direction, e.g. the text beside a superscript, which begins
+   * above the text. Line break markers have no inline size.
+   */
+  private isBesideSmallerBox(
+    box: Vtree.ClientRect,
+    lineBoxes: Vtree.ClientRect[],
+  ): boolean {
+    return lineBoxes.some(
+      (other) =>
+        this.getInlineSize(other) > 0 &&
+        this.getBoxSize(other) < this.getBoxSize(box) &&
+        this.getBoxDir() *
+          (this.getAfterEdge(other) - this.getBeforeEdge(box)) >
+          0 &&
+        (Math.abs(this.getEndEdge(box) - this.getStartEdge(other)) <= 1 ||
+          Math.abs(this.getStartEdge(box) - this.getEndEdge(other)) <= 1),
+    );
   }
 
   calculateClonedPaddingBorder(nodeContext: Vtree.NodeContext): number {
