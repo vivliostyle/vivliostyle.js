@@ -529,6 +529,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/svg-in-hidden-elements.html&zoom=1&spread=false
   diffPages:
     - 2
+- id: "0073"
+  category: CSS parsing
+  title: "Rules after invalid @page rules (Issue #2631)"
+  file: css-parse-error/invalid-page-rules.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3034 (Issue #2631)"
+  approvedViewer: https://vivliostyle-git-fix-page-rule-without-block-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/css-parse-error/invalid-page-rules.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/css-parse-error/invalid-page-rules.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0074"
   category: CSS parsing
   title: "Brackets and spaces in url() (Issue #2845)"
@@ -1055,6 +1071,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/property-rule.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0129"
+  category: Fonts and relative units
+  title: "Boxes sized with ic and ch units (PR #2243)"
+  file: font-relative-units-fit.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Improved by PR #3036 (Issue #3035)"
+  approvedViewer: https://vivliostyle-git-fix-orthogonal-margins-at-pa-17b77c-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-relative-units-fit.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/font-relative-units-fit.html&zoom=1&spread=false
+  diffPages:
+    - 2
 - id: "0131"
   category: CSS lengths and math functions
   title: "page viewport-percentage units with calc() (PR #507)"
@@ -1159,6 +1191,22 @@
   diffPages:
     - 1
     - 2
+- id: "0173"
+  category: CSS lengths and math functions
+  title: "round() with a rounding strategy in page margins (Issue #3031)"
+  file: page-margin-round.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3033 (Issue #3031)"
+  approvedViewer: https://vivliostyle-git-fix-round-strategy-in-page-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page-margin-round.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page-margin-round.html&zoom=1&spread=false
+  diffPages:
+    - 1
 - id: "0192"
   category: Cross-references
   title: "target-text() vs Named Strings - with ::before (PR #1575)"
@@ -1675,35 +1723,6 @@
     - 7
     - 8
     - 9
-- id: "0297"
-  category: Writing modes
-  title: "Orthogonal blocks wrapping within the page (Issue #2647, #2550)"
-  file:
-    - writing-mode/orthogonal-auto-size-in-vertical.html
-    - writing-mode/orthogonal-auto-size-in-horizontal.html
-  type: difference
-  decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2734 (Issue #2647, #2550)"
-  approvedViewer: https://vivliostyle-git-fix-issue-2647-horizontal-in-930028-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
-  actualLabel: canary
-  actualUrl: >-
-    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/orthogonal-auto-size-in-vertical.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/orthogonal-auto-size-in-horizontal.html&zoom=1&spread=false
-  baselineLabel: stable
-  baselineUrl: >-
-    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/orthogonal-auto-size-in-vertical.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/orthogonal-auto-size-in-horizontal.html&zoom=1&spread=false
-  pageCountActual: 12
-  pageCountBaseline: 14
-  diffPages:
-    - 2
-    - 3
-    - 4
-    - 6
-    - 7
-    - 8
-    - 9
-    - 10
-    - 11
-    - 12
 - id: "0305"
   category: Named strings
   title: "Named string of a heading moved to the next page by a footnote (Issue #2315)"
@@ -1988,27 +2007,6 @@
   pageCountBaseline: 2
   diffPages:
     - 1
-- id: "0343"
-  category: Named pages
-  title: "Page names in flex containers (Issue #2975)"
-  file: named-pages/page-name-in-flex.html
-  type: difference
-  decision: expected  # regression / expected / skip
-  notes: "New test added by PR #2991 (Issue #2975)"
-  approvedViewer: https://vivliostyle-git-fix-page-names-in-flex-and-grid-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
-  actualLabel: canary
-  actualUrl: >-
-    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-pages/page-name-in-flex.html&zoom=1&spread=false
-  baselineLabel: stable
-  baselineUrl: >-
-    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-pages/page-name-in-flex.html&zoom=1&spread=false
-  diffPages:
-    - 1
-    - 2
-    - 3
-    - 4
-    - 5
-    - 6
 - id: "0348"
   category: Page properties and margin boxes
   title: "Sizes of empty page-margin boxes (Issue #2502)"
@@ -2075,6 +2073,29 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/margin-boxes-percentage-padding.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0354"
+  category: Named pages
+  title: "Page names in flex containers (Issue #2975)"
+  file: named-pages/page-name-in-flex.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2991 (Issue #2975), improved by PR #3023 (Issue #594)"
+  approvedViewer: https://vivliostyle-git-feat-flex-fragmentation-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-pages/page-name-in-flex.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-pages/page-name-in-flex.html&zoom=1&spread=false
+  pageCountActual: 9
+  pageCountBaseline: 6
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
 - id: "0360"
   category: Page properties and margin boxes
   title: "visibility: hidden in the page context (Issue #2471)"
@@ -2128,6 +2149,35 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/margin-boxes-position.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0368"
+  category: Writing modes
+  title: "Orthogonal blocks wrapping within the page (Issue #2647, #2550)"
+  file:
+    - writing-mode/orthogonal-auto-size-in-vertical.html
+    - writing-mode/orthogonal-auto-size-in-horizontal.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #2734 (Issue #2647, #2550), improved by PR #3036 (Issue #3035)"
+  approvedViewer: https://vivliostyle-git-fix-orthogonal-margins-at-pa-17b77c-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/orthogonal-auto-size-in-vertical.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/orthogonal-auto-size-in-horizontal.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/orthogonal-auto-size-in-vertical.html&src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/writing-mode/orthogonal-auto-size-in-horizontal.html&zoom=1&spread=false
+  pageCountActual: 12
+  pageCountBaseline: 14
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
 - id: "0369"
   category: Running elements
   title: "Running Elements - running() and element() functions (PR #680)"
@@ -2830,6 +2880,25 @@
   diffPages:
     - 1
     - 3
+- id: "0462"
+  category: Page breaks
+  title: "Margins of horizontal blocks after page breaks in a vertical document (Issue #3035)"
+  file: page_breaks/orthogonal-block-margins-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3036 (Issue #3035)"
+  approvedViewer: https://vivliostyle-git-fix-orthogonal-margins-at-pa-17b77c-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/orthogonal-block-margins-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/orthogonal-block-margins-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
+    - 4
+    - 5
 - id: "0463"
   category: Page breaks
   title: "Flex container before a forced break (Issue #627)"
@@ -2852,6 +2921,22 @@
     - 3
     - 4
     - 5
+- id: "0463"
+  category: Page breaks
+  title: "Margins of vertical blocks after page breaks in a horizontal document (Issue #3035)"
+  file: page_breaks/orthogonal-block-margins-horizontal.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3036 (Issue #3035)"
+  approvedViewer: https://vivliostyle-git-fix-orthogonal-margins-at-pa-17b77c-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/orthogonal-block-margins-horizontal.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/orthogonal-block-margins-horizontal.html&zoom=1&spread=false
+  diffPages:
+    - 3
 - id: "0466"
   category: Table
   title: Table cell content after an image taller than the page
@@ -2898,6 +2983,28 @@
     - 1
     - 2
     - 3
+- id: "0469"
+  category: Page breaks
+  title: "Page breaks in column flex containers (Issue #594)"
+  file: page_breaks/flex-column.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3023 (Issue #594)"
+  approvedViewer: https://vivliostyle-git-feat-flex-fragmentation-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/flex-column.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/flex-column.html&zoom=1&spread=false
+  pageCountActual: 10
+  pageCountBaseline: 5
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
 - id: "0470"
   category: Table
   title: "Percentage heights in table cells (Issue #2453)"
@@ -2921,6 +3028,31 @@
     - 4
     - 5
     - 6
+- id: "0470"
+  category: Page breaks
+  title: "Page breaks between the lines of flex containers (Issue #594, Issue #2442)"
+  file: page_breaks/flex-wrap.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3023 (Issue #594, #2442)"
+  approvedViewer: https://vivliostyle-git-feat-flex-fragmentation-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/flex-wrap.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/flex-wrap.html&zoom=1&spread=false
+  pageCountActual: 9
+  pageCountBaseline: 8
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
 - id: "0471"
   category: Table
   title: "Percentage heights in table cells (vertical writing-mode, Issue #2453)"
@@ -5375,3 +5507,19 @@
     - 1
     - 2
     - 3
+- id: "0835"
+  category: Repeating elements
+  title: "flexbox (PR #323)"
+  file: repeating_elements/flexbox.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "Improved by PR #3023 (Issue #594)"
+  approvedViewer: https://vivliostyle-git-feat-flex-fragmentation-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/repeating_elements/flexbox.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/repeating_elements/flexbox.html&zoom=1&spread=false
+  diffPages:
+    - 1
