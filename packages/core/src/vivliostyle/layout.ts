@@ -5848,8 +5848,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       return false;
     }
     let removed = false;
+    // not in table cells, which have their own columns
     for (const { style } of this.element.querySelectorAll<HTMLElement>(
-      "[style*='avoid']",
+      "[style*='avoid']:not([style*='table-cell'] *)",
     )) {
       for (const name of ["breakBefore", "breakAfter"] as const) {
         if (Break.isAvoidBreakValue(style[name])) {
@@ -5858,9 +5859,12 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         }
       }
     }
+    const blockSize = this.getBoxDir() * (this.footnoteEdge - this.beforeEdge);
     for (const bp of this.breakPositions) {
       if (bp instanceof BreakPosition.EdgeBreakPosition) {
         bp.isEdgeUpdated = false;
+        // It can include the distance to the column where the boxes were.
+        bp.computedBlockSize = Math.min(bp.computedBlockSize, blockSize);
       }
     }
     return removed;
