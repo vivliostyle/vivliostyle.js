@@ -106,6 +106,21 @@ describe("fixed-background", function () {
     expect(getOffsets(math, 0, 20, 10)).toEqual([100 - 60, 145 - 30]);
   });
 
+  it("positions an inherited fixed background", function () {
+    const box = addBox(`background: ${image} no-repeat fixed 100px 50%`);
+    // At (65px, 35px) of the page box
+    const child = addBox("left: 0; top: 0; background: inherit", box);
+    const scroll = addBox(
+      "background: inherit",
+      addBox(`background: ${image}`),
+    );
+    FixedBackground.positionFixedBackgrounds(page, clientLayout);
+
+    expect(getOffsets(box, 0, 20, 10)).toEqual([100 - 60, 145 - 30]);
+    expect(getOffsets(child, 0, 20, 10)).toEqual([100 - 65, 145 - 35]);
+    expect(scroll.style.background).toBe("inherit");
+  });
+
   it("sizes a fixed background relative to the page box", async function () {
     const sizes = {
       [`${gradient} fixed`]: "400px 300px",

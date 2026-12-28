@@ -23,12 +23,15 @@ import * as Vtree from "./vtree";
 
 const FIXED_BACKGROUND_ATTR = "data-viv-fixed-background";
 
-/** Mark an element with a fixed background, for positionFixedBackgrounds(). */
+/**
+ * Mark an element with a background that is or may be fixed, for
+ * positionFixedBackgrounds().
+ */
 export function markFixedBackground(
   element: Element,
   attachment: Css.Val | null | undefined,
 ): void {
-  if (/\bfixed\b/i.test(String(attachment))) {
+  if (/\b(fixed|inherit)\b/i.test(String(attachment))) {
     element.setAttribute(FIXED_BACKGROUND_ATTR, "");
   }
 }
@@ -94,10 +97,12 @@ export function positionFixedBackgrounds(
   const pageWidth = bleedBoxRect.width - bleed * 2;
   const pageHeight = bleedBoxRect.height - bleed * 2;
 
-  for (const element of elements) {
+  // Descendants first, because they may inherit the values changed here
+  for (const element of [...elements].reverse()) {
     const style = clientLayout.getElementComputedStyle(element);
     const rects = clientLayout.getElementClientRects(element);
     if (
+      !/\bfixed\b/.test(style.backgroundAttachment) ||
       !rects.length || // not displayed
       // In Firefox, the rect of a table is followed by those of its captions.
       (rects.length > 1 && !/table$/.test(style.display)) ||
