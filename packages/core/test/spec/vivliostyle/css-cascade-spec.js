@@ -3454,6 +3454,32 @@ describe("css-cascade", function () {
       });
     });
 
+    it("evaluates rem in page styles but not in element styles if the root sizes use viewport units", function () {
+      const sizeOfTwoRem = "calc(2 * 1rem)";
+      const createStyle = () => ({
+        "margin-top": new adapt_csscasc.CascadeValue(
+          parseValue(sizeOfTwoRem),
+          1,
+        ),
+      });
+      const context = newContext();
+      context.usesViewportUnitsInRootSizes = true;
+      const cascadeInstance = Object.assign(
+        Object.create(adapt_csscasc.CascadeInstance.prototype),
+        { context },
+      );
+
+      const elementStyle = createStyle();
+      cascadeInstance.applyCalcFilter(elementStyle, context);
+      expect(elementStyle["margin-top"].value.toString()).toBe(
+        parseValue(sizeOfTwoRem).toString(),
+      );
+
+      const pageStyle = createStyle();
+      cascadeInstance.applyCalcFilterToPageStyle(pageStyle, context);
+      expect(pageStyle["margin-top"].value.toString()).toBe("32px");
+    });
+
     describe("rem and rlh in calc()", function () {
       const sizeOfTwoRem = "calc(2 * 1rem)";
       const sumOfRootSizes = "calc(1rlh + 1rem)";
