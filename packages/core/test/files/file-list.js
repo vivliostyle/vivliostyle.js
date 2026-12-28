@@ -1400,6 +1400,11 @@ module.exports = [
         title:
           "Text spacing and hanging-punctuation in absolutely positioned blocks (Issue #2971)",
       },
+      {
+        file: "text-spacing/running-element.html",
+        title:
+          "Text spacing in running elements and position: fixed boxes (Issue #2983)",
+      },
     ],
   },
   {

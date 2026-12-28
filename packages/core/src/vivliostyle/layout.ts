@@ -7338,7 +7338,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
               // not position:absolute, to avoid breaking abspos layout.
               // (Issue #1833, #1869, #1870)
               if (this.hasFixedPositionAncestor(nodeContext)) {
-                break;
+                if (nodeContext.after) {
+                  break;
+                }
+                // Lay out the inline content up to the end of the box at once
+                // for text spacing etc. (Issue #2983)
+                this.layoutUnbreakable(nodeContext).then((nextNodeContext) => {
+                  nodeContext = nextNodeContext;
+                  loopFrame.continueLoop();
+                });
+                return;
               }
               if (!nodeContext.after) {
                 setBreakAtTheEdge(nodeContext.breakBefore);

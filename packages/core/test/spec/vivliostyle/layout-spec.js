@@ -1376,6 +1376,42 @@ describe("layout", function () {
     });
   });
 
+  describe("Column#skipEdges at the text of a running element (Issue #2983)", function () {
+    it("lays out the text without a break at it", async function () {
+      const viewNode = document.createElement("p");
+      viewNode.style.position = "fixed";
+      viewNode.textContent = "text";
+      const formattingContext =
+        new adapt_layoutprocessor.BlockFormattingContext(null);
+      const box = { viewNode, parent: null, formattingContext };
+      const text = {
+        after: false,
+        inline: true,
+        viewNode: viewNode.firstChild,
+        breakBefore: "page",
+        formattingContext,
+        parent: box,
+      };
+      const column = Object.create(adapt_layout.Column.prototype);
+      Object.assign(column, { breakPositions: [], pageBreakType: null });
+      spyOn(column, "layoutUnbreakable").and.returnValue(Task.newResult(null));
+      spyOn(column, "checkOverflowAndSaveEdgeAndBreakPosition").and.returnValue(
+        false,
+      );
+      const result = await new Promise((resolve) => {
+        Task.start(() =>
+          column.skipEdges(text, true, null).thenAsync((nodeContext) => {
+            resolve(nodeContext);
+            return Task.newResult(true);
+          }),
+        );
+      });
+      expect(result).toBe(null);
+      expect(column.layoutUnbreakable).toHaveBeenCalledOnceWith(text);
+      expect(column.pageBreakType).toBe(null);
+    });
+  });
+
   describe("Column#buildViewToNextBlockEdge (Issue #2971)", function () {
     it("stops at the end of the specified inline box", function (done) {
       const nodeContexts = ["a", "b", "c", "d"].map((name) => {
