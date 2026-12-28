@@ -1238,6 +1238,10 @@ module.exports = [
           "@counter-style: names, invalid rules, chained extends, calc(), Chinese styles beyond 9999 (Issues #2436, #2437, #2438, #2443, #2448)",
       },
       {
+        file: "counter-style/counter-style-conditional.html",
+        title: "@counter-style in @media and @supports (Issue #2970)",
+      },
+      {
         file: "counter-style/cjk-names.html",
         title: "New names of the CJK counter styles (Issue #2459)",
       },
@@ -1404,6 +1408,11 @@ module.exports = [
         file: "text-spacing/running-element.html",
         title:
           "Text spacing in running elements and position: fixed boxes (Issue #2983)",
+      },
+      {
+        file: "text-spacing/hanging-punctuation-inline-block.html",
+        title:
+          "hanging-punctuation and text-spacing-trim in inline-blocks (Issue #2972)",
       },
     ],
   },
@@ -2239,6 +2248,15 @@ module.exports = [
         file: "absolute-inline-line-numbers-vertical.html",
         title:
           "Code pagination with absolutely positioned line numbers and annotations (vertical, PR #2183)",
+      },
+      {
+        file: "orphans-widows-superscript.html",
+        title: "Orphans and widows in lines with superscripts (Issue #2969)",
+      },
+      {
+        file: "orphans-widows-superscript-vertical.html",
+        title:
+          "Orphans and widows in lines with superscripts (vertical, Issue #2969)",
       },
       {
         file: "absolute-inline-static-position.html",
@@ -3489,6 +3507,10 @@ module.exports = [
           "Default white-space-trim and wrap-before on footnote calls (Issue #2396, #2397)",
       },
       {
+        file: "footnotes/footnote-in-page-float-vertical.html",
+        title: "Footnote in a page float in vertical writing (Issue #2965)",
+      },
+      {
         file: "footnotes/footnote-text-before-forced-break.html",
         title:
           "Text with a footnote before a forced break in the same element (Issue #2961)",
@@ -3570,6 +3592,11 @@ module.exports = [
       {
         file: "footnotes/footnote-order-in-divided-row.html",
         title: "Order of footnotes in a divided table row (Issue #2935)",
+      },
+      {
+        file: "footnotes/footnote-moved-without-separator.html",
+        title:
+          "Footnotes moved to the next page without a separator (Issue #2955)",
       },
       {
         file: "footnotes/footnote-in-cell-cross-reference.html",
