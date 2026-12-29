@@ -564,6 +564,15 @@ describe("css-parser", function () {
             "@media print { @page { .a { top: 0 } } }",
           ),
         ).toBe("@media print { .a { top: 0; } }");
+        ["a", ":first", "a:first:left, b", ":nth(2n + 1 of a)"].forEach(
+          function (selector) {
+            expect(
+              adapt_cssnesting.expandNesting(
+                `@page ${selector} { .a { top: 0 } }`,
+              ),
+            ).toBe(".a { top: 0; }");
+          },
+        );
       });
 
       it("returns @page rules without style rules unchanged", function () {
@@ -571,6 +580,9 @@ describe("css-parser", function () {
           "@page { margin: 0; @top-left { content: 'x' } color: red }",
           "@page { @media print { margin: 0; .a { top: 0 } } }",
           "@page { .a; margin: 0; .b: c; }",
+          "@page :unknown { .a { top: 0 } }",
+          "@page a, 1b { .a { top: 0 } }",
+          "@page :nth(x) { .a { top: 0 } }",
         ].forEach(function (rule) {
           expect(adapt_cssnesting.expandNesting(rule)).toBe(rule);
         });
