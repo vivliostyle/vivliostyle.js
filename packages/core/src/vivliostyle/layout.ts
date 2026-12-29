@@ -4220,7 +4220,10 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       }
       if (
         context.isForbidden(float) ||
-        context.hasPrecedingFloatsDeferredToNext(float)
+        context.hasPrecedingFloatsDeferredToNext(float) ||
+        // The columns are being balanced, and the float did not fit on the page
+        // before that. It would stay there without space for it.
+        context.getPageFloatLayoutContext(float.floatReference).isLocked()
       ) {
         context.deferPageFloat(continuation);
         context.registerPageFloatAnchor(float, nodeContextAfter.viewNode);

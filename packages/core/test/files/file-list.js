@@ -3869,6 +3869,11 @@ module.exports = [
           "Footnotes in a divided cell after a cross-reference (Issue #2954)",
       },
       {
+        file: "footnotes/footnote-in-balanced-columns.html",
+        title:
+          "Footnotes in balanced columns before a page break (Issue #3078)",
+      },
+      {
         file: "footnotes/footnote-marker-with-float.html",
         title: "Footnote marker with float:left overflow (Issue #1956)",
       },

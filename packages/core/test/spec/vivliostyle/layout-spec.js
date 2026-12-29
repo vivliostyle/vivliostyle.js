@@ -1548,7 +1548,11 @@ describe("layout", function () {
   });
 
   describe("Column#layoutPageFloat at a footnote past the page end (Issue #2925)", function () {
-    function layOutFootnote(stopAtOverflow, isInvalidated = false) {
+    function layOutFootnote(
+      stopAtOverflow,
+      isInvalidated = false,
+      isLocked = false,
+    ) {
       const call = document.createElement("span");
       const nodeContext = new adapt_vtree.NodeContext(call, null, 0);
       nodeContext.floatSide = "footnote";
@@ -1562,6 +1566,7 @@ describe("layout", function () {
         hasPrecedingFloatsDeferredToNext: false,
         isForbidden: false,
         isInvalidated,
+        isLocked,
         markPageFloatAnchorSeen: undefined,
         registerPageFloatAnchor: undefined,
       });
@@ -1613,6 +1618,13 @@ describe("layout", function () {
         layOutFootnote(false, true);
       expect(result.get()).toBe(nodeContextAfter);
       expect(pageFloatLayoutContext.deferPageFloat).not.toHaveBeenCalled();
+    });
+
+    it("moves the footnote to the next page while the columns are balanced (Issue #3078)", function () {
+      const { result, nodeContextAfter, pageFloatLayoutContext } =
+        layOutFootnote(true, false, true);
+      expect(result.get()).toBe(nodeContextAfter);
+      expect(pageFloatLayoutContext.deferPageFloat).toHaveBeenCalled();
     });
   });
 
@@ -1878,9 +1890,11 @@ describe("layout", function () {
         hasPrecedingFloatsDeferredToNext: false,
         isForbidden: false,
         isInvalidated: false,
+        isLocked: false,
         markPageFloatAnchorSeen: undefined,
         registerPageFloatAnchor: undefined,
       });
+      context.getPageFloatLayoutContext = () => context;
       const column = Object.create(adapt_layout.Column.prototype);
       Object.assign(column, {
         pageFloatLayoutContext: context,
