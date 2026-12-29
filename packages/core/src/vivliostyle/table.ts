@@ -478,6 +478,19 @@ type TableState = {
 };
 
 /**
+ * The break value collected from the rows, except `avoid-page` or
+ * `avoid-column` if it does not apply to the column (Issue #584).
+ */
+function getApplicableBreakValue(
+  value: string | null | undefined,
+  column: Layout.Column,
+): string | null {
+  return value && value !== column.layoutContext.ignoredAvoidBreakValue
+    ? value
+    : null;
+}
+
+/**
  * @param tableSourceNode Source node of the table
  */
 export class TableFormattingContext
@@ -1736,30 +1749,19 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
 
         // Merge pre-collected cell/row break values with state.breakAtTheEdge,
         // except avoid-page or avoid-column if it does not apply here
-        const { ignoredAvoidBreakValue } = this.column.layoutContext;
         let breakAtEdge = state.breakAtTheEdge;
         if (this.currentRowIndex > 0) {
           const prevRow = formattingContext.rows[this.currentRowIndex - 1];
-          if (
-            prevRow?.breakAfter &&
-            prevRow.breakAfter !== ignoredAvoidBreakValue
-          ) {
-            breakAtEdge = Break.resolveEffectiveBreakValue(
-              breakAtEdge,
-              prevRow.breakAfter,
-            );
-          }
-        }
-        const currentRow = formattingContext.rows[this.currentRowIndex];
-        if (
-          currentRow?.breakBefore &&
-          currentRow.breakBefore !== ignoredAvoidBreakValue
-        ) {
           breakAtEdge = Break.resolveEffectiveBreakValue(
             breakAtEdge,
-            currentRow.breakBefore,
+            getApplicableBreakValue(prevRow?.breakAfter, this.column),
           );
         }
+        const currentRow = formattingContext.rows[this.currentRowIndex];
+        breakAtEdge = Break.resolveEffectiveBreakValue(
+          breakAtEdge,
+          getApplicableBreakValue(currentRow?.breakBefore, this.column),
+        );
 
         // Check for forced break before this row
         if (!state.leadingEdge && Break.isForcedBreakValue(breakAtEdge)) {
@@ -2048,6 +2050,10 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
         null,
       );
       this.formattingContext.propagateBreakAfter(nodeContext);
+      nodeContext.breakAfter = getApplicableBreakValue(
+        nodeContext.breakAfter,
+        this.column,
+      );
       this.resetColumn();
       state.break = true;
     } else if (display === "table-row" && !this.inHeader && !this.inFooter) {
@@ -2221,6 +2227,12 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
     layoutContext.ignoredAvoidBreakValue = null;
     return iterator.iterate(nodeContext).thenAsync((nodeContextAfter) => {
       layoutContext.ignoredAvoidBreakValue = ignoredAvoidBreakValue;
+      if (nodeContextAfter) {
+        nodeContextAfter.breakAfter = getApplicableBreakValue(
+          nodeContextAfter.breakAfter,
+          column,
+        );
+      }
       return Task.newResult({
         nodeContext: nodeContextAfter,
         violatesLayoutConstraint: strategy.violatesLayoutConstraint,
