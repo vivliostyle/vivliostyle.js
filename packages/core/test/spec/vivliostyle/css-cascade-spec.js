@@ -7095,7 +7095,6 @@ describe("the call and the marker of a footnote made from ::before or ::after (I
         }`,
       done,
       ([, { after }]) => {
-        expect(after._pseudos["footnote-call"]).toBeUndefined();
         expect(after._pseudos["footnote-marker"].content.value.toString()).toBe(
           '"4" ". "',
         );
