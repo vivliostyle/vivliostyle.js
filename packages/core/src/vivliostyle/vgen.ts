@@ -7696,6 +7696,26 @@ export class ViewFactory
     return this.document.createElementNS(ns, tag);
   }
 
+  private getFootnoteAreaStyle(): CssCascade.ElementStyle {
+    const footnoteAreaMap =
+      this.cascadedPageStyle &&
+      CssCascade.getStyleMap(this.cascadedPageStyle, CssPage.footnoteAreaKey);
+    // Styles defined in @page @footnote override any top-level @footnote.
+    return footnoteAreaMap?.["area"] ?? this.footnoteStyle;
+  }
+
+  /** @override */
+  isColumnFootnoteArea(): boolean {
+    // Substitute var() in a copy, because the top-level @footnote is shared by
+    // the documents with the same style sheets.
+    const style = { ...this.getFootnoteAreaStyle(), _pseudos: undefined };
+    this.styler.cascade.applyVarFilter([style], null);
+    return CssCascade.hasKeywordName(
+      CssCascade.getProp(style, "float-reference")?.value,
+      "column",
+    );
+  }
+
   /** @override */
   applyFootnoteStyle(
     inheritedWritingMode: string,
@@ -7705,18 +7725,7 @@ export class ViewFactory
     const computedStyle: { [key: string]: Css.Val } = {};
     const fetchers: TaskUtil.Fetcher<string>[] = [];
 
-    let footnoteStyle = this.footnoteStyle;
-    if (this.cascadedPageStyle) {
-      const footnoteAreaMap = CssCascade.getStyleMap(
-        this.cascadedPageStyle,
-        CssPage.footnoteAreaKey,
-      );
-      if (footnoteAreaMap && footnoteAreaMap["area"]) {
-        // Styles defined in @page @footnote override any top-level @footnote.
-        footnoteStyle = footnoteAreaMap["area"];
-      }
-    }
-
+    const footnoteStyle = this.getFootnoteAreaStyle();
     const pseudoMap = CssCascade.getStyleMap(footnoteStyle, "_pseudos");
     const writingMode = this.computeStyle(
       inheritedWritingMode,
