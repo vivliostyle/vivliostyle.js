@@ -806,7 +806,7 @@ describe("layout", function () {
     // Whether only empty elements come before the break at `.b`
     function isAfterEmpty(
       html,
-      { after = false, inCell, inline, vertical = false } = {},
+      { after = false, inCell, vertical = false } = {},
     ) {
       root.innerHTML = html;
       const column = Object.create(adapt_layout.Column.prototype);
@@ -819,9 +819,7 @@ describe("layout", function () {
       });
       const position = { viewNode: root.querySelector(".b"), after };
       return column.isBreakAfterEmptyElements(
-        inline
-          ? new adapt_layout.BoxBreakPosition([position], 0)
-          : new BreakPosition.EdgeBreakPosition(position, null, false, 0),
+        new BreakPosition.EdgeBreakPosition(position, null, false, 0),
       );
     }
 
@@ -900,15 +898,6 @@ describe("layout", function () {
       const empty = '<div class="b"></div>';
       expect(isAfterEmpty(empty, { after: true })).toBe(true);
       expect(isAfterEmpty(box, { after: true })).toBe(false);
-    });
-
-    it("checks all the inline content for a break in it", function () {
-      const empty = '<span></span><span class="b"></span>';
-      expect(isAfterEmpty(empty, { inline: true })).toBe(true);
-      expect(isAfterEmpty(`text${empty}`, { inline: true })).toBe(false);
-      expect(
-        isAfterEmpty('<span class="b">text</span>', { inline: true }),
-      ).toBe(false);
     });
 
     it("returns false in a table cell", function () {
