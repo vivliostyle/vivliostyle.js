@@ -3594,6 +3594,11 @@ module.exports = [
           "Calls and markers of footnotes made from ::before and ::after (Issue #1367)",
       },
       {
+        file: "footnotes/floats-on-before-and-after.html",
+        title:
+          "Footnotes and page floats on both ::before and ::after (Issue #3055)",
+      },
+      {
         file: "footnotes/footnote-call-marker-counter-style.html",
         title: "Footnote call/marker counter styles (PR #1707)",
       },

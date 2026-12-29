@@ -287,6 +287,7 @@ export class PageFloatStore {
           fSteps.length === nSteps.length ||
           f.nodePosition.offsetInNode !== nodePosition.offsetInNode ||
           f.nodePosition.processedOffset !== nodePosition.processedOffset ||
+          f.nodePosition.floatPseudoName !== nodePosition.floatPseudoName ||
           f.nodePosition.after !== nodePosition.after
         ) {
           return false;

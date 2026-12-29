@@ -803,6 +803,7 @@ export function isSameNodePosition(
   if (
     np1.offsetInNode !== np2.offsetInNode ||
     np1.processedOffset !== np2.processedOffset ||
+    np1.floatPseudoName !== np2.floatPseudoName ||
     np1.after !== np2.after ||
     np1.steps.length !== np2.steps.length
   ) {
@@ -1307,6 +1308,14 @@ export class NodeContext implements Vtree.NodeContext {
       ...(this.preprocessedTextContent &&
       caseSources.has(this.preprocessedTextContent)
         ? { processedOffset: this.offsetInNode }
+        : {}),
+      // Distinguishes the floats of ::before and ::after (Issue #3055)
+      ...(floatInPseudoContent
+        ? {
+            floatPseudoName: (this.sourceNode as Element).getAttribute(
+              "data-adapt-pseudo",
+            ),
+          }
         : {}),
       after: this.after,
       preprocessedTextContent: this.preprocessedTextContent,

@@ -1307,6 +1307,8 @@ export namespace Vtree {
   export type NodePosition = {
     // Exact position inside a case expansion, which has no source boundary.
     processedOffset?: number;
+    // Name of the pseudo-element that is the float at the position of its host.
+    floatPseudoName?: string;
     steps: [...NodePositionStep[], RootNodePositionStep];
     offsetInNode: number;
     after: boolean;

@@ -278,6 +278,36 @@ describe("footnotes", function () {
       expect(call.after).toBe(true);
     });
 
+    it("distinguishes the footnotes of ::before and ::after of an element (Issue #3055)", function () {
+      var host = new vtree.NodeContext(
+        document.createElement("span"),
+        null,
+        0,
+        formattingContext,
+      );
+      var calls = ["before", "after"].map(function (name) {
+        var element = document.createElement("span");
+        element.setAttribute("data-adapt-pseudo", name);
+        var call = currentCall(element, host);
+        call.shadowType = types.Vtree.ShadowType.ROOTLESS;
+        call.shadowContext = { styler: { style: { _pseudos: {} } } };
+        return call;
+      });
+      var floats = calls.map(function (call) {
+        return registerFootnote(call.toNodePosition());
+      });
+      calls.forEach(function (call, i) {
+        expect(context.findPageFloatByNodePosition(call.toNodePosition())).toBe(
+          floats[i],
+        );
+      });
+      var constraint = forbidFootnote(floats[1], viewNode(90, 100));
+
+      expect(constraint.allowLayout(calls[0])).toBe(true);
+      expect(constraint.allowLayout(calls[1])).toBe(false);
+      expect(constraint.allowLayout(host)).toBe(false);
+    });
+
     it("allows another footnote that uses the same shadow template with a different owner", function () {
       var firstOwner = new vtree.NodeContext(
         document.createElement("a"),
