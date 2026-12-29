@@ -3920,15 +3920,13 @@ export class ViewFactory
           computedStyle["--viv-marker-content"]
         );
       for (const name of ["break-before", "break-after", "break-inside"]) {
-        if (
-          this.ignoredAvoidBreakValue &&
-          CssCascade.hasKeywordName(
-            computedStyle[name],
-            this.ignoredAvoidBreakValue,
-          ) &&
-          // The contents of table cells are laid out in one column.
-          !this.isInsideNonRootMultiColumn(nodeContext, 2)
-        ) {
+        const value = ["avoid-page", "avoid-column"].find((value) =>
+          CssCascade.hasKeywordName(computedStyle[name], value),
+        );
+        // The contents of table cells are laid out in one column.
+        if (value && this.isInsideNonRootMultiColumn(nodeContext, 2)) {
+          computedStyle[name] = Css.ident.avoid;
+        } else if (value && value === this.ignoredAvoidBreakValue) {
           computedStyle[name] = Css.ident.auto;
         }
       }
