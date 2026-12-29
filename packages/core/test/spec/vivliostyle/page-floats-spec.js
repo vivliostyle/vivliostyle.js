@@ -1379,7 +1379,7 @@ describe("page-floats", function () {
       });
 
       // The page is 300px wide and 200px high
-      function placeSecondFloat(first, second, vertical = false) {
+      function placeFloats(rects, vertical = false) {
         var pageContext = PageFloatLayoutContext.createWithContainer(
           {
             vertical: vertical,
@@ -1461,7 +1461,7 @@ describe("page-floats", function () {
           };
         }
         var area;
-        for (var rect of [first, second]) {
+        for (var rect of rects) {
           area = createArea(rect);
           var float = new PageFloat(
             dummyNodePosition(),
@@ -1505,47 +1505,59 @@ describe("page-floats", function () {
 
       it("places the second float beside the first one if there is room", function () {
         expect(
-          placeSecondFloat(
+          placeFloats([
             { side: "top left", width: 150, height: 40 },
             { side: "top right", width: 150, height: 60 },
-          ),
+          ]),
         ).toEqual([150, 0, 150, 60]);
       });
 
       it("places the second float after the first one if there is no room beside it (Issue #3054)", function () {
         expect(
-          placeSecondFloat(
+          placeFloats([
             { side: "top left", width: 200, height: 40 },
             { side: "top right", width: 200, height: 60 },
-          ),
+          ]),
         ).toEqual([100, 40, 200, 60]);
         expect(
-          placeSecondFloat(
+          placeFloats([
             { side: "bottom right", width: 200, height: 40 },
             { side: "bottom left", width: 200, height: 60 },
-          ),
+          ]),
         ).toEqual([0, 100, 200, 60]);
         expect(
-          placeSecondFloat(
+          placeFloats([
             { side: "left top", width: 50, height: 150 },
             { side: "left bottom", width: 60, height: 150 },
-          ),
+          ]),
         ).toEqual([50, 50, 60, 150]);
         expect(
-          placeSecondFloat(
-            { side: "right top", width: 50, height: 150 },
-            { side: "right bottom", width: 60, height: 150 },
+          placeFloats(
+            [
+              { side: "right top", width: 50, height: 150 },
+              { side: "right bottom", width: 60, height: 150 },
+            ],
             true,
           ),
         ).toEqual([190, 50, 60, 150]);
       });
 
+      it("does not overlap a float after moving away from another one", function () {
+        expect(
+          placeFloats([
+            { side: "top left", width: 130, height: 80 },
+            { side: "right bottom", width: 50, height: 150 },
+            { side: "top right", width: 150, height: 100 },
+          ]),
+        ).toEqual([100, 80, 150, 100]);
+      });
+
       it("rejects the second float if there is no room for it on the page", function () {
         expect(
-          placeSecondFloat(
+          placeFloats([
             { side: "top left", width: 200, height: 120 },
             { side: "top right", width: 200, height: 100 },
-          ),
+          ]),
         ).toBe(null);
       });
     });
