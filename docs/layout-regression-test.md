@@ -116,6 +116,13 @@ default so Vivliostyle renders at the browser's native device pixel ratio rather
 than the viewer's high-resolution fallback. This only applies to WPT manifest
 tests; manual `--test-url` / `--ref-url` pairs keep the normal viewer defaults.
 
+Manifest-driven WPT runs also add `&userStyle=data:,body{margin:8px}`.
+Vivliostyle intentionally has no default `body` margin, because pages already
+have page margins, but many WPT references assume the 8px margin that browsers
+have. As a user style, it does not override a `body` margin set by the test
+itself. Pass rates measured before this was added are a little lower for this
+reason and are not directly comparable.
+
 Manifest-driven WPT runs use browser contexts with device pixel ratio (DPR) 2.
 Chromium's startup scale factor is fixed at 1, preserving the WPT rendering
 conditions used before PR #2187. Ordinary version comparisons and manual URL

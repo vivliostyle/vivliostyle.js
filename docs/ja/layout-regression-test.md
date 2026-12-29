@@ -114,6 +114,13 @@ fallback ではなく、ブラウザのネイティブな device pixel ratio で
 この設定は WPT manifest テストのみに適用され、手動の `--test-url` /
 `--ref-url` ペアでは通常の viewer デフォルトが使われます。
 
+WPT manifest ベースの実行では `&userStyle=data:,body{margin:8px}` も自動付与
+されます。Vivliostyle は、ページマージンがあるため `body` のデフォルトの
+マージンを意図的に付けていませんが、WPT の reference にはブラウザの 8px の
+マージンを前提とするものが多くあります。ユーザースタイルなので、テスト自身が
+指定した `body` のマージンは上書きしません。この設定の追加前に測定した合格率は、
+この違いの分だけ少し低く、そのままでは比較できません。
+
 WPT manifest ベースの実行では browser context の device pixel ratio (DPR) を
 2 にします。Chromium の起動時 scale factor は 1 に固定し、PR #2187 より前の
 WPT 描画条件を維持します。通常の版間比較と手動 URL ペアでは DPR 1 を使用し、

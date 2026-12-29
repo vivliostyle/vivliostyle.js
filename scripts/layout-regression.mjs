@@ -41,7 +41,11 @@ const localDevServerTestFilesUrl = `${localDevServerOrigin}/core/test/files/`;
 // occurrence of a repeated parameter, so a user-supplied zoom or spread value
 // will win and these fallbacks will be ignored for that parameter.
 const fallbackViewerParams = "&zoom=1&spread=false";
-const wptReftestViewerParams = "&pixelRatio=0&bookMode=false";
+// Vivliostyle intentionally has no default 8px body margin, but many WPT
+// references assume the one browsers have. The user style sheet restores it
+// for tests that do not set a body margin themselves.
+const wptReftestViewerParams =
+  "&pixelRatio=0&bookMode=false&userStyle=data:,body{margin:8px}";
 
 const defaults = {
   mode: "version-diff",
