@@ -478,6 +478,19 @@ type TableState = {
 };
 
 /**
+ * The break value collected from the rows, except `avoid-page` or
+ * `avoid-column` if it does not apply to the column (Issue #584).
+ */
+function getApplicableBreakValue(
+  value: string | null | undefined,
+  column: Layout.Column,
+): string | null {
+  return value && value !== column.layoutContext.ignoredAvoidBreakValue
+    ? value
+    : null;
+}
+
+/**
  * @param tableSourceNode Source node of the table
  */
 export class TableFormattingContext
@@ -1734,24 +1747,21 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       () => {
         this.registerCellFragmentIndex();
 
-        // Merge pre-collected cell/row break values with state.breakAtTheEdge
+        // Merge pre-collected cell/row break values with state.breakAtTheEdge,
+        // except avoid-page or avoid-column if it does not apply here
         let breakAtEdge = state.breakAtTheEdge;
         if (this.currentRowIndex > 0) {
           const prevRow = formattingContext.rows[this.currentRowIndex - 1];
-          if (prevRow?.breakAfter) {
-            breakAtEdge = Break.resolveEffectiveBreakValue(
-              breakAtEdge,
-              prevRow.breakAfter,
-            );
-          }
-        }
-        const currentRow = formattingContext.rows[this.currentRowIndex];
-        if (currentRow?.breakBefore) {
           breakAtEdge = Break.resolveEffectiveBreakValue(
             breakAtEdge,
-            currentRow.breakBefore,
+            getApplicableBreakValue(prevRow?.breakAfter, this.column),
           );
         }
+        const currentRow = formattingContext.rows[this.currentRowIndex];
+        breakAtEdge = Break.resolveEffectiveBreakValue(
+          breakAtEdge,
+          getApplicableBreakValue(currentRow?.breakBefore, this.column),
+        );
 
         // Check for forced break before this row
         if (!state.leadingEdge && Break.isForcedBreakValue(breakAtEdge)) {
@@ -2040,6 +2050,10 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
         null,
       );
       this.formattingContext.propagateBreakAfter(nodeContext);
+      nodeContext.breakAfter = getApplicableBreakValue(
+        nodeContext.breakAfter,
+        this.column,
+      );
       this.resetColumn();
       state.break = true;
     } else if (display === "table-row" && !this.inHeader && !this.inFooter) {
@@ -2205,16 +2219,25 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       nodeContext.formattingContext,
     );
     const strategy = new EntireTableLayoutStrategy(formattingContext, column);
-    const iterator = new LayoutUtil.LayoutIterator(
-      strategy,
-      column.layoutContext,
-    );
-    return iterator.iterate(nodeContext).thenAsync((nodeContextAfter) =>
-      Task.newResult({
+    const { layoutContext } = column;
+    const iterator = new LayoutUtil.LayoutIterator(strategy, layoutContext);
+    // The break values of the rows collected here are used in other columns
+    // too. (Issue #584)
+    const { ignoredAvoidBreakValue } = layoutContext;
+    layoutContext.ignoredAvoidBreakValue = null;
+    return iterator.iterate(nodeContext).thenAsync((nodeContextAfter) => {
+      layoutContext.ignoredAvoidBreakValue = ignoredAvoidBreakValue;
+      if (nodeContextAfter) {
+        nodeContextAfter.breakAfter = getApplicableBreakValue(
+          nodeContextAfter.breakAfter,
+          column,
+        );
+      }
+      return Task.newResult({
         nodeContext: nodeContextAfter,
         violatesLayoutConstraint: strategy.violatesLayoutConstraint,
-      }),
-    );
+      });
+    });
   }
 
   private getColumnWidths(

@@ -36,6 +36,21 @@ function expectFontMetricLength(actual, expected) {
 }
 
 describe("vgen", function () {
+  it("distinguishes multi-column elements from the columns of table cells", function () {
+    const factory = Object.create(Vgen.ViewFactory.prototype);
+    const parent = document.createElement("div");
+    const nodeContext = { parent: { viewNode: parent } };
+    function isInside(columns, minColumnCount) {
+      parent.style.columns = columns;
+      return factory.isInsideNonRootMultiColumn(nodeContext, minColumnCount);
+    }
+    expect(isInside("", 2)).toBe(false);
+    expect(isInside("1", 2)).toBe(false);
+    expect(isInside("1")).toBe(true);
+    expect(isInside("2", 2)).toBe(true);
+    expect(isInside("100px", 2)).toBe(true);
+  });
+
   it("checks all text before a block child when creating first-line and first-letter", function () {
     const factory = Object.create(Vgen.ViewFactory.prototype);
     const element = document.createElement("div");

@@ -2121,6 +2121,15 @@ module.exports = [
         title: "break-inside values (PR #127)",
       },
       {
+        file: "page_breaks/avoid-page-avoid-column.html",
+        title:
+          "avoid-page and avoid-column in pages without columns (Issue #584)",
+      },
+      {
+        file: "page_breaks/avoid-page-avoid-column-columns.html",
+        title: "avoid-page and avoid-column in pages with columns (Issue #584)",
+      },
+      {
         file: "page_breaks/tall-avoid-paragraph.html",
         title:
           "Paragraphs with break-inside: avoid that are taller than the page (Issue #2945)",

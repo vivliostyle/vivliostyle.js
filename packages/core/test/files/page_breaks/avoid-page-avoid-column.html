@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>avoid-page and avoid-column in pages without columns</title>
+    <style>
+      @page {
+        size: 360px 220px;
+        margin: 20px;
+      }
+      html {
+        font: 16px/20px sans-serif;
+        orphans: 1;
+        widows: 1;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+        font-size: 16px;
+      }
+      h1 {
+        white-space: nowrap;
+      }
+      section {
+        break-before: page;
+      }
+      .columns {
+        columns: 2;
+      }
+      table {
+        border-spacing: 0;
+      }
+      td {
+        padding: 0;
+      }
+      .inside-avoid-page {
+        break-inside: avoid-page;
+        background: #cdf;
+      }
+      .inside-avoid-column {
+        break-inside: avoid-column;
+        background: #fcc;
+      }
+      .after-avoid-page {
+        break-after: avoid-page;
+        background: #cdf;
+      }
+      .before-avoid-column {
+        break-before: avoid-column;
+        background: #fcc;
+      }
+      .after-avoid-column {
+        break-after: avoid-column;
+        background: #fcc;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <h1>break-inside: avoid-page</h1>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5
+      </p>
+      <p class="inside-avoid-page">
+        On the next page<br />
+        line 2<br />
+        line 3<br />
+        line 4
+      </p>
+    </section>
+    <section>
+      <h1>break-inside: avoid-column</h1>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5
+      </p>
+      <p class="inside-avoid-column">
+        Divided<br />
+        line 2<br />
+        line 3<br />
+        line 4
+      </p>
+    </section>
+    <section>
+      <h1>break-after: avoid-page</h1>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5<br />
+        text 6<br />
+        text 7
+      </p>
+      <h2 class="after-avoid-page">On the next page</h2>
+      <p>
+        text 1<br />
+        text 2
+      </p>
+    </section>
+    <section>
+      <h1>break-before: avoid-column</h1>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5<br />
+        text 6<br />
+        text 7<br />
+        text 8
+      </p>
+      <p class="before-avoid-column">On the next page alone</p>
+    </section>
+    <section>
+      <h1>columns in the page</h1>
+      <div class="columns">
+        <p>
+          text 1<br />
+          text 2<br />
+          text 3<br />
+          text 4
+        </p>
+        <p class="inside-avoid-page">
+          Divided<br />
+          line 2<br />
+          line 3<br />
+          line 4
+        </p>
+        <p>
+          text 1<br />
+          text 2<br />
+          text 3<br />
+          text 4
+        </p>
+      </div>
+    </section>
+    <section>
+      <h1>table in columns in the page</h1>
+      <div class="columns">
+        <table>
+          <tr>
+            <td>row 1</td>
+          </tr>
+          <tr>
+            <td>row 2</td>
+          </tr>
+          <tr>
+            <td>row 3</td>
+          </tr>
+          <tr>
+            <td>row 4</td>
+          </tr>
+          <tr>
+            <td>row 5</td>
+          </tr>
+          <tr>
+            <td>row 6</td>
+          </tr>
+          <tr>
+            <td>row 7</td>
+          </tr>
+          <tr>
+            <td>row 8</td>
+          </tr>
+          <tr>
+            <td>row 9</td>
+          </tr>
+          <tr>
+            <td>row 10</td>
+          </tr>
+          <tr>
+            <td>row 11</td>
+          </tr>
+          <tr>
+            <td>row 12</td>
+          </tr>
+          <tr>
+            <td>row 13</td>
+          </tr>
+          <tr>
+            <td>row 14</td>
+          </tr>
+          <tr>
+            <td>row 15</td>
+          </tr>
+          <tr class="after-avoid-column">
+            <td>On the next page</td>
+          </tr>
+        </table>
+        <p>text 1</p>
+      </div>
+    </section>
+  </body>
+</html>

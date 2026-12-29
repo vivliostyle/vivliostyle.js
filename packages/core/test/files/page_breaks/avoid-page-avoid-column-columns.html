@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>avoid-page and avoid-column in pages with columns</title>
+    <style>
+      @page {
+        size: 360px 220px;
+        margin: 20px;
+      }
+      html {
+        columns: 2;
+        column-fill: auto;
+        column-rule: 1px solid;
+        font: 16px/20px sans-serif;
+        orphans: 1;
+        widows: 1;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+        font-size: 16px;
+      }
+      h1 {
+        white-space: nowrap;
+      }
+      table {
+        border-spacing: 0;
+      }
+      td {
+        padding: 0;
+      }
+      .break {
+        break-after: column;
+      }
+      section {
+        break-before: page;
+      }
+      .inside-avoid-page {
+        break-inside: avoid-page;
+        background: #cdf;
+      }
+      .inside-avoid-column {
+        break-inside: avoid-column;
+        background: #fcc;
+      }
+      .after-avoid-page {
+        break-after: avoid-page;
+        background: #cdf;
+      }
+      .before-avoid-page {
+        break-before: avoid-page;
+        background: #cdf;
+      }
+      .before-avoid-column {
+        break-before: avoid-column;
+        background: #fcc;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <h1>inside: avoid-page</h1>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5
+      </p>
+      <p class="inside-avoid-page">
+        Divided<br />
+        line 2<br />
+        line 3<br />
+        line 4
+      </p>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5
+      </p>
+      <p class="inside-avoid-page">
+        On the next page<br />
+        line 2<br />
+        line 3<br />
+        line 4
+      </p>
+    </section>
+    <section>
+      <h1>inside: avoid-column</h1>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5
+      </p>
+      <p class="inside-avoid-column">
+        In column 2<br />
+        line 2<br />
+        line 3<br />
+        line 4
+      </p>
+      <p>
+        text 1<br />
+        text 2
+      </p>
+      <p class="inside-avoid-column">
+        On the next page<br />
+        line 2<br />
+        line 3<br />
+        line 4
+      </p>
+    </section>
+    <section>
+      <h1>after: avoid-page</h1>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5<br />
+        text 6<br />
+        text 7
+      </p>
+      <h2 class="after-avoid-page">In column 1</h2>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5<br />
+        text 6<br />
+        text 7<br />
+        text 8
+      </p>
+      <h2 class="after-avoid-page">On the next page</h2>
+      <p>
+        text 1<br />
+        text 2
+      </p>
+    </section>
+    <section>
+      <h1>before: avoid-column</h1>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5<br />
+        text 6<br />
+        text 7<br />
+        text 8
+      </p>
+      <p class="before-avoid-column">Below text 8</p>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5<br />
+        text 6<br />
+        text 7
+      </p>
+      <p class="before-avoid-column">Below text 7</p>
+    </section>
+    <section>
+      <h1>rows: avoid-page</h1>
+      <p class="break">The table starts in column 2</p>
+      <table>
+        <tr><td>row 1</td></tr>
+        <tr><td>row 2</td></tr>
+        <tr><td>row 3</td></tr>
+        <tr><td>row 4</td></tr>
+        <tr><td>row 5</td></tr>
+        <tr><td>row 6</td></tr>
+        <tr><td>row 7</td></tr>
+        <tr><td>row 8</td></tr>
+        <tr><td>row 9</td></tr>
+        <tr><td>row 10</td></tr>
+        <tr><td>row 11</td></tr>
+        <tr><td>row 12</td></tr>
+        <tr><td>row 13</td></tr>
+        <tr><td>row 14</td></tr>
+        <tr><td>row 15</td></tr>
+        <tr><td>row 16</td></tr>
+        <tr><td>row 17</td></tr>
+        <tr><td>row 18</td></tr>
+        <tr class="before-avoid-page"><td>In column 2</td></tr>
+        <tr><td>row 20</td></tr>
+        <tr><td>row 21</td></tr>
+        <tr><td>row 22</td></tr>
+        <tr><td>row 23</td></tr>
+        <tr><td>row 24</td></tr>
+        <tr><td>row 25</td></tr>
+        <tr><td>row 26</td></tr>
+        <tr><td>row 27</td></tr>
+        <tr class="before-avoid-page"><td>Below row 27</td></tr>
+      </table>
+    </section>
+  </body>
+</html>

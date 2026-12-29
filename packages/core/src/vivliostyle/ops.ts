@@ -2738,6 +2738,10 @@ export class StyleInstance
     let columns: LayoutType.Column[] = [];
     frame
       .loopWithFrame((loopFrame) => {
+        layoutContext.ignoredAvoidBreakValue = Break.getIgnoredAvoidBreakValue(
+          columnIndex,
+          columnCount,
+        );
         this.createAndLayoutColumn(
           boxInstance,
           offsetX,

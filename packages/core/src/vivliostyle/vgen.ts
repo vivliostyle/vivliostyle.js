@@ -1194,6 +1194,7 @@ export class ViewFactory
   private computedStyleParentViewNodeOverride: Element | null = null;
 
   // provided by layout
+  ignoredAvoidBreakValue: string | null = null;
   nodeContext: Vtree.NodeContext | null = null;
   viewRoot: Element | null = null;
   isFootnote: boolean = false;
@@ -3918,6 +3919,19 @@ export class ViewFactory
           computedStyle["ua-list-item-count"] ||
           computedStyle["--viv-marker-content"]
         );
+      for (const name of ["break-before", "break-after", "break-inside"]) {
+        if (
+          this.ignoredAvoidBreakValue &&
+          CssCascade.hasKeywordName(
+            computedStyle[name],
+            this.ignoredAvoidBreakValue,
+          ) &&
+          // The contents of table cells are laid out in one column.
+          !this.isInsideNonRootMultiColumn(nodeContext, 2)
+        ) {
+          computedStyle[name] = Css.ident.auto;
+        }
+      }
       const breakInside = computedStyle["break-inside"];
       if (
         floating ||
@@ -3998,7 +4012,10 @@ export class ViewFactory
           !Css.isDefaultingValue(breakAfter) &&
           !(insideNonRootMultiColumn && breakAfter === Css.ident.column)
         ) {
-          nodeContext.breakAfter = breakAfter.toString();
+          nodeContext.breakAfter = this.getPageBreakValue(
+            breakAfter,
+            nodeContext,
+          );
           if (Break.forcedBreakValues[nodeContext.breakAfter]) {
             // delete computedStyle["break-after"];
 
@@ -4012,7 +4029,10 @@ export class ViewFactory
           !Css.isDefaultingValue(breakBefore) &&
           !(insideNonRootMultiColumn && breakBefore === Css.ident.column)
         ) {
-          nodeContext.breakBefore = breakBefore.toString();
+          nodeContext.breakBefore = this.getPageBreakValue(
+            breakBefore,
+            nodeContext,
+          );
           if (Break.forcedBreakValues[nodeContext.breakBefore]) {
             if (this.isAtStartOfPage()) {
               delete computedStyle["break-before"];
@@ -5138,10 +5158,39 @@ export class ViewFactory
    * Note: vivliostyle handles multi-column on the root and body element on its own,
    * but leaves it to the browser to handle other multi-column.
    * This check is for such non-root/body multi-column.
+   *
+   * @param minColumnCount 2 to exclude multi-column elements with only one
+   *     column, e.g. those used to lay out the contents of table cells
    */
-  private isInsideNonRootMultiColumn(nodeContext: Vtree.NodeContext): boolean {
+  private isInsideNonRootMultiColumn(
+    nodeContext: Vtree.NodeContext,
+    minColumnCount = 1,
+  ): boolean {
     const element = nodeContext.parent?.viewNode as Element;
-    return !!(element && LayoutHelper.findAncestorNonRootMultiColumn(element));
+    const multiColumn =
+      element && LayoutHelper.findAncestorNonRootMultiColumn(element);
+    return (
+      !!multiColumn &&
+      !(
+        parseFloat((multiColumn as HTMLElement).style.columnCount) <
+        minColumnCount
+      )
+    );
+  }
+
+  /**
+   * The break value for breaks between pages. Inside non-root multi-column
+   * elements, `avoid-column` avoids them, too, but the value in the style is
+   * kept, because the browser breaks the columns there. (Issue #584)
+   */
+  private getPageBreakValue(
+    value: Css.Val,
+    nodeContext: Vtree.NodeContext,
+  ): string {
+    return Break.isAvoidBreakValue(value.toString()) &&
+      this.isInsideNonRootMultiColumn(nodeContext, 2)
+      ? "avoid"
+      : value.toString();
   }
 
   /**

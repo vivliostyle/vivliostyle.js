@@ -1153,6 +1153,11 @@ export namespace Vtree {
   export interface LayoutContext {
     readonly page: Page;
     /**
+     * See Break.getIgnoredAvoidBreakValue(). It is null in page floats and
+     * footnotes, where all avoid break values are treated as "avoid".
+     */
+    ignoredAvoidBreakValue: string | null;
+    /**
      * Creates a functionally equivalent, but uninitialized layout context,
      * suitable for building a separate column.
      */

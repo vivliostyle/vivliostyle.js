@@ -126,6 +126,20 @@ describe("break", function () {
     });
   });
 
+  describe("getIgnoredAvoidBreakValue", function () {
+    const { getIgnoredAvoidBreakValue } = vivliostyle_break;
+
+    it("ignores avoid-column in a page without columns", function () {
+      expect(getIgnoredAvoidBreakValue(0, 1)).toBe("avoid-column");
+    });
+
+    it("ignores avoid-page before the last column of the page", function () {
+      expect(getIgnoredAvoidBreakValue(0, 3)).toBe("avoid-page");
+      expect(getIgnoredAvoidBreakValue(1, 3)).toBe("avoid-page");
+      expect(getIgnoredAvoidBreakValue(2, 3)).toBe(null);
+    });
+  });
+
   describe("removeTextBoxTrim", function () {
     // Not a real element, because Firefox does not support text-box-trim.
     function trimAfter(trim, ...sides) {

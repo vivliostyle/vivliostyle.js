@@ -1526,7 +1526,7 @@ describe("table", function () {
       column = {
         breakPositions: [],
         calculateClonedPaddingBorder: () => 0,
-        layoutContext: { clone: () => null },
+        layoutContext: { clone: () => ({}) },
       };
       strategy = new table.TableLayoutStrategy(formattingContext, column);
       formattingContext.addRow(0, new table.TableRow(0, null));

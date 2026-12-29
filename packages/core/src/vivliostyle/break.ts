@@ -214,6 +214,22 @@ export function isAvoidBreakValue(value: string | null): boolean {
 }
 
 /**
+ * The avoid break value that does not apply to a break at the end of a column
+ * of the page: it is only a page break in a page without columns, only a column
+ * break before the last column, and both after the last column. (Issue #584)
+ */
+export function getIgnoredAvoidBreakValue(
+  columnIndex: number,
+  columnCount: number,
+): string | null {
+  return columnCount <= 1
+    ? "avoid-column"
+    : columnIndex < columnCount - 1
+      ? "avoid-page"
+      : null;
+}
+
+/**
  * Resolves the effective break value given two break values at a single break
  * point. The order of the arguments are relevant, since a value specified on
  * the latter element takes precedence over one on the former. A forced break
