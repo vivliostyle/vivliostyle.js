@@ -1632,6 +1632,23 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-pages/page-name-propagation.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0269"
+  category: Leader
+  title: "leader() after fullwidth punctuation and with a hanging indent (Issues #3069, #3070)"
+  file: leader/fullwidth-punctuation-hanging-indent.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3071 (Issues #3069, #3070)"
+  approvedViewer: https://vivliostyle-git-fix-leader-after-fullwidth-p-b676ff-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/leader/fullwidth-punctuation-hanging-indent.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/leader/fullwidth-punctuation-hanging-indent.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0270"
   category: Writing modes
   title: "text-combine-upright: digits (Issue #2394)"
@@ -2591,6 +2608,23 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/first-line-with-boxes.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0414"
+  category: Named strings
+  title: "Named strings and counters with table rows divided between pages (Issue #3067)"
+  file: named-strings/string-set-divided-table-row.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3068 (Issue #3067)"
+  approvedViewer: https://vivliostyle-git-fix-named-strings-in-divided-rows-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-strings/string-set-divided-table-row.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/named-strings/string-set-divided-table-row.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 3
 - id: "0419"
   category: Positioning and fragmentation
   title: "Percentage block sizes in boxes broken between pages (Issue #2687)"
