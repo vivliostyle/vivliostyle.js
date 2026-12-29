@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Forced page breaks in tables in balanced columns (Issue #3076)</title>
+    <style>
+      @page {
+        size: 400px 200px;
+        margin: 20px;
+        @bottom-center {
+          content: "Page " counter(page);
+          font: 12px serif;
+        }
+      }
+      body {
+        margin: 0;
+        column-count: 2;
+        column-gap: 20px;
+        font: 16px/20px serif;
+      }
+      p {
+        margin: 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid;
+        padding: 0 4px;
+        vertical-align: top;
+      }
+      .page {
+        break-before: page;
+      }
+    </style>
+  </head>
+  <body>
+    <table>
+      <tr>
+        <td>Page 1</td>
+      </tr>
+      <tr>
+        <td>
+          <p class="page">Page 1 (a break at the start of a cell is ignored)</p>
+          <p class="page">Page 2</p>
+        </td>
+      </tr>
+    </table>
+    <table class="page">
+      <tr>
+        <td>
+          Page 3<br />Line 2<br />Line 3<br />Line 4<br />Line 5<br />Line 6
+        </td>
+      </tr>
+      <tr>
+        <td><p class="page">Page 3, the second column</p></td>
+      </tr>
+    </table>
+    <table class="page">
+      <tr>
+        <td>Page 4</td>
+      </tr>
+      <tr>
+        <td>
+          <table>
+            <thead>
+              <tr>
+                <th>Header</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Page 4</td>
+              </tr>
+              <tr class="page">
+                <td>Page 5</td>
+              </tr>
+            </tbody>
+          </table>
+        </td>
+      </tr>
+    </table>
+    <p>The end, on page 5</p>
+  </body>
+</html>
