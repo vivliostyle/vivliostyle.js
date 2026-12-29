@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Footnotes and page floats on both ::before and ::after</title>
+    <style>
+      @page {
+        size: 360px 260px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 14px/20px serif;
+      }
+      p {
+        margin: 0;
+      }
+      section {
+        break-before: page;
+      }
+      .notes::before,
+      .notes::after,
+      .mixed::before {
+        float: footnote;
+      }
+      .mixed::after,
+      .floats::before,
+      .floats::after {
+        float-reference: page;
+        background: #cdf;
+      }
+      .mixed::after,
+      .floats::before {
+        float: top;
+      }
+      .floats::after {
+        float: bottom;
+      }
+      a::before {
+        content: "Before " attr(title);
+      }
+      a::after {
+        content: "After " attr(title);
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <p>
+        Each link must have two footnotes: <a class="notes" title="1">one</a>
+        and <a class="notes" title="2">two</a>.
+      </p>
+      <table>
+        <tr>
+          <td>In a table: <a class="notes" title="3">three</a></td>
+        </tr>
+      </table>
+    </section>
+    <section>
+      <p>
+        Each link must have a footnote and a page float at the top:
+        <a class="mixed" title="1">one</a> and
+        <a class="mixed" title="2">two</a>.
+      </p>
+    </section>
+    <section>
+      <p>
+        Each link must have a page float at the top and one at the bottom:
+        <a class="floats" title="1">one</a> and
+        <a class="floats" title="2">two</a>.
+      </p>
+    </section>
+  </body>
+</html>
