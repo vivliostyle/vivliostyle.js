@@ -4275,6 +4275,25 @@
   diffPages:
     - 1
     - 2
+- id: "0526"
+  category: Positioning and fragmentation
+  title: "Margins before a page break in boxes with cloned decoration (Issue #3072)"
+  file: box-decoration-break-margin-at-page-end.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3073 (Issue #3072)"
+  approvedViewer: https://vivliostyle-git-fix-cloned-box-past-page-end-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/box-decoration-break-margin-at-page-end.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/box-decoration-break-margin-at-page-end.html&zoom=1&spread=false
+  diffPages:
+    - 2
+    - 4
+    - 6
+    - 8
 - id: "0527"
   category: Float and clear
   title: "Floats in the middle of a line at the end of the page (Issue #2743)"
@@ -5136,6 +5155,26 @@
     - 3
     - 5
     - 6
+- id: "0596"
+  category: Table
+  title: "Forced page breaks in tables in balanced columns (Issue #3076)"
+  file: table/forced-breaks-in-balanced-columns.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3077 (Issue #3076)"
+  approvedViewer: https://vivliostyle-git-fix-column-balancing-in-table-cells-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/forced-breaks-in-balanced-columns.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/table/forced-breaks-in-balanced-columns.html&zoom=1&spread=false
+  pageCountActual: 5
+  pageCountBaseline: 3
+  diffPages:
+    - 1
+    - 2
+    - 3
 - id: "0603"
   category: Float and clear
   title: "Floats in blocks with negative margins (Issue #2569)"
@@ -6022,3 +6061,22 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/repeating_elements/flexbox.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0851"
+  category: Footnotes
+  title: "Footnotes in balanced columns before a page break (Issue #3078)"
+  file: footnotes/footnote-in-balanced-columns.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3079 (Issue #3078)"
+  approvedViewer: https://vivliostyle-git-fix-footnotes-in-column-bala-718855-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-balanced-columns.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-in-balanced-columns.html&zoom=1&spread=false
+  pageCountActual: 2
+  pageCountBaseline: 3
+  diffPages:
+    - 1
+    - 2
