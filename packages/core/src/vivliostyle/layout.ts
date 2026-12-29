@@ -528,7 +528,7 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
   chunkPositions: Vtree.ChunkPosition[] = [];
   bands: GeometryUtil.Band[];
   /** The bands without the CSS floats */
-  private exclusionBands: GeometryUtil.Band[];
+  exclusionBands: GeometryUtil.Band[];
   private floatSpacers: FloatSpacer[] = [];
   overflown: boolean = false;
   breakPositions: BreakPosition.BreakPosition[] = [];
