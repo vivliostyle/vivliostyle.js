@@ -2433,6 +2433,11 @@ module.exports = [
         title: "box-decoration-break (PR #250)",
       },
       {
+        file: "box-decoration-break-margin-at-page-end.html",
+        title:
+          "Margins before a page break in boxes with cloned decoration (Issue #3072)",
+      },
+      {
         file: "text-box-trim-page-break.html",
         title: "text-box-trim in blocks divided by page breaks (Issue #2430)",
       },

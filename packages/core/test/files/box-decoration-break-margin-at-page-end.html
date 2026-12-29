@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Margins before a page break in boxes with cloned decoration</title>
+    <style>
+      @page {
+        size: 320px 244px;
+        margin: 20px;
+        background: linear-gradient(#ffc, #ffc) 20px 20px / 280px 204px no-repeat;
+      }
+      :root {
+        font: 14px/20px sans-serif;
+      }
+      body {
+        margin: 0;
+      }
+      p {
+        margin: 0 0 18px;
+        break-inside: avoid;
+      }
+      section {
+        break-before: page;
+        border: 3px solid blue;
+        padding: 4px;
+        box-decoration-break: clone;
+      }
+      .inner {
+        margin: 0 0 30px;
+        border: 2px solid red;
+        padding: 3px;
+        box-decoration-break: clone;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The yellow areas are the page areas. The boxes on the following pages must
+      not go past them.
+    </p>
+    <section>
+      <p>One<br />Two<br />Three</p>
+      <p>
+        Four: the margin after this paragraph does not fit on the page.<br />Five<br />Six<br />Seven
+      </p>
+      <p>Eight<br />Nine</p>
+    </section>
+    <section>
+      <div class="inner">
+        <p>One<br />Two<br />Three</p>
+        <p>Four<br />Five<br />Six<br />Seven<br />Eight</p>
+        <p>Nine</p>
+      </div>
+      <p>Ten<br />Eleven<br />Twelve</p>
+    </section>
+    <section>
+      <div class="inner">
+        <p>One<br />Two<br />Three<br />Four<br />Five<br />Six<br />Seven</p>
+      </div>
+      <p>Eight<br />Nine</p>
+    </section>
+  </body>
+</html>
