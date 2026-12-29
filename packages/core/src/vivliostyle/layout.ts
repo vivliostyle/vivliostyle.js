@@ -5248,7 +5248,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
     const box = LayoutHelper.findOutermostSpecialInlineNodeContext(
       checkPoints[0],
     );
-    if (box && box.display !== "ruby" && !box.viewNode.contains(end)) {
+    if (
+      box &&
+      Display.normalizeDisplay(box.display) !== "ruby" &&
+      !box.viewNode.contains(end)
+    ) {
       start = box.viewNode;
     }
     return this.findLinePositionsInRange(start, end);
