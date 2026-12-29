@@ -308,6 +308,62 @@ describe("table", function () {
     });
   });
 
+  it("continues a divided row in its first unfinished cell (Issue #3067)", function () {
+    const createStates = (row, cells) => {
+      const formattingContext = {};
+      const steps = [{ node: row, formattingContext }];
+      const cellBreakPositions = cells.map(([cell, primary]) => ({
+        cellNodePosition: { steps: [{ node: cell }, ...steps], after: false },
+        breakChunkPosition: { primary },
+      }));
+      return [
+        { steps, after: false },
+        [formattingContext, { cellBreakPositions }],
+      ];
+    };
+    const wrapper = { node: "wrapper" };
+    const finished = { steps: [wrapper], after: true };
+    const notStarted = { steps: [wrapper], after: false };
+    const inText = { steps: [{ node: "text" }, wrapper], after: false };
+    const [innerRow, innerState] = createStates("inner row", [
+      ["td", finished],
+      ["td", inText],
+    ]);
+    const inNestedTable = { ...innerRow, steps: [...innerRow.steps, wrapper] };
+    const get = (cells) => {
+      const [row, state] = createStates("row", cells);
+      const states = new Map([state, innerState]);
+      return [row, table.getPositionInDividedRow(row, states)];
+    };
+
+    expect(
+      get([
+        ["td1", finished],
+        ["td2", inText],
+      ])[1],
+    ).toBe(inText);
+    expect(get([["td1", inNestedTable]])[1]).toBe(inText);
+
+    let position = get([
+      ["td1", notStarted],
+      ["td2", inText],
+    ])[1];
+    expect(position.steps[0].node).toBe("td1");
+    expect(position.after).toBe(false);
+
+    position = get([
+      ["td1", finished],
+      ["td2", finished],
+    ])[1];
+    expect(position.steps[0].node).toBe("td2");
+    expect(position.after).toBe(true);
+
+    // The break is before the row.
+    let [row, result] = get([]);
+    expect(result).toBe(row);
+    expect(table.getPositionInDividedRow(row, null)).toBe(row);
+  });
+
   it("skips the contents of captions in the layout of a divided table (Issue #2910)", function () {
     const formattingContext = new table.TableFormattingContext(
       null,

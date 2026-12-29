@@ -471,6 +471,40 @@ export type BrokenTableCellPosition = {
   cell: TableCell;
 };
 
+/**
+ * Get the position where the content of a table row that is divided between
+ * pages continues: in the first cell that is not finished, or at the end of
+ * the last cell. Other positions are returned as they are.
+ * @param states The states of the formatting contexts at the position
+ */
+export function getPositionInDividedRow(
+  position: Vtree.NodePosition,
+  states: LayoutUtil.FormattingContextStates | null,
+): Vtree.NodePosition {
+  const { node, formattingContext } = position.steps[0];
+  const state: TableState | undefined = states?.get(formattingContext);
+  if (position.after || !state?.cellBreakPositions) {
+    return position;
+  }
+  const cells = state.cellBreakPositions.filter(
+    ({ cellNodePosition }) => cellNodePosition.steps[1]?.node === node,
+  );
+  // The position after the content of a finished cell has only the step of the
+  // content wrapper, which is not in the source document.
+  const next =
+    cells.find(
+      ({ breakChunkPosition: { primary } }) =>
+        primary.steps.length > 1 || !primary.after,
+    ) ?? cells.at(-1);
+  if (!next) {
+    return position;
+  }
+  const { primary } = next.breakChunkPosition;
+  return primary.steps.length > 1
+    ? getPositionInDividedRow(primary, states)
+    : { ...next.cellNodePosition, after: primary.after };
+}
+
 type TableState = {
   cellBreakPositions: BrokenTableCellPosition[];
   topCaptionsPlaced: boolean;

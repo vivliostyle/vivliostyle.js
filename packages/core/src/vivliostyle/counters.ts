@@ -1063,7 +1063,8 @@ class CounterResolver implements CssCascade.CounterResolver {
                 for (
                   let element: Element | null = elementAtPageStartOffset;
                   element;
-                  element = element.firstElementChild
+                  // not the colgroup generated at the start of a table
+                  element = element.querySelector(":scope > :not(colgroup)")
                 ) {
                   if (element === elementAtOffset) {
                     startOffset = offset;

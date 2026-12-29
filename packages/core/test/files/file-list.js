@@ -1892,6 +1892,11 @@ module.exports = [
         file: "named-strings/string-set-counter-page.html",
         title: "string-set with counter(page) (Issue #1997)",
       },
+      {
+        file: "named-strings/string-set-divided-table-row.html",
+        title:
+          "Named strings and counters with table rows divided between pages (Issue #3067)",
+      },
     ],
   },
   {

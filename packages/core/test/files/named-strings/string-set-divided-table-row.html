@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Named strings and counters with table rows divided between pages</title>
+    <style>
+      @page {
+        size: 360px 240px;
+        margin: 50px 40px;
+        font: 12px/20px sans-serif;
+        @top-left {
+          content: "first: " string(entry, first);
+        }
+        @top-right {
+          content: "last: " string(entry, last);
+        }
+        @bottom-left {
+          content: "start: " string(entry, start);
+        }
+        @bottom-right {
+          content: "count: " counter(entry);
+        }
+      }
+      body {
+        margin: 0;
+        counter-reset: entry;
+        font: 16px/20px sans-serif;
+      }
+      table {
+        border-collapse: collapse;
+        break-before: page;
+      }
+      td {
+        padding: 0 8px;
+        border-left: 2px solid gray;
+        vertical-align: top;
+        orphans: 1;
+        widows: 1;
+      }
+      dfn {
+        display: block;
+        font-weight: bold;
+        string-set: entry content();
+        counter-increment: entry;
+      }
+    </style>
+  </head>
+  <body>
+    <table>
+      <tr>
+        <td>1</td>
+        <td><dfn>Apple</dfn>Page 1: first Apple, last Banana, start (none), count 0</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td><dfn>Banana</dfn>two<br />three<br />four<br />five<br />Page 2: first Cherry, last Cherry, start Banana, count 2</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td><dfn>Cherry</dfn>two<br />three<br />four<br />five<br />six<br />seven<br />Page 3: first Date, last Date, start Cherry, count 3</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td><dfn>Date</dfn>two</td>
+      </tr>
+    </table>
+    <table>
+      <tr>
+        <td><dfn>Elderberry</dfn>Page 4: first Elderberry, last Fig, start Elderberry, count 5</td>
+        <td><dfn>Fig</dfn>two</td>
+      </tr>
+    </table>
+  </body>
+</html>
