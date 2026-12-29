@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page breaks between lines of inline-grid and inline-block</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px serif;
+      }
+      section {
+        break-before: page;
+      }
+      p {
+        margin: 0;
+      }
+      span {
+        width: 300px;
+        height: 40px;
+        background: #cdf;
+      }
+      .tall span {
+        height: 140px;
+      }
+      .grid span {
+        display: inline-grid;
+      }
+      .block span {
+        display: inline-block;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="grid">
+      <p>Inline-grid: numbers 1 to 8, not all on this page</p>
+      <p>
+        <span>1</span> <span>2</span> <span>3</span> <span>4</span>
+        <span>5</span> <span>6</span> <span>7</span> <span>8</span>
+      </p>
+    </section>
+    <section class="grid tall">
+      <p>Tall inline-grid: one of 1 to 3 on each page</p>
+      <p><span>1</span> <span>2</span> <span>3</span></p>
+    </section>
+    <section class="block tall">
+      <p>Tall inline-block: one of 1 to 3 on each page</p>
+      <p><span>1</span> <span>2</span> <span>3</span></p>
+    </section>
+  </body>
+</html>
