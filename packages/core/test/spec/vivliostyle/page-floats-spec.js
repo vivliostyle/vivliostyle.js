@@ -1962,6 +1962,64 @@ describe("page-floats", function () {
         ]);
       });
 
+      it("defers a float from its start when a float before it is deferred in a column (Issue #3064)", function () {
+        const createContext = (parent, reference) =>
+          PageFloatLayoutContext.createWithContainer(
+            mockContainer(),
+            parent,
+            reference,
+            "body",
+            null,
+            null,
+            null,
+          );
+        const pageContext = createContext(rootContext, FloatReference.PAGE);
+        const columnContext = createContext(pageContext, FloatReference.COLUMN);
+        spyOn(pageContext, "isAnchorAlreadyAppeared").and.returnValue(true);
+        const [beside, inColumn, long] = [
+          FloatReference.PAGE,
+          FloatReference.COLUMN,
+          FloatReference.PAGE,
+        ].map((reference) => {
+          const float = new PageFloat(
+            dummyNodePosition(),
+            reference,
+            "inline-end",
+            null,
+            "body",
+          );
+          pageContext.addPageFloat(float);
+          return new PageFloatContinuation(float, {});
+        });
+        for (const continuation of [beside, long]) {
+          pageContext.state.floatsDeferredFromPrevious.push(continuation);
+          pageContext.addPageFloatFragment(
+            new PageFloatFragment(
+              FloatReference.PAGE,
+              "inline-end",
+              null,
+              [continuation],
+              { element: document.createElement("div") },
+              false,
+            ),
+            true,
+          );
+        }
+        // The rest of the float, and the column float that does not fit
+        pageContext.deferPageFloat(
+          new PageFloatContinuation(long.float, dummyNodePosition()),
+        );
+        columnContext.deferPageFloat(inColumn);
+
+        pageContext.finish();
+        expect(pageContext.isForbidden(long.float)).toBe(true);
+        expect(pageContext.isForbidden(beside.float)).toBe(false);
+        expect(pageContext.floatFragments).toEqual([]);
+
+        pageContext.finish();
+        expect(pageContext.state.floatsDeferredToNext).toEqual([beside, long]);
+      });
+
       it("retries the footnotes deferred only because of a float that has moved to the next page (Issue #2935)", function () {
         const footnotes = [1, 2, 3].map(() => {
           const footnote = new PageFloat(

@@ -3438,6 +3438,10 @@ module.exports = [
         title:
           "auto margins of page floats (vertical writing-mode, Issue #1553)",
       },
+      {
+        file: "page_floats/divided-page-float-after-column-float.html",
+        title: "Long page float after a deferred column float (Issue #3064)",
+      },
     ],
   },
   {
