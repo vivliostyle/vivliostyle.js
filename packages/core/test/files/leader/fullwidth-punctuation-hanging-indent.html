@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>leader() after fullwidth punctuation and with a hanging indent</title>
+    <style>
+      @page {
+        size: 320px 300px;
+        margin: 30px;
+      }
+      body {
+        margin: 0;
+        font: 16px/24px sans-serif;
+      }
+      ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      a::after {
+        content: leader("・") target-counter(attr(href), page);
+      }
+      .fullstop a::after {
+        content: leader("．") target-counter(attr(href), page);
+      }
+      .hanging li {
+        text-indent: -2em;
+        padding-inline-start: 2em;
+      }
+      p {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <p>番号がすべて行末にそろうこと</p>
+    <ol>
+      <li><a href="#target">吾輩は猫、</a></li>
+      <li><a href="#target">吾輩は猫。</a></li>
+      <li><a href="#target"><b>吾輩は猫。</b></a></li>
+    </ol>
+    <ol class="fullstop">
+      <li><a href="#target">「吾輩は猫」</a></li>
+      <li><a href="#target">吾輩は（一）</a></li>
+    </ol>
+    <ol class="hanging">
+      <li><a href="#target">序</a></li>
+      <li><a href="#target">序章</a></li>
+      <li><a href="#target">吾輩は猫である。名前はまだ無い。どこで生れたか</a></li>
+    </ol>
+    <p id="target">次のページ</p>
+  </body>
+</html>

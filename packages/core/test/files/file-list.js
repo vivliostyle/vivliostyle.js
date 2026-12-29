@@ -1191,6 +1191,11 @@ module.exports = [
         title:
           "leader() in a block container that continues in another column (Vertical, PR #2159)",
       },
+      {
+        file: "leader/fullwidth-punctuation-hanging-indent.html",
+        title:
+          "leader() after fullwidth punctuation and with a hanging indent (Issues #3069, #3070)",
+      },
     ],
   },
   {
