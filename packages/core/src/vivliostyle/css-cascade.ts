@@ -5211,6 +5211,9 @@ const postLayoutBlockLeader: Plugin.PostLayoutBlockHook = (
     const leaderSource = caseMapping.source ?? pattern.split("");
     const { writingMode, direction, marginInlineEnd } =
       column.clientLayout.getElementComputedStyle(pseudoElem);
+    const { textIndent } = column.clientLayout.getElementComputedStyle(
+      container.viewNode as Element,
+    );
 
     // Workaround for Issue #1598:
     // In multi-column layout with column-fill: balance, changing leader length
@@ -5232,15 +5235,22 @@ const postLayoutBlockLeader: Plugin.PostLayoutBlockHook = (
     // column and, until the event loop updates the rendering, keeps it there
     // through the layout that reading a client rect forces, however far the
     // leader shrinks again. Switching column-fill makes the container fragment
-    // its contents again.
-    const refragmentColumns =
-      columnContainer && Base.browserType === "firefox"
-        ? () => {
-            columnContainer.style.columnFill = "balance";
-            column.clientLayout.getElementClientRect(columnContainer);
-            columnContainer.style.columnFill = "auto";
-          }
-        : () => {};
+    // its contents again. The last line of a page moves in the same way.
+    const refragmentColumns = () => {
+      if (
+        Base.browserType === "firefox" &&
+        (columnContainer ||
+          LayoutHelper.checkIfBeyondColumnBreaks(
+            column.clientLayout.getElementClientRect(pseudoElem),
+            column.vertical,
+          ))
+      ) {
+        const { style } = columnContainer ?? (column.element as HTMLElement);
+        style.columnFill = "balance";
+        column.clientLayout.getElementClientRect(pseudoElem);
+        style.columnFill = "auto";
+      }
+    };
 
     function setLeaderTextContent(leaderStr: string): void {
       if (direction === "rtl") {
@@ -5279,6 +5289,23 @@ const postLayoutBlockLeader: Plugin.PostLayoutBlockHook = (
     // setting inline-block removes the pseudo CONTENT from normal text flow
     pseudoElem.style.display = "inline-block";
     pseudoElem.style.textIndent = "0"; // cancel inherited text-indent
+    if (/^(-|calc)/.test(textIndent)) {
+      // With a negative indent, the first line is longer than the width
+      // available for inline-blocks.
+      pseudoElem.style.inlineSize = "max-content";
+      pseudoElem.style.minInlineSize = "min-content";
+      pseudoElem.style.maxInlineSize = `max(100%, 100% - ${textIndent})`;
+    }
+
+    // Chromium leaves fullwidth punctuation before the leader trimmed as it
+    // was beside the text of the leader. Have the text shaped again.
+    const textWalker = pseudoElem.ownerDocument.createTreeWalker(
+      container.viewNode,
+      NodeFilter.SHOW_TEXT,
+    );
+    textWalker.currentNode = pseudoElem;
+    const textBefore = textWalker.previousNode() as Text | null;
+    textBefore?.replaceWith(textBefore);
 
     const previousLineBreak = pseudoElem.previousElementSibling;
     if (previousLineBreak?.hasAttribute("data-viv-leader-break")) {
