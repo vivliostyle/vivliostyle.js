@@ -1756,6 +1756,10 @@ export class AttachedPageFloatLayoutContext
           const fragment = this.findPageFloatFragment(float);
           Asserts.assert(fragment);
           this.removePageFloatFragment(fragment);
+          // The whole float is deferred, not only the rest of it, and the
+          // floats beside it are placed again. (Issue #3064)
+          this.removeFloatDeferredToNext(float);
+          this.removeEndFloatFragments(fragment.floatSide);
         }
         return true;
       }

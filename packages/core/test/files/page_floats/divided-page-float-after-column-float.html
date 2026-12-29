@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Page float divided after a deferred column float (Issue #3064)</title>
+    <style>
+      @page {
+        size: 360px 300px;
+        margin: 20px;
+      }
+
+      html {
+        columns: 2;
+        column-gap: 20px;
+        font: 14px / 20px sans-serif;
+      }
+
+      body,
+      p {
+        margin: 0;
+      }
+
+      .blue {
+        float: right;
+        float-reference: page;
+        width: 50%;
+        background: lightblue;
+      }
+
+      .pink {
+        float: bottom;
+        float-reference: column;
+        width: 60%;
+        background: lightpink;
+      }
+
+      .green {
+        float: right bottom;
+        float-reference: page;
+        width: 30%;
+        background: lightgreen;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The blue, the pink and the green floats must be complete, in this order.
+    </p>
+    <div class="blue">
+      <div>Blue 1</div>
+      <div>Blue 2</div>
+      <div>Blue 3</div>
+      <div>Blue 4</div>
+      <div>Blue 5</div>
+      <div>Blue 6</div>
+      <div>Blue 7</div>
+      <div>Blue 8</div>
+      <div>Blue 9</div>
+      <div>Blue 10</div>
+      <div>Blue 11</div>
+      <div>Blue 12</div>
+      <div>Blue 13</div>
+      <div>Blue 14</div>
+      <div>Blue 15</div>
+    </div>
+    <div class="pink">Pink 1<br />Pink 2</div>
+    <div class="green">
+      <div>Green 1</div>
+      <div>Green 2</div>
+      <div>Green 3</div>
+      <div>Green 4</div>
+      <div>Green 5</div>
+      <div>Green 6</div>
+      <div>Green 7</div>
+      <div>Green 8</div>
+      <div>Green 9</div>
+      <div>Green 10</div>
+      <div>Green 11</div>
+      <div>Green 12</div>
+      <div>Green 13</div>
+      <div>Green 14</div>
+      <div>Green 15</div>
+    </div>
+  </body>
+</html>
