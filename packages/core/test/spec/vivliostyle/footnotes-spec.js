@@ -16,11 +16,13 @@
  */
 
 import * as css from "../../../src/vivliostyle/css";
+import * as cssCascade from "../../../src/vivliostyle/css-cascade";
 import * as footnotes from "../../../src/vivliostyle/footnotes";
 import * as layoutProcessor from "../../../src/vivliostyle/layout-processor";
 import * as pageFloats from "../../../src/vivliostyle/page-floats";
 import * as pseudoElement from "../../../src/vivliostyle/pseudo-element";
 import * as types from "../../../src/vivliostyle/types";
+import * as vgen from "../../../src/vivliostyle/vgen";
 import * as vtree from "../../../src/vivliostyle/vtree";
 
 describe("footnotes", function () {
@@ -56,9 +58,101 @@ describe("footnotes", function () {
       pageFloats.RootPageFloatLayoutContext.createRoot(),
     );
     const footnote = new footnotes.FootnoteLayoutStrategy()
-      .createPageFloat(footnoteContext, context, null)
+      .createPageFloat(footnoteContext, context, {
+        layoutContext: { isColumnFootnoteArea: () => false },
+      })
       .get();
     expect(footnote.policyAnchorNode).toBe(paragraph);
+  });
+
+  describe("FootnoteLayoutStrategy#createPageFloat", function () {
+    const { COLUMN, PAGE, REGION } = pageFloats.FloatReference;
+
+    function createFootnote(columnFootnoteArea, hasOneContainer) {
+      const pageContext = { hasSameContainerAs: () => hasOneContainer };
+      const added = [];
+      const footnote = new footnotes.FootnoteLayoutStrategy()
+        .createPageFloat(
+          {
+            sourceNode: document.createElement("span"),
+            toNodePosition: () => ({ steps: [] }),
+          },
+          {
+            flowName: "body",
+            getPageFloatLayoutContext: (floatReference) =>
+              floatReference === PAGE ? pageContext : {},
+            addPageFloat: (float) => added.push(float),
+          },
+          {
+            layoutContext: { isColumnFootnoteArea: () => columnFootnoteArea },
+          },
+        )
+        .get();
+      expect(added).toEqual([footnote]);
+      return footnote;
+    }
+
+    it("uses the columns only with `float-reference: column`", function () {
+      expect(createFootnote(false, false).floatReference).toBe(REGION);
+      expect(createFootnote(false, true).floatReference).toBe(PAGE);
+      expect(createFootnote(true, false).floatReference).toBe(COLUMN);
+      expect(createFootnote(true, true).floatReference).toBe(PAGE);
+    });
+  });
+
+  describe("ViewFactory#isColumnFootnoteArea", function () {
+    const area = (value) => ({
+      "float-reference": new cssCascade.CascadeValue(css.getName(value), 0),
+    });
+
+    function createFactory(applyVarFilter = () => {}) {
+      const factory = Object.create(vgen.ViewFactory.prototype);
+      factory.styler = { cascade: { applyVarFilter } };
+      return factory;
+    }
+
+    it("substitutes var() without changing the shared style", function () {
+      const applyVarFilter = jasmine
+        .createSpy("applyVarFilter")
+        .and.callFake(([style]) => {
+          // Custom properties of the footnote area are used, too
+          expect(style["--reference"]).toBe("column");
+          expect(style._pseudos).toBeUndefined();
+          Object.assign(style, area("column"));
+        });
+      const factory = createFactory(applyVarFilter);
+      const getStyle = () => ({
+        ...area("var(--reference)"),
+        "--reference": "column",
+        _pseudos: { before: {} },
+      });
+      factory.footnoteStyle = getStyle();
+      expect(factory.isColumnFootnoteArea()).toBe(true);
+      expect(applyVarFilter).toHaveBeenCalledTimes(1);
+      expect(factory.footnoteStyle).toEqual(getStyle());
+    });
+
+    it("prefers the footnote area of the page", function () {
+      const factory = createFactory();
+      factory.footnoteStyle = {};
+      expect(factory.isColumnFootnoteArea()).toBe(false);
+
+      factory.footnoteStyle = area("column");
+      expect(factory.isColumnFootnoteArea()).toBe(true);
+
+      factory.cascadedPageStyle = {};
+      expect(factory.isColumnFootnoteArea()).toBe(true);
+
+      factory.cascadedPageStyle = { _footnoteArea: { area: area("page") } };
+      expect(factory.isColumnFootnoteArea()).toBe(false);
+
+      factory.cascadedPageStyle = { _footnoteArea: { area: area("column") } };
+      expect(factory.isColumnFootnoteArea()).toBe(true);
+
+      // A keyword substituted from a custom property keeps its case
+      factory.cascadedPageStyle = { _footnoteArea: { area: area("COLUMN") } };
+      expect(factory.isColumnFootnoteArea()).toBe(true);
+    });
   });
 
   describe("line-policy constraints after table re-layout", function () {

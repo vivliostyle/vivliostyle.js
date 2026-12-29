@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!-- Test case for Issue #3050: a page float at the bottom of the page must be placed above all footnotes with footnote-policy: line -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>footnote-policy: line and a page float at the bottom</title>
+    <style>
+      @page {
+        size: 300px 200px;
+        margin: 20px;
+      }
+      :root {
+        font: 12px/16px sans-serif;
+      }
+      p {
+        margin: 0;
+      }
+      section {
+        break-after: page;
+      }
+      .columns {
+        column-count: 2;
+      }
+      .footnote {
+        float: footnote;
+        footnote-policy: line;
+      }
+      .float {
+        float-reference: page;
+        float: block-end;
+        background: lightblue;
+      }
+      .tall {
+        height: 80px;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <p>The float is above the footnotes.<span class="footnote">Footnote 1</span></p>
+      <p>Two<span class="float">Page float</span></p>
+      <p>Three<span class="footnote">Footnote 2</span></p>
+      <p>Four<span class="footnote">Footnote 3</span></p>
+    </section>
+    <section>
+      <p>The next footnote does not fit.<span class="footnote">Footnote 4</span></p>
+      <p>Two<span class="float tall">Page float</span></p>
+      <p>Three (page 3)<span class="footnote">Footnote 5</span></p>
+      <p>Four</p>
+    </section>
+    <section class="columns">
+      <p>One<span class="footnote">Footnote 6</span></p>
+      <p>Two<span class="float">Page float</span></p>
+      <p>Three<span class="footnote">Footnote 7</span></p>
+      <p>Four</p>
+      <p>Five<span class="footnote">Footnote 8</span></p>
+      <p>Six</p>
+    </section>
+  </body>
+</html>

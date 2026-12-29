@@ -424,16 +424,20 @@ export class FootnoteLayoutStrategy
     pageFloatLayoutContext: PageFloats.AttachedPageFloatLayoutContext,
     column: Layout.Column,
   ): Task.Result<PageFloats.PageFloat> {
-    let floatReference = PageFloats.FloatReference.REGION;
+    // Footnotes are placed at the end of the columns of their calls with
+    // `@footnote { float-reference: column }`. (Issue #981)
+    let floatReference = column.layoutContext.isColumnFootnoteArea()
+      ? PageFloats.FloatReference.COLUMN
+      : PageFloats.FloatReference.REGION;
 
-    // If the region context has the same container as the page context,
-    // use the page context as the context for the footnote.
-    const regionContext =
+    // If the context has the same container as the page context, use the page
+    // context as the context for the footnote.
+    const floatContext =
       pageFloatLayoutContext.getPageFloatLayoutContext(floatReference);
     const pageContext = pageFloatLayoutContext.getPageFloatLayoutContext(
       PageFloats.FloatReference.PAGE,
     );
-    if (pageContext.hasSameContainerAs(regionContext)) {
+    if (pageContext.hasSameContainerAs(floatContext)) {
       floatReference = PageFloats.FloatReference.PAGE;
     }
 

@@ -842,7 +842,10 @@ export namespace PageFloats {
     finish(): void;
     hasSameContainerAs(other: AttachedPageFloatLayoutContext): boolean;
     invalidate(): void;
-    stashEndFloatFragments(float: PageFloat): void;
+    stashEndFloatFragments(
+      float: PageFloat,
+      excluded?: PageFloatFragment | null,
+    ): void;
     /**
      * @param anchorEdge Null indicates that the anchor is not in the current
      *     container.
@@ -1188,6 +1191,10 @@ export namespace Vtree {
       pseudoName: string,
       target: Element,
     ): void;
+    /**
+     * Whether footnotes are placed at the end of the columns of their calls.
+     */
+    isColumnFootnoteArea(): boolean;
     /**
      * Apply styles to footnote container.
      * @param target element to apply styles to
