@@ -260,6 +260,9 @@ describe("layout-helper", function () {
           expect(
             parseFloat(getComputedStyle(multiColumn).blockSize),
           ).toBeLessThan(82);
+          // Percentage heights are still `auto` (Issue #3085)
+          lines[0].style.blockSize = "100%";
+          expect(getComputedStyle(lines[0]).blockSize).toBe("20px");
           layoutBox.remove();
         });
       }

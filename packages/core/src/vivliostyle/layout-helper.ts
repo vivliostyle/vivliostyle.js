@@ -122,7 +122,15 @@ export function finishBrowserColumnBreaking(column: Layout.Column): void {
     // Without the limit, WebKit can balance the columns differently, even if
     // the size is not different at this point.
     if (limited || parseFloat(computedStyle.blockSize) > size + 1) {
-      style.blockSize = `${size + 1 / column.clientLayout.layoutUnitPerPixel}px`;
+      // Not `block-size`, which would enable percentage heights in the box, and
+      // not the logical property, see limitMultiColumnBlockSize().
+      Base.setCSSProperty(
+        element,
+        CssLogicalUtil.isVertical(computedStyle.writingMode)
+          ? "max-width"
+          : "max-height",
+        `${size + 1 / column.clientLayout.layoutUnitPerPixel}px`,
+      );
     }
   }
 }

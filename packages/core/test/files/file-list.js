@@ -2624,6 +2624,10 @@ module.exports = [
         title: "Tall unbreakable box in a multi-column box (Issue #2435)",
       },
       {
+        file: "multi-column/percentage-height-in-columns.html",
+        title: "Percentage heights in multi-column elements (Issue #3085)",
+      },
+      {
         file: "multi-column/body-width.html",
         title: "Multi-column body with a specified width (Issue #2461)",
       },
