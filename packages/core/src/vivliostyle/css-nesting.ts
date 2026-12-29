@@ -39,8 +39,9 @@ const DECLARATION_OR_BLOCK_TERMINATORS = new Set([";", "}"]);
 const RULE_HEADER_TERMINATORS = new Set(["{", ";", "}"]);
 const DECLARATION_START_TERMINATORS = new Set([";", "{", "}"]);
 
-const PAGE_SELECTOR =
-  /^((?!\d)[-\w\u0080-\uffff]+)?(:(first|blank|left|right|recto|verso|nth\((odd|even|[-+\dn ]+)( of [^)]+)?\)))*$/i;
+// `@page` with at most one page selector, and without `:nth()`
+const SIMPLE_PAGE_HEADER =
+  /^@page\s*((?!\d)[-\w]+)?(:(first|blank|left|right|recto|verso))*$/i;
 
 const CLOSING_BRACKETS: { [open: string]: string } = {
   "{": "}",
@@ -127,14 +128,11 @@ function expandBlock(
       } else {
         // Style rules in `@page` are invalid, but they have always worked like
         // rules outside of it, and published themes depend on that. The parser
-        // skips the whole rule if the page selector is invalid.
+        // skips the whole rule if a page selector is invalid.
         const inner =
           atRule.hasBlock &&
           atRule.name === "page" &&
-          atRule.header
-            .slice("@page".length)
-            .split(",")
-            .every((selector) => PAGE_SELECTOR.test(selector.trim()))
+          SIMPLE_PAGE_HEADER.test(atRule.header)
             ? expandBlock(
                 input,
                 atRule.blockStart,
