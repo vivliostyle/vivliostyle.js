@@ -3922,7 +3922,10 @@ export class ViewFactory
       for (const name of ["break-before", "break-after", "break-inside"]) {
         if (
           this.ignoredAvoidBreakValue &&
-          computedStyle[name]?.toString() === this.ignoredAvoidBreakValue &&
+          CssCascade.hasKeywordName(
+            computedStyle[name],
+            this.ignoredAvoidBreakValue,
+          ) &&
           // The contents of table cells are laid out in one column.
           !this.isInsideNonRootMultiColumn(nodeContext, 2)
         ) {

@@ -25,6 +25,15 @@
       h1 {
         white-space: nowrap;
       }
+      table {
+        border-spacing: 0;
+      }
+      td {
+        padding: 0;
+      }
+      .break {
+        break-after: column;
+      }
       section {
         break-before: page;
       }
@@ -38,6 +47,10 @@
       }
       .after-avoid-page {
         break-after: avoid-page;
+        background: #cdf;
+      }
+      .before-avoid-page {
+        break-before: avoid-page;
         background: #cdf;
       }
       .before-avoid-column {
@@ -153,6 +166,40 @@
         text 7
       </p>
       <p class="before-avoid-column">Below text 7</p>
+    </section>
+    <section>
+      <h1>rows: avoid-page</h1>
+      <p class="break">The table starts in column 2</p>
+      <table>
+        <tr><td>row 1</td></tr>
+        <tr><td>row 2</td></tr>
+        <tr><td>row 3</td></tr>
+        <tr><td>row 4</td></tr>
+        <tr><td>row 5</td></tr>
+        <tr><td>row 6</td></tr>
+        <tr><td>row 7</td></tr>
+        <tr><td>row 8</td></tr>
+        <tr><td>row 9</td></tr>
+        <tr><td>row 10</td></tr>
+        <tr><td>row 11</td></tr>
+        <tr><td>row 12</td></tr>
+        <tr><td>row 13</td></tr>
+        <tr><td>row 14</td></tr>
+        <tr><td>row 15</td></tr>
+        <tr><td>row 16</td></tr>
+        <tr><td>row 17</td></tr>
+        <tr><td>row 18</td></tr>
+        <tr class="before-avoid-page"><td>In column 2</td></tr>
+        <tr><td>row 20</td></tr>
+        <tr><td>row 21</td></tr>
+        <tr><td>row 22</td></tr>
+        <tr><td>row 23</td></tr>
+        <tr><td>row 24</td></tr>
+        <tr><td>row 25</td></tr>
+        <tr><td>row 26</td></tr>
+        <tr><td>row 27</td></tr>
+        <tr class="before-avoid-page"><td>Below row 27</td></tr>
+      </table>
     </section>
   </body>
 </html>

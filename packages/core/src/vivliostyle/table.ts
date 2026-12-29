@@ -1734,11 +1734,16 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
       () => {
         this.registerCellFragmentIndex();
 
-        // Merge pre-collected cell/row break values with state.breakAtTheEdge
+        // Merge pre-collected cell/row break values with state.breakAtTheEdge,
+        // except avoid-page or avoid-column if it does not apply here
+        const { ignoredAvoidBreakValue } = this.column.layoutContext;
         let breakAtEdge = state.breakAtTheEdge;
         if (this.currentRowIndex > 0) {
           const prevRow = formattingContext.rows[this.currentRowIndex - 1];
-          if (prevRow?.breakAfter) {
+          if (
+            prevRow?.breakAfter &&
+            prevRow.breakAfter !== ignoredAvoidBreakValue
+          ) {
             breakAtEdge = Break.resolveEffectiveBreakValue(
               breakAtEdge,
               prevRow.breakAfter,
@@ -1746,7 +1751,10 @@ export class TableLayoutStrategy extends LayoutUtil.EdgeSkipper {
           }
         }
         const currentRow = formattingContext.rows[this.currentRowIndex];
-        if (currentRow?.breakBefore) {
+        if (
+          currentRow?.breakBefore &&
+          currentRow.breakBefore !== ignoredAvoidBreakValue
+        ) {
           breakAtEdge = Break.resolveEffectiveBreakValue(
             breakAtEdge,
             currentRow.breakBefore,
@@ -2205,16 +2213,19 @@ export class TableLayoutProcessor implements LayoutProcessor.LayoutProcessor {
       nodeContext.formattingContext,
     );
     const strategy = new EntireTableLayoutStrategy(formattingContext, column);
-    const iterator = new LayoutUtil.LayoutIterator(
-      strategy,
-      column.layoutContext,
-    );
-    return iterator.iterate(nodeContext).thenAsync((nodeContextAfter) =>
-      Task.newResult({
+    const { layoutContext } = column;
+    const iterator = new LayoutUtil.LayoutIterator(strategy, layoutContext);
+    // The break values of the rows collected here are used in other columns
+    // too. (Issue #584)
+    const { ignoredAvoidBreakValue } = layoutContext;
+    layoutContext.ignoredAvoidBreakValue = null;
+    return iterator.iterate(nodeContext).thenAsync((nodeContextAfter) => {
+      layoutContext.ignoredAvoidBreakValue = ignoredAvoidBreakValue;
+      return Task.newResult({
         nodeContext: nodeContextAfter,
         violatesLayoutConstraint: strategy.violatesLayoutConstraint,
-      }),
-    );
+      });
+    });
   }
 
   private getColumnWidths(
