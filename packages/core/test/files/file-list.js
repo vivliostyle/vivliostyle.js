@@ -2149,6 +2149,14 @@ module.exports = [
           "Paragraphs with break-inside: avoid that are taller than the page (Issue #2945)",
       },
       {
+        file: "page_breaks/tall-avoid-box-with-margin.html",
+        title: "Tall boxes with break-inside: avoid and a margin (Issue #3080)",
+      },
+      {
+        file: "page_breaks/empty-element-after-heading.html",
+        title: "Empty elements after headings at the page end (Issue #3081)",
+      },
+      {
         file: "page_breaks/break_values.html",
         title: "break values (PR #127)",
       },
