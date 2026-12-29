@@ -499,10 +499,19 @@ export function getPositionInDividedRow(
   if (!next) {
     return position;
   }
+  const { cellNodePosition } = next;
   const { primary } = next.breakChunkPosition;
-  return primary.steps.length > 1
-    ? getPositionInDividedRow(primary, states)
-    : { ...next.cellNodePosition, after: primary.after };
+  if (primary.steps.length === 1) {
+    return { ...cellNodePosition, after: primary.after };
+  }
+  // The steps of the cell and the row give a position in generated content
+  // its host.
+  const steps: Vtree.NodePosition["steps"] = [
+    ...primary.steps,
+    cellNodePosition.steps[0],
+    ...position.steps,
+  ];
+  return getPositionInDividedRow({ ...primary, steps }, states);
 }
 
 type TableState = {

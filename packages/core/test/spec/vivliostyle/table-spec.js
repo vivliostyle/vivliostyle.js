@@ -336,13 +336,16 @@ describe("table", function () {
       return [row, table.getPositionInDividedRow(row, states)];
     };
 
+    const getNodes = (cells) => get(cells)[1].steps.map(({ node }) => node);
     expect(
-      get([
+      getNodes([
         ["td1", finished],
         ["td2", inText],
-      ])[1],
-    ).toBe(inText);
-    expect(get([["td1", inNestedTable]])[1]).toBe(inText);
+      ]),
+    ).toEqual(["text", "wrapper", "td2", "row"]);
+    expect(getNodes([["td1", inNestedTable]])).toEqual(
+      "text,wrapper,td,inner row,wrapper,td1,row".split(","),
+    );
 
     let position = get([
       ["td1", notStarted],
