@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Style rules in @page rules (Issue #3083)</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 40px;
+      }
+      body {
+        margin: 0;
+      }
+      .cover {
+        page: cover;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      @page cover {
+        background-color: lightblue;
+
+        .cover:not(h1),
+        section:has(> .cover:first-child) {
+          height: 100vh;
+        }
+
+        @top-center {
+          content: "Page-margin box after the style rule";
+        }
+        border: solid blue;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cover">
+      <p>
+        This should be in the middle of the page, with a light blue background,
+        a blue border, and a page-margin box.
+      </p>
+    </div>
+    <p>This page should have no background, no border, and no page-margin box.</p>
+  </body>
+</html>

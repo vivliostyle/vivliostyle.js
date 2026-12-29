@@ -58,6 +58,7 @@ function expandBlock(
   start: number,
   end: number,
   parentSelector: string | null,
+  inPageRule = false,
 ): StatementResult {
   const statements: string[] = [];
   const declarations: string[] = [];
@@ -100,7 +101,10 @@ function expandBlock(
       if (!atRule) {
         break;
       }
-      if (parentSelector && !SUPPORTED_GROUP_RULES.has(atRule.name)) {
+      if (
+        parentSelector &&
+        (inPageRule || !SUPPORTED_GROUP_RULES.has(atRule.name))
+      ) {
         declarations.push(compactWhitespace(input.slice(index, atRule.end)));
         index = atRule.end;
         continue;
@@ -118,7 +122,24 @@ function expandBlock(
           `${atRule.header} {${joinStatements(inner.statements)}}`,
         );
       } else {
-        statements.push(compactWhitespace(input.slice(index, atRule.end)));
+        // Style rules in `@page` are invalid, but they have always worked like
+        // rules outside of it, and published themes depend on that.
+        const inner =
+          atRule.hasBlock && atRule.name === "page"
+            ? expandBlock(
+                input,
+                atRule.blockStart,
+                atRule.blockEnd,
+                atRule.header,
+                true,
+              )
+            : null;
+        if (inner?.changed) {
+          changed = true;
+          statements.push(...inner.statements);
+        } else {
+          statements.push(compactWhitespace(input.slice(index, atRule.end)));
+        }
       }
       index = atRule.end;
       continue;
@@ -156,9 +177,10 @@ function expandBlock(
     }
 
     flushDeclarations();
-    const selector = parentSelector
-      ? expandNestedSelectorList(parentSelector, rule.prelude)
-      : replaceScopeAmpersands(rule.prelude);
+    const selector =
+      parentSelector && !inPageRule
+        ? expandNestedSelectorList(parentSelector, rule.prelude)
+        : replaceScopeAmpersands(rule.prelude);
     if (selector) {
       changed ||= parentSelector != null;
       const inner = expandBlock(

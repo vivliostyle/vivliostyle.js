@@ -306,6 +306,10 @@ module.exports = [
         title: "Rules after invalid @page rules (Issue #2631)",
       },
       {
+        file: "css-parse-error/style-rules-in-page-rule.html",
+        title: "Style rules in @page rules (Issue #3083)",
+      },
+      {
         file: "css-parse-error/pseudo-element-in-a-selector-list.html",
         title: "Pseudo-element in a selector list (PR #2083)",
       },

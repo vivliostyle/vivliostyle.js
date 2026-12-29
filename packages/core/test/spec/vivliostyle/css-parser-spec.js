@@ -548,6 +548,34 @@ describe("css-parser", function () {
         ).toBe(":is(.foo) .bar\\,.baz { color: green; }");
       });
 
+      it("moves style rules out of @page rules (Issue #3083)", function () {
+        expect(
+          adapt_cssnesting.expandNesting(
+            "@page cover { margin: 0; .a, b:has(> c) { height: 100vh; &.d { top: 0 } } @top-left { content: 'x' } color: red }",
+          ),
+        ).toBe(
+          "@page cover { margin: 0; }\n" +
+            ".a, b:has(> c) { height: 100vh; }\n" +
+            ":is(.a, b:has(> c)).d { top: 0; }\n" +
+            "@page cover { @top-left { content: 'x' }; color: red; }",
+        );
+        expect(
+          adapt_cssnesting.expandNesting(
+            "@media print { @page { .a { top: 0 } } }",
+          ),
+        ).toBe("@media print { .a { top: 0; } }");
+      });
+
+      it("returns @page rules without style rules unchanged", function () {
+        [
+          "@page { margin: 0; @top-left { content: 'x' } color: red }",
+          "@page { @media print { margin: 0; .a { top: 0 } } }",
+          "@page { .a; margin: 0; .b: c; }",
+        ].forEach(function (rule) {
+          expect(adapt_cssnesting.expandNesting(rule)).toBe(rule);
+        });
+      });
+
       it("returns declaration-only stylesheets unchanged", function () {
         expect(adapt_cssnesting.expandNesting("ul { background: green }")).toBe(
           "ul { background: green }",
