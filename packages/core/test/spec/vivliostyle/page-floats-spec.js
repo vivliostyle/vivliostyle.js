@@ -1341,6 +1341,36 @@ describe("page-floats", function () {
         );
       }
 
+      it("does not make a float wider than its column (Issue #3062)", function () {
+        const page = document.body.appendChild(document.createElement("div"));
+        page.style.cssText = "position: relative; width: 400px";
+        area.element = page.appendChild(document.createElement("div"));
+        area.element.style.cssText = "position: absolute; left: 0; top: 0";
+        area.clientLayout = {
+          getElementComputedStyle: (element) =>
+            window.getComputedStyle(element),
+        };
+        area.isFootnote = false;
+        const inlineSizeWith = (content) => {
+          area.element.innerHTML = content;
+          pageContext.setFloatAreaDimensions(
+            area,
+            FloatReference.PAGE,
+            "inline-start",
+            null,
+            false,
+            true,
+            { "inline-start": true },
+          );
+          return area.setInlinePosition.calls.mostRecent().args[1];
+        };
+        expect(inlineSizeWith("word ".repeat(100))).toBe(100);
+        expect(inlineSizeWith('<div style="width: 60px"></div>')).toBe(60);
+        // Content that cannot be narrower
+        expect(inlineSizeWith('<div style="width: 150px"></div>')).toBe(150);
+        page.remove();
+      });
+
       it("rejects a completed footnote area that exceeds the retry budget even when forced", function () {
         expect(positionCompletedArea()).toBe(null);
         expect(area.setInlinePosition).not.toHaveBeenCalled();

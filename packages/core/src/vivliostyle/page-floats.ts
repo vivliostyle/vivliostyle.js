@@ -2566,9 +2566,19 @@ export class AttachedPageFloatLayoutContext
       ) {
         // If the page float is "inline-start" or "inline-end" or has two sides
         // (e.g. "block-start inline-end"), the inline size is determined by the content size.
-        inlineSize = Sizing.getSize(area.clientLayout, area.element, [
+        const sizes = Sizing.getSize(area.clientLayout, area.element, [
           Sizing.Size.FIT_CONTENT_INLINE_SIZE,
-        ])[Sizing.Size.FIT_CONTENT_INLINE_SIZE];
+          Sizing.Size.MIN_CONTENT_INLINE_SIZE,
+        ]);
+        // The fit-content size is limited by the page, not by the column in
+        // which the content has been laid out. (Issue #3062)
+        inlineSize = Math.min(
+          sizes[Sizing.Size.FIT_CONTENT_INLINE_SIZE],
+          Math.max(
+            area.vertical ? area.height : area.width,
+            sizes[Sizing.Size.MIN_CONTENT_INLINE_SIZE],
+          ),
+        );
       } else if (area.adjustContentRelativeSize) {
         inlineSize = area.getContentInlineSize();
       } else {
