@@ -5862,6 +5862,24 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnotes-in-multicol-vertical.html&zoom=1&spread=false
   diffPages:
     - 2
+- id: "0790"
+  category: Footnotes
+  title: "Footnotes and page floats on both ::before and ::after (Issue #3055)"
+  file: footnotes/floats-on-before-and-after.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3066 (Issue #3055)"
+  approvedViewer: https://vivliostyle-git-fix-pseudo-element-after-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/floats-on-before-and-after.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/floats-on-before-and-after.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
 - id: "0792"
   category: Footnotes
   title: "Footnotes of a table row that is divided for them (Issue #2981)"
