@@ -8350,8 +8350,9 @@ export class ViewFactory
         Break.setMarginDiscardFlag(elem, "block-end");
       }
     }
-    if (!nodeContext.inline) {
-      this.keepClonedBoxesInPage(nodeContext.parent, column);
+    const container = forcedBreak ? nodeContext : nodeContext.parent;
+    if (container && !nodeContext.inline) {
+      this.keepClonedBoxesInPage(container, column);
     }
   }
 
@@ -8362,7 +8363,7 @@ export class ViewFactory
    * column, when its column breaking is disabled.
    */
   private keepClonedBoxesInPage(
-    nodeContext: Vtree.NodeContext | null,
+    nodeContext: Vtree.NodeContext,
     column: Layout.Column,
   ): void {
     const boxes: HTMLElement[] = [];
@@ -8378,16 +8379,17 @@ export class ViewFactory
         boxes.unshift(elem);
       }
     }
-    const { clientLayout } = column;
+    const { clientLayout, vertical } = column;
     const dir = column.getBoxDir();
     let end = column.footnoteEdge;
+    const contentEnd = end - column.calculateClonedPaddingBorder(nodeContext);
     const lastChild = boxes.at(-1)?.lastElementChild;
     const rects = lastChild
       ? clientLayout.getElementClientRects(lastChild)
       : [];
     if (
       rects.length > 1 ||
-      rects.some((rect) => dir * (column.getAfterEdge(rect) - end) >= 1)
+      rects.some((rect) => dir * (column.getAfterEdge(rect) - contentEnd) >= 1)
     ) {
       // Not only the margin but the content itself, such as a large image
       return;
@@ -8395,15 +8397,20 @@ export class ViewFactory
     for (const box of boxes) {
       const [rect] = clientLayout.getElementClientRects(box);
       if (!rect || dir * (end - column.getAfterEdge(rect)) >= 1) {
-        return;
+        continue;
       }
       const style = clientLayout.getElementComputedStyle(box);
       const size =
         dir * (end - column.getBeforeEdge(rect)) -
         (style.boxSizing === "border-box"
           ? 0
-          : getBlockEdgeSize(style, column.vertical));
-      box.style.maxBlockSize = `${size}px`;
+          : getBlockEdgeSize(style, vertical));
+      // Not the logical property, see LayoutHelper.limitMultiColumnBlockSize()
+      Base.setCSSProperty(
+        box,
+        vertical ? "max-width" : "max-height",
+        `${size}px`,
+      );
       end -=
         dir *
         (parseFloat(style.paddingBlockEnd) +
