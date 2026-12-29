@@ -182,6 +182,7 @@ export namespace Layout {
     footnoteEdge: number;
     chunkPositions: Vtree.ChunkPosition[];
     bands: GeometryUtil.Band[];
+    exclusionBands: GeometryUtil.Band[];
     overflown: boolean;
     breakPositions: BreakPosition[];
     pageBreakType: string | null;

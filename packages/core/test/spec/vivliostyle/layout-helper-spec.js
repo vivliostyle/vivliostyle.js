@@ -188,7 +188,12 @@ describe("layout-helper", function () {
   describe("limitMultiColumnBlockSize (Issue #1821)", function () {
     // A page of 300 x 100 with 10 lines of 20px after the first line, in two
     // columns of 100px
-    function layoutMultiColumn({ writingMode, direction, css = "" }) {
+    function layoutMultiColumn({
+      writingMode,
+      direction,
+      css = "",
+      exclusionBands = [],
+    }) {
       const vertical = writingMode !== "horizontal-tb";
       const layoutBox = document.createElement("div");
       layoutBox.style.cssText = `position: absolute; left: 0; top: 0; inline-size: 300px; block-size: 100px; font: 10px/20px Arial; writing-mode: ${writingMode}; direction: ${direction};`;
@@ -212,6 +217,7 @@ describe("layout-helper", function () {
         width,
         height: vertical ? 300 : 100,
         beforeEdge: boxDir < 0 ? width : 0,
+        exclusionBands,
         getBoxDir: () => boxDir,
         getBeforeEdge: (rect) =>
           vertical ? (boxDir < 0 ? rect.right : rect.left) : rect.top,
@@ -285,6 +291,37 @@ describe("layout-helper", function () {
 
     if (Base.browserType !== "webkit") {
       return;
+    }
+
+    for (const [writingMode, pageStart] of [
+      ["horizontal-tb", 0],
+      ["vertical-lr", 0],
+      ["vertical-rl", -100],
+    ]) {
+      const limit = writingMode === "horizontal-tb" ? 40 : 39.8;
+      it(`ends the element before a narrow page float (Issue #3074) (${writingMode})`, function () {
+        for (const [x1, y1, blockSize] of [
+          [150, 60, limit],
+          // Not beside a float
+          [0, 60, 80],
+          // Floats with the full width: before another float, and at the end
+          [300, 60, limit],
+          [300, 99.9, 80],
+        ]) {
+          const { layoutBox, multiColumn } = layoutMultiColumn({
+            writingMode,
+            direction: "ltr",
+            exclusionBands: [
+              { x1, x2: 300, y1: pageStart + y1, y2: pageStart + 100 },
+            ],
+          });
+          expect(parseFloat(multiColumn.style.maxBlockSize)).toBeCloseTo(
+            blockSize,
+            1,
+          );
+          layoutBox.remove();
+        }
+      });
     }
 
     it("removes the margins at the page end only", function () {

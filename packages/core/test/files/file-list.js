@@ -2650,6 +2650,16 @@ module.exports = [
           "Multi-column element near a page float and a footnote (Issue #3045)",
       },
       {
+        file: "multi-column/narrow-page-float-after-columns.html",
+        title:
+          "Multi-column element and a page float at a corner (Issue #3074)",
+      },
+      {
+        file: "multi-column/narrow-page-float-after-columns-vertical.html",
+        title:
+          "Multi-column element and a page float at a corner (vertical) (Issue #3074)",
+      },
+      {
         file: "multi-column/page-breaks.html",
         title: "Page breaks in multi-column elements (Issue #1821)",
       },

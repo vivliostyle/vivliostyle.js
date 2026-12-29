@@ -726,6 +726,9 @@ function getBorderAndPadding(
  * element before the second ones, so the text on the page would not be in
  * order. With the limit, the content that does not fit is placed in more
  * columns beside the element. (Issue #1821)
+ *
+ * The limit is also the start of a page float before the end of the column,
+ * e.g. at a corner, because the element would be moved after it as a whole.
  */
 export function limitMultiColumnBlockSize(
   node: Node | null,
@@ -745,10 +748,12 @@ export function limitMultiColumnBlockSize(
     return;
   }
   const element = node as HTMLElement;
-  // Only this function sets the logical property in the view.
-  element.style.maxBlockSize = "";
+  // Only this function sets the logical property in the view. Without a block
+  // size, the element is not moved after a page float.
+  element.style.maxBlockSize = "0";
   const { clientLayout, vertical, writingMode } = column;
   const rect = clientLayout.getElementClientRects(element)[0];
+  element.style.maxBlockSize = "";
   if (!rect || checkIfBeyondColumnBreaks(rect, writingMode)) {
     return;
   }
@@ -758,10 +763,23 @@ export function limitMultiColumnBlockSize(
   }
   const columnStyle = clientLayout.getElementComputedStyle(column.element);
   const start = getBorderAndPadding(style, "Block", "Start");
-  const contentLimit =
-    parseFloat(columnStyle.blockSize) -
-    column.getBoxDir() * (column.getBeforeEdge(rect) - column.beforeEdge) -
-    start;
+  const dir = column.getBoxDir();
+  const elementStart = dir * column.getBeforeEdge(rect);
+  const columnEnd = dir * column.beforeEdge + parseFloat(columnStyle.blockSize);
+  const [inlineStart, inlineEnd] = vertical
+    ? [rect.top, rect.bottom]
+    : [rect.left, rect.right];
+  const narrowBand = column.exclusionBands.find(
+    ({ x1, x2, y1 }) =>
+      y1 > elementStart + 1 &&
+      // The column ends before a float with the full width
+      y1 < columnEnd - 1 &&
+      (x1 > inlineStart + 2 || x2 < inlineEnd - 2),
+  );
+  // The exclusion float of the page float can start 0.1px before the band in
+  // vertical writing mode, see Column.createFloat().
+  const end = narrowBand ? narrowBand.y1 - (vertical ? 0.2 : 0) : columnEnd;
+  const contentLimit = end - elementStart - start;
   const limit =
     style.boxSizing === "border-box"
       ? start + contentLimit + getBorderAndPadding(style, "Block", "End")
