@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- Issue #3081: Headings left alone at the end of the page if an empty element comes after them -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Empty elements after headings at the end of the page</title>
+    <style>
+      @page {
+        size: 320px 300px;
+        margin: 20px;
+        @bottom-center {
+          content: "Page " counter(page);
+        }
+      }
+      body {
+        margin: 0;
+        font: 14px/20px sans-serif;
+      }
+      h3 {
+        margin: 10px 0;
+        font-size: 18px;
+        break-after: avoid;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      figure {
+        height: 150px;
+        margin: 0;
+        background: #ccc;
+        break-inside: avoid;
+      }
+      .new {
+        break-before: page;
+      }
+      a[href]::after {
+        content: " " target-counter(attr(href), page);
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The page numbers must be 2, 4 and 6: <a href="#a">a</a>,
+      <a href="#b">b</a>, <a href="#c">c</a>
+    </p>
+    <p>Line<br />Line<br />Line<br />Line</p>
+    <h3>Heading on page 2</h3>
+    <span id="a"></span>
+    <figure>Figure on page 2</figure>
+
+    <p class="new">Line<br />Line<br />Line<br />Line<br />Line<br />Line</p>
+    <section>
+      <h3>Heading on page 4</h3>
+      <a id="b"></a><span></span>
+      <figure>Figure on page 4</figure>
+    </section>
+
+    <p class="new">Line<br />Line<br />Line<br />Line<br />Line<br />Line</p>
+    <a id="c"></a>
+    <figure>Figure on page 6, without a heading</figure>
+  </body>
+</html>

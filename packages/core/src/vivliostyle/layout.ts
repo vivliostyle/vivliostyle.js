@@ -4681,7 +4681,16 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
           }
           this.lineFootnoteOverflowEdge = null;
 
-          if (checkPoints.length > 0) {
+          // Not for a line box without a size, e.g. for an anchor between a
+          // heading and its text. It stays with the content after it.
+          // (Issue #3081)
+          if (
+            !checkPoints.every(({ viewNode, whitespace }) =>
+              viewNode.nodeType === 1
+                ? this.isEmptyWithoutSpace(viewNode)
+                : VtreeImpl.canIgnore(viewNode, whitespace),
+            )
+          ) {
             this.saveBoxBreakPosition(checkPoints);
             if (
               overflown &&
@@ -5890,25 +5899,49 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       return null;
     }
     for (const bp of breakPositions) {
-      if (!(bp instanceof BoxBreakPosition) || this.isBreakBesideCssFloat(bp)) {
+      const isEdge = bp instanceof BreakPosition.EdgeBreakPosition;
+      if (
+        !(isEdge || bp instanceof BoxBreakPosition) ||
+        this.isBreakBesideCssFloat(bp)
+      ) {
         continue;
       }
-      let nodeContext: Vtree.NodeContext = bp.checkPoints[0];
-      while (nodeContext.parent && nodeContext.inline) {
-        nodeContext = nodeContext.parent;
+      let block = isEdge ? bp.position.parent : bp.checkPoints[0];
+      while (block?.parent && block.inline) {
+        block = block.parent;
       }
-      for (; nodeContext; nodeContext = nodeContext.parent) {
-        const elem = nodeContext.viewNode as Element;
+      for (; block; block = block.parent) {
+        const elem = block.viewNode as Element;
         Base.setCSSProperty(elem, "break-inside", "auto");
         Base.setCSSProperty(elem, "orphans", "1");
         Base.setCSSProperty(elem, "widows", "1");
       }
-      bp.breakNodeContext = this.findBoxBreakPosition(bp, true);
-      if (bp.breakNodeContext) {
-        return { breakPosition: bp, nodeContext: bp.breakNodeContext };
+      let nodeContext: Vtree.NodeContext | null;
+      if (isEdge) {
+        this.resetEdge(bp);
+        nodeContext = bp.findAcceptableBreak(this, Number.MAX_VALUE);
+        if (bp.overflows) {
+          continue;
+        }
+      } else {
+        nodeContext = this.findBoxBreakPosition(bp, true);
+        bp.breakNodeContext = nodeContext;
+      }
+      if (nodeContext) {
+        return { breakPosition: bp, nodeContext };
       }
     }
     return null;
+  }
+
+  /** Have the edge measured again, after boxes were moved by the browser. */
+  private resetEdge(bp: BreakPosition.EdgeBreakPosition): void {
+    bp.isEdgeUpdated = false;
+    // It can include the distance to the column where the boxes were.
+    bp.computedBlockSize = Math.min(
+      bp.computedBlockSize,
+      this.getBoxDir() * (this.footnoteEdge - this.beforeEdge),
+    );
   }
 
   /**
@@ -5938,12 +5971,9 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
         }
       }
     }
-    const blockSize = this.getBoxDir() * (this.footnoteEdge - this.beforeEdge);
     for (const bp of this.breakPositions) {
       if (bp instanceof BreakPosition.EdgeBreakPosition) {
-        bp.isEdgeUpdated = false;
-        // It can include the distance to the column where the boxes were.
-        bp.computedBlockSize = Math.min(bp.computedBlockSize, blockSize);
+        this.resetEdge(bp);
       }
     }
     return removed;
@@ -6399,21 +6429,15 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * get more space on the next one. (Issue #1495)
    */
   private isBreakAfterEmptyElements(bp: Layout.BreakPosition): boolean {
-    if (this.pseudoParent) {
+    if (
+      this.pseudoParent ||
+      !(bp instanceof BreakPosition.EdgeBreakPosition) ||
+      bp.isInside
+    ) {
       return false;
     }
-    let viewNode: Node | null = null;
-    let node: Node | null = null;
-    if (bp instanceof BreakPosition.EdgeBreakPosition) {
-      if (bp.isInside) {
-        return false;
-      }
-      viewNode = bp.position.viewNode;
-      node = bp.position.after ? viewNode : viewNode?.previousSibling;
-    } else if (bp instanceof BoxBreakPosition) {
-      // All the inline content has to be empty.
-      viewNode = node = bp.checkPoints.at(-1)?.viewNode;
-    }
+    const { viewNode, after } = bp.position;
+    let node: Node | null = after ? viewNode : viewNode?.previousSibling;
     const blockStart = (insets: GeometryUtil.Insets) =>
       !this.vertical
         ? insets.top
