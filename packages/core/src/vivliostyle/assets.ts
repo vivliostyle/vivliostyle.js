@@ -1877,11 +1877,14 @@ span[data-viv-leader] {
 /* Keep the margins of the children from collapsing with the margin of the
    element, by an empty box that margins do not collapse through. The element
    itself must not be a block formatting context, which would be placed beside
-   the exclusion floats as a whole (Issue #2616) */
+   the exclusion floats as a whole (Issue #2616). No break after the box, or
+   the browser would move the content after it to its next column as a whole
+   if it has break-inside: avoid and does not fit (Issue #3080) */
 [data-viv-contain-margin]::before {
   content: "";
   display: flow-root;
   inline-size: 0;
+  break-after: avoid;
 }
 
 /* ::marker */
