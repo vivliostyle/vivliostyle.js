@@ -293,20 +293,27 @@ describe("layout-helper", function () {
       return;
     }
 
-    for (const [writingMode, y1] of [
-      ["horizontal-tb", 60],
-      ["vertical-lr", 60],
-      ["vertical-rl", -40],
+    for (const [writingMode, pageStart] of [
+      ["horizontal-tb", 0],
+      ["vertical-lr", 0],
+      ["vertical-rl", -100],
     ]) {
+      const limit = writingMode === "horizontal-tb" ? 40 : 39.8;
       it(`ends the element before a narrow page float (Issue #3074) (${writingMode})`, function () {
-        for (const [x1, blockSize] of [
-          [150, 39.8],
-          [0, 80],
+        for (const [x1, y1, blockSize] of [
+          [150, 60, limit],
+          // Not beside a float
+          [0, 60, 80],
+          // Floats with the full width: before another float, and at the end
+          [300, 60, limit],
+          [300, 99.9, 80],
         ]) {
           const { layoutBox, multiColumn } = layoutMultiColumn({
             writingMode,
             direction: "ltr",
-            exclusionBands: [{ x1, x2: 300, y1, y2: y1 + 40 }],
+            exclusionBands: [
+              { x1, x2: 300, y1: pageStart + y1, y2: pageStart + 100 },
+            ],
           });
           expect(parseFloat(multiColumn.style.maxBlockSize)).toBeCloseTo(
             blockSize,

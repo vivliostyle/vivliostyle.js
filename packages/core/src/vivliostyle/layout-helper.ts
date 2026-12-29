@@ -727,8 +727,8 @@ function getBorderAndPadding(
  * order. With the limit, the content that does not fit is placed in more
  * columns beside the element. (Issue #1821)
  *
- * The limit is also the start of a page float that is narrower than the
- * column, because the element would be moved after it as a whole.
+ * The limit is also the start of a page float before the end of the column,
+ * e.g. at a corner, because the element would be moved after it as a whole.
  */
 export function limitMultiColumnBlockSize(
   node: Node | null,
@@ -771,10 +771,14 @@ export function limitMultiColumnBlockSize(
     : [rect.left, rect.right];
   const narrowBand = column.exclusionBands.find(
     ({ x1, x2, y1 }) =>
-      y1 > elementStart + 1 && (x1 > inlineStart + 2 || x2 < inlineEnd - 2),
+      y1 > elementStart + 1 &&
+      // The column ends before a float with the full width
+      y1 < columnEnd - 1 &&
+      (x1 > inlineStart + 2 || x2 < inlineEnd - 2),
   );
-  // The exclusion floats can be up to 0.1px off, see Column.createFloat().
-  const end = Math.min(columnEnd, narrowBand ? narrowBand.y1 - 0.2 : Infinity);
+  // The exclusion float of the page float can start 0.1px before the band in
+  // vertical writing mode, see Column.createFloat().
+  const end = narrowBand ? narrowBand.y1 - (vertical ? 0.2 : 0) : columnEnd;
   const contentLimit = end - elementStart - start;
   const limit =
     style.boxSizing === "border-box"
