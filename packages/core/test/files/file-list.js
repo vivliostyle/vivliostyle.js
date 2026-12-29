@@ -3452,6 +3452,15 @@ module.exports = [
           "Page float inside another page float in the same column (Issue #2938)",
       },
       {
+        file: "page_floats/column-float-inline-size.html",
+        title: "Width of page floats in the first column (Issue #3062)",
+      },
+      {
+        file: "page_floats/column-float-inline-size-vertical.html",
+        title:
+          "Width of page floats in the first column (vertical, Issue #3062)",
+      },
+      {
         file: "page_floats/page-floats-auto-margins.html",
         title: "auto margins of page floats (Issue #1553)",
       },
