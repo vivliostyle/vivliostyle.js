@@ -3237,6 +3237,10 @@ module.exports = [
         title: "'Page' page floats (vertical writing-mode, 2 values, PR #1444)",
       },
       {
+        file: "page_floats/page-floats-at-opposite-corners.html",
+        title: "'Page' page floats at opposite corners (Issue #3054)",
+      },
+      {
         file: "page_floats/region_page_floats.html",
         title: "'Region' page floats (PR #324)",
       },

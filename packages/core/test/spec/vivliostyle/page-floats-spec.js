@@ -17,8 +17,10 @@
  */
 
 import * as adapt_css from "../../../src/vivliostyle/css";
+import * as adapt_geom from "../../../src/vivliostyle/geometry-util";
 import * as vivliostyle_pagefloat from "../../../src/vivliostyle/page-floats";
 import * as adapt_task from "../../../src/vivliostyle/task";
+import * as adapt_vgen from "../../../src/vivliostyle/vgen";
 
 describe("page-floats", function () {
   var module = vivliostyle_pagefloat;
@@ -1366,6 +1368,185 @@ describe("page-floats", function () {
 
         expect(positionCompletedArea()).toBe("block-end");
         expect(area.setBlockPosition).toHaveBeenCalledWith(390, 100);
+      });
+    });
+
+    describe("#setFloatAreaDimensions of floats at opposite corners", function () {
+      var elements = [];
+
+      afterEach(function () {
+        elements.splice(0).forEach((element) => element.remove());
+      });
+
+      // The page is 300px wide and 200px high
+      function placeSecondFloat(first, second, vertical = false) {
+        var pageContext = PageFloatLayoutContext.createWithContainer(
+          {
+            vertical: vertical,
+            originX: 0,
+            originY: 0,
+            left: 0,
+            top: 0,
+            width: 300,
+            height: 200,
+            getBoxDir: () => (vertical ? -1 : 1),
+            getInlineDir: () => 1,
+            getPaddingRect: () => new adapt_geom.Rect(0, 0, 300, 200),
+            element: { style: {} },
+            clear: jasmine.createSpy("clear"),
+          },
+          rootContext,
+          FloatReference.PAGE,
+          "body",
+          null,
+          vertical ? adapt_css.ident.vertical_rl : null,
+          null,
+        );
+        function createArea(rect) {
+          var element = document.createElement("div");
+          element.style.writingMode = vertical ? "vertical-rl" : "";
+          var content = element.appendChild(document.createElement("div"));
+          content.style.width = `${rect.width}px`;
+          content.style.height = `${rect.height}px`;
+          document.body.appendChild(element);
+          elements.push(element);
+          return {
+            element: element,
+            clientLayout: new adapt_vgen.DefaultClientLayout(window),
+            vertical: vertical,
+            originX: 0,
+            originY: 0,
+            left: 0,
+            top: 0,
+            width: 300,
+            height: 200,
+            computedBlockSize: vertical ? rect.width : rect.height,
+            getContentBlockMarginAfter: () => 0,
+            getInsetBefore: () => 0,
+            getInsetAfter: () => 0,
+            getInsetStart: () => 0,
+            getInsetEnd: () => 0,
+            getInsetTop: () => 0,
+            getInsetBottom: () => 0,
+            getInsetLeft: () => 0,
+            getInsetRight: () => 0,
+            getBoxDir: () => (vertical ? -1 : 1),
+            getInlineDir: () => 1,
+            getOuterRect: function () {
+              return new adapt_geom.Rect(
+                this.left,
+                this.top,
+                this.left + this.width,
+                this.top + this.height,
+              );
+            },
+            setInlinePosition: function (start, size) {
+              if (vertical) {
+                this.top = start;
+                this.height = size;
+              } else {
+                this.left = start;
+                this.width = size;
+              }
+            },
+            setBlockPosition: function (start, size) {
+              if (vertical) {
+                this.left = start - size;
+                this.width = size;
+              } else {
+                this.top = start;
+                this.height = size;
+              }
+            },
+          };
+        }
+        var area;
+        for (var rect of [first, second]) {
+          area = createArea(rect);
+          var float = new PageFloat(
+            dummyNodePosition(),
+            FloatReference.PAGE,
+            rect.side,
+            null,
+            "body",
+          );
+          pageContext.addPageFloat(float);
+          var logicalSide = pageContext.setFloatAreaDimensions(
+            area,
+            FloatReference.PAGE,
+            rect.side,
+            null,
+            false,
+            false,
+            {
+              "block-start": true,
+              "block-end": true,
+              "inline-start": true,
+              "inline-end": true,
+            },
+          );
+          if (!logicalSide) {
+            return null;
+          }
+          pageContext.addPageFloatFragment(
+            new PageFloatFragment(
+              FloatReference.PAGE,
+              logicalSide,
+              null,
+              [new PageFloatContinuation(float, {})],
+              area,
+              false,
+            ),
+            true,
+          );
+        }
+        return [area.left, area.top, area.width, area.height];
+      }
+
+      it("places the second float beside the first one if there is room", function () {
+        expect(
+          placeSecondFloat(
+            { side: "top left", width: 150, height: 40 },
+            { side: "top right", width: 150, height: 60 },
+          ),
+        ).toEqual([150, 0, 150, 60]);
+      });
+
+      it("places the second float after the first one if there is no room beside it (Issue #3054)", function () {
+        expect(
+          placeSecondFloat(
+            { side: "top left", width: 200, height: 40 },
+            { side: "top right", width: 200, height: 60 },
+          ),
+        ).toEqual([100, 40, 200, 60]);
+        expect(
+          placeSecondFloat(
+            { side: "bottom right", width: 200, height: 40 },
+            { side: "bottom left", width: 200, height: 60 },
+          ),
+        ).toEqual([0, 100, 200, 60]);
+        expect(
+          placeSecondFloat(
+            { side: "left top", width: 50, height: 150 },
+            { side: "left bottom", width: 60, height: 150 },
+          ),
+        ).toEqual([50, 50, 60, 150]);
+        expect(
+          placeSecondFloat(
+            { side: "right top", width: 50, height: 150 },
+            { side: "right bottom", width: 60, height: 150 },
+            true,
+          ),
+        ).toEqual([190, 50, 60, 150]);
+      });
+
+      it("rejects the second float if there is no room for it on the page", function () {
+        expect(
+          placeSecondFloat(
+            { side: "top left", width: 200, height: 120 },
+            { side: "top right", width: 200, height: 100 },
+          ),
+        ).toBe(null);
       });
     });
 

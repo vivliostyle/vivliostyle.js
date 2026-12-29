@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page floats at opposite corners</title>
+    <style>
+      @page {
+        size: 360px 280px;
+        margin: 20px;
+      }
+      html {
+        font: 14px/20px sans-serif;
+      }
+      body,
+      p {
+        margin: 0;
+      }
+      section {
+        break-before: page;
+      }
+      .float {
+        float-reference: page;
+        box-sizing: border-box;
+        border: 1px solid;
+      }
+      .top-left {
+        float: top left;
+        background: #cdf;
+      }
+      .top-right {
+        float: top right;
+        background: #fcc;
+      }
+      .bottom-left {
+        float: bottom left;
+        background: #cfc;
+      }
+      .bottom-right {
+        float: bottom right;
+        background: #ffc;
+      }
+      .left-top {
+        float: left top;
+        background: #cdf;
+      }
+      .left-bottom {
+        float: left bottom;
+        background: #cfc;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <div class="float top-left" style="width: 75%">Top left</div>
+      <div class="float top-right" style="width: 75%">Top right, below top left</div>
+      <div class="float bottom-left" style="width: 75%">Bottom left, above bottom right</div>
+      <div class="float bottom-right" style="width: 75%">Bottom right</div>
+      <p>
+        This is normal text. This is normal text. This is normal text. This is
+        normal text. This is normal text. This is normal text. This is normal
+        text. This is normal text. This is normal text. This is normal text.
+        This is normal text. This is normal text. This is normal text. This is
+        normal text. This is normal text.
+      </p>
+    </section>
+    <section>
+      <div class="float top-left" style="width: 50%">Top left</div>
+      <div class="float top-right" style="width: 50%">Top right, beside top left</div>
+      <div class="float bottom-left" style="width: 30%">Bottom left</div>
+      <div class="float bottom-right" style="width: 60%">Bottom right, beside bottom left</div>
+      <p>
+        This is normal text. This is normal text. This is normal text. This is
+        normal text. This is normal text. This is normal text. This is normal
+        text. This is normal text. This is normal text. This is normal text.
+        This is normal text. This is normal text. This is normal text. This is
+        normal text. This is normal text. This is normal text. This is normal
+        text. This is normal text.
+      </p>
+    </section>
+    <section>
+      <div class="float left-top" style="width: 90px; height: 70%">Left top</div>
+      <div class="float left-bottom" style="width: 90px; height: 70%">Left bottom, beside left top</div>
+      <p>
+        This is normal text. This is normal text. This is normal text. This is
+        normal text. This is normal text. This is normal text. This is normal
+        text. This is normal text. This is normal text.
+      </p>
+    </section>
+    <section>
+      <div class="float top-left" style="width: 75%; height: 70%">Top left</div>
+      <div class="float top-right" style="width: 75%; height: 40%">Top right, on the next page</div>
+      <p>
+        This is normal text. This is normal text. This is normal text. This is
+        normal text. This is normal text. This is normal text. This is normal
+        text. This is normal text. This is normal text. This is normal text.
+        This is normal text. This is normal text. This is normal text. This is
+        normal text. This is normal text. This is normal text. This is normal
+        text. This is normal text.
+      </p>
+    </section>
+  </body>
+</html>

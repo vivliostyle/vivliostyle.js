@@ -2504,7 +2504,6 @@ export class AttachedPageFloatLayoutContext
         // the limit again and the next retry needlessly truncates earlier notes.
         return null;
       }
-      const availableBlockSize = (blockEnd - blockStart) * area.getBoxDir();
       if (logicalFloatSides[0] === "snap-block") {
         if (anchorEdge === null) {
           // Deferred from previous container
@@ -2556,9 +2555,6 @@ export class AttachedPageFloatLayoutContext
           }
         }
       }
-      if (!force && availableBlockSize < outerBlockSize) {
-        return null;
-      }
       if (
         logicalFloatSides[0] === "inline-start" ||
         logicalFloatSides[0] === "inline-end" ||
@@ -2575,9 +2571,37 @@ export class AttachedPageFloatLayoutContext
         inlineSize = area.vertical ? area.height : area.width;
       }
       outerInlineSize = inlineSize + area.getInsetStart() + area.getInsetEnd();
+      if (!force && !area.isFootnote) {
+        // The floats on the opposite side, ignored so far, count if there is
+        // no room beside them. (Issue #3054)
+        [blockStart, blockEnd] = this.limitByOverlappingFloats(
+          area,
+          "block",
+          [blockStart, blockEnd],
+          logicalFloatSides.includes("inline-end")
+            ? inlineEnd - outerInlineSize * area.getInlineDir()
+            : inlineStart,
+          outerInlineSize * area.getInlineDir(),
+        );
+        [inlineStart, inlineEnd] = this.limitByOverlappingFloats(
+          area,
+          "inline",
+          [inlineStart, inlineEnd],
+          logicalFloatSides.includes("block-end") ||
+            logicalFloatSides.join() === "inline-end"
+            ? blockEnd - outerBlockSize * area.getBoxDir()
+            : blockStart,
+          outerBlockSize * area.getBoxDir(),
+        );
+      }
+      const availableBlockSize = (blockEnd - blockStart) * area.getBoxDir();
       const availableInlineSize =
         (inlineEnd - inlineStart) * area.getInlineDir();
-      if (!force && availableInlineSize < outerInlineSize) {
+      if (
+        !force &&
+        (availableBlockSize < outerBlockSize ||
+          availableInlineSize < outerInlineSize)
+      ) {
         return null;
       }
     }
@@ -2625,6 +2649,41 @@ export class AttachedPageFloatLayoutContext
     }
 
     return logicalFloatSides.join(" ");
+  }
+
+  /**
+   * Reduce the space for a float area in the axis by the floats that overlap
+   * it in the other axis, where it starts at `crossStart` and has the size
+   * `crossSize` (negative if the progression is reversed)
+   */
+  private limitByOverlappingFloats(
+    area: LayoutType.PageFloatArea,
+    axis: "block" | "inline",
+    [start, end]: [number, number],
+    crossStart: number,
+    crossSize: number,
+  ): [number, number] {
+    const crossMin = Math.min(crossStart, crossStart + crossSize) + 1;
+    const crossMax = Math.max(crossStart, crossStart + crossSize) - 1;
+    const horizontal = (axis === "inline") === area.vertical;
+    const [startLimit, endLimit] = ["start", "end"].map((side) =>
+      this.getLimitValue(
+        `${axis}-${side}`,
+        undefined,
+        area.layoutContext,
+        area.clientLayout,
+        (fragment) => {
+          const { x1, y1, x2, y2 } = fragment.getOuterRect();
+          const [min, max] = horizontal ? [x1, x2] : [y1, y2];
+          return min < crossMax && max > crossMin;
+        },
+        true,
+        area,
+      ),
+    );
+    return end < start
+      ? [Math.min(start, startLimit), Math.max(end, endLimit)]
+      : [Math.max(start, startLimit), Math.min(end, endLimit)];
   }
 
   reattachFloatFragments() {
