@@ -385,11 +385,16 @@ export class LineFootnotePolicyLayoutConstraint
         );
       }
     }
-    // not before the host element of a pseudo-element footnote, either
-    return !Vtree.isSameNodePosition(nodeContext.toNodePosition(), {
-      ...this.footnote.nodePosition,
-      floatPseudoName: undefined,
-    });
+    const nodePosition = nodeContext.toNodePosition();
+    const footnotePosition = this.footnote.nodePosition;
+    return (
+      !Vtree.isSameNodePosition(nodePosition, footnotePosition) &&
+      // not before the host element of a pseudo-element footnote, either
+      !Vtree.isSameNodePosition(nodePosition, {
+        ...footnotePosition,
+        floatPseudoName: undefined,
+      })
+    );
   }
 
   /**

@@ -306,6 +306,15 @@ describe("footnotes", function () {
       expect(constraint.allowLayout(calls[0])).toBe(true);
       expect(constraint.allowLayout(calls[1])).toBe(false);
       expect(constraint.allowLayout(host)).toBe(false);
+
+      // without the page float context to look up the footnote
+      constraint = new footnotes.LineFootnotePolicyLayoutConstraint(
+        floats[1],
+        null,
+      );
+      expect(constraint.allowLayout(calls[0])).toBe(true);
+      expect(constraint.allowLayout(calls[1])).toBe(false);
+      expect(constraint.allowLayout(host)).toBe(false);
     });
 
     it("allows another footnote that uses the same shadow template with a different owner", function () {
