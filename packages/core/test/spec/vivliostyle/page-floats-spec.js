@@ -1080,6 +1080,58 @@ describe("page-floats", function () {
       });
     });
 
+    describe("#stashEndFloatFragments", function () {
+      it("stashes the fragments at the end except the given one", function () {
+        const context = PageFloatLayoutContext.createWithContainer(
+          mockContainer(),
+          rootContext,
+          FloatReference.PAGE,
+          null,
+          null,
+          null,
+          null,
+        );
+        const addFragment = (floatSide) => {
+          const float = new PageFloat(
+            dummyNodePosition(),
+            FloatReference.PAGE,
+            floatSide,
+            null,
+            "body",
+          );
+          context.addPageFloat(float);
+          const fragment = new PageFloatFragment(
+            float.floatReference,
+            floatSide,
+            null,
+            [new PageFloatContinuation(float, {})],
+            {},
+            false,
+          );
+          context.addPageFloatFragment(fragment, true);
+          return fragment;
+        };
+        const start = addFragment("block-start");
+        const end = addFragment("block-end");
+        const excluded = addFragment("block-end");
+        const float = new PageFloat(
+          dummyNodePosition(),
+          FloatReference.PAGE,
+          "block-end",
+          null,
+          "body",
+        );
+        context.addPageFloat(float);
+
+        context.stashEndFloatFragments(float, excluded);
+
+        expect(context.floatFragments).toEqual([start, excluded]);
+        expect(context.getStashedFloatFragments(FloatReference.PAGE)).toEqual([
+          end,
+        ]);
+      });
+    });
+
     describe("#registerPageFloatAnchor", function () {
       var pageContext, regionContext, columnContext, float, anchorViewNode;
       beforeEach(function () {

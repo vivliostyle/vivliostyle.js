@@ -3511,6 +3511,11 @@ module.exports = [
         title: "footnote-policy: line in columns (Issue #2957)",
       },
       {
+        file: "footnotes/footnote-policy-line-page-float.html",
+        title:
+          "footnote-policy: line and a page float at the bottom (Issue #3050)",
+      },
+      {
         file: "footnotes/footnote-fragmentation-target-counter.html",
         title:
           "Long footnote fragmentation with target-counter() (Issue #2026)",

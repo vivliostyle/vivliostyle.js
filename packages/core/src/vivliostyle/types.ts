@@ -842,7 +842,10 @@ export namespace PageFloats {
     finish(): void;
     hasSameContainerAs(other: AttachedPageFloatLayoutContext): boolean;
     invalidate(): void;
-    stashEndFloatFragments(float: PageFloat): void;
+    stashEndFloatFragments(
+      float: PageFloat,
+      excluded?: PageFloatFragment | null,
+    ): void;
     /**
      * @param anchorEdge Null indicates that the anchor is not in the current
      *     container.
