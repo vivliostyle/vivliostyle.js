@@ -5471,6 +5471,27 @@
   errorSide: stable
   errorName: Error
   errorMessage: "Viewer error: Error: No PageFloatLayoutContext for column"
+- id: "0771"
+  category: Footnotes
+  title: "footnote-policy: line and a page float at the bottom (Issue #3050)"
+  file: footnotes/footnote-policy-line-page-float.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3051 (Issue #3050)"
+  approvedViewer: https://vivliostyle-git-fix-line-footnote-page-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-policy-line-page-float.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnote-policy-line-page-float.html&zoom=1&spread=false
+  pageCountActual: 4
+  pageCountBaseline: 5
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
 - id: "0775"
   category: Footnotes
   title: "Order of footnotes in a divided table row (Issue #2935)"
@@ -5597,6 +5618,43 @@
   diffPages:
     - 1
     - 2
+- id: "0792"
+  category: Footnotes
+  title: "Footnotes at the end of columns (Issue #981)"
+  file: footnotes/footnotes-at-column-end.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3053 (Issue #981)"
+  approvedViewer: https://vivliostyle-git-feat-footnotes-at-column-end-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnotes-at-column-end.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnotes-at-column-end.html&zoom=1&spread=false
+  pageCountActual: 2
+  pageCountBaseline: 3
+  diffPages:
+    - 1
+    - 2
+- id: "0793"
+  category: Footnotes
+  title: "Footnotes at the end of columns (vertical writing-mode, Issue #981)"
+  file: footnotes/footnotes-at-column-end-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3053 (Issue #981)"
+  approvedViewer: https://vivliostyle-git-feat-footnotes-at-column-end-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnotes-at-column-end-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/footnotes-at-column-end-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
 - id: "0826"
   category: Repeating elements
   title: "Repeated headers and footers out of the flow (Issue #1237)"
