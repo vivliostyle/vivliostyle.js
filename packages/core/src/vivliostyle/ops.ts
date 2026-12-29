@@ -20,7 +20,7 @@
  * styling and layout.
  */
 import "./footnotes";
-import "./table";
+import { getPositionInDividedRow } from "./table";
 import * as Asserts from "./asserts";
 import * as Base from "./base";
 import * as Break from "./break";
@@ -954,10 +954,20 @@ export class StyleInstance
     return false;
   }
 
-  getConsumedOffset(flowPosition: Vtree.FlowPosition): number {
+  /**
+   * @param states The states of the formatting contexts at the position, to
+   *     get the offset inside a table row divided between pages
+   */
+  getConsumedOffset(
+    flowPosition: Vtree.FlowPosition,
+    states: FormattingContextStates | null = null,
+  ): number {
     let offset = Number.POSITIVE_INFINITY;
     for (let i = 0; i < flowPosition.positions.length; i++) {
-      const pos = flowPosition.positions[i].chunkPosition.primary;
+      const pos = getPositionInDividedRow(
+        flowPosition.positions[i].chunkPosition.primary,
+        states,
+      );
       const chunkOffset = this.getNodePositionOffset(pos);
       if (chunkOffset < offset) {
         offset = chunkOffset;
@@ -993,6 +1003,7 @@ export class StyleInstance
   private getPageStartOffset(
     layoutPosition?: Vtree.LayoutPosition | null,
     noLookAhead?: boolean,
+    states: FormattingContextStates | null = null,
   ): number {
     if (!layoutPosition) {
       return 0;
@@ -1015,13 +1026,10 @@ export class StyleInstance
         }
       }
       if (flowPosition) {
-        for (let i = 0; i < flowPosition.positions.length; i++) {
-          const pos = flowPosition.positions[i].chunkPosition.primary;
-          const offset = this.getNodePositionOffset(pos);
-          if (offset < currentOffset) {
-            currentOffset = offset;
-          }
-        }
+        currentOffset = Math.min(
+          currentOffset,
+          this.getConsumedOffset(flowPosition, states),
+        );
       }
     }
     return currentOffset;
@@ -1035,6 +1043,8 @@ export class StyleInstance
   private getPageStartElements(): PageStartElements {
     const pageStartOffset = this.getPageStartOffset(
       this.layoutPositionAtPageStart,
+      false,
+      this.formattingContextStatesAtPageStart,
     );
     const searchRoot = this.xmldoc.body || this.xmldoc.root;
     const searchRootOffset = searchRoot
@@ -1142,7 +1152,11 @@ export class StyleInstance
     counterOffset: number;
     changeOffset: number;
   } {
-    const pageStartOffset = this.getPageStartOffset(layoutPosition);
+    const pageStartOffset = this.getPageStartOffset(
+      layoutPosition,
+      false,
+      this.formattingContextStatesAtPageStart,
+    );
     if (!isFinite(pageStartOffset)) {
       return { counterOffset: pageStartOffset, changeOffset: pageStartOffset };
     }
@@ -1668,7 +1682,10 @@ export class StyleInstance
         }
       }
       if (flowPosition) {
-        const consumedOffset = this.getConsumedOffset(flowPosition);
+        const consumedOffset = this.getConsumedOffset(
+          flowPosition,
+          layoutPosition.formattingContextStates,
+        );
         if (consumedOffset < currentPosition) {
           currentPosition = consumedOffset;
         }

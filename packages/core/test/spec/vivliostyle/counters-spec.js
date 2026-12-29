@@ -703,6 +703,26 @@ describe("element offsets in multiple source documents (Issue #2232)", function 
   });
 });
 
+it("takes string(…, start) from the first cell of a table (Issue #3067)", function () {
+  const store = new Counters.CounterStore(documentURLTransformer);
+  const resolver = store.createCounterResolver("", null, null);
+  const container = document.createElement("div");
+  container.innerHTML = `<table data-adapt-eloff="10"><colgroup><col></colgroup>
+    <tbody data-adapt-eloff="11"><tr data-adapt-eloff="12">
+    <td data-adapt-eloff="13"></td><td data-adapt-eloff="14"></td>
+    </tr></tbody></table>`;
+  const page = new Vtree.Page(container, container);
+  page.offset = 10;
+  store.setCurrentPage(page);
+  // evaluated without the cache of a context
+  const getStart = () => resolver.getNamedStringVal("entry", "start").fn();
+  resolver.setNamedString("entry", "previous", 5);
+  resolver.setNamedString("entry", "second", 14);
+  expect(getStart()).toBe("previous");
+  resolver.setNamedString("entry", "first", 13);
+  expect(getStart()).toBe("first");
+});
+
 describe("counter(pages) after the last page (Issue #2310)", function () {
   function createPage(viewportContainer) {
     const page = document.createElement("div");
