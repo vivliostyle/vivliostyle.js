@@ -2880,6 +2880,45 @@
   diffPages:
     - 1
     - 3
+- id: "0459"
+  category: Page breaks
+  title: "avoid-page and avoid-column in pages without columns (Issue #584)"
+  file: page_breaks/avoid-page-avoid-column.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3060 (Issue #584)"
+  approvedViewer: https://vivliostyle-git-feat-avoid-page-avoid-column-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/avoid-page-avoid-column.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/avoid-page-avoid-column.html&zoom=1&spread=false
+  diffPages:
+    - 3
+    - 4
+    - 7
+    - 8
+    - 10
+    - 11
+- id: "0460"
+  category: Page breaks
+  title: "avoid-page and avoid-column in pages with columns (Issue #584)"
+  file: page_breaks/avoid-page-avoid-column-columns.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3060 (Issue #584)"
+  approvedViewer: https://vivliostyle-git-feat-avoid-page-avoid-column-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/avoid-page-avoid-column-columns.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/avoid-page-avoid-column-columns.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 5
+    - 10
 - id: "0462"
   category: Page breaks
   title: "Margins of horizontal blocks after page breaks in a vertical document (Issue #3035)"
@@ -3223,6 +3262,27 @@
     - 2
     - 3
     - 4
+- id: "0476"
+  category: Page breaks
+  title: "Page breaks between lines of inline-grid and inline-block elements (Issue #3059)"
+  file: page_breaks/lines-of-inline-boxes.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3061 (Issue #3059)"
+  approvedViewer: https://vivliostyle-git-fix-flex-pseudo-element-inline-grid-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/lines-of-inline-boxes.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_breaks/lines-of-inline-boxes.html&zoom=1&spread=false
+  pageCountActual: 10
+  pageCountBaseline: 8
+  diffPages:
+    - 5
+    - 6
+    - 7
+    - 8
 - id: "0477"
   category: Page floats
   title: "Forced break and page floats (PR #324)"
@@ -5505,6 +5565,24 @@
     - 2
     - 3
     - 4
+- id: "0758"
+  category: Page floats
+  title: "Width of page floats in the first column (Issue #3062)"
+  file: page_floats/column-float-inline-size.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3063 (Issue #3062)"
+  approvedViewer: https://vivliostyle-git-fix-page-float-inline-size-i-7edf74-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/column-float-inline-size.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/column-float-inline-size.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
 - id: "0759"
   category: Footnotes
   title: "Footnotes and page floats in nested tables (Issue #2908)"
@@ -5539,6 +5617,44 @@
   diffPages:
     - 1
     - 2
+    - 3
+    - 4
+- id: "0759"
+  category: Page floats
+  title: "Width of page floats in the first column (vertical, Issue #3062)"
+  file: page_floats/column-float-inline-size-vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3063 (Issue #3062)"
+  approvedViewer: https://vivliostyle-git-fix-page-float-inline-size-i-7edf74-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/column-float-inline-size-vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/column-float-inline-size-vertical.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+    - 4
+- id: "0762"
+  category: Page floats
+  title: "Long page float after a deferred column float (Issue #3064)"
+  file: page_floats/divided-page-float-after-column-float.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3065 (Issue #3064)"
+  approvedViewer: https://vivliostyle-git-fix-lost-part-of-page-float-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/divided-page-float-after-column-float.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page_floats/divided-page-float-after-column-float.html&zoom=1&spread=false
+  pageCountActual: 5
+  pageCountBaseline: 4
+  diffPages:
     - 3
     - 4
 - id: "0764"
@@ -5713,6 +5829,23 @@
     - 3
     - 4
     - 5
+- id: "0789"
+  category: Footnotes
+  title: "Calls and markers of footnotes made from ::before and ::after (Issue #1367)"
+  file: footnotes/pseudo-element-footnote-call-marker.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "New test added by PR #3056 (Issue #1367)"
+  approvedViewer: https://vivliostyle-git-feat-pseudo-element-footnote-call-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/pseudo-element-footnote-call-marker.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/footnotes/pseudo-element-footnote-call-marker.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
 - id: "0790"
   category: Footnotes
   title: "Footnotes in multi-column (vertical writing-mode) (Issue #1460)"
