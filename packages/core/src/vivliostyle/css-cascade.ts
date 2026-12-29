@@ -5209,8 +5209,11 @@ const postLayoutBlockLeader: Plugin.PostLayoutBlockHook = (
       : pattern;
     // The source of each code unit of the transformed pattern
     const leaderSource = caseMapping.source ?? pattern.split("");
-    const { writingMode, direction, marginInlineEnd, textIndent } =
+    const { writingMode, direction, marginInlineEnd } =
       column.clientLayout.getElementComputedStyle(pseudoElem);
+    const { textIndent } = column.clientLayout.getElementComputedStyle(
+      container.viewNode as Element,
+    );
 
     // Workaround for Issue #1598:
     // In multi-column layout with column-fill: balance, changing leader length
@@ -5286,11 +5289,12 @@ const postLayoutBlockLeader: Plugin.PostLayoutBlockHook = (
     // setting inline-block removes the pseudo CONTENT from normal text flow
     pseudoElem.style.display = "inline-block";
     pseudoElem.style.textIndent = "0"; // cancel inherited text-indent
-    if (textIndent.startsWith("-")) {
-      // The first line is longer than the width available for inline-blocks.
+    if (/^(-|calc)/.test(textIndent)) {
+      // With a negative indent, the first line is longer than the width
+      // available for inline-blocks.
       pseudoElem.style.inlineSize = "max-content";
       pseudoElem.style.minInlineSize = "min-content";
-      pseudoElem.style.maxInlineSize = `calc(100% - ${textIndent})`;
+      pseudoElem.style.maxInlineSize = `max(100%, 100% - ${textIndent})`;
     }
 
     // Chromium leaves fullwidth punctuation before the leader trimmed as it

@@ -5,7 +5,7 @@
     <title>leader() after fullwidth punctuation and with a hanging indent</title>
     <style>
       @page {
-        size: 320px 300px;
+        size: 320px 360px;
         margin: 30px;
       }
       body {
@@ -31,6 +31,12 @@
         text-indent: -2em;
         padding-inline-start: 2em;
       }
+      .hanging .calc {
+        text-indent: calc(-24px - 3%);
+      }
+      .hanging .reset {
+        text-indent: 0;
+      }
       p {
         margin: 0;
       }
@@ -50,6 +56,8 @@
     <ol class="hanging">
       <li><a href="#target">序</a></li>
       <li><a href="#target">序章</a></li>
+      <li class="calc"><a href="#target">序</a></li>
+      <li><a class="reset" href="#target">序</a></li>
       <li><a href="#target">吾輩は猫である。名前はまだ無い。どこで生れたか</a></li>
     </ol>
     <p id="target">次のページ</p>
