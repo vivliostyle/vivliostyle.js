@@ -7395,9 +7395,11 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
       if (leadingEdge) {
         // Issue #1842: allow page/spread breaks at the start of overflowed
         // columns, but still suppress column/region breaks already satisfied by
-        // entering that column.
+        // entering that column. A break at the start of a table cell is ignored
+        // in any column.
         return (
           column.isNonFirstColumn &&
+          !column.tableCell &&
           breakAtTheEdge !== "column" &&
           breakAtTheEdge !== "region"
         );

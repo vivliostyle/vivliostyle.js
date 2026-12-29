@@ -2632,13 +2632,10 @@ export class StyleInstance
         isFirstTime,
       ).thenAsync((columns) => {
         if (columns) {
-          return Task.newResult({
-            columns,
-            position: this.currentLayoutPosition,
-            formattingContextStates: collectFormattingContextStates(
-              this.currentLayoutPosition,
-            ),
-          });
+          const position = this.currentLayoutPosition.clone();
+          position.formattingContextStates =
+            collectFormattingContextStates(position);
+          return Task.newResult({ columns, position });
         } else {
           return Task.newResult(null);
         }
@@ -2679,8 +2676,10 @@ export class StyleInstance
           pagePageFloatLayoutContext.unlock();
           pagePageFloatLayoutContext.validate();
           regionPageFloatLayoutContext.unlock();
-          this.currentLayoutPosition = result.position;
-          restoreFormattingContextStates(result.formattingContextStates);
+          this.currentLayoutPosition = result.position.clone();
+          restoreFormattingContextStates(
+            result.position.formattingContextStates,
+          );
           return Task.newResult(result.columns);
         });
     });

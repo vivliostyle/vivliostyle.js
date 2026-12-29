@@ -187,6 +187,7 @@ describe("column", function () {
           isSamePosition: jasmine
             .createSpy("isSamePosition")
             .and.returnValues(true, false),
+          hasSameFormattingContextLayouts: () => true,
         };
         balancer = createBalancer(3, false);
         layoutResult = {
@@ -202,6 +203,23 @@ describe("column", function () {
         );
         expect(balancer.checkPosition({})).toBe(false);
         expect(originalPosition.isSamePosition).toHaveBeenCalledTimes(2);
+      });
+
+      it("checks the positions in the broken cells of a table", function () {
+        var newPosition = {};
+        var originalPosition = {
+          isSamePosition: () => true,
+          hasSameFormattingContextLayouts: (position) =>
+            position !== newPosition,
+        };
+        var balancer = createBalancer(2, false);
+        balancer.preBalance({
+          columns: [800].map(createDummyColumn),
+          position: originalPosition,
+        });
+
+        expect(balancer.checkPosition(newPosition)).toBe(false);
+        expect(balancer.checkPosition({})).toBe(true);
       });
     });
 

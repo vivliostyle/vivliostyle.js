@@ -2756,6 +2756,10 @@ module.exports = [
         title: "Forced page breaks in tables in two columns (Issue #2904)",
       },
       {
+        file: "table/forced-breaks-in-balanced-columns.html",
+        title: "Forced page breaks in tables in balanced columns (Issue #3076)",
+      },
+      {
         file: "table/first-row-break-after-page-float.html",
         title:
           "Forced break before the first row after a page float (Issue #2963)",

@@ -28,9 +28,8 @@ import { Layout } from "./types";
 
 export type ColumnLayoutResult = {
   columns: Layout.Column[];
+  /** With the states of the formatting contexts at the position */
   position: Vtree.LayoutPosition;
-  /** The states of the formatting contexts in `position` */
-  formattingContextStates: Map<Vtree.FormattingContext, any>;
   columnPageFloatLayoutContexts?: PageFloats.AttachedPageFloatLayoutContext[];
 };
 
@@ -296,7 +295,11 @@ export class BalanceLastColumnBalancer extends ColumnBalancer {
 
   private checkPosition(position: Vtree.LayoutPosition | null): boolean {
     if (this.originalPosition) {
-      return this.originalPosition.isSamePosition(position);
+      return (
+        this.originalPosition.isSamePosition(position) &&
+        // The positions in the broken cells of a table
+        this.originalPosition.hasSameFormattingContextLayouts(position)
+      );
     } else {
       return position === null;
     }
