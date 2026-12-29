@@ -25,6 +25,15 @@
       section {
         break-before: page;
       }
+      .columns {
+        columns: 2;
+      }
+      table {
+        border-spacing: 0;
+      }
+      td {
+        padding: 0;
+      }
       .inside-avoid-page {
         break-inside: avoid-page;
         background: #cdf;
@@ -39,6 +48,10 @@
       }
       .before-avoid-column {
         break-before: avoid-column;
+        background: #fcc;
+      }
+      .after-avoid-column {
+        break-after: avoid-column;
         background: #fcc;
       }
     </style>
@@ -106,6 +119,85 @@
         text 8
       </p>
       <p class="before-avoid-column">On the next page alone</p>
+    </section>
+    <section>
+      <h1>columns in the page</h1>
+      <div class="columns">
+        <p>
+          text 1<br />
+          text 2<br />
+          text 3<br />
+          text 4
+        </p>
+        <p class="inside-avoid-page">
+          Divided<br />
+          line 2<br />
+          line 3<br />
+          line 4
+        </p>
+        <p>
+          text 1<br />
+          text 2<br />
+          text 3<br />
+          text 4
+        </p>
+      </div>
+    </section>
+    <section>
+      <h1>table in columns in the page</h1>
+      <div class="columns">
+        <table>
+          <tr>
+            <td>row 1</td>
+          </tr>
+          <tr>
+            <td>row 2</td>
+          </tr>
+          <tr>
+            <td>row 3</td>
+          </tr>
+          <tr>
+            <td>row 4</td>
+          </tr>
+          <tr>
+            <td>row 5</td>
+          </tr>
+          <tr>
+            <td>row 6</td>
+          </tr>
+          <tr>
+            <td>row 7</td>
+          </tr>
+          <tr>
+            <td>row 8</td>
+          </tr>
+          <tr>
+            <td>row 9</td>
+          </tr>
+          <tr>
+            <td>row 10</td>
+          </tr>
+          <tr>
+            <td>row 11</td>
+          </tr>
+          <tr>
+            <td>row 12</td>
+          </tr>
+          <tr>
+            <td>row 13</td>
+          </tr>
+          <tr>
+            <td>row 14</td>
+          </tr>
+          <tr>
+            <td>row 15</td>
+          </tr>
+          <tr class="after-avoid-column">
+            <td>On the next page</td>
+          </tr>
+        </table>
+        <p>text 1</p>
+      </div>
     </section>
   </body>
 </html>

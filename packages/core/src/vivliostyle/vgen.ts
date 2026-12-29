@@ -3920,13 +3920,15 @@ export class ViewFactory
           computedStyle["--viv-marker-content"]
         );
       for (const name of ["break-before", "break-after", "break-inside"]) {
-        const value = ["avoid-page", "avoid-column"].find((value) =>
-          CssCascade.hasKeywordName(computedStyle[name], value),
-        );
-        // The contents of table cells are laid out in one column.
-        if (value && this.isInsideNonRootMultiColumn(nodeContext, 2)) {
-          computedStyle[name] = Css.ident.avoid;
-        } else if (value && value === this.ignoredAvoidBreakValue) {
+        if (
+          this.ignoredAvoidBreakValue &&
+          CssCascade.hasKeywordName(
+            computedStyle[name],
+            this.ignoredAvoidBreakValue,
+          ) &&
+          // The contents of table cells are laid out in one column.
+          !this.isInsideNonRootMultiColumn(nodeContext, 2)
+        ) {
           computedStyle[name] = Css.ident.auto;
         }
       }
@@ -4010,7 +4012,10 @@ export class ViewFactory
           !Css.isDefaultingValue(breakAfter) &&
           !(insideNonRootMultiColumn && breakAfter === Css.ident.column)
         ) {
-          nodeContext.breakAfter = breakAfter.toString();
+          nodeContext.breakAfter = this.getPageBreakValue(
+            breakAfter,
+            nodeContext,
+          );
           if (Break.forcedBreakValues[nodeContext.breakAfter]) {
             // delete computedStyle["break-after"];
 
@@ -4024,7 +4029,10 @@ export class ViewFactory
           !Css.isDefaultingValue(breakBefore) &&
           !(insideNonRootMultiColumn && breakBefore === Css.ident.column)
         ) {
-          nodeContext.breakBefore = breakBefore.toString();
+          nodeContext.breakBefore = this.getPageBreakValue(
+            breakBefore,
+            nodeContext,
+          );
           if (Break.forcedBreakValues[nodeContext.breakBefore]) {
             if (this.isAtStartOfPage()) {
               delete computedStyle["break-before"];
@@ -5168,6 +5176,21 @@ export class ViewFactory
         minColumnCount
       )
     );
+  }
+
+  /**
+   * The break value for breaks between pages. Inside non-root multi-column
+   * elements, `avoid-column` avoids them, too, but the value in the style is
+   * kept, because the browser breaks the columns there. (Issue #584)
+   */
+  private getPageBreakValue(
+    value: Css.Val,
+    nodeContext: Vtree.NodeContext,
+  ): string {
+    return Break.isAvoidBreakValue(value.toString()) &&
+      this.isInsideNonRootMultiColumn(nodeContext, 2)
+      ? "avoid"
+      : value.toString();
   }
 
   /**
