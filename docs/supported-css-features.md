@@ -406,7 +406,8 @@ See also:
 - [break-after](https://www.w3.org/TR/css-break-3/#propdef-break-after)
 - [break-before](https://www.w3.org/TR/css-break-3/#propdef-break-before)
 - [break-inside](https://www.w3.org/TR/css-break-3/#propdef-break-inside)
-  - Note: All of `avoid-page`, `avoid-column` and `avoid-region` values are treated as if they were `avoid`. [Issue #128](https://github.com/vivliostyle/vivliostyle.js/issues/128)
+  - `avoid-page` and `avoid-column` (also for `break-after` and `break-before`): `avoid-page` allows breaks between the columns of a page, and `avoid-column` has no effect in pages without columns. In page floats and footnotes, they are treated as `avoid`. See [Issue #584](https://github.com/vivliostyle/vivliostyle.js/issues/584)
+  - Note: `avoid-region` is treated as `avoid`.
 - [orphans](https://www.w3.org/TR/css-break-3/#propdef-orphans)
 - [widows](https://www.w3.org/TR/css-break-3/#propdef-widows)
 - [box-decoration-break](https://www.w3.org/TR/css-break-3/#propdef-box-decoration-break)

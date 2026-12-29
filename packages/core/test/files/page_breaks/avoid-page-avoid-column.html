@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>avoid-page and avoid-column in pages without columns</title>
+    <style>
+      @page {
+        size: 360px 220px;
+        margin: 20px;
+      }
+      html {
+        font: 16px/20px sans-serif;
+        orphans: 1;
+        widows: 1;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+        font-size: 16px;
+      }
+      h1 {
+        white-space: nowrap;
+      }
+      section {
+        break-before: page;
+      }
+      .inside-avoid-page {
+        break-inside: avoid-page;
+        background: #cdf;
+      }
+      .inside-avoid-column {
+        break-inside: avoid-column;
+        background: #fcc;
+      }
+      .after-avoid-page {
+        break-after: avoid-page;
+        background: #cdf;
+      }
+      .before-avoid-column {
+        break-before: avoid-column;
+        background: #fcc;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <h1>break-inside: avoid-page</h1>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5
+      </p>
+      <p class="inside-avoid-page">
+        On the next page<br />
+        line 2<br />
+        line 3<br />
+        line 4
+      </p>
+    </section>
+    <section>
+      <h1>break-inside: avoid-column</h1>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5
+      </p>
+      <p class="inside-avoid-column">
+        Divided<br />
+        line 2<br />
+        line 3<br />
+        line 4
+      </p>
+    </section>
+    <section>
+      <h1>break-after: avoid-page</h1>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5<br />
+        text 6<br />
+        text 7
+      </p>
+      <h2 class="after-avoid-page">On the next page</h2>
+      <p>
+        text 1<br />
+        text 2
+      </p>
+    </section>
+    <section>
+      <h1>break-before: avoid-column</h1>
+      <p>
+        text 1<br />
+        text 2<br />
+        text 3<br />
+        text 4<br />
+        text 5<br />
+        text 6<br />
+        text 7<br />
+        text 8
+      </p>
+      <p class="before-avoid-column">On the next page alone</p>
+    </section>
+  </body>
+</html>

@@ -9025,6 +9025,8 @@ export class PseudoColumn {
     this.column = Object.create(column) as Layout.Column;
     this.column.element = viewRoot;
     this.column.layoutContext = column.layoutContext.clone();
+    this.column.layoutContext.ignoredAvoidBreakValue =
+      column.layoutContext.ignoredAvoidBreakValue;
     this.column.stopAtOverflow = false;
     this.column.flowRootFormattingContext = parentNodeContext.formattingContext;
     this.column.pseudoParent = column;

@@ -406,7 +406,8 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [break-after](https://www.w3.org/TR/css-break-3/#propdef-break-after)
 - [break-before](https://www.w3.org/TR/css-break-3/#propdef-break-before)
 - [break-inside](https://www.w3.org/TR/css-break-3/#propdef-break-inside)
-  - 注: `avoid-page`、`avoid-column`、`avoid-region` 値はいずれも `avoid` として扱われます。[Issue #128](https://github.com/vivliostyle/vivliostyle.js/issues/128)
+  - `avoid-page` と `avoid-column`（`break-after`、`break-before` も同様）: `avoid-page` は同じページの段の間での分割を許し、`avoid-column` は段組でないページでは効果がありません。ページフロートと脚注の中では `avoid` として扱われます。[Issue #584](https://github.com/vivliostyle/vivliostyle.js/issues/584) を参照
+  - 注: `avoid-region` は `avoid` として扱われます。
 - [orphans](https://www.w3.org/TR/css-break-3/#propdef-orphans)
 - [widows](https://www.w3.org/TR/css-break-3/#propdef-widows)
 - [box-decoration-break](https://www.w3.org/TR/css-break-3/#propdef-box-decoration-break)
