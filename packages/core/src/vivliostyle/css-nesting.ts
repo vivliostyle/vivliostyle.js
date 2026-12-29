@@ -41,7 +41,7 @@ const DECLARATION_START_TERMINATORS = new Set([";", "{", "}"]);
 
 // `@page` with at most one page selector, and without `:nth()`
 const SIMPLE_PAGE_HEADER =
-  /^@page\s*((?!\d)[-\w]+)?(:(first|blank|left|right|recto|verso))*$/i;
+  /^@page\s*([a-z_][-\w]*)?(:(first|blank|left|right|recto|verso))*$/i;
 
 const CLOSING_BRACKETS: { [open: string]: string } = {
   "{": "}",

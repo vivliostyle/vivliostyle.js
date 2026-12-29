@@ -580,6 +580,7 @@ describe("css-parser", function () {
           "@page { .a; margin: 0; .b: c; }",
           "@page :unknown { .a { top: 0 } }",
           "@page 1a { .a { top: 0 } }",
+          "@page -1a { .a { top: 0 } }",
           "@page a, { .a { top: 0 } }",
           "@page :nth(x) { .a { top: 0 } }",
         ].forEach(function (rule) {
