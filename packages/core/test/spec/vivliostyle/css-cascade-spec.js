@@ -1306,6 +1306,21 @@ describe("css-cascade", function () {
         );
       });
 
+      it("records the call and the marker of a footnote made from ::before or ::after (Issue #1367)", function (done) {
+        parseCascade(
+          "div::before::footnote-call { color: red } p:after::footnote-marker { color: blue }",
+          done,
+          function (cascade) {
+            expect(cascade.tags.get("div").pseudoelement).toBe(
+              "before::footnote-call",
+            );
+            expect(cascade.tags.get("p").pseudoelement).toBe(
+              "after::footnote-marker",
+            );
+          },
+        );
+      });
+
       it("merges ::before::marker into the _pseudos of ::before", function () {
         var context = new adapt_exprs.Context(
           new adapt_exprs.LexicalScope(null),
@@ -1336,7 +1351,9 @@ describe("css-cascade", function () {
           "div::marker::marker { color: red }" +
             " p::first-line::marker { color: red }" +
             " q::before::after { color: red }" +
-            " span::before::marker::marker { color: red }",
+            " span::before::marker::marker { color: red }" +
+            " a::after::footnote-marker::marker { color: red }" +
+            " b::footnote-call::after { color: red }",
           done,
           function (cascade) {
             expect(Array.from(cascade.tags.keys())).toEqual([]);
@@ -7031,6 +7048,96 @@ describe("quote depth and style containment (Issue #2538)", function () {
       );
     });
   }
+});
+
+describe("the call and the marker of a footnote made from ::before or ::after (Issue #1367)", function () {
+  const footnotes = `
+    a::before, a::after { float: footnote; content: "note" }
+    a::before::footnote-call, a::after::footnote-call {
+      content: counter(footnote);
+    }
+    a::before::footnote-marker, a::after::footnote-marker {
+      content: counter(footnote) ". ";
+    }`;
+
+  function cascadeLinks(css, done, check) {
+    cascadeDocument(css, "<p><a>1</a><a>2</a></p>", (styles) => {
+      check(
+        [...styles]
+          .filter(([element]) => element.localName === "a")
+          .map(([, style]) => style._pseudos),
+      );
+      done();
+    });
+  }
+
+  it("have the number of the footnote", function (done) {
+    cascadeLinks(footnotes, done, ([first, second]) => {
+      const texts = [first, second].flatMap(({ before, after }) =>
+        [before, after].flatMap(({ _pseudos }) =>
+          ["footnote-call", "footnote-marker"].map((name) =>
+            _pseudos[name].content.value.toString(),
+          ),
+        ),
+      );
+      expect(texts).toEqual(
+        ["1", "2", "3", "4"].flatMap((n) => [`"${n}"`, `"${n}" ". "`]),
+      );
+    });
+  });
+
+  it("do not change counters without content", function (done) {
+    cascadeLinks(
+      footnotes +
+        `a::before::footnote-call, a::after::footnote-call {
+          content: none;
+          counter-increment: footnote 100;
+        }`,
+      done,
+      ([, { after }]) => {
+        expect(after._pseudos["footnote-marker"].content.value.toString()).toBe(
+          '"4" ". "',
+        );
+      },
+    );
+  });
+
+  it("have the default style of a call only if ::footnote-call is specified", function (done) {
+    cascadeLinks(
+      `a::before, a::after { float: footnote; content: "note" }
+      a::after::footnote-call { content: "*"; vertical-align: baseline }`,
+      done,
+      ([{ before, after }]) => {
+        expect(before._pseudos).toBeUndefined();
+        const call = after._pseudos["footnote-call"];
+        expect(call["font-size"].value.toString()).toBe("0.75em");
+        expect(call["vertical-align"].value.toString()).toBe("baseline");
+      },
+    );
+  });
+});
+
+describe("the number of a footnote in ::footnote-marker", function () {
+  function footnoteNumber(element, pseudoName, value) {
+    return new adapt_csscasc.ContentPropVisitor(
+      { counterStyleStore: { format: (type, num) => String(num) } },
+      element,
+      null,
+      {},
+      pseudoName,
+    )["buildCounterText"]({}, "footnote", "decimal", [value]);
+  }
+
+  it("is that of the call of the same footnote", function () {
+    const element = document.createElement("a");
+    expect(footnoteNumber(element, "footnote-call", 1)).toBe("1");
+    expect(footnoteNumber(element, "before::footnote-call", 2)).toBe("2");
+    expect(footnoteNumber(element, "after::footnote-call", 3)).toBe("3");
+    // The counter has another value, e.g., on the next page
+    expect(footnoteNumber(element, "footnote-marker", 9)).toBe("1");
+    expect(footnoteNumber(element, "before::footnote-marker", 9)).toBe("2");
+    expect(footnoteNumber(element, "after::footnote-marker", 9)).toBe("3");
+  });
 });
 
 describe("counter properties on elements", function () {

@@ -20,11 +20,51 @@ import * as cssCascade from "../../../src/vivliostyle/css-cascade";
 import * as footnotes from "../../../src/vivliostyle/footnotes";
 import * as layoutProcessor from "../../../src/vivliostyle/layout-processor";
 import * as pageFloats from "../../../src/vivliostyle/page-floats";
+import * as pseudoElement from "../../../src/vivliostyle/pseudo-element";
 import * as types from "../../../src/vivliostyle/types";
 import * as vgen from "../../../src/vivliostyle/vgen";
 import * as vtree from "../../../src/vivliostyle/vtree";
 
 describe("footnotes", function () {
+  it("find the paragraph for footnote-policy: line from ::before or ::after (Issue #1367)", function () {
+    const paragraph = document.createElement("p");
+    paragraph.innerHTML = "<a>link</a>";
+    const link = paragraph.firstChild;
+    const formattingContext = new layoutProcessor.BlockFormattingContext(null);
+    const linkContext = new vtree.NodeContext(link, null, 0, formattingContext);
+    const after = document.createElement("span");
+    pseudoElement.setPseudoName(after, "after");
+    const footnoteContext = new vtree.NodeContext(
+      after,
+      linkContext,
+      0,
+      formattingContext,
+    );
+    footnoteContext.floatSide = "footnote";
+    footnoteContext.shadowContext = { owner: link };
+    const container = { element: document.createElement("div") };
+    const { PAGE, REGION } = pageFloats.FloatReference;
+    const context = [PAGE, REGION].reduce(
+      (parent, floatReference) =>
+        pageFloats.PageFloatLayoutContext.createWithContainer(
+          container,
+          parent,
+          floatReference,
+          "body",
+          null,
+          null,
+          null,
+        ),
+      pageFloats.RootPageFloatLayoutContext.createRoot(),
+    );
+    const footnote = new footnotes.FootnoteLayoutStrategy()
+      .createPageFloat(footnoteContext, context, {
+        layoutContext: { isColumnFootnoteArea: () => false },
+      })
+      .get();
+    expect(footnote.policyAnchorNode).toBe(paragraph);
+  });
+
   describe("FootnoteLayoutStrategy#createPageFloat", function () {
     const { COLUMN, PAGE, REGION } = pageFloats.FloatReference;
 

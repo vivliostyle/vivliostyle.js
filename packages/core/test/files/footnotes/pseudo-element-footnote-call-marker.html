@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Calls and markers of footnotes made from ::before and ::after</title>
+    <style>
+      @page {
+        size: 360px 280px;
+        margin: 20px;
+        counter-reset: footnote;
+      }
+      html {
+        font: 14px/20px serif;
+      }
+      body,
+      p {
+        margin: 0;
+      }
+      .note {
+        float: footnote;
+      }
+      a::after {
+        float: footnote;
+        content: attr(href);
+      }
+      a::after::footnote-call {
+        content: counter(footnote);
+      }
+      a::after::footnote-marker {
+        content: counter(footnote) ". ";
+      }
+      .styled::after::footnote-call {
+        color: red;
+      }
+      .styled::after::footnote-marker {
+        color: red;
+        font-weight: bold;
+        margin-inline-end: 1em;
+      }
+      dfn::before {
+        float: footnote;
+        content: attr(title);
+      }
+      dfn::before::footnote-call {
+        content: "[" counter(footnote) "]";
+        font-size: 1em;
+        vertical-align: baseline;
+        white-space-trim: none;
+      }
+      dfn::before::footnote-marker {
+        content: "[" counter(footnote) "] ";
+      }
+      b::after {
+        float: footnote;
+        content: "A footnote without call and marker";
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      The call and the marker are the same for an element<span class="note"
+        >The footnote of an element</span
+      >
+      and a <a href="https://example.com/1">link</a>. Another
+      <a class="styled" href="https://example.com/2">link </a>, a
+      <dfn title="The footnote of ::before">term</dfn>, and
+      <b>nothing specified</b>.
+    </p>
+    <p>
+      The numbers start again on each page, but a footnote that is moved to the
+      next page keeps its number. This is normal text. This is normal text. This
+      is normal text. This is normal text with a
+      <a href="https://example.com/moved-to-the-next-page">link</a>.
+    </p>
+    <p>
+      This is the next page. This is normal text. This is normal text. This is
+      normal text. This is normal text with a
+      <a href="https://example.com/3">link</a>.
+    </p>
+  </body>
+</html>

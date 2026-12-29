@@ -126,6 +126,7 @@ Vivliostyle は現在、以下の各 CSS 機能（[値](#値)、[セレクタ](#
 - [`::footnote-marker` 擬似要素](https://www.w3.org/TR/css-gcpm-3/#the-footnote-marker)
   - [`list-style-position: outside`](https://www.w3.org/TR/css-gcpm-3/#footnote-marker-property) をサポートし、リストマーカーのようにマーカーを脚注本文の外側に配置できます。[PR #1706](https://github.com/vivliostyle/vivliostyle.js/pull/1706) を参照
   - `role="doc-noteref"` / `role="doc-footnote"` または `epub:type="noteref"` / `epub:type="footnote"` で識別されるセマンティック脚注にも対応します。[PR #1887](https://github.com/vivliostyle/vivliostyle.js/pull/1887) を参照
+  - `float: footnote` を指定した `::before` と `::after` から作られる脚注の合印とマーカーである `::before::footnote-call`、`::before::footnote-marker`、`::after::footnote-call`、`::after::footnote-marker` にも対応します。これらは `content` を指定したときだけ生成されます。例: `a::after { float: footnote; content: attr(href); } a::after::footnote-call { content: counter(footnote); } a::after::footnote-marker { content: counter(footnote) ". "; }`。このマーカーでは `list-style-position: outside` はサポートされません。
   - `::footnote-call` と脚注参照（`role="doc-noteref"` または `epub:type="noteref"`。`<sup>` を伴うものも含む）のデフォルトスタイルには [`white-space-trim: discard-before`](#css-text-4) と [`wrap-before: avoid-line`](#css-text-4) が含まれます。これにより、脚注合印の前の空白は除去され、脚注合印は行頭に来ません。空白を残す場合や合印の前での改行を許す場合は、`white-space-trim: none` または `wrap-before: auto` を指定してください。
 
 #### サポートされていないセレクタ

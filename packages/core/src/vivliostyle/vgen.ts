@@ -6117,14 +6117,24 @@ export class ViewFactory
   }
 
   /**
+   * The value of FOOTNOTE_CALL_OWNER_ATTR of the call of the footnote
+   */
+  private getFootnoteCallOwner({
+    sourceNode,
+    shadowContext,
+  }: Vtree.NodeContext): string {
+    const pseudoName = PseudoElement.getPseudoName(sourceNode as Element);
+    const element = pseudoName ? shadowContext.owner : (sourceNode as Element);
+    return `${this.xmldoc.getElementOffset(element)}${pseudoName}`;
+  }
+
+  /**
    * Find a footnote-call element immediately before the given view node.
    */
   private findImmediateFootnoteCallSibling(
     footnoteNodeContext: Vtree.NodeContext,
   ): Element | null {
-    const ownerOffset = this.xmldoc.getElementOffset(
-      footnoteNodeContext.sourceNode as Element,
-    );
+    const owner = this.getFootnoteCallOwner(footnoteNodeContext);
     const viewNode = footnoteNodeContext.viewNode;
     if (!viewNode) {
       return null;
@@ -6141,8 +6151,7 @@ export class ViewFactory
       if (prev.nodeType === Node.ELEMENT_NODE) {
         const prevElem = prev as Element;
         return PseudoElement.getPseudoName(prevElem) === "footnote-call" &&
-          prevElem.getAttribute(ViewFactory.FOOTNOTE_CALL_OWNER_ATTR) ===
-            ownerOffset.toString()
+          prevElem.getAttribute(ViewFactory.FOOTNOTE_CALL_OWNER_ATTR) === owner
           ? prevElem
           : null;
       }
@@ -6160,6 +6169,32 @@ export class ViewFactory
     return (
       sourceNode instanceof Element &&
       SemanticFootnote.isSemanticFootnoteElement(sourceNode)
+    );
+  }
+
+  private getFootnoteStyle({
+    sourceNode,
+    shadowContext,
+  }: Vtree.NodeContext): CssCascade.ElementStyle {
+    return (shadowContext?.styler ?? this.styler).getStyle(
+      sourceNode as Element,
+      false,
+    );
+  }
+
+  /**
+   * Whether ::before or ::after that is a footnote has a specified
+   * ::footnote-call (Issue #1367)
+   */
+  private hasNestedFootnoteCall(footnoteNodeContext: Vtree.NodeContext) {
+    return (
+      !!PseudoElement.getPseudoName(
+        footnoteNodeContext.sourceNode as Element,
+      ) &&
+      !!CssCascade.getStyleMap(
+        this.getFootnoteStyle(footnoteNodeContext),
+        "_pseudos",
+      )?.["footnote-call"]
     );
   }
 
@@ -6181,12 +6216,9 @@ export class ViewFactory
       "span",
     );
     PseudoElement.setPseudoName(footnoteCallSourceNode, "footnote-call");
-    const footnoteOffset = this.xmldoc.getElementOffset(
-      footnoteNodeContext.sourceNode as Element,
-    );
     footnoteCallSourceNode.setAttribute(
       ViewFactory.FOOTNOTE_CALL_OWNER_ATTR,
-      footnoteOffset.toString(),
+      this.getFootnoteCallOwner(footnoteNodeContext),
     );
 
     // Create NodeContext for footnote-call with the same parent as footnote
@@ -6203,7 +6235,7 @@ export class ViewFactory
     // Use the footnote element's styler to get ::footnote-call styles
     const shadowStyler = new PseudoElement.PseudoelementStyler(
       footnoteNodeContext.sourceNode as Element,
-      this.styler.getStyle(footnoteNodeContext.sourceNode as Element, false),
+      this.getFootnoteStyle(footnoteNodeContext),
       this.styler,
       this.context,
       this.exprContentListener,
@@ -6318,13 +6350,15 @@ export class ViewFactory
         // Skip semantic EPUB/DPUB footnotes because the call already exists in
         // source HTML as a noteref link (no extra ::footnote-call is needed).
         // Also skip pseudo-elements (shadowContext exists) because they are not in the
-        // source document tree (PR #1607 follow-up fix).
+        // source document tree (PR #1607 follow-up fix), unless their ::footnote-call
+        // is specified (Issue #1367).
         if (
           nodeContext.floatSide === "footnote" &&
           !(this.isFootnote && !nodeContext.parent) &&
           !nodeContext.after &&
           !nodeContext.pluginProps["footnoteCallProcessed"] &&
-          !nodeContext.shadowContext &&
+          (!nodeContext.shadowContext ||
+            this.hasNestedFootnoteCall(nodeContext)) &&
           !this.isSemanticFootnoteElement(nodeContext)
         ) {
           const existingFootnoteCall =

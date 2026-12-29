@@ -23,6 +23,7 @@ import * as Css from "./css";
 import * as CssLogicalUtil from "./css-logical-util";
 import * as LayoutHelper from "./layout-helper";
 import * as PageFloats from "./page-floats";
+import * as PseudoElement from "./pseudo-element";
 import * as RangeClientRects from "./range-client-rects";
 import * as SemanticFootnote from "./semantic-footnote";
 import * as Task from "./task";
@@ -454,7 +455,9 @@ export class FootnoteLayoutStrategy
     const shadowOwner = nodeContext.shadowContext?.owner;
     if (
       shadowOwner instanceof Element &&
-      SemanticFootnote.isSemanticFootnoteNoterefElement(shadowOwner)
+      (SemanticFootnote.isSemanticFootnoteNoterefElement(shadowOwner) ||
+        // ::before and ::after are not in the source document (Issue #1367)
+        PseudoElement.getPseudoName(nodeContext.sourceNode as Element))
     ) {
       policyAnchorNode = shadowOwner;
     }
