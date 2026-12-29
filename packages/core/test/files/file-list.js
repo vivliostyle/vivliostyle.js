@@ -1922,6 +1922,10 @@ module.exports = [
           "list-item counter in the pseudo-elements of an ordered list (PR #2085)",
       },
       {
+        file: "pseudo-element-context/before-after-flex-grid.html",
+        title: "display: flex and grid on ::before and ::after (Issue #3058)",
+      },
+      {
         file: "pseudo-element-context/first-letter-content-marker.html",
         title:
           "content(marker) in the ::first-letter of a non-list-item element (PR #2147)",
@@ -2192,6 +2196,11 @@ module.exports = [
       {
         file: "page_breaks/avoid-between-flex.html",
         title: "break-before: avoid between flex containers (Issue #3022)",
+      },
+      {
+        file: "page_breaks/lines-of-inline-boxes.html",
+        title:
+          "Page breaks between lines of inline-grid and inline-block elements (Issue #3059)",
       },
       {
         file: "page_breaks/page-break-in-style-attribute.html",

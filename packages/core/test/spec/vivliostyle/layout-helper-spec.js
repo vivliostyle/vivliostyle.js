@@ -84,6 +84,21 @@ function createRect({ left, top, right, bottom }) {
 }
 
 describe("layout-helper", function () {
+  it("isSpecialInlineNodeContext() ignores `flow` in the display value (Issue #3059)", function () {
+    const isSpecial = (display, vertical = false) =>
+      adapt_layouthelper.isSpecialInlineNodeContext({
+        display,
+        vertical,
+        parent: { vertical: false },
+      });
+    for (const display of ["inline", "inline flow", "flow inline", "block"]) {
+      expect(isSpecial(display)).withContext(display).toBe(false);
+    }
+    expect(isSpecial("inline", true)).toBe(true);
+    expect(isSpecial("inline-block")).toBe(true);
+    expect(isSpecial("ruby")).toBe(true);
+  });
+
   describe("isOutOfPagedFlow", function () {
     it("is false for in-flow content and a float that can be divided", function () {
       const element = document.createElement("div");

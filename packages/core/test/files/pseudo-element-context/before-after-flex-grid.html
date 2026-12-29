@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>display: flex and grid on ::before and ::after</title>
+    <style>
+      @page {
+        size: 400px 300px;
+        margin: 20px;
+      }
+      body {
+        margin: 0;
+        font: 16px/20px serif;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      .flex::before {
+        content: "::before with display: flex";
+        display: flex;
+        justify-content: center;
+        background: #cdf;
+      }
+      .flex::after {
+        content: "";
+        display: flex;
+        height: 10px;
+        background: #8c8;
+      }
+      .grid::before {
+        content: "::before with display: grid";
+        display: grid;
+        height: 40px;
+        align-content: center;
+        background: #cdf;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="flex">Blue above, green below</p>
+    <p class="grid">Blue above</p>
+  </body>
+</html>

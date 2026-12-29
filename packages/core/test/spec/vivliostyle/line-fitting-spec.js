@@ -99,6 +99,34 @@ describe("line fitting with inline elements", function () {
         expect(column.findLinePositionsInRange(end, start)).toEqual([]);
       });
 
+      it("measures the first line with the whole inline-block (Issue #3059)", function () {
+        const box =
+          '<span style="display: inline-block; padding: 40px">a</span>';
+        block.innerHTML = box + box;
+        const parent = { viewNode: block, display: "block", vertical };
+        const [first, second] = [block.firstChild, block.lastChild].map(
+          (viewNode) => ({
+            viewNode: viewNode.firstChild,
+            parent: { viewNode, display: "inline-block", vertical, parent },
+          }),
+        );
+        const lines = column.findLinePositions([first, second]);
+        expect(lines.length).toBe(2);
+        expectSamePositions(
+          [lines[0]],
+          [
+            column.getAfterEdge(
+              clientLayout.getElementClientRect(block.firstChild),
+            ),
+          ],
+        );
+        // In an inline-block, the lines are those of its content.
+        expect(column.findLinePositions([first])[0]).not.toBeCloseTo(
+          lines[0],
+          0,
+        );
+      });
+
       it("counts a line with small raised boxes once (Issue #2969)", function () {
         const raised =
           '<span style="font-size: 50%; vertical-align: 8px">1</span>';

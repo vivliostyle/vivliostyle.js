@@ -1829,9 +1829,10 @@ export function isSpecialInlineNodeContext(
   nodeContext: Vtree.NodeContext,
 ): boolean {
   return (
-    (nodeContext.display !== "inline" ||
-      nodeContext.vertical !== nodeContext.parent?.vertical) &&
-    Display.isInlineLevel(nodeContext.display)
+    Display.isInlineLevel(nodeContext.display) &&
+    // e.g. "inline flow"
+    (Display.normalizeDisplay(nodeContext.display) !== "inline" ||
+      nodeContext.vertical !== nodeContext.parent?.vertical)
   );
 }
 

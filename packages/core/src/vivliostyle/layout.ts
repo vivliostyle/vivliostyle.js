@@ -5252,10 +5252,21 @@ export class Column extends VtreeImpl.Container implements Layout.Column {
    * @return position of line breaks
    */
   findLinePositions(checkPoints: Vtree.RenderedNodeContext[]): number[] {
-    return this.findLinePositionsInRange(
-      checkPoints[0].viewNode,
-      checkPoints.at(-1).viewNode,
+    let start = checkPoints[0].viewNode;
+    const end = checkPoints.at(-1).viewNode;
+    // If the first line starts with text in an inline-block etc., the line is
+    // as tall as that box. (Issue #3059)
+    const box = LayoutHelper.findOutermostSpecialInlineNodeContext(
+      checkPoints[0],
     );
+    if (
+      box &&
+      Display.normalizeDisplay(box.display) !== "ruby" &&
+      !box.viewNode.contains(end)
+    ) {
+      start = box.viewNode;
+    }
+    return this.findLinePositionsInRange(start, end);
   }
 
   /**

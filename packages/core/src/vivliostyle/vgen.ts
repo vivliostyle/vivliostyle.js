@@ -1583,8 +1583,11 @@ export class ViewFactory
   private readonly firstChildPageTypes = new Map<Element, string | null>();
 
   /** The page name that an element starts with because of its descendants */
-  private getFirstChildPageType(element: Element): string | null {
-    const { styler, context } = this;
+  private getFirstChildPageType(
+    element: Element,
+    styler: CssStyler.AbstractStyler,
+  ): string | null {
+    const { context } = this;
     let pageType = this.firstChildPageTypes.get(element);
     if (pageType === undefined) {
       const child = PageType.getStartPageTypeElement(element, styler, context);
@@ -1634,7 +1637,12 @@ export class ViewFactory
       (cascade.currentPageType !== pageType && !nodeContext.shadowContext)
     ) {
       // The box starts with the page name of its first child.
-      pageType = this.getFirstChildPageType(element) ?? pageType;
+      const styler = nodeContext.shadowContext?.styler ?? this.styler;
+      pageType =
+        this.getFirstChildPageType(
+          element,
+          styler as CssStyler.AbstractStyler,
+        ) ?? pageType;
     }
     this.syncPageTypeBoundary(nodeContext, pageType);
     if (nodeContext.flexContainer || nodeContext.flexBreaks === "lines") {
@@ -3671,7 +3679,7 @@ export class ViewFactory
         : null;
     nodeContext.flexContainer =
       (displayType === "flex" && !nodeContext.flexBreaks) ||
-      (/^(inline-)?grid$/.test(displayType) && isFixedSize) ||
+      (displayType === "grid" && isFixedSize) ||
       // The items in a line are not broken.
       nodeContext.parent?.flexBreaks === "lines";
     const shadowResult = this.checkMarkerImage(computedStyle).thenAsync(() => {
