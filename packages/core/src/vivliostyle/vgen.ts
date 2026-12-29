@@ -8350,6 +8350,72 @@ export class ViewFactory
         Break.setMarginDiscardFlag(elem, "block-end");
       }
     }
+    const container = forcedBreak ? nodeContext : nodeContext.parent;
+    if (container && !nodeContext.inline) {
+      this.keepClonedBoxesInPage(container, column);
+    }
+  }
+
+  /**
+   * Keep the boxes with `box-decoration-break: clone` in the page when the
+   * margin of the content before the break does not fit there. The browser
+   * truncates that margin, if at all, only until the end of the layout of the
+   * column, when its column breaking is disabled.
+   */
+  private keepClonedBoxesInPage(
+    nodeContext: Vtree.NodeContext,
+    column: Layout.Column,
+  ): void {
+    const boxes: HTMLElement[] = [];
+    for (let nc = nodeContext; nc; nc = nc.parent) {
+      const elem = nc.viewNode as HTMLElement | null;
+      if (
+        elem &&
+        !nc.inline &&
+        // The items of a flex container would shrink
+        !nc.display?.includes("flex") &&
+        Break.isCloneBoxDecorationBreak(elem)
+      ) {
+        boxes.unshift(elem);
+      }
+    }
+    const { clientLayout, vertical } = column;
+    const dir = column.getBoxDir();
+    let end = column.footnoteEdge;
+    const contentEnd = end - column.calculateClonedPaddingBorder(nodeContext);
+    const lastChild = boxes.at(-1)?.lastElementChild;
+    const rects = lastChild
+      ? clientLayout.getElementClientRects(lastChild)
+      : [];
+    if (
+      rects.length > 1 ||
+      rects.some((rect) => dir * (column.getAfterEdge(rect) - contentEnd) >= 1)
+    ) {
+      // Not only the margin but the content itself, such as a large image
+      return;
+    }
+    for (const box of boxes) {
+      const [rect] = clientLayout.getElementClientRects(box);
+      if (!rect || dir * (end - column.getAfterEdge(rect)) >= 1) {
+        continue;
+      }
+      const style = clientLayout.getElementComputedStyle(box);
+      const size =
+        dir * (end - column.getBeforeEdge(rect)) -
+        (style.boxSizing === "border-box"
+          ? 0
+          : getBlockEdgeSize(style, vertical));
+      // Not the logical property, see LayoutHelper.limitMultiColumnBlockSize()
+      Base.setCSSProperty(
+        box,
+        vertical ? "max-width" : "max-height",
+        `${size}px`,
+      );
+      end -=
+        dir *
+        (parseFloat(style.paddingBlockEnd) +
+          parseFloat(style.borderBlockEndWidth));
+    }
   }
 
   private fixClonedBoxDecorationOverflow(elem: HTMLElement): void {
