@@ -6867,7 +6867,7 @@ export class CascadeInstance {
     elementStyle: ElementStyle,
     pseudoName: string,
   ): void {
-    const pseudos = getStyleMap(pseudoprops, "_pseudos");
+    let pseudos = getStyleMap(pseudoprops, "_pseudos");
     if (
       !pseudos ||
       getProp(pseudoprops, "float")?.evaluate(this.context) !==
@@ -6875,14 +6875,16 @@ export class CascadeInstance {
     ) {
       return;
     }
-    if (pseudos["footnote-call"]) {
-      pseudos["footnote-call"] = {
-        ...defaultFootnoteCallStyle,
-        ...pseudos["footnote-call"],
-      };
-    }
     for (const name of ["footnote-call", "footnote-marker"]) {
-      if (pseudos[name]) {
+      if (!pseudos[name]) {
+        continue;
+      }
+      if (!hasNonTrivialFootnotePseudoContent(pseudos[name])) {
+        pseudos = this.dropPseudoelement(pseudoprops, pseudos, name);
+      } else {
+        if (name === "footnote-call") {
+          pseudos[name] = { ...defaultFootnoteCallStyle, ...pseudos[name] };
+        }
         this.processPseudoelementProps(
           pseudos[name],
           element,

@@ -7086,6 +7086,23 @@ describe("the call and the marker of a footnote made from ::before or ::after (I
     });
   });
 
+  it("do not change counters without content", function (done) {
+    cascadeLinks(
+      footnotes +
+        `a::before::footnote-call, a::after::footnote-call {
+          content: none;
+          counter-increment: footnote 100;
+        }`,
+      done,
+      ([, { after }]) => {
+        expect(after._pseudos["footnote-call"]).toBeUndefined();
+        expect(after._pseudos["footnote-marker"].content.value.toString()).toBe(
+          '"4" ". "',
+        );
+      },
+    );
+  });
+
   it("have the default style of a call only if ::footnote-call is specified", function (done) {
     cascadeLinks(
       `a::before, a::after { float: footnote; content: "note" }
