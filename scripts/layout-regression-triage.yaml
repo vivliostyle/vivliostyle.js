@@ -1207,6 +1207,44 @@
     https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/page-margin-round.html&zoom=1&spread=false
   diffPages:
     - 1
+- id: "0182"
+  category: Spread inside/outside properties
+  title: "Float inside/outside values (PR #1519)"
+  file: spread-inside-outside/float-inside-outside.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2776 (Issue #2689): `font-size: 0.75em` in the margin box is exactly 12px instead of 11.9985px; only the antialiasing of the page number changes (not on Linux)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2689-page-em-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/spread-inside-outside/float-inside-outside.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/spread-inside-outside/float-inside-outside.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+
+- id: "0183"
+  category: Spread inside/outside properties
+  title: "Page float inside/outside values (PR #1519)"
+  file: spread-inside-outside/page-float-inside-outside.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #2776 (Issue #2689): `font-size: 0.75em` in the margin box is exactly 12px instead of 11.9985px; only the antialiasing of the page number changes (not on Linux)"
+  approvedViewer: https://vivliostyle-git-fix-issue-2689-page-em-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/spread-inside-outside/page-float-inside-outside.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/spread-inside-outside/page-float-inside-outside.html&zoom=1&spread=false
+  diffPages:
+    - 1
+    - 2
+    - 3
+
 - id: "0192"
   category: Cross-references
   title: "target-text() vs Named Strings - with ::before (PR #1575)"
