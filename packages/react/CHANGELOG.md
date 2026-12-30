@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [2.48.0](https://github.com/vivliostyle/vivliostyle.js/compare/v2.47.2...v2.48.0) (2026-12-30)
+
+### Bug Fixes
+
+- **react:** Fix `page` prop ignored when a document is loaded ([#3038](https://github.com/vivliostyle/vivliostyle.js/pull/3038)) ([c0a70dd](https://github.com/vivliostyle/vivliostyle.js/commit/c0a70ddda53633d2b9f2416a731722e85e52e96a)), closes [#687](https://github.com/vivliostyle/vivliostyle.js/issues/687)
+
 ## [2.47.2](https://github.com/vivliostyle/vivliostyle.js/compare/v2.47.1...v2.47.2) (2026-12-05)
 
 **Note:** Version bump only for package @vivliostyle/react
