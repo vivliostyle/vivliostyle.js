@@ -389,9 +389,19 @@ export class BalanceNonLastColumnBalancer extends ColumnBalancer {
     if (layoutResult.columns.every((c) => c.computedBlockSize === 0)) {
       return Infinity;
     }
-    const computedBlockSizes = layoutResult.columns
-      .filter((c) => !c.pageBreakType)
-      .map((c) => c.computedBlockSize);
+    const columns = layoutResult.columns.filter((c) => !c.pageBreakType);
+    const computedBlockSizes = columns.map((c) => c.computedBlockSize);
+    // Columns with the same number of lines can differ by up to half the line
+    // height (see isLastColumnLongerThanAnyOtherColumn). They are balanced:
+    // smaller columns would only move a line of each to the next page.
+    const lineStrides = columns.map((c) => c.lastLineStride).filter(Boolean);
+    if (
+      lineStrides.length > 0 &&
+      Math.max(...computedBlockSizes) - Math.min(...computedBlockSizes) <
+        Math.min(...lineStrides) / 2
+    ) {
+      return 0;
+    }
     return MathUtil.variance(computedBlockSizes);
   }
 
