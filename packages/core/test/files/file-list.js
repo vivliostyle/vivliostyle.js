@@ -1496,16 +1496,6 @@ module.exports = [
         title:
           ":blank on a page re-rendered for target-counter() (Issue #2300)",
       },
-      {
-        file: "blank-page/empty-block-at-end.html",
-        title:
-          "No blank page for empty blocks after a margin at the page end (Issue #2976)",
-      },
-      {
-        file: "blank-page/empty-element-before-tall-content.html",
-        title:
-          "Empty element before content taller than the page (Issue #1495)",
-      },
     ],
   },
   {
@@ -1520,6 +1510,29 @@ module.exports = [
         title: "nth() page selector & page counter reset (PR #700)",
       },
       {
+        file: [
+          "nth-page/nth-page.html",
+          "nth-page/nth-page-counter-reset.html",
+          "nth-page/nth-page.html",
+        ],
+        title:
+          "nth() page selector & page counter reset in multiple documents (PR #700)",
+      },
+      {
+        file: "nth-page/nth-of-page.html",
+        title: ":nth(An+B of C) page selector (PR #1623)",
+      },
+    ],
+  },
+  {
+    category: "Page and document counters",
+    files: [
+      { file: "pages_counter.html", title: "pages counter (PR #367)" },
+      {
+        file: "counters-function-in-page-margin-box.html",
+        title: "counters() in page margin boxes (PR #1655)",
+      },
+      {
         file: "nth-page/page-counter-set-reset.html",
         title:
           "Page counter set/reset in page and element contexts (Issue #1978)",
@@ -1528,15 +1541,6 @@ module.exports = [
         file: "nth-page/custom-page-counter-set-reset.html",
         title:
           "Custom page counter set/reset in page and element contexts (Issue #1978)",
-      },
-      {
-        file: [
-          "nth-page/nth-page.html",
-          "nth-page/nth-page-counter-reset.html",
-          "nth-page/nth-page.html",
-        ],
-        title:
-          "nth() page selector & page counter reset in multiple documents (PR #700)",
       },
       {
         file: [
@@ -1593,10 +1597,6 @@ module.exports = [
         ],
         title:
           "Counters reset on the root element and changed by @page, and nested by elements (Issue #2425)",
-      },
-      {
-        file: "nth-page/nth-of-page.html",
-        title: ":nth(An+B of C) page selector (PR #1623)",
       },
     ],
   },
@@ -1848,11 +1848,6 @@ module.exports = [
         file: "page-margin-box-images.html",
         title: "Page margin box images (Issue #1867)",
       },
-      {
-        file: "counters-function-in-page-margin-box.html",
-        title: "counters() in page margin boxes (PR #1655)",
-      },
-      { file: "pages_counter.html", title: "pages counter (PR #367)" },
       {
         file: "z-index-at-page.html",
         title: "z-index on @page and page-margin boxes",
@@ -2155,6 +2150,16 @@ module.exports = [
       {
         file: "page_breaks/empty-element-after-heading.html",
         title: "Empty elements after headings at the page end (Issue #3081)",
+      },
+      {
+        file: "blank-page/empty-block-at-end.html",
+        title:
+          "No blank page for empty blocks after a margin at the page end (Issue #2976)",
+      },
+      {
+        file: "blank-page/empty-element-before-tall-content.html",
+        title:
+          "Empty element before content taller than the page (Issue #1495)",
       },
       {
         file: "page_breaks/break_values.html",
