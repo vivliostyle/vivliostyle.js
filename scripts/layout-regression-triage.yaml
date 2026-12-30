@@ -4909,6 +4909,42 @@
   errorSide: stable
   errorName: TimeoutError
   errorMessage: "Timeout (30000ms): waiting for viewer ready"
+- id: "0560"
+  category: Multi-column
+  title: "column-fill: balance-all (PR #387)"
+  file: multi-column/column-fill_balance-all.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #3089: the columns on page 33 have seven lines, as the text of the test says, instead of six (not on Linux, where they had seven before)"
+  approvedViewer: https://vivliostyle-git-fix-balance-all-lines-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/column-fill_balance-all.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/column-fill_balance-all.html&zoom=1&spread=false
+  diffPages:
+    - 33
+    - 34
+
+- id: "0561"
+  category: Multi-column
+  title: "column-fill: balance-all (vertical writing-mode, PR #387)"
+  file: multi-column/column-fill_balance-all_vertical.html
+  type: difference
+  decision: expected  # regression / expected / skip
+  notes: "PR #3089: the columns on page 33 have seven lines, as the text of the test says, instead of six"
+  approvedViewer: https://vivliostyle-git-fix-balance-all-lines-vivliostyle.vercel.app/  # viewer spec: git-<branch>, v2.35.0, canary, stable, URL...
+  actualLabel: canary
+  actualUrl: >-
+    https://vivliostyle.vercel.app/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/column-fill_balance-all_vertical.html&zoom=1&spread=false
+  baselineLabel: stable
+  baselineUrl: >-
+    https://vivliostyle.org/viewer/#src=https://raw.githubusercontent.com/vivliostyle/vivliostyle.js/master/packages/core/test/files/multi-column/column-fill_balance-all_vertical.html&zoom=1&spread=false
+  diffPages:
+    - 33
+    - 34
+
 - id: "0561"
   category: Float and clear
   title: "clear on br (Issue #2447)"
