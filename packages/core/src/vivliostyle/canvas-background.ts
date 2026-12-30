@@ -143,6 +143,77 @@ function convertSize(
   return `${width} ${height}`;
 }
 
+/** Get the URL painted by a url() or image-set() layer. For image-set(), this
+ * is the candidate the page's pixel ratio selects. */
+function getImageUrl(image: string): string | null {
+  const match = /^url\("((?:[^"\\]|\\.)*)"\)$/.exec(image);
+  if (match) {
+    return match[1].replace(/\\(.)/g, "$1");
+  }
+  if (!image.startsWith("image-set(")) {
+    return null;
+  }
+  const candidates: { url: string; density: number }[] = [];
+  for (const candidate of split(image.slice("image-set(".length, -1), ",")) {
+    const candidateMatch =
+      /^url\("((?:[^"\\]|\\.)*)"\)(?:\s+([\d.]+)(?:dppx|x))?/.exec(candidate);
+    if (candidateMatch) {
+      candidates.push({
+        url: candidateMatch[1].replace(/\\(.)/g, "$1"),
+        density: candidateMatch[2] ? parseFloat(candidateMatch[2]) : 1,
+      });
+    }
+  }
+  if (!candidates.length) {
+    return null;
+  }
+  const ratio = window.devicePixelRatio || 1;
+  const sufficient = candidates.filter((c) => c.density >= ratio);
+  const chosen = sufficient.length
+    ? sufficient.reduce((a, b) => (a.density <= b.density ? a : b))
+    : candidates.reduce((a, b) => (a.density >= b.density ? a : b));
+  return chosen.url;
+}
+
+/**
+ * Resolve `background-repeat: round` against the root element's box: the
+ * browser would otherwise round tiles against the page area. Returns the
+ * adjusted size and the repeat value to use so the browser does not round the
+ * adjusted tile again. (Review: Resolve round background tiles against the root
+ * box)
+ */
+function roundToTiles(
+  sizeValue: string,
+  repeatValue: string,
+  rootWidth: number,
+  rootHeight: number,
+): [string, string] {
+  const [xRepeat = "repeat", yRepeat = xRepeat] = split(repeatValue, " ");
+  const [xSize = "auto", ySize = "auto"] = split(sizeValue, " ");
+  let width = xSize;
+  let height = ySize;
+  let repeatX = xRepeat;
+  let repeatY = yRepeat;
+  const fit = (value: string, areaSize: number): string => {
+    const tile = parseFloat(value);
+    if (!Number.isFinite(tile) || tile <= 0 || areaSize <= 0) {
+      return value;
+    }
+    const count = Math.max(1, Math.round(areaSize / tile));
+    return `${round(areaSize / count)}px`;
+  };
+  if (repeatX === "round" && width !== "auto") {
+    width = fit(width, rootWidth);
+    repeatX = "repeat";
+  }
+  if (repeatY === "round" && height !== "auto") {
+    height = fit(height, rootHeight);
+    repeatY = "repeat";
+  }
+  const repeat = repeatX === repeatY ? repeatX : `${repeatX} ${repeatY}`;
+  return [`${width} ${height}`, repeat];
+}
+
 /**
  * Position and size the canvas background on a page relative to the root
  * element's box, as CSS Backgrounds 3 §2.11.1 requires, instead of relative to
@@ -180,6 +251,7 @@ export function positionCanvasBackground(
   const origins = getLayers(style.backgroundOrigin);
   const attachments = getLayers(style.backgroundAttachment);
   const sizes = getLayers(style.backgroundSize);
+  const repeats = getLayers(style.backgroundRepeat);
   const positionsX = getLayers(style.backgroundPositionX);
   const positionsY = getLayers(style.backgroundPositionY);
 
@@ -187,6 +259,8 @@ export function positionCanvasBackground(
   const rootRect = clientLayout.getElementClientRect(rootElement);
   const setSizes = () =>
     Base.setCSSProperty(element, "background-size", sizes.join(", "));
+  const setRepeats = () =>
+    Base.setCSSProperty(element, "background-repeat", repeats.join(", "));
 
   images.forEach((image, i) => {
     if (!image || image === "none" || attachments[i] === "fixed") {
@@ -198,6 +272,8 @@ export function positionCanvasBackground(
     const offsetX = rootBox.left - pageBox.left;
     const offsetY = rootBox.top - pageBox.top;
     const isGradient = /^[-\w]*gradient\(/.test(image);
+    const url = isGradient ? null : getImageUrl(image);
+    const size = sizes[i];
 
     positionsX[i] = convertPosition(
       positionsX[i],
@@ -212,32 +288,68 @@ export function positionCanvasBackground(
       pageBox.height,
     );
 
-    const size = sizes[i];
+    const hasRound = /(^|\s)round(\s|$)/.test(repeats[i] ?? "");
+    const applySize = (value: string) => {
+      if (hasRound) {
+        const [roundSize, roundRepeat] = roundToTiles(
+          value,
+          repeats[i],
+          rootBox.width,
+          rootBox.height,
+        );
+        sizes[i] = roundSize;
+        repeats[i] = roundRepeat;
+        setRepeats();
+      } else {
+        sizes[i] = value;
+      }
+      setSizes();
+    };
+
     if (size === "cover" || size === "contain") {
       if (isGradient) {
-        sizes[i] = convertSize(size, rootBox.width, rootBox.height, true);
-      } else {
-        const url = /^url\("(.*)"\)$/.exec(image)?.[1].replace(/\\(.)/g, "$1");
-        if (url) {
-          const img = new Image();
-          img.addEventListener("load", () => {
-            const { naturalWidth, naturalHeight } = img;
-            if (naturalWidth && naturalHeight) {
-              const ratio = Math[size === "cover" ? "max" : "min"](
-                rootBox.width / naturalWidth,
-                rootBox.height / naturalHeight,
-              );
-              sizes[i] =
-                `${round(naturalWidth * ratio)}px ` +
-                `${round(naturalHeight * ratio)}px`;
-              setSizes();
-            }
-          });
-          page.fetchers.push(Net.loadElement(img, url));
-        }
+        applySize(convertSize(size, rootBox.width, rootBox.height, true));
+      } else if (url) {
+        const img = new Image();
+        img.addEventListener("load", () => {
+          const { naturalWidth, naturalHeight } = img;
+          if (naturalWidth && naturalHeight) {
+            const ratio = Math[size === "cover" ? "max" : "min"](
+              rootBox.width / naturalWidth,
+              rootBox.height / naturalHeight,
+            );
+            applySize(
+              `${round(naturalWidth * ratio)}px ` +
+                `${round(naturalHeight * ratio)}px`,
+            );
+          }
+        });
+        page.fetchers.push(Net.loadElement(img, url));
       }
     } else {
-      sizes[i] = convertSize(size, rootBox.width, rootBox.height, isGradient);
+      const converted = convertSize(
+        size,
+        rootBox.width,
+        rootBox.height,
+        isGradient,
+      );
+      if (url && hasRound && /\bauto\b/.test(converted)) {
+        const img = new Image();
+        img.addEventListener("load", () => {
+          const { naturalWidth, naturalHeight } = img;
+          if (naturalWidth && naturalHeight) {
+            const [width = "auto", height = "auto"] = split(converted, " ");
+            applySize(
+              `${
+                width === "auto" ? `${round(naturalWidth)}px` : width
+              } ${height === "auto" ? `${round(naturalHeight)}px` : height}`,
+            );
+          }
+        });
+        page.fetchers.push(Net.loadElement(img, url));
+      } else {
+        applySize(converted);
+      }
     }
   });
 

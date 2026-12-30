@@ -2308,6 +2308,11 @@ export class PageAreaPartitionInstance
   ): void {
     container.element.setAttribute("data-vivliostyle-page-area", true);
     container.element.setAttribute(CANVAS_BACKGROUND_ATTR, "");
+    // The page area is a stacking context, so the canvas background painted on
+    // it stays below positioned descendants with a negative z-index, as the
+    // root element's background does. (Review: Preserve negative-z-index
+    // painting over opaque root backgrounds)
+    container.element.style.isolation = "isolate";
     page.pageAreaElement = container.element;
     if (
       ["top", "right", "bottom", "left"].some((side) =>

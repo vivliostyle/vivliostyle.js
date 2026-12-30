@@ -383,6 +383,11 @@ module.exports = [
           "background-position longhands on the root background (Issue #2116)",
       },
       {
+        file: "canvas-background-negative-z-index.html",
+        title:
+          "Canvas background below negative z-index descendants (Issue #2615)",
+      },
+      {
         file: "body-background-font-relative.html",
         title:
           "Font-relative lengths in the background of the body (Issue #2617)",

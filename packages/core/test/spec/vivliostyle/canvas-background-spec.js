@@ -16,6 +16,8 @@
  */
 
 import * as CanvasBackground from "../../../src/vivliostyle/canvas-background";
+import * as Task from "../../../src/vivliostyle/task";
+import * as TaskUtil from "../../../src/vivliostyle/task-util";
 import * as Vgen from "../../../src/vivliostyle/vgen";
 
 describe("canvas-background", function () {
@@ -114,5 +116,36 @@ describe("canvas-background", function () {
     // y: clamp(25%, 100px, 90%) of the root padding box (90px - 20px):
     // 25% = 17.5px and 90% = 63px, so 100px clamps to 63px, plus 35px => 98px.
     expect(evaluatePosition(style.backgroundPositionY, 240 - 20)).toBe(98);
+  });
+
+  it("rounds background-repeat tiles against the root element's box", function () {
+    canvas.style.backgroundImage = gradient;
+    canvas.style.backgroundSize = "60px 30px";
+    canvas.style.backgroundRepeat = "round no-repeat";
+    CanvasBackground.positionCanvasBackground(page, clientLayout);
+
+    const style = getComputedStyle(canvas);
+    // The root padding box is 140px wide: round(140 / 60) = 2 tiles of 70px,
+    // and the vertical axis is not repeated with round.
+    expect(style.backgroundSize).toBe("70px 30px");
+    expect(style.backgroundRepeat).toBe("repeat-x");
+  });
+
+  it("sizes an image-set() background with cover against the root element's box", async function () {
+    canvas.style.backgroundImage = `image-set(${image} 1x)`;
+    canvas.style.backgroundSize = "cover";
+    await new Promise((resolve) => {
+      Task.start(() => {
+        CanvasBackground.positionCanvasBackground(page, clientLayout);
+        return TaskUtil.waitForFetchers(page.fetchers).thenAsync(() => {
+          resolve();
+          return Task.newResult(true);
+        });
+      });
+    });
+
+    // The image is 20px x 10px and the root padding box is 140px x 90px:
+    // cover scales by max(140/20, 90/10) = 9 => 180px x 90px.
+    expect(getComputedStyle(canvas).backgroundSize).toBe("180px 90px");
   });
 });
