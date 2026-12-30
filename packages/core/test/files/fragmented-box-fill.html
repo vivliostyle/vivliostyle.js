@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<!-- Test case for Issue #2391: Fragmented box does not fill the remaining fragmentainer extent -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fragmented box fills the remaining fragmentainer extent</title>
+    <style>
+      @page {
+        size: 150mm 100mm;
+        margin: 10mm;
+        background-color: cadetblue;
+      }
+      body {
+        font-size: 4mm;
+        line-height: 6mm;
+      }
+      p {
+        margin: 0;
+      }
+      .box {
+        background-color: lightgray;
+      }
+      .case {
+        break-before: page;
+      }
+      .tall {
+        margin-inline: 10mm;
+        block-size: 50mm;
+        background-color: gray;
+        break-inside: avoid;
+      }
+      .forced {
+        break-before: page;
+        background-color: gray;
+      }
+      .clone {
+        box-decoration-break: clone;
+        border: 2mm solid crimson;
+        border-radius: 3mm;
+        padding: 2mm;
+        margin-block: 3mm;
+      }
+      .inner {
+        background-color: lightblue;
+      }
+      .footnote {
+        float: footnote;
+      }
+      .contents {
+        display: contents;
+      }
+      .percentage {
+        block-size: 50%;
+      }
+      .limited {
+        max-block-size: 20mm;
+      }
+      .continued::after-if-continues {
+        content: "(continued)";
+        display: block;
+        margin-block-end: 5mm;
+      }
+      .fixed {
+        block-size: 30mm;
+      }
+      .flow-root {
+        display: flow-root;
+      }
+      .fit-content {
+        block-size: fit-content;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Pages 1-2: the case in the issue. Page 1: the gray box does not fit
+         and goes to page 2; the lightgray box fills page 1 to its bottom. -->
+    <div class="box">
+      <p>
+        Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+        tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim
+        veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
+        commodo consequat.
+      </p>
+      <p>
+        Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+        dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
+        proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+      </p>
+      <div class="tall"></div>
+    </div>
+
+    <!-- Pages 3-4: a forced break inside the box. Page 3: the lightgray box
+         fills the page to its bottom. -->
+    <div class="box case">
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+      <p class="forced">Sed do eiusmod tempor incididunt ut labore.</p>
+    </div>
+
+    <!-- Pages 5-6: box-decoration-break: clone. Page 5: the cloned block-end
+         border and padding are at the bottom of the page (the margin at the
+         break is truncated). The inner lightblue box fills the outer box to
+         its cloned padding. -->
+    <div class="box clone case">
+      <div class="inner">
+        <p>
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
+          eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad
+          minim veniam, quis nostrud exercitation ullamco laboris nisi ut
+          aliquip ex ea commodo consequat.
+        </p>
+        <div class="tall"></div>
+      </div>
+    </div>
+
+    <!-- Pages 7-8: a footnote. Page 7: the lightgray box fills the page to
+         the footnote area. -->
+    <div class="box case">
+      <p>
+        Lorem ipsum dolor sit amet<span class="footnote"
+          >Footnote: consectetur adipiscing elit.</span
+        >, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut
+        labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+        exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+      </p>
+      <p>
+        Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+        dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
+        proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+      </p>
+      <div class="tall"></div>
+    </div>
+    <!-- Pages 9-10: the box in a `display: contents` wrapper. Page 9: the
+         lightgray box fills the page to its bottom. -->
+    <div class="case">
+      <section class="contents">
+        <div class="box">
+          <p>
+            Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+            tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim
+            veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
+            commodo consequat.
+          </p>
+          <p>
+            Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+            dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
+            proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+          </p>
+          <div class="tall"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Pages 11-12: a percentage block size in an auto-height parent, which
+         behaves as auto. Page 11: the lightgray box fills the page to its
+         bottom. -->
+    <div class="case">
+      <div class="box percentage">
+        <p>
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+          tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim
+          veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
+          commodo consequat.
+        </p>
+        <p>
+          Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+          dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
+          proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+        </p>
+        <div class="tall"></div>
+      </div>
+    </div>
+
+    <!-- Pages 13-14: a maximum block size. Page 13: the lightgray box stays
+         20mm tall, and its content overflows it. -->
+    <div class="box case limited">
+      <p>
+        Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+        tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim
+        veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
+        commodo consequat.
+      </p>
+      <p>
+        Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+        dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
+        proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+      </p>
+      <div class="tall"></div>
+    </div>
+    <!-- Pages 15-16: the box in an inline wrapper. Page 15: the lightgray box
+         fills the page to its bottom. -->
+    <div class="case">
+      <span>
+        <div class="box">
+          <p>
+            Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+            tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim
+            veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
+            commodo consequat.
+          </p>
+          <p>
+            Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+            dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
+            proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+          </p>
+          <div class="tall"></div>
+        </div>
+      </span>
+    </div>
+
+    <!-- Pages 17-18: content after the broken box in a box with
+         box-decoration-break: clone. Page 17: the "(continued)" line and its
+         5mm margin are at the bottom of the crimson box, and the lightblue
+         box fills the crimson box down to them. -->
+    <div class="box clone case continued">
+      <div class="inner">
+        <p>
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+          tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim
+          veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
+          commodo consequat.
+        </p>
+        <p>
+          Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+          dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
+          proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+        </p>
+        <div class="tall"></div>
+      </div>
+    </div>
+
+    <!-- Pages 19-20: content after the broken box in a box with
+         display: flow-root. Page 19: the "(continued)" line and its 5mm
+         margin are at the bottom of the page, and the lightblue box fills
+         the page down to them. -->
+    <div class="box case continued flow-root">
+      <div class="inner">
+        <p>
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+          tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim
+          veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
+          commodo consequat.
+        </p>
+        <p>
+          Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+          dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
+          proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+        </p>
+        <div class="tall"></div>
+      </div>
+    </div>
+
+    <!-- Pages 21-22: a box with box-decoration-break: clone keeping its
+         specified block size. Page 21: the crimson box stays 30mm tall, and
+         the lightblue box in it fills the page to its bottom. -->
+    <div class="box clone case fixed">
+      <div class="inner">
+        <p>
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+          tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim
+          veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
+          commodo consequat.
+        </p>
+        <p>
+          Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+          dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
+          proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+        </p>
+        <div class="tall"></div>
+      </div>
+    </div>
+    <!-- Pages 23-24: an intrinsic block size, which behaves as auto. Page 23:
+         the lightgray box fills the page to its bottom. -->
+    <div class="box case fit-content">
+      <p>
+        Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+        tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim
+        veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea
+        commodo consequat.
+      </p>
+      <p>
+        Duis aute irure dolor in reprehenderit in voluptate velit esse cillum
+        dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non
+        proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+      </p>
+      <div class="tall"></div>
+    </div>
+  </body>
+</html>
