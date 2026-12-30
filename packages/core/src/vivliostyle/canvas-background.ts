@@ -92,15 +92,22 @@ function convertPosition(
   rootSize: number,
   pageSize: number,
 ): string {
-  let percentage = 0;
-  for (const match of value.matchAll(/(-?[\d.]+)%/g)) {
-    percentage += parseFloat(match[1]);
+  // Convert percentages inside the expression before adding the offset, so
+  // that min(), max() and clamp() choose about the root element's positioning
+  // area: in the page's area a term p% means p/100 * (pageSize - imageSize),
+  // so calc(p% + p/100 * (rootSize - pageSize)px) means the same in the root
+  // element's area. (Review: Convert percentages before adding the root offset)
+  const areaDelta = rootSize - pageSize;
+  const converted = value.replace(/(-?[\d.]+)%/g, (percentage, num) => {
+    const shift = (parseFloat(num) / 100) * areaDelta;
+    return Math.abs(shift) < 0.005
+      ? percentage
+      : `calc(${percentage} + ${round(shift)}px)`;
+  });
+  if (Math.abs(offset) < 0.005) {
+    return converted;
   }
-  const delta = offset + ((rootSize - pageSize) * percentage) / 100;
-  if (Math.abs(delta) < 0.005) {
-    return value;
-  }
-  return `calc(${value} + ${round(delta)}px)`;
+  return `calc(${converted} + ${round(offset)}px)`;
 }
 
 /**

@@ -100,4 +100,19 @@ describe("canvas-background", function () {
     expect(evaluatePosition(y, 240 - 100)).toBe(50);
     expect(style.backgroundPositionX.split(", ")[1]).toBe("0%");
   });
+
+  it("converts percentages inside min() and clamp() by the root element's area", function () {
+    canvas.style.backgroundImage = gradient;
+    canvas.style.backgroundSize = "20px 20px";
+    canvas.style.backgroundPosition = "min(50%, 100px) clamp(25%, 100px, 90%)";
+    CanvasBackground.positionCanvasBackground(page, clientLayout);
+
+    const style = getComputedStyle(canvas);
+    // x: 50% of the root padding box (140px - 20px) = 60px < 100px, plus the
+    // 35px offset of the root box => 95px.
+    expect(evaluatePosition(style.backgroundPositionX, 300 - 20)).toBe(95);
+    // y: clamp(25%, 100px, 90%) of the root padding box (90px - 20px):
+    // 25% = 17.5px and 90% = 63px, so 100px clamps to 63px, plus 35px => 98px.
+    expect(evaluatePosition(style.backgroundPositionY, 240 - 20)).toBe(98);
+  });
 });
