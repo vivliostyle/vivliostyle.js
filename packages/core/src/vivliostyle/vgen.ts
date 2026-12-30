@@ -34,6 +34,7 @@ import * as Diff from "./diff";
 import * as Display from "./display";
 import * as Exprs from "./exprs";
 import { canPrecedeFirstLetter, type FirstLetterOptions } from "./first-letter";
+import { ROOT_ELEMENT_ATTR } from "./canvas-background";
 import { markFixedBackground } from "./fixed-background";
 import * as Font from "./font";
 import { fontMetricProperties, type FontProperties } from "./font-metrics";
@@ -6744,6 +6745,11 @@ export class ViewFactory
       this.nodeContext?.parent === null &&
       this.sourceNode?.parentElement === null &&
       !!this.viewRoot?.parentElement;
+    if (isRoot) {
+      // The canvas background is positioned and sized relative to the root
+      // element's box. (Issue #2615)
+      target.setAttribute(ROOT_ELEMENT_ATTR, "");
+    }
 
     // If the resolved longhands have a legacy white-space keyword, pass that
     // shorthand to the browser instead of the longhands. Older browsers that

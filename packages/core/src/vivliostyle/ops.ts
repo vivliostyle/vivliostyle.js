@@ -39,6 +39,7 @@ import * as CssTokenizer from "./css-tokenizer";
 import * as CssValidator from "./css-validator";
 import * as Display from "./display";
 import * as Exprs from "./exprs";
+import { positionCanvasBackground } from "./canvas-background";
 import { positionFixedBackgrounds } from "./fixed-background";
 import * as Font from "./font";
 import { FontMetrics } from "./font-metrics";
@@ -3951,6 +3952,7 @@ export class StyleInstance
           this.repeatFixedElements(page, cp.page - 1);
         }
         positionFixedBackgrounds(page, this.clientLayout);
+        positionCanvasBackground(page, this.clientLayout);
         if (attachedPageFloatLayoutContext) {
           releaseBreakPositions(attachedPageFloatLayoutContext);
         }
