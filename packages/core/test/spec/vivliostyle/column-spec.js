@@ -436,6 +436,29 @@ describe("column", function () {
         expect(penalty2).toBeGreaterThan(penalty1);
       });
 
+      it("returns 0 if columns with the same number of lines differ by less than half a line", function () {
+        var balancer = createBalancer(false);
+        // The first column ends with a paragraph, the others within one
+        var layoutResult = {
+          columns: [195, 194.9, 192].map((size) => createDummyColumn(size)),
+        };
+        layoutResult.columns[1].lastLineStride = 15;
+        layoutResult.columns[2].lastLineStride = 15;
+
+        expect(balancer.calculatePenalty(layoutResult)).toBe(0);
+      });
+
+      it("returns a positive value if a column is a line shorter, also with a taller line in another column", function () {
+        var balancer = createBalancer(false);
+        var layoutResult = {
+          columns: [195, 180, 195].map((size) => createDummyColumn(size)),
+        };
+        layoutResult.columns[0].lastLineStride = 60;
+        layoutResult.columns[1].lastLineStride = 15;
+
+        expect(balancer.calculatePenalty(layoutResult)).toBeGreaterThan(0);
+      });
+
       it("excludes columns ending with forced breaks", function () {
         var balancer = createBalancer(false);
         var layoutResult = {
