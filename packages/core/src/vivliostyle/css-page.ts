@@ -27,6 +27,7 @@ import * as CssParser from "./css-parser";
 import * as CssValidator from "./css-validator";
 import * as Exprs from "./exprs";
 import { markFixedBackground } from "./fixed-background";
+import { CANVAS_BACKGROUND_ATTR } from "./canvas-background";
 import * as Font from "./font";
 import * as PageMaster from "./page-master";
 import * as Sizing from "./sizing";
@@ -2006,11 +2007,6 @@ export class PageRulePartitionInstance
     docElementStyle: CssCascade.ElementStyle,
   ) {
     super(parentInstance, pageRulePartition);
-    for (const name in docElementStyle) {
-      if (PageMaster.isCanvasBackgroundProp(name)) {
-        this.cascaded[name] = docElementStyle[name];
-      }
-    }
     this.buildCascadedStyle(docElementStyle);
     this.resolveStyle(context);
 
@@ -2223,7 +2219,19 @@ export class PageAreaPartitionInstance
       if (name.startsWith("column")) {
         this.cascaded[name] = docElementStyle[name];
       }
+      // The canvas background of the root element (Issue #2615) is painted
+      // over the whole page area, and positioned and sized relative to the
+      // root element's box (see positionCanvasBackground()).
+      if (PageMaster.isCanvasBackgroundProp(name)) {
+        this.cascaded[name] = docElementStyle[name];
+      }
     }
+    // The transparent borders of the page area cover the page margins, so the
+    // canvas background is clipped to the page area, not to the page box.
+    this.cascaded["background-clip"] = new CssCascade.CascadeValue(
+      Css.ident.padding_box,
+      0,
+    );
     // The page area content follows the root element's writing mode and
     // direction, not those of the `@page` context. (Issue #2001)
     // The root element defaults to horizontal-tb / ltr when not specified.
@@ -2299,6 +2307,12 @@ export class PageAreaPartitionInstance
     clientLayout: Vtree.ClientLayout,
   ): void {
     container.element.setAttribute("data-vivliostyle-page-area", true);
+    container.element.setAttribute(CANVAS_BACKGROUND_ATTR, "");
+    // The page area is a stacking context, so the canvas background painted on
+    // it stays below positioned descendants with a negative z-index, as the
+    // root element's background does. (Review: Preserve negative-z-index
+    // painting over opaque root backgrounds)
+    container.element.style.isolation = "isolate";
     page.pageAreaElement = container.element;
     if (
       ["top", "right", "bottom", "left"].some((side) =>

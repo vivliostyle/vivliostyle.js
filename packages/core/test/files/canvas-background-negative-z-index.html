@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Canvas background below negative z-index descendants (Issue #2615)</title>
+    <style>
+      @page {
+        size: 200px 200px;
+        margin: 0;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        /* The canvas background is opaque, and must stay below the negative
+           z-index descendant and above the page itself. */
+        background: rgb(220, 0, 0);
+      }
+      .test {
+        position: relative;
+        width: 100px;
+        height: 100px;
+      }
+      .behind {
+        position: absolute;
+        left: 20px;
+        top: 20px;
+        width: 60px;
+        height: 60px;
+        background: rgb(0, 0, 220);
+        z-index: -1;
+      }
+      .front {
+        position: absolute;
+        left: 40px;
+        top: 40px;
+        width: 60px;
+        height: 60px;
+        background: rgb(0, 160, 0);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="test">
+      <div class="behind"></div>
+      <div class="front"></div>
+    </div>
+  </body>
+</html>

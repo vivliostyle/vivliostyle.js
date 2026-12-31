@@ -19,6 +19,7 @@
  * @fileoverview PageMaster - Deal with page masters, partition groups, and partitions.
  */
 import * as Base from "./base";
+import { CANVAS_BACKGROUND_ATTR } from "./canvas-background";
 import * as Css from "./css";
 import * as CssCascade from "./css-cascade";
 import { PageRuleMaster, PageRuleMasterInstance } from "./css-page";
@@ -1205,6 +1206,12 @@ export class PageBoxInstance<P extends PageBox = PageBox<any>> {
         // background) to the parent bleed-box element.
         // (Fix for issue #644, #1166, #2471)
         element = bleedBoxParent;
+      }
+      if (
+        isCanvasBackgroundProp(name) &&
+        this.pageBox.pseudoName === userAgentPageMasterPseudo
+      ) {
+        element.setAttribute(CANVAS_BACKGROUND_ATTR, "");
       }
       Base.setCSSProperty(element, name, val.toString());
     }
