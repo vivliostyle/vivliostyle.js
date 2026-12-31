@@ -175,40 +175,106 @@ function getImageUrl(image: string): string | null {
   return chosen.url;
 }
 
+/** Resolve a converted length, possibly a calc() expression, to pixels. */
+function resolveLength(value: string, doc: Document | null): number | null {
+  const pxMatch = /^(-?[\d.]+)px$/.exec(value.trim());
+  if (pxMatch) {
+    return parseFloat(pxMatch[1]);
+  }
+  if (!doc) {
+    return null;
+  }
+  const host = doc.body ?? doc.documentElement;
+  if (!host) {
+    return null;
+  }
+  const probe = doc.createElement("div");
+  probe.style.cssText =
+    "position:absolute;visibility:hidden;pointer-events:none;";
+  probe.style.width = value;
+  host.appendChild(probe);
+  const computed = doc.defaultView?.getComputedStyle(probe).width ?? "";
+  probe.remove();
+  const resolved = parseFloat(computed);
+  return Number.isFinite(resolved) && /px$/.test(computed) ? resolved : null;
+}
+
 /**
  * Resolve `background-repeat: round` against the root element's box: the
- * browser would otherwise round tiles against the page area. Returns the
- * adjusted size and the repeat value to use so the browser does not round the
- * adjusted tile again. (Review: Resolve round background tiles against the root
- * box)
+ * browser would otherwise round tiles against the page area. Calculated sizes
+ * are resolved to used lengths before fitting, and auto dimensions keep their
+ * intrinsic aspect ratio when the other axis is rounded. Returns the adjusted
+ * size and the repeat value to use so the browser does not round the adjusted
+ * tile again. (Review: Resolve round background tiles against the root box)
  */
 function roundToTiles(
   sizeValue: string,
   repeatValue: string,
   rootWidth: number,
   rootHeight: number,
+  natural: { width: number; height: number } | null,
+  doc: Document | null,
 ): [string, string] {
   const [xRepeat = "repeat", yRepeat = xRepeat] = split(repeatValue, " ");
   const [xSize = "auto", ySize = "auto"] = split(sizeValue, " ");
+  const autoWidth = xSize === "auto";
+  const autoHeight = ySize === "auto";
   let width = xSize;
   let height = ySize;
+  if (natural && (autoWidth || autoHeight)) {
+    if (autoWidth && autoHeight) {
+      width = `${round(natural.width)}px`;
+      height = `${round(natural.height)}px`;
+    } else if (autoWidth) {
+      const h = resolveLength(height, doc);
+      if (h !== null) {
+        width = `${round((h * natural.width) / natural.height)}px`;
+      }
+    } else {
+      const w = resolveLength(width, doc);
+      if (w !== null) {
+        height = `${round((w * natural.height) / natural.width)}px`;
+      }
+    }
+  }
   let repeatX = xRepeat;
   let repeatY = yRepeat;
-  const fit = (value: string, areaSize: number): string => {
-    const tile = parseFloat(value);
-    if (!Number.isFinite(tile) || tile <= 0 || areaSize <= 0) {
-      return value;
+  const fit = (
+    value: string,
+    areaSize: number,
+  ): { size: string; fitted: boolean } => {
+    const tile = resolveLength(value, doc);
+    if (tile === null || tile <= 0 || areaSize <= 0) {
+      return { size: value, fitted: false };
     }
     const count = Math.max(1, Math.round(areaSize / tile));
-    return `${round(areaSize / count)}px`;
+    return { size: `${round(areaSize / count)}px`, fitted: true };
   };
   if (repeatX === "round" && width !== "auto") {
-    width = fit(width, rootWidth);
-    repeatX = "repeat";
+    const fitted = fit(width, rootWidth);
+    width = fitted.size;
+    if (fitted.fitted) {
+      repeatX = "repeat";
+      if (autoHeight && natural) {
+        const w = resolveLength(width, doc);
+        if (w !== null) {
+          height = `${round((w * natural.height) / natural.width)}px`;
+        }
+      }
+    }
   }
   if (repeatY === "round" && height !== "auto") {
-    height = fit(height, rootHeight);
-    repeatY = "repeat";
+    const fitted = fit(height, rootHeight);
+    height = fitted.size;
+    if (fitted.fitted) {
+      repeatY = "repeat";
+      if (autoWidth && natural) {
+        const h = resolveLength(height, doc);
+        if (h !== null) {
+          width = `${round((h * natural.width) / natural.height)}px`;
+        }
+      }
+    }
   }
   const repeat = repeatX === repeatY ? repeatX : `${repeatX} ${repeatY}`;
   return [`${width} ${height}`, repeat];
@@ -289,13 +355,18 @@ export function positionCanvasBackground(
     );
 
     const hasRound = /(^|\s)round(\s|$)/.test(repeats[i] ?? "");
-    const applySize = (value: string) => {
+    const applySize = (
+      value: string,
+      natural: { width: number; height: number } | null = null,
+    ) => {
       if (hasRound) {
         const [roundSize, roundRepeat] = roundToTiles(
           value,
           repeats[i],
           rootBox.width,
           rootBox.height,
+          natural,
+          element.ownerDocument,
         );
         sizes[i] = roundSize;
         repeats[i] = roundRepeat;
@@ -338,12 +409,10 @@ export function positionCanvasBackground(
         img.addEventListener("load", () => {
           const { naturalWidth, naturalHeight } = img;
           if (naturalWidth && naturalHeight) {
-            const [width = "auto", height = "auto"] = split(converted, " ");
-            applySize(
-              `${
-                width === "auto" ? `${round(naturalWidth)}px` : width
-              } ${height === "auto" ? `${round(naturalHeight)}px` : height}`,
-            );
+            applySize(converted, {
+              width: naturalWidth,
+              height: naturalHeight,
+            });
           }
         });
         page.fetchers.push(Net.loadElement(img, url));

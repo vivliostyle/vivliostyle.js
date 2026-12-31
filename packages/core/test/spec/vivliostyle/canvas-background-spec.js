@@ -148,4 +148,37 @@ describe("canvas-background", function () {
     // cover scales by max(140/20, 90/10) = 9 => 180px x 90px.
     expect(getComputedStyle(canvas).backgroundSize).toBe("180px 90px");
   });
+
+  it("resolves calc() background sizes before rounding round tiles", function () {
+    canvas.style.backgroundImage = gradient;
+    canvas.style.backgroundSize = "calc(50% - 10px) 30px";
+    canvas.style.backgroundRepeat = "round no-repeat";
+    CanvasBackground.positionCanvasBackground(page, clientLayout);
+
+    const style = getComputedStyle(canvas);
+    // 50% of 140px is 70px, minus 10px is 60px: round(140 / 60) = 2 tiles
+    // of 70px, and the vertical axis is not repeated with round.
+    expect(style.backgroundSize).toBe("70px 30px");
+    expect(style.backgroundRepeat).toBe("repeat-x");
+  });
+
+  it("keeps the aspect ratio when rounding an auto background axis", async function () {
+    canvas.style.backgroundImage = image;
+    canvas.style.backgroundSize = "60px auto";
+    canvas.style.backgroundRepeat = "round no-repeat";
+    await new Promise((resolve) => {
+      Task.start(() => {
+        CanvasBackground.positionCanvasBackground(page, clientLayout);
+        return TaskUtil.waitForFetchers(page.fetchers).thenAsync(() => {
+          resolve();
+          return Task.newResult(true);
+        });
+      });
+    });
+
+    // The 20px x 10px image has an auto height of 30px for a 60px width;
+    // rounding the width to 70px rescales the auto height to 35px.
+    expect(getComputedStyle(canvas).backgroundSize).toBe("70px 35px");
+    expect(getComputedStyle(canvas).backgroundRepeat).toBe("repeat-x");
+  });
 });
