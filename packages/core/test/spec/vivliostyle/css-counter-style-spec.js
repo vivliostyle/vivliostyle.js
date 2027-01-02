@@ -1595,6 +1595,69 @@ describe("css-counter-style", function () {
     });
   });
 
+  describe("Korean styles beyond 9999 (Issue #2658)", function () {
+    // Expected values are those of the WPT extended-range references
+    var names = [
+      "korean-hangul-formal",
+      "korean-hanja-informal",
+      "korean-hanja-formal",
+    ];
+    var rows = {
+      9999: ["구천구백구십구", "九千九百九十九", "九仟九百九拾九"],
+      10000: ["일만", "萬", "壹萬"],
+      10001: ["일만 일", "萬 一", "壹萬 壹"],
+      12345: [
+        "일만 이천삼백사십오",
+        "萬 二千三百四十五",
+        "壹萬 貳仟參百四拾五",
+      ],
+      100000: ["일십만", "十萬", "壹拾萬"],
+      110000: ["일십일만", "十一萬", "壹拾壹萬"],
+      100000000: ["일억", "一億", "壹億"],
+      100000001: ["일억 일", "一億 一", "壹億 壹"],
+      100010000: ["일억 일만", "一億 萬", "壹億 壹萬"],
+      110000000: ["일억 일천만", "一億 千萬", "壹億 壹仟萬"],
+      1000000000000: ["일조", "一兆", "壹兆"],
+      "-10000": ["마이너스 일만", "마이너스 萬", "마이너스 壹萬"],
+    };
+
+    it("should use group markers and separate the groups", function (done) {
+      parseStylesheet(
+        done,
+        UserAgentCounterStylesCss,
+        function (result, counterStyles) {
+          expect(result).toBeTruthy();
+          for (var value in rows) {
+            expect(
+              names.map((name) => counterStyles.format(name, Number(value))),
+            )
+              .withContext(value)
+              .toEqual(rows[value]);
+          }
+          expect(counterStyles.formatMarker("korean-hangul", 10000)).toBe(
+            "일만, ",
+          );
+          expect(counterStyles.format("korean-hanja", 10000)).toBe("萬");
+        },
+      );
+    });
+
+    it("should use the fallback style from 10^16", function (done) {
+      parseStylesheet(
+        done,
+        UserAgentCounterStylesCss,
+        function (result, counterStyles) {
+          expect(result).toBeTruthy();
+          for (var name of names) {
+            expect(counterStyles.format(name, -1e16)).toBe(
+              "-10000000000000000",
+            );
+          }
+        },
+      );
+    });
+  });
+
   describe("counter style names (Issue #2436)", function () {
     it("should match predefined names case-insensitively", function (done) {
       parseStylesheet(

@@ -71,12 +71,15 @@ const nonOverridableNames: ReadonlySet<
   (typeof nonOverridableNameList)[number]
 > = new Set(nonOverridableNameList);
 
-const chineseLonghandNameList = [
+const cjkLonghandNameList = [
   "simp-chinese-informal",
   "simp-chinese-formal",
   "trad-chinese-informal",
   "trad-chinese-formal",
   "cjk-ideographic",
+  "korean-hangul-formal",
+  "korean-hanja-informal",
+  "korean-hanja-formal",
 ] as const;
 
 /**
@@ -89,7 +92,7 @@ const chineseLonghandNameList = [
 const predefinedNames: ReadonlySet<string> = new Set([
   "none",
   ...nonOverridableNameList,
-  ...chineseLonghandNameList,
+  ...cjkLonghandNameList,
   "ethiopic-numeric",
   ...Array.from(
     UserAgentCounterStylesCss.matchAll(
@@ -902,14 +905,14 @@ abstract class CounterStyle {
     );
   }
 
-  static get CHINESE_LONGHAND_NAMES(): typeof ChineseLonghand.NAMES {
-    return ChineseLonghand.NAMES;
+  static get CJK_LONGHAND_NAMES(): typeof CjkLonghand.NAMES {
+    return CjkLonghand.NAMES;
   }
-  static createChineseLonghand(
+  static createCjkLonghand(
     store: CounterStyleStoreMap,
-    name: SetElement<typeof ChineseLonghand.NAMES>,
+    name: SetElement<typeof CjkLonghand.NAMES>,
   ): CounterStyle {
-    return new ChineseLonghand(store, name);
+    return new CjkLonghand(store, name);
   }
 
   static createEthiopicNumeric(store: CounterStyleStoreMap): CounterStyle {
@@ -1408,7 +1411,7 @@ class Extends extends CounterStyle {
   }
 }
 
-type ChineseLonghandSetting = Readonly<{
+type CjkLonghandSetting = Readonly<{
   chars: Readonly<{
     digits: readonly [
       string,
@@ -1425,25 +1428,30 @@ type ChineseLonghandSetting = Readonly<{
     markers: readonly [string, string, string, string];
     groupMarkers: readonly [string, string, string, string];
     informal: boolean;
+    korean?: boolean;
   }>;
   descriptors: CssCascade.ElementStyle;
 }>;
 
-function createChineseLonghandDescriptors(
+function createCjkLonghandDescriptors(
   negative: string,
+  suffix = "\u3001",
 ): CssCascade.ElementStyle {
   return {
-    suffix: new CssCascade.CascadeValue(new Css.Str("\u3001"), 0),
+    suffix: new CssCascade.CascadeValue(new Css.Str(suffix), 0),
     fallback: new CssCascade.CascadeValue(Css.getName("cjk-decimal"), 0),
     negative: new CssCascade.CascadeValue(new Css.Str(negative), 0),
   };
 }
 
+const KOREAN_NEGATIVE = "\uB9C8\uC774\uB108\uC2A4 ";
+
 /**
  * @see https://drafts.csswg.org/css-counter-styles-3/#limited-chinese
+ * @see https://drafts.csswg.org/css-counter-styles-3/#limited-korean
  * @see https://drafts.csswg.org/css-counter-styles-3/#extended-range-optional
  */
-class ChineseLonghand extends CounterStyle {
+class CjkLonghand extends CounterStyle {
   static readonly #SIMP_CHINESE_INFORMAL_CHARS = {
     digits: [
       "\u96F6",
@@ -1512,62 +1520,137 @@ class ChineseLonghand extends CounterStyle {
     groupMarkers: ["", "\u842C", "\u5104", "\u5146"],
     informal: false,
   } as const;
-  static readonly NAMES: ReadonlySet<(typeof chineseLonghandNameList)[number]> =
-    new Set(chineseLonghandNameList);
+  static readonly #KOREAN_HANGUL_FORMAL_CHARS = {
+    digits: [
+      "\uC601",
+      "\uC77C",
+      "\uC774",
+      "\uC0BC",
+      "\uC0AC",
+      "\uC624",
+      "\uC721",
+      "\uCE60",
+      "\uD314",
+      "\uAD6C",
+    ],
+    markers: ["", "\uC2ED", "\uBC31", "\uCC9C"],
+    groupMarkers: ["", "\uB9CC", "\uC5B5", "\uC870"],
+    informal: false,
+    korean: true,
+  } as const;
+  static readonly #KOREAN_HANJA_INFORMAL_CHARS = {
+    digits: [
+      "\u96F6",
+      "\u4E00",
+      "\u4E8C",
+      "\u4E09",
+      "\u56DB",
+      "\u4E94",
+      "\u516D",
+      "\u4E03",
+      "\u516B",
+      "\u4E5D",
+    ],
+    markers: ["", "\u5341", "\u767E", "\u5343"],
+    groupMarkers: ["", "\u842C", "\u5104", "\u5146"],
+    informal: true,
+    korean: true,
+  } as const;
+  static readonly #KOREAN_HANJA_FORMAL_CHARS = {
+    digits: [
+      "\u96F6",
+      "\u58F9",
+      "\u8CB3",
+      "\u53C3",
+      "\u56DB",
+      "\u4E94",
+      "\u516D",
+      "\u4E03",
+      "\u516B",
+      "\u4E5D",
+    ],
+    markers: ["", "\u62FE", "\u767E", "\u4EDF"],
+    groupMarkers: ["", "\u842C", "\u5104", "\u5146"],
+    informal: false,
+    korean: true,
+  } as const;
+  static readonly NAMES: ReadonlySet<(typeof cjkLonghandNameList)[number]> =
+    new Set(cjkLonghandNameList);
   static #SETTINGS: ReadonlyMap<
-    SetElement<typeof ChineseLonghand.NAMES>,
-    ChineseLonghandSetting
+    SetElement<typeof CjkLonghand.NAMES>,
+    CjkLonghandSetting
   > | null = null;
   static #getSettings(): ReadonlyMap<
-    SetElement<typeof ChineseLonghand.NAMES>,
-    ChineseLonghandSetting
+    SetElement<typeof CjkLonghand.NAMES>,
+    CjkLonghandSetting
   > {
-    return (ChineseLonghand.#SETTINGS ??= new Map([
+    return (CjkLonghand.#SETTINGS ??= new Map([
       [
         "simp-chinese-informal",
         {
-          chars: ChineseLonghand.#SIMP_CHINESE_INFORMAL_CHARS,
-          descriptors: createChineseLonghandDescriptors("\u8D1F"),
+          chars: CjkLonghand.#SIMP_CHINESE_INFORMAL_CHARS,
+          descriptors: createCjkLonghandDescriptors("\u8D1F"),
         },
       ],
       [
         "simp-chinese-formal",
         {
-          chars: ChineseLonghand.#SIMP_CHINESE_FORMAL_CHARS,
-          descriptors: createChineseLonghandDescriptors("\u8D1F"),
+          chars: CjkLonghand.#SIMP_CHINESE_FORMAL_CHARS,
+          descriptors: createCjkLonghandDescriptors("\u8D1F"),
         },
       ],
       [
         "trad-chinese-informal",
         {
-          chars: ChineseLonghand.#TRAD_CHINESE_INFORMAL_CHARS,
-          descriptors: createChineseLonghandDescriptors("\u8CA0"),
+          chars: CjkLonghand.#TRAD_CHINESE_INFORMAL_CHARS,
+          descriptors: createCjkLonghandDescriptors("\u8CA0"),
         },
       ],
       [
         "trad-chinese-formal",
         {
-          chars: ChineseLonghand.#TRAD_CHINESE_FORMAL_CHARS,
-          descriptors: createChineseLonghandDescriptors("\u8CA0"),
+          chars: CjkLonghand.#TRAD_CHINESE_FORMAL_CHARS,
+          descriptors: createCjkLonghandDescriptors("\u8CA0"),
         },
       ],
       [
         "cjk-ideographic",
         {
-          chars: ChineseLonghand.#TRAD_CHINESE_INFORMAL_CHARS,
-          descriptors: createChineseLonghandDescriptors("\u8CA0"),
+          chars: CjkLonghand.#TRAD_CHINESE_INFORMAL_CHARS,
+          descriptors: createCjkLonghandDescriptors("\u8CA0"),
+        },
+      ],
+      [
+        "korean-hangul-formal",
+        {
+          chars: CjkLonghand.#KOREAN_HANGUL_FORMAL_CHARS,
+          descriptors: createCjkLonghandDescriptors(KOREAN_NEGATIVE, ", "),
+        },
+      ],
+      [
+        "korean-hanja-informal",
+        {
+          chars: CjkLonghand.#KOREAN_HANJA_INFORMAL_CHARS,
+          descriptors: createCjkLonghandDescriptors(KOREAN_NEGATIVE, ", "),
+        },
+      ],
+      [
+        "korean-hanja-formal",
+        {
+          chars: CjkLonghand.#KOREAN_HANJA_FORMAL_CHARS,
+          descriptors: createCjkLonghandDescriptors(KOREAN_NEGATIVE, ", "),
         },
       ],
     ]));
   }
 
-  #chars: ChineseLonghandSetting["chars"];
+  #chars: CjkLonghandSetting["chars"];
 
   constructor(
     store: CounterStyleStoreMap,
-    name: SetElement<typeof ChineseLonghand.NAMES>,
+    name: SetElement<typeof CjkLonghand.NAMES>,
   ) {
-    const { chars, descriptors } = ChineseLonghand.#getSettings().get(name)!;
+    const { chars, descriptors } = CjkLonghand.#getSettings().get(name)!;
     super(store, descriptors);
     this.#chars = chars;
   }
@@ -1588,7 +1671,7 @@ class ChineseLonghand extends CounterStyle {
       return null;
     }
 
-    const { digits, markers, groupMarkers, informal } = this.#chars;
+    const { digits, markers, groupMarkers, informal, korean } = this.#chars;
     if (value === 0) {
       return digits[0];
     }
@@ -1598,10 +1681,15 @@ class ChineseLonghand extends CounterStyle {
     // Groups of four digits, from the most significant one
     const groups = String(value).padStart(16, "0").match(/\d{4}/g)!;
     groups.forEach((group, i) => {
+      // The Korean styles separate the groups with a space
+      if (korean && result !== "" && group !== "0000") {
+        result += " ";
+      }
       for (let j = 0; j < 4; j++) {
         const digit = Number(group[j]);
         if (digit === 0) {
-          pendingZero = result !== "";
+          // The Korean styles drop all zeros
+          pendingZero = !korean && result !== "";
           continue;
         }
         // Collapse consecutive zeros, also across groups, into one
@@ -1609,9 +1697,15 @@ class ChineseLonghand extends CounterStyle {
           result += digits[0];
           pendingZero = false;
         }
-        // For informal styles, remove the tens digit of a group with a value
-        // of 10-19 (leave the marker)
-        if (!(informal && j === 2 && group.startsWith("001"))) {
+        // Remove some ones (leave the marker) in the informal styles. Chinese:
+        // the tens digit of a group with a value of 10-19. Korean: a one
+        // before a digit marker, and a ten-thousands group with a value of 1.
+        const dropOne =
+          informal &&
+          (korean
+            ? digit === 1 && (j < 3 || (i === 2 && group === "0001"))
+            : j === 2 && group.startsWith("001"));
+        if (!dropOne) {
           result += digits[digit];
         }
         result += markers[3 - j];
@@ -1791,11 +1885,8 @@ export class CounterStyleStore {
 
     // Chinese longhand styles
     // https://drafts.csswg.org/css-counter-styles/#limited-chinese
-    for (const name of CounterStyle.CHINESE_LONGHAND_NAMES) {
-      this.#store.set(
-        name,
-        CounterStyle.createChineseLonghand(this.#store, name),
-      );
+    for (const name of CounterStyle.CJK_LONGHAND_NAMES) {
+      this.#store.set(name, CounterStyle.createCjkLonghand(this.#store, name));
     }
 
     // Ethiopic numeric counter style
